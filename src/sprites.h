@@ -16,6 +16,10 @@
 
 enum {
     CANE_TILT_VARIANTS = 11,    /* -15..+15 degrees: see CANE_TILT_STEP_DEGREES */
+    SLASH_VARIANTS = 15,        /* the sword's blade, one sprite per 15 degrees... */
+    SLASH_FIRST_DEGREES = -150, /* ...from raised behind him (-90 is straight up) */
+    SLASH_STEP_DEGREES = 15,    /* ...to swung down in front (+60), y pointing down */
+    SLASH_SIZE = 40,            /* square sprites with the hand in the middle */
     FLAG_FRAMES = 3,
     SHADOW_SIZES = 3,
     PUFF_SIZES = 4,             /* 3, 5, 7 and 9 pixels across */
@@ -57,6 +61,8 @@ typedef enum SpriteId {
     SPRITE_CANE_SWING,          /* in his hand, held out forward as a sword */
     SPRITE_CANE_SPIN,           /* thrown, tumbling (turned in quarter turns) */
     SPRITE_CANE_BITS,           /* a straight length of cane: what pieces are cut from */
+    SPRITE_CANE_SLASH_0,        /* the sword mid-strike: SLASH_VARIANTS angles, */
+    SPRITE_CANE_SLASH_LAST = SPRITE_CANE_SLASH_0 + SLASH_VARIANTS - 1,
 
     SPRITE_SHADOW_0,            /* a blob shadow: large, medium, small */
     SPRITE_PUFF_0 = SPRITE_SHADOW_0 + SHADOW_SIZES,    /* dust balls, small to large */
@@ -86,6 +92,13 @@ enum {
  * mirrored sprite leans the other way, so this picks the opposite one.
  */
 SpriteId sprite_cane_stand(float tilt, bool flipped);
+
+/*
+ * The sword sprite closest to `degrees` (0 forward, -90 up, +90 down, for a
+ * Bernie facing right; the renderer mirrors it for the other way). The hand is
+ * the middle of the sprite, SLASH_SIZE / 2 from its left and top.
+ */
+SpriteId sprite_cane_slash(float degrees);
 
 typedef struct SpriteSheet {
     SDL_Texture *atlas;

@@ -141,8 +141,8 @@ static void canvas_destroy(Canvas *canvas)
 
 /* ---- Motion strips: one animation, sampled, side by side ------------------ */
 
-#define STRIP_CELL_W 48
-#define STRIP_CELL_H 44
+#define STRIP_CELL_W 56
+#define STRIP_CELL_H 52
 #define STRIP_SCALE 3
 
 typedef struct Strip {
@@ -274,6 +274,22 @@ static bool shoot_motion_strips(const Canvas *canvas, const char *dir)
     scene_ticks(&scene, 0, 4);
     strip_run(&strip, canvas, &scene, BUTTON_SNOW, 64, 4);
     ok = ok && strip_save(&strip, dir, "46_motion_cane_throw");
+    game_free(&scene.game);
+
+    /* One sword strike, a cell per tick, on a present in reach. */
+    scene = (Scene){ .view_w = canvas->target->w };
+    ok = ok && scene_init(&scene) && strip_create(&strip, 16);
+    {
+        scene.game.player.body.pos.x = scene.game.canes.items[0].base.x - 6.0f;
+        const int pad = (scene.game.map.cols - 16) / 2;
+        scene_ticks(&scene, 0, 4);
+        scene_ticks(&scene, BUTTON_DOWN, 4);
+        scene_ticks(&scene, 0, 12);
+        tilemap_set(&scene.game.map, pad + 4, 11, TILE_PRESENT);
+        strip_run(&strip, canvas, &scene, BUTTON_PUNCH, 1, 1);
+        strip_run(&strip, canvas, &scene, 0, 15, 1);
+    }
+    ok = ok && strip_save(&strip, dir, "54_motion_sword_strike");
     game_free(&scene.game);
 
     /* A sword in hand, thrown with Shift: wind-up, release, the cane shatters. */

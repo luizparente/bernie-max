@@ -291,15 +291,122 @@ static void draw_canes(SDL_Renderer *renderer, const SpriteSheet *sheet,
     }
 }
 
-/* The cane in his hand: carried, wound back for a throw, or swung. */
+/* A blade pointing further back than this is behind his shoulder. */
+#define SWORD_BEHIND_DEGREES (-105.0f)
+
+static void fill_square(SDL_Renderer *renderer, uint32_t colour, int x, int y,
+                        int size)
+{
+    SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(colour), (Uint8)rgb_g(colour),
+                           (Uint8)rgb_b(colour), 255);
+    const SDL_Rect box = { x, y, size, size };
+    SDL_RenderFillRect(renderer, &box);
+}
+
+/*
+ * A sword strike (see sword_strike()): the blade drawn at its angle for this
+ * moment of the punch, a dithered streak of white fading to blue behind the
+ * cut, and a flash where the blade crosses his fist. All whole pixels; the
+ * streak and the flash are worked out from the time alone, so there is
+ * nothing to remember between frames.
+ */
+static void draw_sword_strike(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                              const Player *player, Vec2 grip, int origin_x,
+                              bool behind)
+{
+    static const float k_radius[3] = { 19.0f, 15.0f, 11.0f };
+    static const uint32_t k_streak[3] = { 0xf4eef4, 0xb9bfe0, 0x7f93c8 };
+    enum { STREAK_SAMPLES = 12 };
+    const float step = 0.005f;
+
+    const Body *body = &player->body;
+    const int dir = player->facing == FACING_LEFT ? -1 : 1;
+    const int cx = to_pixel(body->pos.x + body->size.x / 2.0f);
+    const int feet = to_pixel(body->pos.y + body->size.y);
+    const float now = PLAYER_PUNCH_DURATION - player->punch_timer;
+
+    /* The tip of the blade, `reach` from the hand, `seconds` into the strike. */
+    #define TIP(seconds, reach, out_x, out_y)                                  \
+        do {                                                                   \
+            const SwordStrike at_ = sword_strike(seconds);                     \
+            const float rad_ = at_.degrees * (3.14159265f / 180.0f);           \
+            (out_x) = origin_x + cx + dir * (int)floorf(grip.x + at_.hand.x +  \
+                                       cosf(rad_) * (reach) + 0.5f);           \
+            (out_y) = feet - (int)floorf(grip.y + at_.hand.y -                 \
+                                         sinf(rad_) * (reach) + 0.5f);         \
+        } while (0)
+
+    for (int k = STREAK_SAMPLES; k >= 1 && !behind; k--) {
+        const float t = now - (float)k * step;
+        if (t < SWORD_STRIKE_TRAIL_START || t > SWORD_STRIKE_TRAIL_END) {
+            continue;
+        }
+        const int shade = k <= 2 ? 0 : (k <= 5 ? 1 : 2);
+        for (int r = 0; r < 3; r++) {
+            if (k > 3 && ((k + r) & 1)) {
+                continue;                           /* dithered, never smoothed */
+            }
+            int x, y;
+            TIP(t, k_radius[r], x, y);
+            fill_square(renderer, k_streak[shade], x - 1, y - 1,
+                        k <= 2 ? 3 : (k <= 5 ? 2 : 1));
+        }
+    }
+
+    const SwordStrike strike = sword_strike(now);
+    if ((strike.degrees < SWORD_BEHIND_DEGREES) != behind) {
+        return;     /* drawn on the other pass: behind him, or in front */
+    }
+    const int hx = origin_x + cx + dir * (int)floorf(grip.x + strike.hand.x + 0.5f);
+    const int hy = feet - (int)floorf(grip.y + strike.hand.y + 0.5f);
+    draw_sprite(renderer, sheet, sprite_cane_slash(strike.degrees),
+                hx - SLASH_SIZE / 2, hy - SLASH_SIZE / 2, dir < 0);
+    /* The sprites face right; a mirrored one is drawn about the same hand. */
+
+    /* The flash at the moment of impact: a star that shrinks as it fades. */
+    const float since = fabsf(now - SWORD_STRIKE_IMPACT);
+    if (since < 0.045f && !behind) {
+        int x, y;
+        TIP(SWORD_STRIKE_IMPACT, 19.0f, x, y);
+        const int arm = since < 0.012f ? 6 : (since < 0.03f ? 4 : 2);
+        fill_square(renderer, 0xf4eef4, x - 1, y - 1, 3);
+        for (int i = 2; i <= arm; i++) {
+            const uint32_t colour = i <= 3 ? 0xf4eef4 : 0xb9bfe0;
+            fill_square(renderer, colour, x + i - 1, y, 1);
+            fill_square(renderer, colour, x - i, y, 1);
+            fill_square(renderer, colour, x, y + i - 1, 1);
+            fill_square(renderer, colour, x, y - i, 1);
+            if (i <= arm - 2) {
+                fill_square(renderer, 0xe0352b, x + i, y + i, 1);
+                fill_square(renderer, 0xe0352b, x - i - 1, y - i - 1, 1);
+                fill_square(renderer, 0xf4eef4, x + i, y - i - 1, 1);
+                fill_square(renderer, 0xf4eef4, x - i - 1, y + i, 1);
+            }
+        }
+    }
+    #undef TIP
+}
+
+/*
+ * The cane in his hand: carried, wound back for a throw, or swung. Drawn in
+ * two passes: a blade pointing back over his shoulder goes behind him
+ * (`behind`), everything else in front.
+ */
 static void draw_held_cane(SDL_Renderer *renderer, const SpriteSheet *sheet,
                            const Player *player, const BernieAnim *anim,
-                           int origin_x)
+                           int origin_x, bool behind)
 {
     Vec2 grip;
     const HeldCane held = bernie_held_cane(anim->frame,
                                            player_has_sword(player), &grip);
     if (held == HELD_NONE) {
+        return;
+    }
+    if (held == HELD_SLASH) {
+        draw_sword_strike(renderer, sheet, player, grip, origin_x, behind);
+        return;
+    }
+    if (behind) {
         return;
     }
     static const struct { SpriteId id; int x; int y; } k_look[] = {
@@ -682,10 +789,12 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_tiles(renderer, sheet, &game->map, origin_x, view_w, time);
     draw_player_shadow(renderer, sheet, game, origin_x);
     draw_projectiles(renderer, sheet, &game->projectiles, origin_x);
+    draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, true);
     draw_player(renderer, sheet, &game->player, &fx->bernie, origin_x);
-    draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x);
     draw_canes(renderer, sheet, &game->canes, origin_x, view_w);
     draw_debris(renderer, sheet, &game->debris, fx, origin_x);
+    /* The blade in his hand cuts through the pieces it has just made. */
+    draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, false);
     draw_particles(renderer, sheet, fx, origin_x);
     if (game->has_goal) {
         draw_goal_glow(renderer, sheet, game, origin_x, time);

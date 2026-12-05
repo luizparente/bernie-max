@@ -1233,7 +1233,7 @@ typedef struct CaneShape {
     bool mound;             /* sunk in a little heap of snow */
 } CaneShape;
 
-enum { CANE_VARIANTS = 6, CANE_MAX_POINTS = 160, CANE_MAX_W = 28, CANE_MAX_H = 28 };
+enum { CANE_VARIANTS = 6, CANE_MAX_POINTS = 160, CANE_MAX_W = SLASH_SIZE, CANE_MAX_H = SLASH_SIZE };
 
 static const CaneShape k_cane_shapes[CANE_VARIANTS] = {
     { 28, 28, 14.0f, 25.0f, -90.0f, 18.0f, 3.5f, +1, 2.0f, 4.0f, true },   /* stand */
@@ -1305,6 +1305,16 @@ static CaneShape cane_shape(int arg)
     if (arg < CANE_VARIANTS) {
         return k_cane_shapes[arg];
     }
+    const int first_slash = CANE_VARIANTS + CANE_TILT_VARIANTS;
+    if (arg >= first_slash) {
+        /* The blade of a swung sword: the swing's cane, turned about the hand. */
+        CaneShape shape = k_cane_shapes[3];
+        shape.w = shape.h = SLASH_SIZE;
+        shape.x = shape.y = (float)(SLASH_SIZE / 2);
+        shape.degrees = (float)(SLASH_FIRST_DEGREES +
+                                (arg - first_slash) * SLASH_STEP_DEGREES);
+        return shape;
+    }
     CaneShape shape = k_cane_shapes[0];
     shape.degrees += (float)(arg - CANE_VARIANTS - CANE_TILT_VARIANTS / 2) *
                      (float)CANE_TILT_STEP_DEGREES;
@@ -1318,6 +1328,14 @@ SpriteId sprite_cane_stand(float tilt, bool flipped)
     const int limit = CANE_TILT_VARIANTS / 2;
     step = step < -limit ? -limit : (step > limit ? limit : step);
     return (SpriteId)(SPRITE_CANE_STAND_0 + limit + step);
+}
+
+SpriteId sprite_cane_slash(float degrees)
+{
+    int step = (int)floorf((degrees - (float)SLASH_FIRST_DEGREES) /
+                           (float)SLASH_STEP_DEGREES + 0.5f);
+    step = step < 0 ? 0 : (step >= SLASH_VARIANTS ? SLASH_VARIANTS - 1 : step);
+    return (SpriteId)(SPRITE_CANE_SLASH_0 + step);
 }
 
 static void paint_cane(SDL_Surface *s, int x, int y, int arg)
@@ -1404,6 +1422,10 @@ static void define_sprites(void)
         define_painted(SPRITE_CANE_STAND_0 + i, k_cane_shapes[0].w,
                        k_cane_shapes[0].h, paint_cane, CANE_VARIANTS + i);
     }
+    for (int i = 0; i < SLASH_VARIANTS; i++) {
+        define_painted(SPRITE_CANE_SLASH_0 + i, SLASH_SIZE, SLASH_SIZE, paint_cane,
+                       CANE_VARIANTS + CANE_TILT_VARIANTS + i);
+    }
     for (int i = 1; i < CANE_VARIANTS; i++) {
         define_painted(SPRITE_CANE_CARRY + i - 1, k_cane_shapes[i].w,
                        k_cane_shapes[i].h, paint_cane, i);
@@ -1436,7 +1458,7 @@ static void define_sprites(void)
 static bool wants_polish(SpriteId id)
 {
     return id < SPRITE_TILE_SNOW_0 ||
-           (id >= SPRITE_GOAL_TOP && id <= SPRITE_CANE_BITS);
+           (id >= SPRITE_GOAL_TOP && id <= SPRITE_CANE_SLASH_LAST);
 }
 
 /* The near and far leg differ only in colour: swapping them mirrors a step. */

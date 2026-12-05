@@ -278,7 +278,16 @@ throw, held out as a sword, tumbling through the air, and a plain length the
 broken pieces are cut from) only change where the path starts and which way it
 points, so a cane looks the same everywhere. Planted canes are drawn after
 Bernie, so he walks behind them; the one in his hand is drawn over his frame at
-a grip point `bernie_held_cane()` gives for each frame. A broken cane splits
+a grip point `bernie_held_cane()` gives for each frame. A sword strike is drawn, not just held out: `sword_strike()` (in
+`bernie_anim.c`) gives the blade's angle and the hand's shift for every moment
+of the 0.3 s punch. It snaps back over his shoulder (drawn behind him), holds a
+breath, cuts down through the fist's height in a few ticks, landing exactly as
+the fist box goes live (0.08 s), then follows through and recovers. The
+blade is one of 15 sprites painted 15 degrees apart (`SPRITE_CANE_SLASH_*`),
+the cut leaves a dithered white-to-blue streak, and a star flashes at the moment
+of impact. All of it is drawn from the time alone, and the hit itself is still
+the engine's fist box. `make shots` writes it tick by tick as
+`54_motion_sword_strike`. A broken cane splits
 into 2x6 pieces of 4 px (`debris_burst_cane`) and throws red-and-white glints.
 
 ### Bernie's animation

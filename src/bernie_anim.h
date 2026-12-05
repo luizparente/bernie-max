@@ -55,8 +55,27 @@ typedef enum HeldCane {
     HELD_NONE,
     HELD_CARRY,         /* resting in the hand, pointing up and forward */
     HELD_BACK,          /* wound back for a throw */
-    HELD_SWING          /* held out forward: a sword swing, or the throw's swing */
+    HELD_SWING,         /* held out forward: the swing of a thrown cane */
+    HELD_SLASH          /* a sword strike: see sword_strike() */
 } HeldCane;
+
+/*
+ * Where the sword is `seconds` into a strike (a punch with a sword in hand):
+ * snapped back and up, cut forward and down in a blink, held out through the
+ * follow-through, then brought back to rest. Presentation only; the hit itself
+ * is the fist box the engine already uses.
+ */
+typedef struct SwordStrike {
+    float degrees;      /* the blade's direction: 0 forward, -90 up, +90 down */
+    Vec2 hand;          /* how far the hand moves from the fist (x forward, y up) */
+} SwordStrike;
+
+SwordStrike sword_strike(float seconds);
+
+/* Strike times the renderer uses for its flash and its trail. */
+#define SWORD_STRIKE_IMPACT 0.080f      /* the fist box goes live: it lands here */
+#define SWORD_STRIKE_TRAIL_START 0.040f /* the cut, in which it leaves a trail */
+#define SWORD_STRIKE_TRAIL_END 0.140f
 
 /*
  * What to draw in his hand in `frame` and where the grip is, as an offset from

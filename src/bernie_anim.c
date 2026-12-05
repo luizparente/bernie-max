@@ -249,10 +249,47 @@ HeldCane bernie_held_cane(PlayerFrame frame, bool sword, Vec2 *grip)
         const bool ducked = frame >= PF_PUNCH_DUCK;
         const float top = ducked ? PLAYER_FIST_TOP_DUCK : PLAYER_FIST_TOP_STAND;
         *grip = (Vec2){ PLAYER_WIDTH / 2.0f - 1.0f, top - PLAYER_FIST_HEIGHT / 2.0f };
-        return HELD_SWING;
+        return HELD_SLASH;
     }
     *grip = (Vec2){ 6.0f, fmaxf(neck_offset(frame).y - 4.5f, 3.0f) };
     return HELD_CARRY;
+}
+
+SwordStrike sword_strike(float seconds)
+{
+    /* Time, angle, and the hand's shift. Quick on the way in, slow on the way
+     * out: the cut takes about four ticks, the rest is anticipation and
+     * follow-through, which is what makes a cut feel heavy. */
+    static const struct { float t, degrees, x, y; } k_key[] = {
+        { 0.000f,  -50.0f,  0.0f,  0.0f },
+        { 0.014f, -135.0f, -3.0f,  4.0f },      /* snaps back and up */
+        { 0.032f, -150.0f, -4.0f,  5.0f },      /* a held breath */
+        { 0.050f, -100.0f, -1.0f,  3.0f },      /* the cut begins */
+        { 0.066f,  -40.0f,  3.0f,  1.0f },
+        { SWORD_STRIKE_IMPACT, 5.0f, 4.0f, 0.0f },    /* through the fist box */
+        { 0.100f,   18.0f,  5.0f,  2.0f },      /* the hook clears the snow */
+        { 0.160f,   20.0f,  4.0f,  3.0f },      /* the follow-through */
+        { 0.230f,    0.0f,  2.0f,  0.0f },
+        { 0.300f,  -50.0f,  0.0f,  0.0f },      /* back to rest */
+    };
+    enum { KEYS = (int)(sizeof k_key / sizeof k_key[0]) };
+
+    if (seconds <= k_key[0].t) {
+        return (SwordStrike){ k_key[0].degrees, { k_key[0].x, k_key[0].y } };
+    }
+    for (int i = 1; i < KEYS; i++) {
+        if (seconds <= k_key[i].t) {
+            const float u = (seconds - k_key[i - 1].t) /
+                            (k_key[i].t - k_key[i - 1].t);
+            return (SwordStrike){
+                k_key[i - 1].degrees + (k_key[i].degrees - k_key[i - 1].degrees) * u,
+                { k_key[i - 1].x + (k_key[i].x - k_key[i - 1].x) * u,
+                  k_key[i - 1].y + (k_key[i].y - k_key[i - 1].y) * u }
+            };
+        }
+    }
+    return (SwordStrike){ k_key[KEYS - 1].degrees,
+                          { k_key[KEYS - 1].x, k_key[KEYS - 1].y } };
 }
 
 static float round_px(float v)

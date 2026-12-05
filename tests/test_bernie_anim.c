@@ -259,7 +259,7 @@ static void test_a_cane_in_hand_is_drawn_where_the_hand_is(void)
         CHECK(grip.y > 0.0f && grip.y < PLAYER_HEIGHT);
     }
     for (int f = PF_PUNCH; f <= PF_PUNCH_DUCK_WALK_1; f++) {
-        CHECK(bernie_held_cane((PlayerFrame)f, true, &grip) == HELD_SWING);
+        CHECK(bernie_held_cane((PlayerFrame)f, true, &grip) == HELD_SLASH);
     }
     CHECK(bernie_held_cane(PF_DUCK, true, &grip) == HELD_CARRY);
     CHECK(grip.y < 8.0f);                               /* low when crouched */
@@ -271,9 +271,9 @@ static void test_a_cane_in_hand_is_drawn_where_the_hand_is(void)
     }
 
     /* The sword swings from the middle of the engine's fist box. */
-    CHECK(bernie_held_cane(PF_PUNCH, true, &grip) == HELD_SWING);
+    CHECK(bernie_held_cane(PF_PUNCH, true, &grip) == HELD_SLASH);
     CHECK_NEAR(grip.y, PLAYER_FIST_TOP_STAND - PLAYER_FIST_HEIGHT / 2.0f, 0.001);
-    CHECK(bernie_held_cane(PF_PUNCH_DUCK, true, &grip) == HELD_SWING);
+    CHECK(bernie_held_cane(PF_PUNCH_DUCK, true, &grip) == HELD_SLASH);
     CHECK_NEAR(grip.y, PLAYER_FIST_TOP_DUCK - PLAYER_FIST_HEIGHT / 2.0f, 0.001);
 
     /* The frames of a throw carry their cane whether or not he wields one. */
@@ -281,6 +281,53 @@ static void test_a_cane_in_hand_is_drawn_where_the_hand_is(void)
     CHECK(grip.x < 0.0f);                               /* wound back */
     CHECK(bernie_held_cane(PF_CANE_SWING, false, &grip) == HELD_SWING);
     CHECK(grip.x > 0.0f);
+}
+
+static void test_a_sword_strike_is_a_snap_back_then_a_fast_cut(void)
+{
+    /* It starts and ends at rest, and is always a finite angle in the range
+     * the painted blades cover. */
+    const SwordStrike rest = sword_strike(0.0f);
+    const SwordStrike end = sword_strike(PLAYER_PUNCH_DURATION);
+    CHECK_NEAR(rest.degrees, end.degrees, 0.001);
+    CHECK_NEAR(rest.hand.x, 0.0, 0.001);
+    CHECK_NEAR(end.hand.x, 0.0, 0.001);
+    CHECK(sword_strike(-1.0f).degrees == rest.degrees);         /* clamped */
+    CHECK(sword_strike(5.0f).degrees == end.degrees);
+
+    float lowest = 1000.0f, highest = -1000.0f, fastest = 0.0f;
+    float lowest_at = 0.0f, fastest_at = 0.0f;
+    float previous = rest.degrees;
+    for (int i = 1; i <= 300; i++) {
+        const float t = (float)i * 0.001f;
+        const SwordStrike s = sword_strike(t);
+        CHECK(isfinite(s.degrees) && isfinite(s.hand.x) && isfinite(s.hand.y));
+        CHECK(s.degrees >= -150.0f);            /* the painted blades' range */
+        CHECK(s.degrees <= 60.0f);
+        if (s.degrees < lowest) { lowest = s.degrees; lowest_at = t; }
+        highest = fmaxf(highest, s.degrees);
+        const float speed = fabsf(s.degrees - previous) / 0.001f;
+        if (t > SWORD_STRIKE_TRAIL_START && speed > fastest) {
+            fastest = speed;                    /* of the cut, not the snap back */
+            fastest_at = t;
+        }
+        previous = s.degrees;
+    }
+
+    /* The blade goes back over his shoulder before the cut... */
+    CHECK(lowest < -130.0f);
+    CHECK(lowest_at < SWORD_STRIKE_IMPACT);
+    /* ...and the cut is a blink: more than 1500 degrees a second, and it is
+     * at its fastest just before the fist box goes live. */
+    CHECK(fastest > 1500.0f);
+    CHECK(fastest_at < SWORD_STRIKE_IMPACT + 0.01f);
+    /* It crosses the fist's height exactly as the fist box goes live. */
+    CHECK(fabsf(sword_strike(SWORD_STRIKE_IMPACT).degrees) < 10.0f);
+    /* It ends swung down and forward, not buried in the snow. */
+    CHECK(highest > 15.0f && highest < 45.0f);
+    /* The strike's streak lies inside the strike. */
+    CHECK(SWORD_STRIKE_TRAIL_START < SWORD_STRIKE_IMPACT);
+    CHECK(SWORD_STRIKE_TRAIL_END < PLAYER_PUNCH_DURATION);
 }
 
 static void test_throwing_a_cane_uses_the_cane_frames(void)
@@ -430,6 +477,7 @@ void test_bernie_anim(void)
     test_a_somersault_turns_through_every_frame_in_order();
     test_the_scarf_follows_the_spinning_ball();
     test_a_cane_in_hand_is_drawn_where_the_hand_is();
+    test_a_sword_strike_is_a_snap_back_then_a_fast_cut();
     test_throwing_a_cane_uses_the_cane_frames();
     test_ducking_uses_the_duck_frames();
     test_the_scarf_trails_behind_a_run();
