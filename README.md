@@ -25,10 +25,9 @@ make SAN=1 test   # same, under AddressSanitizer + UBSan
 | Punch (breaks presents) | X, J |
 | Throw snowball (max 2 in flight) | C, K |
 | Hitbox / grid overlay | F1 |
-| Fullscreen | F11 |
 | Quit | Esc |
 
-`--scale N` sets the window size (multiple of 256x224).
+The game always runs fullscreen (integer-scaled, centred, black borders).
 
 ## Mechanics in this milestone
 
@@ -37,6 +36,13 @@ make SAN=1 test   # same, under AddressSanitizer + UBSan
   contact flags, no tunnelling even at very high speed. World sides are walls;
   the top and bottom are open.
 - **Movement**: acceleration, friction, and braking when reversing.
+- **Real gravity**: one constant acceleration acts on everything, so a jump is
+  a symmetric parabola. `tuning.h` derives gravity and take-off speed from the
+  jump height (50.4 px, about 3 tiles) and the time to the apex (0.35 s), and
+  the simulation integrates it exactly (velocity Verlet), so the apex matches
+  the tuned height at any tick rate.
+- **Air control**: momentum is kept in the air (no drag) and Left/Right steer
+  while airborne.
 - **Variable-height jump** (release early to cut it), **coyote time** and
   **jump buffering**.
 - **Ducking**: smaller hitbox (exactly one tile high), short slide, can't walk

@@ -1,7 +1,6 @@
 /*
  * main.c - Entry point and fixed-timestep game loop.
  */
-#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,14 +14,12 @@
 
 /* A long stall (window drag, breakpoint) must not trigger a catch-up storm. */
 #define MAX_FRAME_SECONDS 0.25
-#define DEFAULT_WINDOW_SCALE 3
-#define MAX_WINDOW_SCALE 10
 
 static void print_usage(const char *program)
 {
     printf("%s\n\n"
-           "usage: %s [--scale N]\n\n"
-           "  --scale N   window size as a multiple of %dx%d (default %d)\n\n"
+           "usage: %s [--help]\n\n"
+           "The game always runs fullscreen.\n\n"
            "controls:\n"
            "  Left/Right or A/D    move\n"
            "  Down or S            duck\n"
@@ -30,28 +27,16 @@ static void print_usage(const char *program)
            "  X or J               punch (breaks presents)\n"
            "  C or K               throw a snowball (two at a time)\n"
            "  F1                   show hitboxes\n"
-           "  F11                  fullscreen\n"
            "  Esc                  quit\n",
-           GAME_TITLE, program, SCREEN_W, SCREEN_H, DEFAULT_WINDOW_SCALE);
+           GAME_TITLE, program);
 }
 
 /* Returns false (after printing why) if the command line is invalid. */
-static bool parse_args(int argc, char **argv, int *scale, bool *show_help)
+static bool parse_args(int argc, char **argv, bool *show_help)
 {
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
             *show_help = true;
-        } else if (strcmp(argv[i], "--scale") == 0 && i + 1 < argc) {
-            char *end = NULL;
-            errno = 0;
-            const long value = strtol(argv[++i], &end, 10);
-            if (errno != 0 || *end != '\0' || value < 1 ||
-                value > MAX_WINDOW_SCALE) {
-                fprintf(stderr, "--scale expects a number from 1 to %d\n",
-                        MAX_WINDOW_SCALE);
-                return false;
-            }
-            *scale = (int)value;
         } else {
             fprintf(stderr, "unknown argument: %s\n", argv[i]);
             return false;
@@ -83,9 +68,6 @@ static void run(Platform *platform, const SpriteSheet *sheet, Game *game)
         const PlatformEvents events = platform_poll_events();
         running = !events.quit;
         debug_overlay ^= events.toggle_debug;
-        if (events.toggle_fullscreen) {
-            platform_toggle_fullscreen(platform);
-        }
 
         /* Fixed-step simulation, decoupled from the display refresh rate. */
         while (accumulator >= tick_seconds) {
@@ -104,10 +86,9 @@ static void run(Platform *platform, const SpriteSheet *sheet, Game *game)
 
 int main(int argc, char **argv)
 {
-    int scale = DEFAULT_WINDOW_SCALE;
     bool show_help = false;
 
-    if (!parse_args(argc, argv, &scale, &show_help)) {
+    if (!parse_args(argc, argv, &show_help)) {
         print_usage(argv[0]);
         return EXIT_FAILURE;
     }
@@ -121,7 +102,7 @@ int main(int argc, char **argv)
     SpriteSheet sheet;
     Game game;
 
-    if (!platform_init(&platform, scale)) {
+    if (!platform_init(&platform)) {
         return EXIT_FAILURE;
     }
     if (sprites_create(&sheet, platform.renderer)) {

@@ -36,7 +36,7 @@ static void test_bounces_on_floor(void)
 
     int bounces = 0;
     bool was_rising = false;
-    for (int tick = 0; tick < 40 && pool.items[0].state == PROJECTILE_FLYING;
+    for (int tick = 0; tick < 70 && pool.items[0].state == PROJECTILE_FLYING;
          tick++) {
         projectile_pool_update(&pool, &map);
         const bool rising = pool.items[0].body.vel.y < 0.0f;

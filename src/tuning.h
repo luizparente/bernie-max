@@ -19,15 +19,24 @@
 #define PLAYER_GROUND_FRICTION  750.0f
 #define PLAYER_TURN_DECEL      1100.0f  /* braking while pushing the other way */
 #define PLAYER_DUCK_FRICTION    300.0f  /* ducking keeps a short slide */
-#define PLAYER_AIR_ACCEL        480.0f
-#define PLAYER_AIR_DRAG         120.0f
+#define PLAYER_AIR_ACCEL        480.0f  /* steering while airborne */
+#define PLAYER_AIR_DRAG           0.0f  /* none: momentum is kept in the air */
 
-/* ---- Bernie: jumping and gravity --------------------------------------- */
-#define PLAYER_JUMP_SPEED       360.0f  /* ~4.5 tiles with the button held */
+/*
+ * ---- Jumping and gravity --------------------------------------------------
+ * One constant gravity acts on everything, rising or falling, so a jump is a
+ * symmetric parabola (h = v^2 / 2g, apex at t = v / g). Instead of picking g
+ * and v by hand we choose how high and how long the jump is and derive both:
+ *   g = 2h / t^2        v = 2h / t
+ */
+#define PLAYER_JUMP_HEIGHT       50.4f  /* px at the apex, button held (~3 tiles) */
+#define PLAYER_JUMP_APEX_TIME     0.35f /* seconds from take-off to the apex */
+#define GRAVITY    (2.0f * PLAYER_JUMP_HEIGHT / \
+                    (PLAYER_JUMP_APEX_TIME * PLAYER_JUMP_APEX_TIME))
+#define PLAYER_JUMP_SPEED  (2.0f * PLAYER_JUMP_HEIGHT / PLAYER_JUMP_APEX_TIME)
+
 #define PLAYER_JUMP_CUT_SPEED   140.0f  /* upward speed cap once released */
-#define PLAYER_GRAVITY_RISE     900.0f
-#define PLAYER_GRAVITY_FALL    1300.0f
-#define PLAYER_MAX_FALL_SPEED   380.0f
+#define PLAYER_MAX_FALL_SPEED   380.0f  /* terminal velocity */
 #define PLAYER_COYOTE_TIME        0.08f /* grace after walking off a ledge */
 #define PLAYER_JUMP_BUFFER_TIME   0.10f /* early press remembered until landing */
 
@@ -55,7 +64,6 @@
 #define SNOWBALL_SPEED         170.0f
 #define SNOWBALL_START_VY       60.0f
 #define SNOWBALL_BOUNCE_SPEED  200.0f
-#define SNOWBALL_GRAVITY       900.0f
 #define SNOWBALL_MAX_FALL      300.0f
 #define SNOWBALL_LIFETIME        3.0f
 #define SNOWBALL_BURST_TIME      0.15f

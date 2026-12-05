@@ -21,19 +21,17 @@ typedef struct Platform {
 typedef struct PlatformEvents {
     bool quit;
     bool toggle_debug;
-    bool toggle_fullscreen;
 } PlatformEvents;
 
 /*
- * Opens a window of SCREEN_W x SCREEN_H scaled by `scale`. The picture is
- * always drawn at the logical resolution and scaled by whole factors, so
- * pixels stay crisp when the window is resized.
+ * Opens the game fullscreen at the desktop resolution (the game always runs
+ * fullscreen). The picture is drawn at the logical resolution and scaled by
+ * whole factors, centred with black borders, so pixels stay crisp.
  */
-bool platform_init(Platform *platform, int scale);
+bool platform_init(Platform *platform);
 void platform_shutdown(Platform *platform);
 
 PlatformEvents platform_poll_events(void);
-void platform_toggle_fullscreen(Platform *platform);
 
 /* Samples the keyboard into a Button bitmask (see input.h). */
 uint32_t platform_read_buttons(void);

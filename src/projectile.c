@@ -62,7 +62,7 @@ static void update_flying(Projectile *projectile, const TileMap *map)
     Body *body = &projectile->body;
 
     projectile->timer += TICK_DT;
-    body->vel.y = minf(body->vel.y + SNOWBALL_GRAVITY * TICK_DT,
+    body->vel.y = minf(body->vel.y + GRAVITY * TICK_DT,
                        SNOWBALL_MAX_FALL);
 
     const Contacts contacts = physics_move(map, body, TICK_DT);

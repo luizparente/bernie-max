@@ -138,12 +138,15 @@ static void update_jump(Player *player, const Input *input)
     }
 }
 
-static void apply_gravity(Player *player)
+/*
+ * Gravity is integrated kick-drift-kick (velocity Verlet): half the velocity
+ * change before the move and half after. For a constant acceleration this
+ * reproduces the exact parabola h = v^2 / 2g, whatever the tick rate.
+ */
+static void kick_gravity(Player *player, float seconds)
 {
     Vec2 *vel = &player->body.vel;
-    const float gravity = vel->y < 0.0f ? PLAYER_GRAVITY_RISE
-                                        : PLAYER_GRAVITY_FALL;
-    vel->y = minf(vel->y + gravity * TICK_DT, PLAYER_MAX_FALL_SPEED);
+    vel->y = minf(vel->y + GRAVITY * seconds, PLAYER_MAX_FALL_SPEED);
 }
 
 /* ---- Actions ------------------------------------------------------------ */
@@ -214,11 +217,14 @@ void player_update(Player *player, const Input *input, TileMap *map,
     update_facing(player, dir);
     update_horizontal(player, input, dir);
     update_jump(player, input);
-    apply_gravity(player);
+    kick_gravity(player, TICK_DT / 2.0f);
 
     /* Landing is detected by the downward push gravity applies every tick. */
     const Contacts contacts = physics_move(map, &player->body, TICK_DT);
     player->on_ground = contacts.bottom;
+    if (!contacts.bottom) {
+        kick_gravity(player, TICK_DT / 2.0f);   /* grounded: velocity stays 0 */
+    }
 
     if (player->on_ground && !player->ducking) {
         player->walk_distance += fabsf(player->body.vel.x) * TICK_DT;

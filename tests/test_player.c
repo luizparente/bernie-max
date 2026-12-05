@@ -172,11 +172,67 @@ static void test_variable_jump_height(void)
     const float full = jump_peak(BUTTON_JUMP, 90);
     const float tap = jump_peak(BUTTON_JUMP, 2);
 
-    /* Held: about 4.5 tiles (v^2 / 2g, minus integration error). */
-    CHECK(full > 64.0f && full < 76.0f);
+    /* Held: the tuned jump height (allowing for per-tick integration). */
+    CHECK_NEAR(full, PLAYER_JUMP_HEIGHT, 0.5f);
     /* A tap is a short hop, clearly lower than a full jump. */
     CHECK(tap > 4.0f);
     CHECK(tap < full * 0.5f);
+}
+
+/* Gravity is one constant: the rise and the fall take equal time (parabola). */
+static void test_jump_is_a_symmetric_parabola(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    fx.player.body.pos.x = 6.0f * TILE_SIZE;
+    settle(&fx);
+    const float ground = feet(&fx);
+
+    int rise_ticks = 0;
+    int fall_ticks = 0;
+    bool peaked = false;
+    for (int i = 0; i < 120 && !(peaked && fx.player.on_ground); i++) {
+        tick(&fx, i < 100 ? BUTTON_JUMP : 0u);
+        if (!fx.player.on_ground && fx.player.body.vel.y < 0.0f) {
+            rise_ticks++;
+        } else if (!fx.player.on_ground) {
+            peaked = true;
+            fall_ticks++;
+        }
+    }
+    CHECK(peaked && fx.player.on_ground);
+    CHECK_NEAR(feet(&fx), ground, 0.01f);
+    CHECK_NEAR((float)rise_ticks * TICK_DT, PLAYER_JUMP_APEX_TIME, 0.05f);
+    CHECK(abs(rise_ticks - fall_ticks) <= 2);
+    fixture_free(&fx);
+}
+
+/* Momentum is conserved in the air, and the player can still steer. */
+static void test_air_control(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    fx.player.body.pos.x = 4.0f * TILE_SIZE;
+    settle(&fx);
+
+    for (int i = 0; i < 20; i++) {          /* run up to speed */
+        tick(&fx, BUTTON_RIGHT);
+    }
+    tick(&fx, BUTTON_RIGHT | BUTTON_JUMP);
+    CHECK(!fx.player.on_ground);
+
+    const float launch_speed = fx.player.body.vel.x;
+    CHECK(launch_speed > 0.0f);
+    for (int i = 0; i < 5; i++) {           /* hands off: no drag in the air */
+        tick(&fx, BUTTON_JUMP);
+    }
+    CHECK_NEAR(fx.player.body.vel.x, launch_speed, 0.01f);
+
+    for (int i = 0; i < 10; i++) {          /* steer back against the motion */
+        tick(&fx, BUTTON_LEFT | BUTTON_JUMP);
+    }
+    CHECK(fx.player.body.vel.x < launch_speed - 20.0f);
+    fixture_free(&fx);
 }
 
 static void test_jump_needs_a_fresh_press(void)
@@ -526,6 +582,8 @@ void test_player(void)
     test_turning_brakes_before_reversing();
     test_wall_blocks_walking();
     test_variable_jump_height();
+    test_jump_is_a_symmetric_parabola();
+    test_air_control();
     test_jump_needs_a_fresh_press();
     test_jump_buffer();
     test_coyote_time();
