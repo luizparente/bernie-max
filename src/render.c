@@ -1,0 +1,176 @@
+#include "render.h"
+
+#include <math.h>
+
+#include "config.h"
+#include "player.h"
+#include "projectile.h"
+#include "tilemap.h"
+
+/* Walk cycle: step -> frame, so two strides share the "passing" pose. */
+static const SpriteId k_walk_frames[4] = {
+    SPRITE_PLAYER_WALK_0,
+    SPRITE_PLAYER_WALK_1,
+    SPRITE_PLAYER_WALK_2,
+    SPRITE_PLAYER_WALK_1,
+};
+
+/* Rounds a world coordinate to the nearest screen pixel. */
+static int to_pixel(float value)
+{
+    return (int)floorf(value + 0.5f);
+}
+
+static void draw_sprite(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                        SpriteId id, int x, int y, bool flip)
+{
+    const SDL_Rect *src = &sheet->rects[id];
+    const SDL_Rect dst = { x, y, src->w, src->h };
+    SDL_RenderCopyEx(renderer, sheet->atlas, src, &dst, 0.0, NULL,
+                     flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+}
+
+static SpriteId tile_sprite(const TileMap *map, int col, int row)
+{
+    switch (tilemap_get(map, col, row)) {
+    case TILE_GROUND:
+        /* Snow settles on ground, bricks and presents, but not under more
+         * ground. */
+        return tilemap_get(map, col, row - 1) == TILE_GROUND
+            ? SPRITE_TILE_GROUND : SPRITE_TILE_GROUND_TOP;
+    case TILE_BRICK:
+        return SPRITE_TILE_BRICK;
+    case TILE_PRESENT:
+        return SPRITE_TILE_PRESENT;
+    default:
+        return SPRITE_COUNT;    /* nothing to draw */
+    }
+}
+
+static void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                       const TileMap *map)
+{
+    for (int row = 0; row < map->rows; row++) {
+        for (int col = 0; col < map->cols; col++) {
+            const SpriteId id = tile_sprite(map, col, row);
+            if (id != SPRITE_COUNT) {
+                draw_sprite(renderer, sheet, id, col * TILE_SIZE,
+                            row * TILE_SIZE, false);
+            }
+        }
+    }
+}
+
+static void draw_projectiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                             const ProjectilePool *pool)
+{
+    for (int i = 0; i < MAX_PROJECTILES; i++) {
+        const Projectile *p = &pool->items[i];
+        if (p->state == PROJECTILE_INACTIVE) {
+            continue;
+        }
+
+        /* The 8px art is centred on the 6px hitbox. */
+        const int x = to_pixel(p->body.pos.x + p->body.size.x / 2.0f) - 4;
+        const int y = to_pixel(p->body.pos.y + p->body.size.y / 2.0f) - 4;
+        SpriteId id = SPRITE_SNOWBALL;
+        if (p->state == PROJECTILE_BURST) {
+            id = p->timer < SNOWBALL_BURST_TIME / 2.0f ? SPRITE_BURST_0
+                                                       : SPRITE_BURST_1;
+        }
+        draw_sprite(renderer, sheet, id, x, y, false);
+    }
+}
+
+static SpriteId player_sprite(const Player *player)
+{
+    switch (player_pose(player)) {
+    case PLAYER_POSE_WALK:
+        return k_walk_frames[player_walk_step(player)];
+    case PLAYER_POSE_JUMP:
+        return SPRITE_PLAYER_JUMP;
+    case PLAYER_POSE_DUCK:
+        return SPRITE_PLAYER_DUCK;
+    case PLAYER_POSE_PUNCH:
+        return SPRITE_PLAYER_PUNCH;
+    case PLAYER_POSE_PUNCH_AIR:
+        return SPRITE_PLAYER_PUNCH_AIR;
+    case PLAYER_POSE_PUNCH_DUCK:
+        return SPRITE_PLAYER_PUNCH_DUCK;
+    case PLAYER_POSE_THROW:
+        return SPRITE_PLAYER_THROW;
+    case PLAYER_POSE_THROW_AIR:
+        return SPRITE_PLAYER_THROW_AIR;
+    case PLAYER_POSE_IDLE:
+    default:
+        return SPRITE_PLAYER_IDLE;
+    }
+}
+
+static void draw_player(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                        const Player *player)
+{
+    const Body *body = &player->body;
+    const int x = to_pixel(body->pos.x + body->size.x / 2.0f) -
+                  SPRITE_PLAYER_SIZE / 2;
+    const int y = to_pixel(body->pos.y + body->size.y) - SPRITE_PLAYER_SIZE;
+
+    draw_sprite(renderer, sheet, player_sprite(player), x, y,
+                player->facing == FACING_LEFT);
+}
+
+/* ---- Debug overlay ------------------------------------------------------ */
+
+static void outline_rect(SDL_Renderer *renderer, Rect rect, Uint8 r, Uint8 g,
+                         Uint8 b)
+{
+    const SDL_Rect box = { to_pixel(rect.x), to_pixel(rect.y),
+                           to_pixel(rect.w), to_pixel(rect.h) };
+    SDL_SetRenderDrawColor(renderer, r, g, b, 255);
+    SDL_RenderDrawRect(renderer, &box);
+}
+
+static void draw_debug(SDL_Renderer *renderer, const Game *game)
+{
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 28);
+    for (int col = 1; col < game->map.cols; col++) {
+        SDL_RenderDrawLine(renderer, col * TILE_SIZE, 0, col * TILE_SIZE,
+                           SCREEN_H);
+    }
+    for (int row = 1; row < game->map.rows; row++) {
+        SDL_RenderDrawLine(renderer, 0, row * TILE_SIZE, SCREEN_W,
+                           row * TILE_SIZE);
+    }
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+
+    outline_rect(renderer, body_rect(&game->player.body), 0, 255, 0);
+
+    Rect fist;
+    if (player_fist_rect(&game->player, &fist)) {
+        outline_rect(renderer, fist, 255, 40, 40);
+    }
+
+    for (int i = 0; i < MAX_PROJECTILES; i++) {
+        const Projectile *p = &game->projectiles.items[i];
+        if (p->state == PROJECTILE_FLYING) {
+            outline_rect(renderer, body_rect(&p->body), 255, 230, 0);
+        }
+    }
+}
+
+void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                 const Game *game, bool debug_overlay)
+{
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+
+    SDL_RenderCopy(renderer, sheet->background, NULL, NULL);
+    draw_tiles(renderer, sheet, &game->map);
+    draw_projectiles(renderer, sheet, &game->projectiles);
+    draw_player(renderer, sheet, &game->player);
+
+    if (debug_overlay) {
+        draw_debug(renderer, game);
+    }
+}

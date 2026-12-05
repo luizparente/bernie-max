@@ -1,0 +1,73 @@
+# Bernie Max and the Rescue of Santa Claus
+#
+#   make            build the game           (build/bernie-max)
+#   make run        build and play
+#   make test       build and run the engine unit tests (no display needed)
+#   make shots      render reference screenshots to build/shots/ (no display)
+#   make SAN=1 ...  build with AddressSanitizer + UndefinedBehaviorSanitizer
+#   make clean
+
+CC         ?= cc
+PKG_CONFIG ?= pkg-config
+BUILD      := build
+
+CFLAGS ?= -O2 -g
+WARNINGS := -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wdouble-promotion \
+            -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wformat=2 \
+            -Wundef -Wvla
+ALL_CFLAGS := -std=c11 $(WARNINGS) -MMD -MP -Isrc $(CFLAGS)
+LDLIBS     := -lm
+
+ifdef SAN
+ALL_CFLAGS += -fsanitize=address,undefined -fno-omit-frame-pointer
+LDFLAGS    += -fsanitize=address,undefined
+endif
+
+SDL_CFLAGS := $(shell $(PKG_CONFIG) --cflags sdl2)
+SDL_LIBS   := $(shell $(PKG_CONFIG) --libs sdl2)
+
+# Engine: pure C, no SDL. Everything the unit tests link against.
+ENGINE_SRC := src/input.c src/tilemap.c src/physics.c src/projectile.c \
+              src/player.c src/levels.c src/game.c
+# Platform layer: window, input sampling, sprites, drawing.
+PLATFORM_SRC := src/platform.c src/sprites.c src/render.c
+
+APP_SRC   := src/main.c $(PLATFORM_SRC) $(ENGINE_SRC)
+TEST_SRC  := $(wildcard tests/*.c) $(ENGINE_SRC)
+SHOTS_SRC := tools/render_shots.c $(PLATFORM_SRC) $(ENGINE_SRC)
+
+obj = $(patsubst %.c,$(BUILD)/obj/%.o,$(1))
+
+APP_BIN   := $(BUILD)/bernie-max
+TEST_BIN  := $(BUILD)/run-tests
+SHOTS_BIN := $(BUILD)/render-shots
+
+.PHONY: all run test shots clean
+all: $(APP_BIN)
+
+run: $(APP_BIN)
+	./$(APP_BIN)
+
+test: $(TEST_BIN)
+	./$(TEST_BIN)
+
+shots: $(SHOTS_BIN)
+	SDL_VIDEODRIVER=dummy ./$(SHOTS_BIN) $(BUILD)/shots
+
+$(APP_BIN): $(call obj,$(APP_SRC))
+	$(CC) $(LDFLAGS) $^ -o $@ $(SDL_LIBS) $(LDLIBS)
+
+$(SHOTS_BIN): $(call obj,$(SHOTS_SRC))
+	$(CC) $(LDFLAGS) $^ -o $@ $(SDL_LIBS) $(LDLIBS)
+
+$(TEST_BIN): $(call obj,$(TEST_SRC))
+	$(CC) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
+$(BUILD)/obj/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(ALL_CFLAGS) $(SDL_CFLAGS) -c $< -o $@
+
+clean:
+	rm -rf $(BUILD)
+
+-include $(shell find $(BUILD) -name '*.d' 2>/dev/null)

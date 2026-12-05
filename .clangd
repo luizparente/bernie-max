@@ -1,0 +1,7 @@
+CompileFlags:
+  Add: [-Isrc, -I/usr/include/SDL2, -D_REENTRANT, -std=c11]
+---
+If:
+  PathMatch: .*\.h
+CompileFlags:
+  Add: [-xc]

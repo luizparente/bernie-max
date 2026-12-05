@@ -1,0 +1,26 @@
+#include <stdio.h>
+
+#include "test.h"
+
+int g_test_checks;
+int g_test_failures;
+
+#define RUN_SUITE(suite)                                                     \
+    do {                                                                     \
+        const int before_ = g_test_failures;                                 \
+        suite();                                                             \
+        printf("%-18s %s\n", #suite,                                         \
+               g_test_failures == before_ ? "ok" : "FAILED");                \
+    } while (0)
+
+int main(void)
+{
+    RUN_SUITE(test_input);
+    RUN_SUITE(test_tilemap);
+    RUN_SUITE(test_physics);
+    RUN_SUITE(test_projectile);
+    RUN_SUITE(test_player);
+
+    printf("\n%d checks, %d failed\n", g_test_checks, g_test_failures);
+    return g_test_failures == 0 ? 0 : 1;
+}

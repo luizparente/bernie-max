@@ -1,0 +1,257 @@
+#include "player.h"
+
+#include <math.h>
+#include <string.h>
+
+#include "config.h"
+#include "mathutil.h"
+#include "tuning.h"
+
+void player_init(Player *player, Vec2 feet)
+{
+    memset(player, 0, sizeof *player);
+    player->body.size = (Vec2){ PLAYER_WIDTH, PLAYER_HEIGHT };
+    player->body.pos = (Vec2){ feet.x - PLAYER_WIDTH / 2.0f,
+                               feet.y - PLAYER_HEIGHT };
+    player->facing = FACING_RIGHT;
+}
+
+static float feet_y(const Player *player)
+{
+    return player->body.pos.y + player->body.size.y;
+}
+
+static bool is_busy(const Player *player)
+{
+    return player->punch_timer > 0.0f || player->throw_timer > 0.0f;
+}
+
+/* ---- Per-tick steps ----------------------------------------------------- */
+
+static void tick_timers(Player *player, const Input *input)
+{
+    player->coyote_timer = player->on_ground
+        ? PLAYER_COYOTE_TIME
+        : maxf(player->coyote_timer - TICK_DT, 0.0f);
+
+    player->jump_buffer_timer = input_was_pressed(input, BUTTON_JUMP)
+        ? PLAYER_JUMP_BUFFER_TIME
+        : maxf(player->jump_buffer_timer - TICK_DT, 0.0f);
+
+    player->punch_timer = maxf(player->punch_timer - TICK_DT, 0.0f);
+    player->throw_timer = maxf(player->throw_timer - TICK_DT, 0.0f);
+}
+
+/* Changes the box height while keeping the feet in place. */
+static void set_height(Player *player, float height)
+{
+    player->body.pos.y += player->body.size.y - height;
+    player->body.size.y = height;
+}
+
+static bool has_headroom(const Player *player, const TileMap *map)
+{
+    const Rect standing = {
+        player->body.pos.x,
+        feet_y(player) - PLAYER_HEIGHT,
+        PLAYER_WIDTH,
+        PLAYER_HEIGHT
+    };
+    return !tilemap_rect_is_blocked(map, standing);
+}
+
+/*
+ * Ducking starts on the ground with DOWN held and ends when DOWN is released
+ * or Bernie leaves the ground, but only if there is room to stand up.
+ */
+static void update_ducking(Player *player, const Input *input,
+                           const TileMap *map)
+{
+    const bool wants_duck = player->on_ground &&
+                            input_is_held(input, BUTTON_DOWN);
+
+    if (wants_duck && !player->ducking) {
+        set_height(player, PLAYER_DUCK_HEIGHT);
+        player->ducking = true;
+    } else if (!wants_duck && player->ducking && has_headroom(player, map)) {
+        set_height(player, PLAYER_HEIGHT);
+        player->ducking = false;
+    }
+}
+
+static void update_facing(Player *player, int dir)
+{
+    if (dir != 0 && player->punch_timer <= 0.0f) {
+        player->facing = (Facing)dir;
+    }
+}
+
+static void update_horizontal(Player *player, const Input *input, int dir)
+{
+    Vec2 *vel = &player->body.vel;
+    const bool opposing = dir != 0 && signf(vel->x) == -dir;
+    float target = (float)dir * PLAYER_MAX_SPEED;
+    float rate;
+
+    if (!player->on_ground) {
+        rate = dir == 0 ? PLAYER_AIR_DRAG : PLAYER_AIR_ACCEL;
+    } else if (player->ducking && input_is_held(input, BUTTON_DOWN)) {
+        target = 0.0f;                      /* ducked: no walking, short slide */
+        rate = PLAYER_DUCK_FRICTION;
+    } else if (player->punch_timer > 0.0f) {
+        target = 0.0f;                      /* planted feet while punching */
+        rate = PLAYER_GROUND_FRICTION;
+    } else if (dir == 0) {
+        rate = PLAYER_GROUND_FRICTION;
+    } else {
+        rate = opposing ? PLAYER_TURN_DECEL : PLAYER_GROUND_ACCEL;
+        if (player->ducking) {              /* squeezed under a low ceiling */
+            target = (float)dir * PLAYER_CRAWL_SPEED;
+        }
+    }
+
+    vel->x = approachf(vel->x, target, rate * TICK_DT);
+}
+
+/*
+ * Jump with a short grace period after leaving a ledge (coyote time) and a
+ * short memory of an early press (jump buffer). Releasing the button while
+ * rising cuts the jump short, giving variable height.
+ */
+static void update_jump(Player *player, const Input *input)
+{
+    Vec2 *vel = &player->body.vel;
+
+    if (player->jump_buffer_timer > 0.0f && player->coyote_timer > 0.0f) {
+        vel->y = -PLAYER_JUMP_SPEED;
+        player->jumping = true;
+        player->on_ground = false;
+        player->coyote_timer = 0.0f;
+        player->jump_buffer_timer = 0.0f;
+    } else if (player->jumping) {
+        if (vel->y >= 0.0f) {
+            player->jumping = false;
+        } else if (!input_is_held(input, BUTTON_JUMP) &&
+                   vel->y < -PLAYER_JUMP_CUT_SPEED) {
+            vel->y = -PLAYER_JUMP_CUT_SPEED;
+        }
+    }
+}
+
+static void apply_gravity(Player *player)
+{
+    Vec2 *vel = &player->body.vel;
+    const float gravity = vel->y < 0.0f ? PLAYER_GRAVITY_RISE
+                                        : PLAYER_GRAVITY_FALL;
+    vel->y = minf(vel->y + gravity * TICK_DT, PLAYER_MAX_FALL_SPEED);
+}
+
+/* ---- Actions ------------------------------------------------------------ */
+
+bool player_fist_rect(const Player *player, Rect *out)
+{
+    const float elapsed = PLAYER_PUNCH_DURATION - player->punch_timer;
+    if (player->punch_timer <= 0.0f ||
+        elapsed < PLAYER_PUNCH_ACTIVE_START ||
+        elapsed > PLAYER_PUNCH_ACTIVE_END) {
+        return false;
+    }
+
+    const Body *body = &player->body;
+    const float top = player->ducking ? PLAYER_FIST_TOP_DUCK
+                                      : PLAYER_FIST_TOP_STAND;
+    out->w = PLAYER_FIST_REACH;
+    out->h = PLAYER_FIST_HEIGHT;
+    out->y = feet_y(player) - top;
+    out->x = player->facing == FACING_RIGHT ? body->pos.x + body->size.x
+                                            : body->pos.x - out->w;
+    return true;
+}
+
+static void try_punch(Player *player, const Input *input, TileMap *map)
+{
+    if (input_was_pressed(input, BUTTON_PUNCH) && !is_busy(player)) {
+        player->punch_timer = PLAYER_PUNCH_DURATION;
+    }
+
+    Rect fist;
+    if (player_fist_rect(player, &fist)) {
+        tilemap_break_in_rect(map, fist);
+    }
+}
+
+static void try_throw(Player *player, const Input *input, const TileMap *map,
+                      ProjectilePool *projectiles)
+{
+    if (!input_was_pressed(input, BUTTON_THROW) || is_busy(player) ||
+        projectile_pool_flying_count(projectiles) >= PLAYER_MAX_SNOWBALLS) {
+        return;
+    }
+
+    const Body *body = &player->body;
+    const float hand_top = player->ducking ? PLAYER_HAND_TOP_DUCK
+                                           : PLAYER_HAND_TOP_STAND;
+    const Vec2 origin = {
+        player->facing == FACING_RIGHT ? body->pos.x + body->size.x
+                                       : body->pos.x - SNOWBALL_SIZE,
+        feet_y(player) - hand_top
+    };
+
+    if (projectile_spawn(projectiles, map, origin, player->facing)) {
+        player->throw_timer = PLAYER_THROW_DURATION;
+    }
+}
+
+/* ---- Public API --------------------------------------------------------- */
+
+void player_update(Player *player, const Input *input, TileMap *map,
+                   ProjectilePool *projectiles)
+{
+    const int dir = input_axis_x(input);
+
+    tick_timers(player, input);
+    update_ducking(player, input, map);
+    update_facing(player, dir);
+    update_horizontal(player, input, dir);
+    update_jump(player, input);
+    apply_gravity(player);
+
+    /* Landing is detected by the downward push gravity applies every tick. */
+    const Contacts contacts = physics_move(map, &player->body, TICK_DT);
+    player->on_ground = contacts.bottom;
+
+    if (player->on_ground && !player->ducking) {
+        player->walk_distance += fabsf(player->body.vel.x) * TICK_DT;
+    } else if (!player->on_ground) {
+        player->walk_distance = 0.0f;
+    }
+
+    try_punch(player, input, map);
+    try_throw(player, input, map, projectiles);
+}
+
+PlayerPose player_pose(const Player *player)
+{
+    const bool punching = player->punch_timer > 0.0f;
+    const bool throwing = player->throw_timer > 0.0f;
+
+    if (player->ducking) {
+        return punching ? PLAYER_POSE_PUNCH_DUCK : PLAYER_POSE_DUCK;
+    }
+    if (punching) {
+        return player->on_ground ? PLAYER_POSE_PUNCH : PLAYER_POSE_PUNCH_AIR;
+    }
+    if (throwing) {
+        return player->on_ground ? PLAYER_POSE_THROW : PLAYER_POSE_THROW_AIR;
+    }
+    if (!player->on_ground) {
+        return PLAYER_POSE_JUMP;
+    }
+    return fabsf(player->body.vel.x) > 1.0f ? PLAYER_POSE_WALK
+                                            : PLAYER_POSE_IDLE;
+}
+
+int player_walk_step(const Player *player)
+{
+    return (int)(player->walk_distance / PLAYER_WALK_STRIDE_PX) & 3;
+}

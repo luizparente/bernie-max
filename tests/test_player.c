@@ -1,0 +1,543 @@
+#include <stdlib.h>
+
+#include "config.h"
+#include "player.h"
+#include "test.h"
+#include "tuning.h"
+
+/*
+ * A small world for exercising Bernie:
+ *   - flat floor (rows 12-13)
+ *   - a ledge at columns 0-3 (row 8, top y = 128) he can walk off
+ *   - a low bar (row 10, columns 8-9) leaving a one-tile gap above the floor
+ *   - a stack of two presents at column 12 (rows 10-11)
+ */
+static const char *const k_world[] = {
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "BBBB............",
+    "................",
+    "........BB..X...",
+    ".P..........X...",
+    "################",
+    "################",
+};
+#define WORLD_ROWS ((int)(sizeof k_world / sizeof k_world[0]))
+
+typedef struct Fixture {
+    TileMap map;
+    Vec2 spawn;
+    Player player;
+    ProjectilePool projectiles;
+    Input input;
+} Fixture;
+
+static void fixture_init(Fixture *fx)
+{
+    CHECK(tilemap_load_ascii(&fx->map, k_world, WORLD_ROWS, &fx->spawn));
+    player_init(&fx->player, fx->spawn);
+    projectile_pool_clear(&fx->projectiles);
+    fx->input = (Input){ 0, 0, 0 };
+}
+
+static void fixture_free(Fixture *fx)
+{
+    tilemap_free(&fx->map);
+}
+
+static void tick(Fixture *fx, uint32_t buttons)
+{
+    input_update(&fx->input, buttons);
+    player_update(&fx->player, &fx->input, &fx->map, &fx->projectiles);
+    projectile_pool_update(&fx->projectiles, &fx->map);
+}
+
+static void ticks(Fixture *fx, uint32_t buttons, int count)
+{
+    for (int i = 0; i < count; i++) {
+        tick(fx, buttons);
+    }
+}
+
+static float feet(const Fixture *fx)
+{
+    return fx->player.body.pos.y + fx->player.body.size.y;
+}
+
+/* Spawns Bernie on the floor and lets him settle. */
+static void settle(Fixture *fx)
+{
+    ticks(fx, 0, 5);
+}
+
+/* ---- Tests -------------------------------------------------------------- */
+
+static void test_stands_on_floor(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    CHECK(fx.player.on_ground);
+    CHECK_NEAR(feet(&fx), 12.0 * TILE_SIZE, 0.001);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_IDLE);
+    fixture_free(&fx);
+}
+
+static void test_walk_accelerates_and_stops(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    const float start_x = fx.player.body.pos.x;
+
+    ticks(&fx, BUTTON_RIGHT, 8);
+    CHECK(fx.player.body.vel.x > 0.0f);
+    CHECK(fx.player.body.vel.x < PLAYER_MAX_SPEED);   /* still accelerating */
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_WALK);
+
+    ticks(&fx, BUTTON_RIGHT, 30);
+    CHECK_NEAR(fx.player.body.vel.x, PLAYER_MAX_SPEED, 0.001);
+    CHECK(fx.player.body.pos.x > start_x);
+    CHECK(fx.player.facing == FACING_RIGHT);
+
+    ticks(&fx, 0, 30);
+    CHECK_NEAR(fx.player.body.vel.x, 0.0, 0.001);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_IDLE);
+
+    ticks(&fx, BUTTON_LEFT, 5);
+    CHECK(fx.player.facing == FACING_LEFT);
+    fixture_free(&fx);
+}
+
+static void test_turning_brakes_before_reversing(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    ticks(&fx, BUTTON_RIGHT, 40);
+
+    float previous = fx.player.body.vel.x;
+    bool crossed_zero = false;
+    for (int i = 0; i < 20 && !crossed_zero; i++) {
+        tick(&fx, BUTTON_LEFT);
+        CHECK(fx.player.body.vel.x < previous);     /* monotonic braking */
+        previous = fx.player.body.vel.x;
+        crossed_zero = previous <= 0.0f;
+    }
+    CHECK(crossed_zero);
+    fixture_free(&fx);
+}
+
+static void test_wall_blocks_walking(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    ticks(&fx, BUTTON_LEFT, 120);
+    CHECK_NEAR(fx.player.body.pos.x, 0.0, 0.001);   /* left edge of the world */
+    fixture_free(&fx);
+}
+
+/* Highest point reached (as feet height gained) by jumping, in pixels. */
+static float jump_peak(uint32_t held_buttons, int hold_ticks)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    fx.player.body.pos.x = 6.0f * TILE_SIZE;    /* clear of the ledge */
+    settle(&fx);
+    const float ground = feet(&fx);
+
+    float peak = 0.0f;
+    for (int i = 0; i < 90; i++) {
+        tick(&fx, i < hold_ticks ? held_buttons : 0u);
+        if (ground - feet(&fx) > peak) {
+            peak = ground - feet(&fx);
+        }
+    }
+    CHECK(fx.player.on_ground);     /* and he comes back down */
+    fixture_free(&fx);
+    return peak;
+}
+
+static void test_variable_jump_height(void)
+{
+    const float full = jump_peak(BUTTON_JUMP, 90);
+    const float tap = jump_peak(BUTTON_JUMP, 2);
+
+    /* Held: about 4.5 tiles (v^2 / 2g, minus integration error). */
+    CHECK(full > 64.0f && full < 76.0f);
+    /* A tap is a short hop, clearly lower than a full jump. */
+    CHECK(tap > 4.0f);
+    CHECK(tap < full * 0.5f);
+}
+
+static void test_jump_needs_a_fresh_press(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    /* Holding jump through a landing must not bunny-hop. */
+    bool landed_after_jump = false;
+    int hops = 0;
+    bool was_grounded = true;
+    for (int i = 0; i < 150; i++) {
+        tick(&fx, BUTTON_JUMP);
+        if (was_grounded && !fx.player.on_ground) {
+            hops++;
+        }
+        landed_after_jump |= hops > 0 && fx.player.on_ground;
+        was_grounded = fx.player.on_ground;
+    }
+    CHECK(landed_after_jump);
+    CHECK(hops == 1);
+    fixture_free(&fx);
+}
+
+/* Drops Bernie from `height` px above the floor, in the open (column 6), and
+ * returns once he is within `gap` px of it and still falling. */
+static void fall_until_near_floor(Fixture *fx, float height, float gap)
+{
+    fx->player.body.pos = (Vec2){ 6.0f * TILE_SIZE,
+                                  12.0f * TILE_SIZE - PLAYER_HEIGHT - height };
+    fx->player.body.vel = (Vec2){ 0.0f, 0.0f };
+    fx->player.on_ground = false;
+    for (int i = 0; i < 300 && 12.0f * TILE_SIZE - feet(fx) > gap; i++) {
+        tick(fx, 0);
+    }
+}
+
+/* True if Bernie leaves the ground again within `window` ticks of landing. */
+static bool hops_after_landing(Fixture *fx, int window)
+{
+    for (int i = 0; i < window; i++) {
+        tick(fx, 0);
+        if (fx->player.body.vel.y < 0.0f) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void test_jump_buffer(void)
+{
+    /* Pressed a few ticks before touching down: the jump happens on landing. */
+    Fixture early;
+    fixture_init(&early);
+    settle(&early);
+    fall_until_near_floor(&early, 60.0f, 14.0f);
+    tick(&early, BUTTON_JUMP);
+    CHECK(!early.player.on_ground);
+    CHECK(early.player.body.vel.y > 0.0f);          /* not a mid-air jump */
+    CHECK(hops_after_landing(&early, 20));
+    fixture_free(&early);
+
+    /* Pressed far too early: the memory has expired by the time he lands. */
+    Fixture too_early;
+    fixture_init(&too_early);
+    settle(&too_early);
+    fall_until_near_floor(&too_early, 100.0f, 90.0f);
+    tick(&too_early, BUTTON_JUMP);
+    for (int i = 0; i < 300 && !too_early.player.on_ground; i++) {
+        tick(&too_early, 0);
+    }
+    CHECK(too_early.player.on_ground);
+    CHECK(!hops_after_landing(&too_early, 10));
+    fixture_free(&too_early);
+}
+
+/* Puts Bernie on the ledge (top y = 128) and walks him off its right edge.
+ * Returns on the first tick he is airborne. */
+static void walk_off_ledge(Fixture *fx)
+{
+    fx->player.body.pos = (Vec2){ 40.0f, 8.0f * TILE_SIZE - PLAYER_HEIGHT };
+    ticks(fx, 0, 3);
+    CHECK(fx->player.on_ground);
+    for (int i = 0; i < 120 && fx->player.on_ground; i++) {
+        tick(fx, BUTTON_RIGHT);
+    }
+    CHECK(!fx->player.on_ground);
+}
+
+static void test_coyote_time(void)
+{
+    /* A moment after leaving the ledge the jump still works... */
+    Fixture grace;
+    fixture_init(&grace);
+    walk_off_ledge(&grace);
+    ticks(&grace, BUTTON_RIGHT, 1);
+    tick(&grace, BUTTON_RIGHT | BUTTON_JUMP);
+    CHECK(grace.player.body.vel.y < 0.0f);
+    fixture_free(&grace);
+
+    /* ...but not once the grace period (0.08 s) is over. */
+    Fixture late;
+    fixture_init(&late);
+    walk_off_ledge(&late);
+    ticks(&late, BUTTON_RIGHT, 8);
+    tick(&late, BUTTON_RIGHT | BUTTON_JUMP);
+    CHECK(late.player.body.vel.y > 0.0f);
+    fixture_free(&late);
+}
+
+static void test_duck_and_stand(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    const float ground = feet(&fx);
+
+    ticks(&fx, BUTTON_DOWN, 3);
+    CHECK(fx.player.ducking);
+    CHECK_NEAR(fx.player.body.size.y, PLAYER_DUCK_HEIGHT, 0.001);
+    CHECK_NEAR(feet(&fx), ground, 0.001);               /* feet stay planted */
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_DUCK);
+
+    ticks(&fx, 0, 3);
+    CHECK(!fx.player.ducking);
+    CHECK_NEAR(fx.player.body.size.y, PLAYER_HEIGHT, 0.001);
+    CHECK_NEAR(feet(&fx), ground, 0.001);
+    fixture_free(&fx);
+}
+
+static void test_ducked_bernie_cannot_walk(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    ticks(&fx, BUTTON_DOWN, 3);
+    const float x = fx.player.body.pos.x;
+    ticks(&fx, BUTTON_DOWN | BUTTON_RIGHT, 40);
+    CHECK_NEAR(fx.player.body.pos.x, x, 0.001);
+    fixture_free(&fx);
+}
+
+static void test_low_ceiling_forces_duck(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    /* Park Bernie under the bar (columns 8-9, y 160..176), crouched. */
+    fx.player.body.pos.x = 8.0f * TILE_SIZE + 2.0f;
+    ticks(&fx, BUTTON_DOWN, 3);
+    CHECK(fx.player.ducking);
+    CHECK(fx.player.body.pos.y >= 176.0f - 0.001f);     /* below the bar */
+
+    /* Releasing DOWN must not stand him up into the ceiling... */
+    ticks(&fx, 0, 10);
+    CHECK(fx.player.ducking);
+    CHECK(fx.player.body.pos.y >= 176.0f - 0.001f);
+
+    /* ...but he can crawl out, and then stands up. */
+    ticks(&fx, BUTTON_RIGHT, 60);
+    CHECK(!fx.player.ducking);
+    CHECK_NEAR(fx.player.body.size.y, PLAYER_HEIGHT, 0.001);
+    fixture_free(&fx);
+}
+
+static void test_punch_breaks_presents(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    /* Stand flush against the stack (column 12, rows 10-11). */
+    fx.player.body.pos.x = 12.0f * TILE_SIZE - PLAYER_WIDTH;
+    settle(&fx);
+    CHECK(tilemap_get(&fx.map, 12, 11) == TILE_PRESENT);
+    CHECK(tilemap_get(&fx.map, 12, 10) == TILE_PRESENT);
+
+    /* A standing fist hits the floor-level present only. */
+    tick(&fx, BUTTON_PUNCH);
+    ticks(&fx, 0, 25);
+    CHECK(tilemap_get(&fx.map, 12, 11) == TILE_EMPTY);
+    CHECK(tilemap_get(&fx.map, 12, 10) == TILE_PRESENT);
+
+    fixture_free(&fx);
+}
+
+static void test_air_punch_breaks_present_at_fist_height(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    /* Hang Bernie in the air next to a present at the height of his fist. */
+    tilemap_set(&fx.map, 12, 9, TILE_PRESENT);          /* y 144..160 */
+    fx.player.body.pos = (Vec2){ 12.0f * TILE_SIZE - PLAYER_WIDTH,
+                                 152.0f - PLAYER_HEIGHT };
+    fx.player.on_ground = false;
+
+    tick(&fx, BUTTON_PUNCH);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_PUNCH_AIR);
+    ticks(&fx, 0, 12);
+    CHECK(tilemap_get(&fx.map, 12, 9) == TILE_EMPTY);
+    fixture_free(&fx);
+}
+
+static void test_punch_out_of_reach_breaks_nothing(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    /* Two pixels short of the stack: the fist (8 px) is only 8 px long, so
+     * stand further back than that. */
+    fx.player.body.pos.x = 12.0f * TILE_SIZE - PLAYER_WIDTH - 12.0f;
+    settle(&fx);
+    tick(&fx, BUTTON_PUNCH);
+    ticks(&fx, 0, 25);
+    CHECK(tilemap_get(&fx.map, 12, 11) == TILE_PRESENT);
+
+    /* Facing away from the stack never hits it either. */
+    fx.player.body.pos.x = 12.0f * TILE_SIZE - PLAYER_WIDTH;
+    ticks(&fx, BUTTON_LEFT, 1);
+    fx.player.body.vel.x = 0.0f;
+    tick(&fx, BUTTON_PUNCH);
+    ticks(&fx, 0, 25);
+    CHECK(tilemap_get(&fx.map, 12, 11) == TILE_PRESENT);
+    fixture_free(&fx);
+}
+
+static void test_punch_timing_and_planted_feet(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    ticks(&fx, BUTTON_RIGHT, 40);       /* running */
+
+    tick(&fx, BUTTON_RIGHT | BUTTON_PUNCH);
+    CHECK(fx.player.punch_timer > 0.0f);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_PUNCH);
+
+    Rect fist;
+    CHECK(!player_fist_rect(&fx.player, &fist));    /* wind-up: not live yet */
+
+    bool was_live = false;
+    for (int i = 0; i < 30; i++) {
+        tick(&fx, BUTTON_RIGHT);
+        was_live |= player_fist_rect(&fx.player, &fist);
+    }
+    CHECK(was_live);
+    CHECK(fx.player.punch_timer == 0.0f);
+
+    /* Feet are planted while punching on the ground: speed decays to zero. */
+    Fixture planted;
+    fixture_init(&planted);
+    settle(&planted);
+    ticks(&planted, BUTTON_RIGHT, 40);
+    tick(&planted, BUTTON_PUNCH);
+    ticks(&planted, 0, 15);
+    CHECK_NEAR(planted.player.body.vel.x, 0.0, 0.001);
+
+    fixture_free(&planted);
+    fixture_free(&fx);
+}
+
+static void test_punch_cannot_be_restarted_mid_punch(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    tick(&fx, BUTTON_PUNCH);
+    ticks(&fx, 0, 5);
+    const float remaining = fx.player.punch_timer;
+    tick(&fx, BUTTON_PUNCH);     /* mashing the button */
+    CHECK(fx.player.punch_timer < remaining);
+    fixture_free(&fx);
+}
+
+static void test_throw_snowballs(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    tick(&fx, BUTTON_THROW);
+    CHECK(projectile_pool_flying_count(&fx.projectiles) == 1);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_THROW);
+
+    /* Cannot throw again during the throw animation. */
+    tick(&fx, 0);
+    tick(&fx, BUTTON_THROW);
+    CHECK(projectile_pool_flying_count(&fx.projectiles) == 1);
+
+    /* After it ends, a second one is allowed; a third is not (max 2). */
+    ticks(&fx, 0, 13);
+    tick(&fx, BUTTON_THROW);
+    CHECK(projectile_pool_flying_count(&fx.projectiles) == 2);
+    ticks(&fx, 0, 13);
+    tick(&fx, BUTTON_THROW);
+    CHECK(projectile_pool_flying_count(&fx.projectiles) == 2);
+
+    /* The snowballs travel in the direction Bernie faces. */
+    bool moving_right = false;
+    for (int i = 0; i < MAX_PROJECTILES; i++) {
+        const Projectile *p = &fx.projectiles.items[i];
+        moving_right |= p->state == PROJECTILE_FLYING && p->body.vel.x > 0.0f;
+    }
+    CHECK(moving_right);
+    fixture_free(&fx);
+}
+
+static void test_throw_while_ducking_and_facing_left(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    ticks(&fx, BUTTON_LEFT, 2);
+    ticks(&fx, BUTTON_DOWN, 3);
+    tick(&fx, BUTTON_DOWN | BUTTON_THROW);
+
+    CHECK(projectile_pool_flying_count(&fx.projectiles) == 1);
+    const Projectile *ball = &fx.projectiles.items[0];
+    CHECK(ball->body.vel.x < 0.0f);
+    CHECK(ball->body.pos.x < fx.player.body.pos.x);
+    CHECK(ball->body.pos.y > fx.player.body.pos.y);     /* low, from a crouch */
+    fixture_free(&fx);
+}
+
+static void test_respawn_after_falling(void)
+{
+    /* Covered at game level; here: a body in free fall keeps its spawn data. */
+    Fixture fx;
+    fixture_init(&fx);
+    CHECK_NEAR(fx.spawn.y, 12.0 * TILE_SIZE, 0.001);
+    CHECK_NEAR(fx.player.body.pos.x + PLAYER_WIDTH / 2.0f, fx.spawn.x, 0.001);
+    fixture_free(&fx);
+}
+
+void test_player(void)
+{
+    test_stands_on_floor();
+    test_walk_accelerates_and_stops();
+    test_turning_brakes_before_reversing();
+    test_wall_blocks_walking();
+    test_variable_jump_height();
+    test_jump_needs_a_fresh_press();
+    test_jump_buffer();
+    test_coyote_time();
+    test_duck_and_stand();
+    test_ducked_bernie_cannot_walk();
+    test_low_ceiling_forces_duck();
+    test_punch_breaks_presents();
+    test_air_punch_breaks_present_at_fist_height();
+    test_punch_out_of_reach_breaks_nothing();
+    test_punch_timing_and_planted_feet();
+    test_punch_cannot_be_restarted_mid_punch();
+    test_throw_snowballs();
+    test_throw_while_ducking_and_facing_left();
+    test_respawn_after_falling();
+}

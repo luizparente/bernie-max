@@ -1,0 +1,104 @@
+#include "config.h"
+#include "test.h"
+#include "tilemap.h"
+
+static void test_loading(void)
+{
+    static const char *const rows[] = {
+        "....",
+        ".P.X",
+        "#B##",
+    };
+    TileMap map;
+    Vec2 spawn = { 0.0f, 0.0f };
+
+    CHECK(tilemap_load_ascii(&map, rows, 3, &spawn));
+    CHECK(map.cols == 4 && map.rows == 3);
+    CHECK(tilemap_get(&map, 0, 2) == TILE_GROUND);
+    CHECK(tilemap_get(&map, 1, 2) == TILE_BRICK);
+    CHECK(tilemap_get(&map, 3, 1) == TILE_PRESENT);
+    CHECK(tilemap_get(&map, 1, 1) == TILE_EMPTY);
+    CHECK_NEAR(spawn.x, 1.5 * TILE_SIZE, 0.001);    /* bottom-centre of 'P' */
+    CHECK_NEAR(spawn.y, 2.0 * TILE_SIZE, 0.001);
+    tilemap_free(&map);
+    CHECK(map.tiles == NULL);
+}
+
+static void test_rejects_bad_input(void)
+{
+    static const char *const ragged[] = { "....", "..." };
+    static const char *const unknown[] = { "..?.", ".P.." };
+    static const char *const no_spawn[] = { "....", "####" };
+    TileMap map;
+    Vec2 spawn;
+
+    CHECK(!tilemap_load_ascii(&map, ragged, 2, &spawn));
+    CHECK(!tilemap_load_ascii(&map, unknown, 2, &spawn));
+    CHECK(!tilemap_load_ascii(&map, no_spawn, 2, &spawn));
+    CHECK(!tilemap_load_ascii(&map, no_spawn, 0, &spawn));
+    /* A spawn is optional when the caller does not ask for one. */
+    CHECK(tilemap_load_ascii(&map, no_spawn, 2, NULL));
+    tilemap_free(&map);
+}
+
+static void test_world_bounds(void)
+{
+    TileMap map;
+    CHECK(tilemap_init(&map, 4, 4));
+
+    CHECK(tilemap_is_solid(&map, -1, 0));   /* side walls are solid */
+    CHECK(tilemap_is_solid(&map, 4, 0));
+    CHECK(!tilemap_is_solid(&map, 0, -1));  /* open above ... */
+    CHECK(!tilemap_is_solid(&map, 0, 4));   /* ... and below (pits) */
+    CHECK(tilemap_get(&map, 99, 99) == TILE_EMPTY);
+    tilemap_set(&map, 99, 99, TILE_GROUND); /* silently ignored */
+
+    tilemap_free(&map);
+}
+
+static void test_rect_queries(void)
+{
+    TileMap map;
+    CHECK(tilemap_init(&map, 4, 4));
+    tilemap_set(&map, 1, 1, TILE_GROUND);   /* occupies x 16..32, y 16..32 */
+
+    CHECK(tilemap_rect_is_blocked(&map, (Rect){ 20, 20, 4, 4 }));
+    CHECK(tilemap_rect_is_blocked(&map, (Rect){ 10, 10, 8, 8 }));
+    /* Merely touching an edge is not a collision. */
+    CHECK(!tilemap_rect_is_blocked(&map, (Rect){ 0, 16, 16, 16 }));
+    CHECK(!tilemap_rect_is_blocked(&map, (Rect){ 32, 16, 16, 16 }));
+    CHECK(!tilemap_rect_is_blocked(&map, (Rect){ 16, 0, 16, 16 }));
+    CHECK(!tilemap_rect_is_blocked(&map, (Rect){ 16, 32, 16, 16 }));
+
+    tilemap_free(&map);
+}
+
+static void test_breaking(void)
+{
+    TileMap map;
+    CHECK(tilemap_init(&map, 4, 2));
+    tilemap_set(&map, 1, 0, TILE_PRESENT);
+    tilemap_set(&map, 2, 0, TILE_PRESENT);
+    tilemap_set(&map, 3, 0, TILE_BRICK);
+
+    /* Hits only the first present; bricks are never destroyed. */
+    CHECK(tilemap_break_in_rect(&map, (Rect){ 18, 4, 8, 8 }) == 1);
+    CHECK(tilemap_get(&map, 1, 0) == TILE_EMPTY);
+    CHECK(tilemap_get(&map, 2, 0) == TILE_PRESENT);
+    CHECK(tilemap_break_in_rect(&map, (Rect){ 48, 4, 8, 8 }) == 0);
+    CHECK(tilemap_get(&map, 3, 0) == TILE_BRICK);
+    /* A rect spanning two cells breaks both. */
+    tilemap_set(&map, 1, 0, TILE_PRESENT);
+    CHECK(tilemap_break_in_rect(&map, (Rect){ 28, 4, 8, 8 }) == 2);
+
+    tilemap_free(&map);
+}
+
+void test_tilemap(void)
+{
+    test_loading();
+    test_rejects_bad_input();
+    test_world_bounds();
+    test_rect_queries();
+    test_breaking();
+}

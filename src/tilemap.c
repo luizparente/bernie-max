@@ -1,0 +1,205 @@
+#include "tilemap.h"
+
+#include <limits.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "config.h"
+
+/* Overlaps thinner than this are ignored, absorbing float rounding noise. */
+#define COLLISION_EPSILON 0.001f
+
+typedef struct TileProps {
+    bool solid;
+    bool breakable;
+} TileProps;
+
+static const TileProps k_tile_props[TILE_TYPE_COUNT] = {
+    [TILE_EMPTY]   = { false, false },
+    [TILE_GROUND]  = { true,  false },
+    [TILE_BRICK]   = { true,  false },
+    [TILE_PRESENT] = { true,  true  },
+};
+
+int tile_first_overlapped(float lo)
+{
+    return (int)floorf(lo / (float)TILE_SIZE);
+}
+
+int tile_last_overlapped(float hi)
+{
+    return (int)floorf((hi - COLLISION_EPSILON) / (float)TILE_SIZE);
+}
+
+bool tile_type_is_solid(TileType type)
+{
+    return type >= 0 && type < TILE_TYPE_COUNT && k_tile_props[type].solid;
+}
+
+bool tile_type_is_breakable(TileType type)
+{
+    return type >= 0 && type < TILE_TYPE_COUNT && k_tile_props[type].breakable;
+}
+
+bool tilemap_init(TileMap *map, int cols, int rows)
+{
+    map->cols = 0;
+    map->rows = 0;
+    map->tiles = NULL;
+
+    if (cols <= 0 || rows <= 0 || (size_t)cols > SIZE_MAX / (size_t)rows) {
+        return false;
+    }
+    map->tiles = calloc((size_t)cols * (size_t)rows, sizeof *map->tiles);
+    if (map->tiles == NULL) {
+        return false;
+    }
+    map->cols = cols;
+    map->rows = rows;
+    return true;
+}
+
+void tilemap_free(TileMap *map)
+{
+    free(map->tiles);
+    map->tiles = NULL;
+    map->cols = 0;
+    map->rows = 0;
+}
+
+static bool tile_from_char(char ch, TileType *type)
+{
+    switch (ch) {
+    case '.':
+    case 'P':
+        *type = TILE_EMPTY;
+        return true;
+    case '#':
+        *type = TILE_GROUND;
+        return true;
+    case 'B':
+        *type = TILE_BRICK;
+        return true;
+    case 'X':
+        *type = TILE_PRESENT;
+        return true;
+    default:
+        return false;
+    }
+}
+
+/* Fills the map from `rows`; returns false on a ragged row or unknown glyph. */
+static bool fill_from_ascii(TileMap *map, const char *const *rows,
+                            Vec2 *spawn, bool *spawn_found)
+{
+    for (int row = 0; row < map->rows; row++) {
+        if (rows[row] == NULL || strlen(rows[row]) != (size_t)map->cols) {
+            return false;
+        }
+        for (int col = 0; col < map->cols; col++) {
+            TileType type;
+            if (!tile_from_char(rows[row][col], &type)) {
+                return false;
+            }
+            tilemap_set(map, col, row, type);
+            if (rows[row][col] == 'P' && spawn != NULL) {
+                spawn->x = ((float)col + 0.5f) * (float)TILE_SIZE;
+                spawn->y = (float)(row + 1) * (float)TILE_SIZE;
+                *spawn_found = true;
+            }
+        }
+    }
+    return true;
+}
+
+bool tilemap_load_ascii(TileMap *map, const char *const *rows, int row_count,
+                        Vec2 *spawn)
+{
+    if (rows == NULL || row_count <= 0 || rows[0] == NULL) {
+        return false;
+    }
+    const size_t width = strlen(rows[0]);
+    if (width == 0 || width > (size_t)INT_MAX ||
+        !tilemap_init(map, (int)width, row_count)) {
+        return false;
+    }
+
+    bool spawn_found = false;
+    if (!fill_from_ascii(map, rows, spawn, &spawn_found) ||
+        (spawn != NULL && !spawn_found)) {
+        tilemap_free(map);
+        return false;
+    }
+    return true;
+}
+
+static bool in_bounds(const TileMap *map, int col, int row)
+{
+    return col >= 0 && col < map->cols && row >= 0 && row < map->rows;
+}
+
+TileType tilemap_get(const TileMap *map, int col, int row)
+{
+    if (!in_bounds(map, col, row)) {
+        return TILE_EMPTY;
+    }
+    return map->tiles[row * map->cols + col];
+}
+
+void tilemap_set(TileMap *map, int col, int row, TileType type)
+{
+    if (in_bounds(map, col, row)) {
+        map->tiles[row * map->cols + col] = type;
+    }
+}
+
+bool tilemap_is_solid(const TileMap *map, int col, int row)
+{
+    if (col < 0 || col >= map->cols) {
+        return true;    /* side walls */
+    }
+    return tile_type_is_solid(tilemap_get(map, col, row));
+}
+
+bool tilemap_rect_is_blocked(const TileMap *map, Rect rect)
+{
+    const int col_lo = tile_first_overlapped(rect.x);
+    const int col_hi = tile_last_overlapped(rect.x + rect.w);
+    const int row_lo = tile_first_overlapped(rect.y);
+    const int row_hi = tile_last_overlapped(rect.y + rect.h);
+
+    for (int row = row_lo; row <= row_hi; row++) {
+        for (int col = col_lo; col <= col_hi; col++) {
+            if (tilemap_is_solid(map, col, row)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+int tilemap_break_in_rect(TileMap *map, Rect rect)
+{
+    const int col_lo = tile_first_overlapped(rect.x);
+    const int col_hi = tile_last_overlapped(rect.x + rect.w);
+    const int row_lo = tile_first_overlapped(rect.y);
+    const int row_hi = tile_last_overlapped(rect.y + rect.h);
+    int broken = 0;
+
+    for (int row = row_lo; row <= row_hi; row++) {
+        for (int col = col_lo; col <= col_hi; col++) {
+            if (tile_type_is_breakable(tilemap_get(map, col, row))) {
+                tilemap_set(map, col, row, TILE_EMPTY);
+                broken++;
+            }
+        }
+    }
+    return broken;
+}
+
+float tilemap_pixel_height(const TileMap *map)
+{
+    return (float)(map->rows * TILE_SIZE);
+}

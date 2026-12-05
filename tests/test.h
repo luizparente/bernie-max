@@ -1,0 +1,43 @@
+/*
+ * test.h - Minimal unit-test helpers (no external dependency).
+ */
+#ifndef BERNIE_TEST_H
+#define BERNIE_TEST_H
+
+#include <math.h>
+#include <stdio.h>
+
+extern int g_test_checks;
+extern int g_test_failures;
+
+#define CHECK(condition)                                                     \
+    do {                                                                     \
+        g_test_checks++;                                                     \
+        if (!(condition)) {                                                  \
+            g_test_failures++;                                               \
+            fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__,        \
+                    #condition);                                             \
+        }                                                                    \
+    } while (0)
+
+#define CHECK_NEAR(actual, expected, tolerance)                              \
+    do {                                                                     \
+        const double a_ = (double)(actual);                                  \
+        const double e_ = (double)(expected);                                \
+        g_test_checks++;                                                     \
+        if (fabs(a_ - e_) > (double)(tolerance)) {                           \
+            g_test_failures++;                                               \
+            fprintf(stderr, "  FAIL %s:%d: %s = %g, expected %g (+/- %g)\n", \
+                    __FILE__, __LINE__, #actual, a_, e_,                     \
+                    (double)(tolerance));                                    \
+        }                                                                    \
+    } while (0)
+
+/* Suites, one per test_*.c file. */
+void test_input(void);
+void test_tilemap(void);
+void test_physics(void);
+void test_projectile(void);
+void test_player(void);
+
+#endif /* BERNIE_TEST_H */

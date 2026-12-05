@@ -1,0 +1,93 @@
+# Bernie Max and the Rescue of Santa Claus
+
+An 80's-arcade-style platformer in C11 + SDL2, with Super Mario Bros / Alex Kidd
+mechanics. This is the **engine milestone**: one flat, non-scrolling test room
+where every core mechanic can be exercised and tuned.
+
+## Build & run
+
+Requires a C11 compiler, `make`, `pkg-config` and SDL2 development files.
+
+```sh
+make run          # build and play
+make test         # engine unit tests (headless, no display needed)
+make shots        # render reference screenshots to build/shots/*.bmp
+make SAN=1 test   # same, under AddressSanitizer + UBSan
+```
+
+## Controls
+
+| Action | Keys |
+| --- | --- |
+| Move | Left / Right, A / D |
+| Duck | Down, S |
+| Jump (hold = higher) | Z, Space, Up, W |
+| Punch (breaks presents) | X, J |
+| Throw snowball (max 2 in flight) | C, K |
+| Hitbox / grid overlay | F1 |
+| Fullscreen | F11 |
+| Quit | Esc |
+
+`--scale N` sets the window size (multiple of 256x224).
+
+## Mechanics in this milestone
+
+- **Fixed 60 Hz simulation**, decoupled from the display refresh rate.
+- **Tile collision**: axis-separated AABB sweep (X then Y), flush snapping,
+  contact flags, no tunnelling even at very high speed. World sides are walls;
+  the top and bottom are open.
+- **Movement**: acceleration, friction, and braking when reversing.
+- **Variable-height jump** (release early to cut it), **coyote time** and
+  **jump buffering**.
+- **Ducking**: smaller hitbox (exactly one tile high), short slide, can't walk
+  while holding Down; if there's no headroom Bernie stays ducked and can crawl
+  out.
+- **Punch**: a short-lived fist hitbox in front of Bernie; feet are planted on
+  the ground. A standing fist hits floor-level blocks, so reaching higher ones
+  needs a jump. Destroys present blocks.
+- **Snowballs**: arc forward, bounce along the floor like Mario's fireballs,
+  burst on walls/ceilings, two at a time.
+- Falling out of the world respawns Bernie at the start.
+
+## Layout
+
+```
+src/
+  config.h       screen size, tile size, tick rate
+  tuning.h       every gameplay-feel constant (edit this to tune)
+  --- engine (pure C, no SDL, unit-tested) ---
+  geometry.h     Vec2, Rect, Facing
+  mathutil.h     clamp / approach helpers
+  input.[ch]     button bitmask + pressed/released edges
+  tilemap.[ch]   tile grid, ASCII level loader, collision queries
+  physics.[ch]   Body + physics_move() tile collision
+  player.[ch]    Bernie: movement, jump, duck, punch, throw
+  projectile.[ch] snowball pool
+  levels.[ch]    level data (the test room)
+  game.[ch]      whole simulation state; game_update(input) per tick
+  --- platform (SDL2) ---
+  platform.[ch]  window, event loop, keyboard -> buttons
+  sprites.[ch]   ASCII pixel art -> texture atlas, procedural background
+  render.[ch]    draws a Game
+  main.c         fixed-timestep loop
+tests/           unit tests (one suite per module)
+tools/           render_shots.c: headless screenshots of scripted scenes
+```
+
+The simulation never touches SDL: `game_update(&game, &input)` is a pure
+function of state and input, which is what makes it testable and keeps replays,
+netplay or a different frontend possible later.
+
+## Art
+
+All art is authored as ASCII bitmaps in `src/sprites.c` (one glyph per palette
+colour) and packed into an atlas at start-up, so there are no asset files.
+Bernie's frames are composed from shared head / torso / leg layers so every
+pose stays consistent. `make shots` writes `build/shots/atlas.bmp` to review
+every sprite.
+
+## Suggested next steps
+
+Scrolling camera and larger levels, enemies and damage/lives (the fist hitbox
+and `rect_overlaps` are ready for it), pits and respawn rules, sound, a bitmap
+font and HUD, gamepad input, a title screen.
