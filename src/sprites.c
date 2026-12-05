@@ -172,29 +172,28 @@ BITMAP(k_legs_stand,
     "KBBBBKKBBBBK",
     "KbbbbKKbbbbK");
 
-BITMAP(k_legs_stride_a,     /* front foot planted, back foot lifted */
-    "..KRRKKRRK..",
-    ".KRRK..KRRK.",
-    "KRRK....KRRK",
-    "KBBK....KBBK",
-    "KBBBK...Kbbb",
-    "KbbbK.......");
+/*
+ * Walking legs are the standing legs (same 3px red legs, same boots and soles)
+ * pulled one pixel apart in a stride, so a walking Bernie is recognisably the
+ * standing one. They are 14 wide, one pixel more than the body on each side.
+ * In stride_a the left leg trails with its foot lifted one row; stride_b is its
+ * mirror. The passing frame between them is simply the standing legs.
+ */
+BITMAP(k_legs_stride_a,
+    "..KRRRKKRRRK..",
+    ".KRRRK..KRRRK.",
+    ".KBBBK..KRRRK.",
+    "KBBBBK..KBBBK.",
+    "KbbbbK..KBBBBK",
+    "........KbbbbK");
 
-BITMAP(k_legs_pass,         /* legs together, mid-stride */
-    "..KRRRRRRK..",
-    "..KRRRRRRK..",
-    "..KRRKKRRK..",
-    "..KBBKKBBK..",
-    ".KBBBKKBBBK.",
-    ".KbbbKKbbbK.");
-
-BITMAP(k_legs_stride_b,     /* mirror of stride_a */
-    "..KRRKKRRK..",
-    ".KRRK..KRRK.",
-    "KRRK....KRRK",
-    "KBBK....KBBK",
-    "bbbK...KBBBK",
-    ".......KbbbK");
+BITMAP(k_legs_stride_b,
+    "..KRRRKKRRRK..",
+    ".KRRRK..KRRRK.",
+    ".KRRRK..KBBBK.",
+    ".KBBBK..KBBBBK",
+    "KBBBBK..KbbbbK",
+    "KbbbbK........");
 
 BITMAP(k_legs_jump,
     ".KRRRRRRRRK.",
@@ -352,11 +351,18 @@ typedef struct SpriteDef {
         { &(torso), (torso_x), 12 },                                         \
         { &k_head, HEAD_X, (head_y) } } }
 
+/* Walking frames: like STANDING, with the 14px-wide stride legs. */
+#define WALKING(legs, head_y)                                                \
+    { PLAYER_CELL, PLAYER_CELL, 3, {                                         \
+        { &(legs), BODY_X - 1, 18 },                                         \
+        { &k_torso_idle, BODY_X, 12 },                                       \
+        { &k_head, HEAD_X, (head_y) } } }
+
 static const SpriteDef k_sprite_defs[SPRITE_COUNT] = {
     [SPRITE_PLAYER_IDLE]      = STANDING(k_legs_stand,    k_torso_idle,  BODY_X, 0),
-    [SPRITE_PLAYER_WALK_0]    = STANDING(k_legs_stride_a, k_torso_idle,  BODY_X, 0),
-    [SPRITE_PLAYER_WALK_1]    = STANDING(k_legs_pass,     k_torso_idle,  BODY_X, 1),
-    [SPRITE_PLAYER_WALK_2]    = STANDING(k_legs_stride_b, k_torso_idle,  BODY_X, 0),
+    [SPRITE_PLAYER_WALK_0]    = WALKING(k_legs_stride_a, 0),
+    [SPRITE_PLAYER_WALK_1]    = STANDING(k_legs_stand,    k_torso_idle,  BODY_X, 1),
+    [SPRITE_PLAYER_WALK_2]    = WALKING(k_legs_stride_b, 0),
     [SPRITE_PLAYER_JUMP]      = STANDING(k_legs_jump,     k_torso_jump,  BODY_X, 0),
     /* Punches: the uppercut's construction, with the arm turned to the front
      * and a torso that shows no other arm. */
