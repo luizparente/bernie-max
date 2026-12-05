@@ -87,7 +87,8 @@ static void update_facing(Player *player, int dir)
     }
 }
 
-static void update_horizontal(Player *player, const Input *input, int dir)
+/* Punching and throwing never stop him: he can keep walking through both. */
+static void update_horizontal(Player *player, int dir)
 {
     Vec2 *vel = &player->body.vel;
     const bool opposing = dir != 0 && signf(vel->x) == -dir;
@@ -96,19 +97,18 @@ static void update_horizontal(Player *player, const Input *input, int dir)
 
     if (!player->on_ground) {
         rate = dir == 0 ? PLAYER_AIR_DRAG : PLAYER_AIR_ACCEL;
-    } else if (player->ducking && input_is_held(input, BUTTON_DOWN)) {
-        target = 0.0f;                      /* ducked: no walking, short slide */
-        rate = PLAYER_DUCK_FRICTION;
-    } else if (player->punch_timer > 0.0f) {
-        target = 0.0f;                      /* planted feet while punching */
-        rate = PLAYER_GROUND_FRICTION;
+    } else if (player->ducking) {
+        /* Ducked he shuffles at half speed; coming in faster, he slides down. */
+        target = (float)dir * PLAYER_DUCK_SPEED;
+        if (dir == 0 || fabsf(vel->x) > PLAYER_DUCK_SPEED) {
+            rate = PLAYER_DUCK_FRICTION;
+        } else {
+            rate = opposing ? PLAYER_TURN_DECEL : PLAYER_GROUND_ACCEL;
+        }
     } else if (dir == 0) {
         rate = PLAYER_GROUND_FRICTION;
     } else {
         rate = opposing ? PLAYER_TURN_DECEL : PLAYER_GROUND_ACCEL;
-        if (player->ducking) {              /* squeezed under a low ceiling */
-            target = (float)dir * PLAYER_CRAWL_SPEED;
-        }
     }
 
     vel->x = approachf(vel->x, target, rate * TICK_DT);
@@ -276,7 +276,7 @@ void player_update(Player *player, const Input *input, TileMap *map,
     tick_timers(player, input);
     update_ducking(player, input, map);
     update_facing(player, dir);
-    update_horizontal(player, input, dir);
+    update_horizontal(player, dir);
     update_jump(player, input);
     kick_gravity(player, TICK_DT / 2.0f);
 
@@ -292,9 +292,9 @@ void player_update(Player *player, const Input *input, TileMap *map,
     player->present_overhead = !player->on_ground &&
                                present_overhead(player, map);
 
-    if (player->on_ground && !player->ducking) {
+    if (player->on_ground) {
         player->walk_distance += fabsf(player->body.vel.x) * TICK_DT;
-    } else if (!player->on_ground) {
+    } else {
         player->walk_distance = 0.0f;
     }
 
@@ -306,12 +306,20 @@ PlayerPose player_pose(const Player *player)
 {
     const bool punching = player->punch_timer > 0.0f;
     const bool throwing = player->throw_timer > 0.0f;
+    const bool moving = player->on_ground &&
+                        fabsf(player->body.vel.x) > PLAYER_WALK_MIN_SPEED;
 
     if (player->ducking) {
-        return punching ? PLAYER_POSE_PUNCH_DUCK : PLAYER_POSE_DUCK;
+        if (punching) {
+            return moving ? PLAYER_POSE_PUNCH_DUCK_WALK : PLAYER_POSE_PUNCH_DUCK;
+        }
+        return moving ? PLAYER_POSE_DUCK_WALK : PLAYER_POSE_DUCK;
     }
     if (punching) {
-        return player->on_ground ? PLAYER_POSE_PUNCH : PLAYER_POSE_PUNCH_AIR;
+        if (!player->on_ground) {
+            return PLAYER_POSE_PUNCH_AIR;
+        }
+        return moving ? PLAYER_POSE_PUNCH_WALK : PLAYER_POSE_PUNCH;
     }
     if (throwing) {
         return player->on_ground ? PLAYER_POSE_THROW : PLAYER_POSE_THROW_AIR;
@@ -322,8 +330,7 @@ PlayerPose player_pose(const Player *player)
         return reaching || player->uppercut_timer > 0.0f
             ? PLAYER_POSE_UPPERCUT : PLAYER_POSE_JUMP;
     }
-    return fabsf(player->body.vel.x) > 1.0f ? PLAYER_POSE_WALK
-                                            : PLAYER_POSE_IDLE;
+    return moving ? PLAYER_POSE_WALK : PLAYER_POSE_IDLE;
 }
 
 int player_walk_step(const Player *player)

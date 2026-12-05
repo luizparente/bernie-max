@@ -18,9 +18,15 @@ typedef enum SpriteId {
     SPRITE_PLAYER_JUMP,
     SPRITE_PLAYER_UPPERCUT,     /* arm thrown up at a present overhead */
     SPRITE_PLAYER_DUCK,
+    SPRITE_PLAYER_DUCK_WALK_0,  /* the shuffle: one boot, then the other, lifts */
+    SPRITE_PLAYER_DUCK_WALK_1,
     SPRITE_PLAYER_PUNCH,
+    SPRITE_PLAYER_PUNCH_WALK_0, /* punching while striding */
+    SPRITE_PLAYER_PUNCH_WALK_1,
     SPRITE_PLAYER_PUNCH_AIR,
     SPRITE_PLAYER_PUNCH_DUCK,
+    SPRITE_PLAYER_PUNCH_DUCK_WALK_0,
+    SPRITE_PLAYER_PUNCH_DUCK_WALK_1,
     SPRITE_PLAYER_THROW,
     SPRITE_PLAYER_THROW_AIR,
 

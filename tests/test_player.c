@@ -565,7 +565,7 @@ static void test_duck_and_stand(void)
     fixture_free(&fx);
 }
 
-static void test_ducked_bernie_cannot_walk(void)
+static void test_ducked_bernie_walks_at_half_speed(void)
 {
     Fixture fx;
     fixture_init(&fx);
@@ -574,7 +574,53 @@ static void test_ducked_bernie_cannot_walk(void)
     ticks(&fx, BUTTON_DOWN, 3);
     const float x = fx.player.body.pos.x;
     ticks(&fx, BUTTON_DOWN | BUTTON_RIGHT, 40);
-    CHECK_NEAR(fx.player.body.pos.x, x, 0.001);
+    CHECK(fx.player.ducking);
+    CHECK_NEAR(fx.player.body.vel.x, PLAYER_MAX_SPEED / 2.0, 0.001);
+    CHECK_NEAR(PLAYER_DUCK_SPEED, PLAYER_MAX_SPEED / 2.0, 0.001);
+    CHECK(fx.player.body.pos.x > x + 20.0f);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_DUCK_WALK);
+    CHECK(fx.player.facing == FACING_RIGHT);
+
+    ticks(&fx, BUTTON_DOWN | BUTTON_LEFT, 20);
+    CHECK_NEAR(fx.player.body.vel.x, -PLAYER_MAX_SPEED / 2.0, 0.001);
+    CHECK(fx.player.facing == FACING_LEFT);
+
+    ticks(&fx, BUTTON_DOWN, 40);
+    CHECK_NEAR(fx.player.body.vel.x, 0.0, 0.001);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_DUCK);
+    fixture_free(&fx);
+}
+
+static void test_ducking_at_a_run_slides_down_to_half_speed(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    ticks(&fx, BUTTON_RIGHT, 40);
+    CHECK_NEAR(fx.player.body.vel.x, PLAYER_MAX_SPEED, 0.001);
+    tick(&fx, BUTTON_RIGHT | BUTTON_DOWN);
+    CHECK(fx.player.ducking);
+    CHECK(fx.player.body.vel.x > PLAYER_DUCK_SPEED);    /* slides, not a snap */
+
+    ticks(&fx, BUTTON_RIGHT | BUTTON_DOWN, 40);
+    CHECK_NEAR(fx.player.body.vel.x, PLAYER_DUCK_SPEED, 0.001);
+    fixture_free(&fx);
+}
+
+static void test_ducked_walk_cycle_runs(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    ticks(&fx, BUTTON_DOWN | BUTTON_RIGHT, 5);
+    bool seen[4] = { false, false, false, false };
+    for (int i = 0; i < 120; i++) {
+        tick(&fx, BUTTON_DOWN | BUTTON_RIGHT);
+        seen[player_walk_step(&fx.player)] = true;
+    }
+    CHECK(seen[0] && seen[1] && seen[2] && seen[3]);
     fixture_free(&fx);
 }
 
@@ -595,7 +641,7 @@ static void test_low_ceiling_forces_duck(void)
     CHECK(fx.player.ducking);
     CHECK(fx.player.body.pos.y >= 176.0f - 0.001f);
 
-    /* ...but he can crawl out, and then stands up. */
+    /* ...but he can walk out, and then stands up. */
     ticks(&fx, BUTTON_RIGHT, 60);
     CHECK(!fx.player.ducking);
     CHECK_NEAR(fx.player.body.size.y, PLAYER_HEIGHT, 0.001);
@@ -666,7 +712,7 @@ static void test_punch_out_of_reach_breaks_nothing(void)
     fixture_free(&fx);
 }
 
-static void test_punch_timing_and_planted_feet(void)
+static void test_punch_timing_and_moving_punch(void)
 {
     Fixture fx;
     fixture_init(&fx);
@@ -675,7 +721,7 @@ static void test_punch_timing_and_planted_feet(void)
 
     tick(&fx, BUTTON_RIGHT | BUTTON_PUNCH);
     CHECK(fx.player.punch_timer > 0.0f);
-    CHECK(player_pose(&fx.player) == PLAYER_POSE_PUNCH);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_PUNCH_WALK);
 
     Rect fist;
     CHECK(!player_fist_rect(&fx.player, &fist));    /* wind-up: not live yet */
@@ -688,17 +734,39 @@ static void test_punch_timing_and_planted_feet(void)
     CHECK(was_live);
     CHECK(fx.player.punch_timer == 0.0f);
 
-    /* Feet are planted while punching on the ground: speed decays to zero. */
-    Fixture planted;
-    fixture_init(&planted);
-    settle(&planted);
-    ticks(&planted, BUTTON_RIGHT, 40);
-    tick(&planted, BUTTON_PUNCH);
-    ticks(&planted, 0, 15);
-    CHECK_NEAR(planted.player.body.vel.x, 0.0, 0.001);
+    /* He keeps walking through a punch, and the pose shows it. */
+    Fixture moving;
+    fixture_init(&moving);
+    settle(&moving);
+    ticks(&moving, BUTTON_RIGHT, 40);
+    tick(&moving, BUTTON_RIGHT | BUTTON_PUNCH);
+    const float x = moving.player.body.pos.x;
+    ticks(&moving, BUTTON_RIGHT, 10);
+    CHECK(moving.player.punch_timer > 0.0f);
+    CHECK_NEAR(moving.player.body.vel.x, PLAYER_MAX_SPEED, 0.001);
+    CHECK(moving.player.body.pos.x > x + 10.0f);
+    CHECK(player_pose(&moving.player) == PLAYER_POSE_PUNCH_WALK);
 
-    fixture_free(&planted);
-    fixture_free(&fx);
+    /* A punch from a standstill is still the plain punch pose. */
+    Fixture still;
+    fixture_init(&still);
+    settle(&still);
+    tick(&still, BUTTON_PUNCH);
+    CHECK(player_pose(&still.player) == PLAYER_POSE_PUNCH);
+
+    /* Ducked, he punches and shuffles at once. */
+    Fixture low;
+    fixture_init(&low);
+    settle(&low);
+    ticks(&low, BUTTON_DOWN | BUTTON_RIGHT, 20);
+    tick(&low, BUTTON_DOWN | BUTTON_RIGHT | BUTTON_PUNCH);
+    CHECK(player_pose(&low.player) == PLAYER_POSE_PUNCH_DUCK_WALK);
+    CHECK_NEAR(low.player.body.vel.x, PLAYER_DUCK_SPEED, 0.001);
+
+    fixture_free(&low);
+    fixture_free(&still);
+    fixture_free(&moving);
+        fixture_free(&fx);
 }
 
 static void test_punch_cannot_be_restarted_mid_punch(void)
@@ -799,12 +867,14 @@ void test_player(void)
     test_jump_buffer();
     test_coyote_time();
     test_duck_and_stand();
-    test_ducked_bernie_cannot_walk();
+    test_ducked_bernie_walks_at_half_speed();
+    test_ducking_at_a_run_slides_down_to_half_speed();
+    test_ducked_walk_cycle_runs();
     test_low_ceiling_forces_duck();
     test_punch_breaks_presents();
     test_air_punch_breaks_present_at_fist_height();
     test_punch_out_of_reach_breaks_nothing();
-    test_punch_timing_and_planted_feet();
+    test_punch_timing_and_moving_punch();
     test_punch_cannot_be_restarted_mid_punch();
     test_throw_snowballs();
     test_throw_while_ducking_and_facing_left();

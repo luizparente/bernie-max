@@ -11,7 +11,7 @@
  *   pit    a gap in the floor; falling in is death
  *   step   the floor rises or drops by a few tiles
  *   block  a mesa of bricks or breakable presents to jump over (or punch)
- *   bar    a low bar of bricks: duck and slide under it, or jump on top
+ *   bar    a low bar of bricks: duck and walk under it, or jump on top
  * and longer flat stretches may carry floating bricks and presents to bump.
  *
  * Every size is limited by what Bernie's jump can do (see the limits below,

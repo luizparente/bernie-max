@@ -8,13 +8,28 @@
 #include "projectile.h"
 #include "tilemap.h"
 
-/* Walk cycle: step -> frame, so two strides share the "passing" pose. */
-static const SpriteId k_walk_frames[4] = {
-    SPRITE_PLAYER_WALK_0,
-    SPRITE_PLAYER_WALK_1,
-    SPRITE_PLAYER_WALK_2,
-    SPRITE_PLAYER_WALK_1,
-};
+/*
+ * Walk cycles: step -> frame. Two strides (left foot back, right foot back)
+ * alternate with the standing "passing" pose. In the plain walk the head only
+ * dips on the first passing step, so it bobs once a cycle instead of twice.
+ */
+#define CYCLE_LENGTH 4
+typedef struct Cycle {
+    SpriteId frames[CYCLE_LENGTH];
+} Cycle;
+
+static const Cycle k_walk = { {
+    SPRITE_PLAYER_WALK_0, SPRITE_PLAYER_WALK_1,
+    SPRITE_PLAYER_WALK_2, SPRITE_PLAYER_IDLE } };
+static const Cycle k_duck_walk = { {
+    SPRITE_PLAYER_DUCK_WALK_0, SPRITE_PLAYER_DUCK,
+    SPRITE_PLAYER_DUCK_WALK_1, SPRITE_PLAYER_DUCK } };
+static const Cycle k_punch_walk = { {
+    SPRITE_PLAYER_PUNCH_WALK_0, SPRITE_PLAYER_PUNCH,
+    SPRITE_PLAYER_PUNCH_WALK_1, SPRITE_PLAYER_PUNCH } };
+static const Cycle k_punch_duck_walk = { {
+    SPRITE_PLAYER_PUNCH_DUCK_WALK_0, SPRITE_PLAYER_PUNCH_DUCK,
+    SPRITE_PLAYER_PUNCH_DUCK_WALK_1, SPRITE_PLAYER_PUNCH_DUCK } };
 
 /* Rounds a world coordinate to the nearest screen pixel. */
 static int to_pixel(float value)
@@ -151,19 +166,25 @@ static SpriteId player_sprite(const Player *player)
 {
     switch (player_pose(player)) {
     case PLAYER_POSE_WALK:
-        return k_walk_frames[player_walk_step(player)];
+        return k_walk.frames[player_walk_step(player)];
     case PLAYER_POSE_JUMP:
         return SPRITE_PLAYER_JUMP;
     case PLAYER_POSE_UPPERCUT:
         return SPRITE_PLAYER_UPPERCUT;
     case PLAYER_POSE_DUCK:
         return SPRITE_PLAYER_DUCK;
+    case PLAYER_POSE_DUCK_WALK:
+        return k_duck_walk.frames[player_walk_step(player)];
     case PLAYER_POSE_PUNCH:
         return SPRITE_PLAYER_PUNCH;
+    case PLAYER_POSE_PUNCH_WALK:
+        return k_punch_walk.frames[player_walk_step(player)];
     case PLAYER_POSE_PUNCH_AIR:
         return SPRITE_PLAYER_PUNCH_AIR;
     case PLAYER_POSE_PUNCH_DUCK:
         return SPRITE_PLAYER_PUNCH_DUCK;
+    case PLAYER_POSE_PUNCH_DUCK_WALK:
+        return k_punch_duck_walk.frames[player_walk_step(player)];
     case PLAYER_POSE_THROW:
         return SPRITE_PLAYER_THROW;
     case PLAYER_POSE_THROW_AIR:

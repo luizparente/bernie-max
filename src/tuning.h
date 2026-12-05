@@ -14,11 +14,11 @@
 
 /* ---- Bernie: horizontal movement --------------------------------------- */
 #define PLAYER_MAX_SPEED        100.0f
-#define PLAYER_CRAWL_SPEED       40.0f  /* forced duck (no room to stand up) */
+#define PLAYER_DUCK_SPEED        50.0f  /* ducked walking: half the top speed */
 #define PLAYER_GROUND_ACCEL     650.0f
 #define PLAYER_GROUND_FRICTION  750.0f
 #define PLAYER_TURN_DECEL      1100.0f  /* braking while pushing the other way */
-#define PLAYER_DUCK_FRICTION    300.0f  /* ducking keeps a short slide */
+#define PLAYER_DUCK_FRICTION    300.0f  /* slowing down while ducked (a short slide) */
 #define PLAYER_AIR_ACCEL        480.0f  /* steering while airborne */
 #define PLAYER_AIR_DRAG           0.0f  /* none: momentum is kept in the air */
 
@@ -89,6 +89,7 @@
 
 /* ---- Animation ---------------------------------------------------------- */
 #define PLAYER_WALK_STRIDE_PX     6.0f  /* distance walked per animation step */
+#define PLAYER_WALK_MIN_SPEED     1.0f  /* slower than this he is standing still */
 
 /* ---- Snowball projectile ------------------------------------------------ */
 #define MAX_PROJECTILES          8

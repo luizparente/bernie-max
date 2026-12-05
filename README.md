@@ -63,7 +63,7 @@ and over, then a run to the goal. The hazards:
 | pit | a gap in the floor (only on the base floor) |
 | step | the floor rises or drops by a few tiles |
 | block | a mesa of bricks or breakable presents to jump over or punch |
-| bar | a low bar of bricks: duck and slide under it, or jump on top |
+| bar | a low bar of bricks: duck and walk under it, or jump on top |
 
 Longer flat stretches may also carry floating bricks and presents to bump.
 
@@ -102,12 +102,14 @@ else) and must finish every level at every difficulty.
   while airborne.
 - **Variable-height jump** (release early to cut it), **coyote time** and
   **jump buffering**.
-- **Ducking**: smaller hitbox (exactly one tile high), short slide, can't walk
-  while holding Down; if there's no headroom Bernie stays ducked and can crawl
-  out.
-- **Punch**: a short-lived fist hitbox in front of Bernie; feet are planted on
-  the ground. A standing fist hits floor-level blocks, so reaching higher ones
-  needs a jump. Breaks present blocks with the same shatter as a head bump.
+- **Ducking**: smaller hitbox (exactly one tile high). He can still walk
+  while holding Down, at half speed (`PLAYER_DUCK_SPEED`); ducking at a run
+  slides him down to that speed. If there's no headroom Bernie stays ducked
+  until he has walked out from under the ceiling.
+- **Punch**: a short-lived fist hitbox in front of Bernie. He keeps moving
+  while he punches (standing or ducked) and his facing is held for the punch.
+  A standing fist hits floor-level blocks, so reaching higher ones needs a
+  jump. Breaks present blocks with the same shatter as a head bump.
 - **Head bumps**: jumping into a present from underneath breaks it (bricks and
   ground stay solid, and the jump is cut short as usual). When a present is
   overhead and within reach (32 px) Bernie throws an arm up while rising so it
@@ -159,7 +161,9 @@ netplay or a different frontend possible later.
 All art is authored as ASCII bitmaps in `src/sprites.c` (one glyph per palette
 colour) and packed into an atlas at start-up, so there are no asset files.
 Bernie's frames are composed from shared head / torso / leg layers so every
-pose stays consistent. `make shots` writes `build/shots/atlas.bmp` to review
+pose stays consistent. Walking swings the arms one pixel and leans the torso
+one pixel into each stride; the head dips once per cycle. Ducking and punching
+have their own walking frames. `make shots` writes `build/shots/atlas.bmp` to review
 every sprite.
 
 ## Suggested next steps

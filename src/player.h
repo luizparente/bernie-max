@@ -23,9 +23,12 @@ typedef enum PlayerPose {
     PLAYER_POSE_JUMP,       /* airborne, rising or falling */
     PLAYER_POSE_UPPERCUT,   /* airborne, arm up at a present overhead */
     PLAYER_POSE_DUCK,
+    PLAYER_POSE_DUCK_WALK,
     PLAYER_POSE_PUNCH,
+    PLAYER_POSE_PUNCH_WALK,
     PLAYER_POSE_PUNCH_AIR,
     PLAYER_POSE_PUNCH_DUCK,
+    PLAYER_POSE_PUNCH_DUCK_WALK,
     PLAYER_POSE_THROW,
     PLAYER_POSE_THROW_AIR
 } PlayerPose;
@@ -42,7 +45,7 @@ typedef struct Player {
     float throw_timer;          /* seconds left in the throw; 0 when idle */
     float uppercut_timer;       /* arm stays up this long after breaking one */
     bool present_overhead;      /* a present is within reach above his head */
-    float walk_distance;        /* pixels walked, drives the walk cycle */
+    float walk_distance;        /* pixels walked on the ground, drives the walk cycle */
 } Player;
 
 /* Places Bernie standing with his feet at `feet` (bottom-centre of the box). */

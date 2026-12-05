@@ -96,6 +96,29 @@ BITMAP(k_torso_idle,
     "KSSRRRRRRSSK",
     ".KKrRRRRrKK.");
 
+/*
+ * Walking torsos: the idle torso with its arms swung one pixel, one hand up and
+ * the other down, so the arms follow the stride. They are 7 rows tall: the
+ * lowered hand's outline dips onto the first row of the legs.
+ */
+BITMAP(k_torso_swing_a,
+    ".KRRRRRRRRK.",
+    "KrRRRRRRRRrK",
+    "KSSRRRRRRRRK",
+    "KSSrYYYYrRRK",
+    "KKKRRRRRRSSK",
+    "...rRRRRrSSK",
+    ".........KK.");
+
+BITMAP(k_torso_swing_b,
+    ".KRRRRRRRRK.",
+    "KrRRRRRRRRrK",
+    "KRRRRRRRRSSK",
+    "KRRrYYYYrSSK",
+    "KSSRRRRRRKKK",
+    "KSSrRRRRr...",
+    ".KK.........");
+
 BITMAP(k_torso_jump,
     ".KRRRRRRRRK.",
     "KSKRRRRRRKSK",
@@ -216,6 +239,26 @@ BITMAP(k_duck_body,
     "KRRRRRRRRRRK",
     "KBBBBKKBBBBK",
     "KbbbbKKbbbbK");
+
+/*
+ * Duck shuffle: the crouched body with one boot lifted off its sole, then the
+ * other, the same way the walking legs lift a foot.
+ */
+BITMAP(k_duck_body_a,
+    ".KRRRRRRRRK.",
+    "KRRRRRRRRRRK",
+    "KRYYYYYYYYRK",
+    "KRRRRRRRRRRK",
+    "KBBBBKKBBBBK",
+    "......KbbbbK");
+
+BITMAP(k_duck_body_b,
+    ".KRRRRRRRRK.",
+    "KRRRRRRRRRRK",
+    "KRYYYYYYYYRK",
+    "KRRRRRRRRRRK",
+    "KBBBBKKBBBBK",
+    "KbbbbK......");
 
 /* ---- Tiles (16x16) ------------------------------------------------------ */
 BITMAP(k_tile_ground_top,
@@ -396,17 +439,32 @@ typedef struct SpriteDef {
         { &k_head, HEAD_X, (head_y) } } }
 
 /* Walking frames: like STANDING, with the 14px-wide stride legs. */
-#define WALKING(legs, head_y)                                                \
+#define WALKING(legs, torso, head_y)                                         \
     { PLAYER_CELL, PLAYER_CELL, 3, {                                         \
         { &(legs), BODY_X - 1, 18 },                                         \
-        { &k_torso_idle, BODY_X, 12 },                                       \
+        { &(torso), BODY_X + 1, 12 },                                        \
         { &k_head, HEAD_X, (head_y) } } }
+
+/* Punching while walking: the punch pose over the stride legs. */
+#define PUNCH_WALKING(legs)                                                  \
+    { PLAYER_CELL, PLAYER_CELL, 4, {                                         \
+        { &(legs), BODY_X - 1, 18 },                                         \
+        { &k_torso_punch, BODY_X, 12 },                                      \
+        { &k_head, HEAD_X, 0 },                                              \
+        { &k_arm_fwd, 9, 11 } } }
+
+/* The same, crouched. */
+#define PUNCH_DUCK_WALKING(body)                                             \
+    { PLAYER_CELL, PLAYER_CELL, 3, {                                         \
+        { &(body), BODY_X, 18 },                                             \
+        { &k_head, HEAD_X, 8 },                                              \
+        { &k_arm_fwd, 9, 16 } } }
 
 static const SpriteDef k_sprite_defs[SPRITE_COUNT] = {
     [SPRITE_PLAYER_IDLE]      = STANDING(k_legs_stand,    k_torso_idle,  BODY_X, 0),
-    [SPRITE_PLAYER_WALK_0]    = WALKING(k_legs_stride_a, 0),
+    [SPRITE_PLAYER_WALK_0]    = WALKING(k_legs_stride_a, k_torso_swing_a, 0),
     [SPRITE_PLAYER_WALK_1]    = STANDING(k_legs_stand,    k_torso_idle,  BODY_X, 1),
-    [SPRITE_PLAYER_WALK_2]    = WALKING(k_legs_stride_b, 0),
+    [SPRITE_PLAYER_WALK_2]    = WALKING(k_legs_stride_b, k_torso_swing_b, 0),
     [SPRITE_PLAYER_JUMP]      = STANDING(k_legs_jump,     k_torso_jump,  BODY_X, 0),
     /* Punches: the uppercut's construction, with the arm turned to the front
      * and a torso that shows no other arm. */
@@ -415,6 +473,8 @@ static const SpriteDef k_sprite_defs[SPRITE_COUNT] = {
         { &k_torso_punch, BODY_X, 12 },
         { &k_head, HEAD_X, 0 },
         { &k_arm_fwd, 9, 11 } } },
+    [SPRITE_PLAYER_PUNCH_WALK_0] = PUNCH_WALKING(k_legs_stride_a),
+    [SPRITE_PLAYER_PUNCH_WALK_1] = PUNCH_WALKING(k_legs_stride_b),
     [SPRITE_PLAYER_PUNCH_AIR] = { PLAYER_CELL, PLAYER_CELL, 4, {
         { &k_legs_jump, BODY_X, 18 },
         { &k_torso_punch, BODY_X, 12 },
@@ -436,6 +496,14 @@ static const SpriteDef k_sprite_defs[SPRITE_COUNT] = {
     [SPRITE_PLAYER_DUCK] = { PLAYER_CELL, PLAYER_CELL, 2, {
         { &k_duck_body, BODY_X, 18 },
         { &k_head, HEAD_X, 8 } } },
+    [SPRITE_PLAYER_DUCK_WALK_0] = { PLAYER_CELL, PLAYER_CELL, 2, {
+        { &k_duck_body_a, BODY_X, 18 },
+        { &k_head, HEAD_X, 8 } } },
+    [SPRITE_PLAYER_DUCK_WALK_1] = { PLAYER_CELL, PLAYER_CELL, 2, {
+        { &k_duck_body_b, BODY_X, 18 },
+        { &k_head, HEAD_X, 8 } } },
+    [SPRITE_PLAYER_PUNCH_DUCK_WALK_0] = PUNCH_DUCK_WALKING(k_duck_body_a),
+    [SPRITE_PLAYER_PUNCH_DUCK_WALK_1] = PUNCH_DUCK_WALKING(k_duck_body_b),
     [SPRITE_PLAYER_PUNCH_DUCK] = { PLAYER_CELL, PLAYER_CELL, 3, {
         { &k_duck_body, BODY_X, 18 },
         { &k_head, HEAD_X, 8 },
