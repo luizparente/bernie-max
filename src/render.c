@@ -9,29 +9,6 @@
 #include "projectile.h"
 #include "tilemap.h"
 
-/*
- * Walk cycles: step -> frame. Two strides (left foot back, right foot back)
- * alternate with the standing "passing" pose. In the plain walk the head only
- * dips on the first passing step, so it bobs once a cycle instead of twice.
- */
-#define CYCLE_LENGTH 4
-typedef struct Cycle {
-    SpriteId frames[CYCLE_LENGTH];
-} Cycle;
-
-static const Cycle k_walk = { {
-    SPRITE_PLAYER_WALK_0, SPRITE_PLAYER_WALK_1,
-    SPRITE_PLAYER_WALK_2, SPRITE_PLAYER_IDLE } };
-static const Cycle k_duck_walk = { {
-    SPRITE_PLAYER_DUCK_WALK_0, SPRITE_PLAYER_DUCK,
-    SPRITE_PLAYER_DUCK_WALK_1, SPRITE_PLAYER_DUCK } };
-static const Cycle k_punch_walk = { {
-    SPRITE_PLAYER_PUNCH_WALK_0, SPRITE_PLAYER_PUNCH,
-    SPRITE_PLAYER_PUNCH_WALK_1, SPRITE_PLAYER_PUNCH } };
-static const Cycle k_punch_duck_walk = { {
-    SPRITE_PLAYER_PUNCH_DUCK_WALK_0, SPRITE_PLAYER_PUNCH_DUCK,
-    SPRITE_PLAYER_PUNCH_DUCK_WALK_1, SPRITE_PLAYER_PUNCH_DUCK } };
-
 /* Ground this many tiles under the snow is as dark as it gets. */
 #define GROUND_DEPTH_STEPS 3
 
@@ -266,54 +243,51 @@ static void draw_debris(SDL_Renderer *renderer, const SpriteSheet *sheet,
     }
 }
 
-static SpriteId player_sprite(const Player *player)
+/* The red-and-white scarf: a chain of 2px links, outlined, tail behind him. */
+static void draw_scarf(SDL_Renderer *renderer, const BernieAnim *anim,
+                       int origin_x)
 {
-    switch (player_pose(player)) {
-    case PLAYER_POSE_WALK:
-        return k_walk.frames[player_walk_step(player)];
-    case PLAYER_POSE_JUMP:
-        return SPRITE_PLAYER_JUMP;
-    case PLAYER_POSE_UPPERCUT:
-        return SPRITE_PLAYER_UPPERCUT;
-    case PLAYER_POSE_DUCK:
-        return SPRITE_PLAYER_DUCK;
-    case PLAYER_POSE_DUCK_WALK:
-        return k_duck_walk.frames[player_walk_step(player)];
-    case PLAYER_POSE_PUNCH:
-        return SPRITE_PLAYER_PUNCH;
-    case PLAYER_POSE_PUNCH_WALK:
-        return k_punch_walk.frames[player_walk_step(player)];
-    case PLAYER_POSE_PUNCH_AIR:
-        return SPRITE_PLAYER_PUNCH_AIR;
-    case PLAYER_POSE_PUNCH_DUCK:
-        return SPRITE_PLAYER_PUNCH_DUCK;
-    case PLAYER_POSE_PUNCH_DUCK_WALK:
-        return k_punch_duck_walk.frames[player_walk_step(player)];
-    case PLAYER_POSE_SNOW_BEND:
-        return SPRITE_PLAYER_SNOW_BEND;
-    case PLAYER_POSE_SNOW_SCOOP:
-        return SPRITE_PLAYER_SNOW_SCOOP;
-    case PLAYER_POSE_SNOW_WIND:
-        return SPRITE_PLAYER_SNOW_WIND;
-    case PLAYER_POSE_SNOW_SWING:
-        return SPRITE_PLAYER_SNOW_SWING;
-    case PLAYER_POSE_SNOW_THROW:
-        return SPRITE_PLAYER_SNOW_THROW;
-    case PLAYER_POSE_IDLE:
-    default:
-        return SPRITE_PLAYER_IDLE;
+    static const uint32_t k_outline = 0x2a1022;
+    static const uint32_t k_stripe[2] = { 0xf4eef4, 0xe0352b };
+    static const uint32_t k_stripe_shade[2] = { 0xb9bfe0, 0xa5232c };
+
+    /* Outlines first, so a link never paints over its neighbour's colour. */
+    SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(k_outline),
+                           (Uint8)rgb_g(k_outline), (Uint8)rgb_b(k_outline),
+                           255);
+    for (int i = 1; i < SCARF_NODES; i++) {
+        const SDL_Rect box = { origin_x + to_pixel(anim->scarf[i].pos.x) - 2,
+                               to_pixel(anim->scarf[i].pos.y) - 2, 4, 4 };
+        SDL_RenderFillRect(renderer, &box);
+    }
+    for (int i = SCARF_NODES - 1; i >= 1; i--) {
+        const int x = origin_x + to_pixel(anim->scarf[i].pos.x) - 1;
+        const int y = to_pixel(anim->scarf[i].pos.y) - 1;
+        const int colour = i % 2;
+        SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(k_stripe[colour]),
+                               (Uint8)rgb_g(k_stripe[colour]),
+                               (Uint8)rgb_b(k_stripe[colour]), 255);
+        const SDL_Rect fill = { x, y, 2, 2 };
+        SDL_RenderFillRect(renderer, &fill);
+        SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(k_stripe_shade[colour]),
+                               (Uint8)rgb_g(k_stripe_shade[colour]),
+                               (Uint8)rgb_b(k_stripe_shade[colour]), 255);
+        const SDL_Rect shade = { x + 1, y + 1, 1, 1 };    /* away from the moon */
+        SDL_RenderFillRect(renderer, &shade);
     }
 }
 
 static void draw_player(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                        const Player *player, int origin_x)
+                        const Player *player, const BernieAnim *anim,
+                        int origin_x)
 {
     const Body *body = &player->body;
     const int x = origin_x + to_pixel(body->pos.x + body->size.x / 2.0f) -
                   SPRITE_PLAYER_SIZE / 2;
     const int y = to_pixel(body->pos.y + body->size.y) - SPRITE_PLAYER_SIZE;
 
-    draw_sprite(renderer, sheet, player_sprite(player), x, y,
+    draw_scarf(renderer, anim, origin_x);
+    draw_sprite(renderer, sheet, (SpriteId)anim->frame, x, y,
                 player->facing == FACING_LEFT);
 }
 
@@ -627,7 +601,7 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_tiles(renderer, sheet, &game->map, origin_x, view_w, time);
     draw_player_shadow(renderer, sheet, game, origin_x);
     draw_projectiles(renderer, sheet, &game->projectiles, origin_x);
-    draw_player(renderer, sheet, &game->player, origin_x);
+    draw_player(renderer, sheet, &game->player, &fx->bernie, origin_x);
     draw_debris(renderer, sheet, &game->debris, fx, origin_x);
     draw_particles(renderer, sheet, fx, origin_x);
     if (game->has_goal) {

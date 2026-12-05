@@ -133,6 +133,19 @@ static void observe_player(Fx *fx, const Game *game)
         }
     }
 
+    /* Braking hard against his momentum throws up snow from his heels. */
+    if (fx->bernie.frame == PF_SKID && player->on_snow &&
+        fx->skid_ticks++ % 3 == 0) {
+        const float ahead = player->body.vel.x > 0.0f ? 1.0f : -1.0f;
+        emit(fx, PARTICLE_PUFF, TINT_SNOW,
+             vec2(feet.x - ahead * 3.0f, feet.y - 1.0f),
+             vec2(ahead * rng_float(&fx->rng, 6.0f, 20.0f),
+                  -rng_float(&fx->rng, 6.0f, 14.0f)),
+             rng_float(&fx->rng, 0.22f, 0.34f));
+    } else if (fx->bernie.frame != PF_SKID) {
+        fx->skid_ticks = 0;
+    }
+
     /* Breath hangs in the cold air whenever he is standing about. */
     fx->breath_timer += TICK_DT;
     const bool still = player->on_ground && speed < BREATH_STILL_SPEED &&
@@ -350,6 +363,7 @@ void fx_init(Fx *fx, int view_w, uint32_t seed)
             flake_layer_for(i) };
     }
     fx->next_star_time = rng_float(&fx->rng, 3.0f, 8.0f);
+    bernie_anim_init(&fx->bernie, seed);
 }
 
 void fx_update(Fx *fx, const Game *game)
@@ -370,6 +384,7 @@ void fx_update(Fx *fx, const Game *game)
         fx->seen = true;
     }
 
+    bernie_anim_update(&fx->bernie, &game->player);
     update_flakes(fx);
     update_shooting_star(fx);
     update_particles(fx);

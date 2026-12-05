@@ -1,0 +1,371 @@
+#include "bernie_anim.h"
+
+#include <math.h>
+#include <string.h>
+
+#include "config.h"
+#include "tuning.h"
+
+/* ---- Tuning ------------------------------------------------------------- */
+
+#define WALK_FRAME_PX       5.0f    /* distance walked per frame of the gait */
+
+/* Vertical speed (px/s) that separates the frames of a jump. */
+#define JUMP_FAST_RISE     -150.0f
+#define JUMP_SLOW_RISE      -45.0f
+#define JUMP_SLOW_FALL        45.0f
+#define JUMP_FAST_FALL       150.0f
+
+#define LAND_MIN_SPEED       150.0f  /* slower touchdowns do not squash him */
+#define LAND_RUNNING_SPEED    40.0f  /* a squash would hide a run: skip it */
+#define LAND_DEEP_TICKS         3    /* deepest squash... */
+#define LAND_TICKS              8    /* ...and until he is upright again */
+
+#define SKID_MIN_SPEED        35.0f  /* braking against at least this */
+#define SETTLE_TICKS            5
+
+#define BREATH_PERIOD_S       1.0f   /* in, then out, each this long */
+#define BLINK_MIN_S           2.4f
+#define BLINK_MAX_S           5.0f
+#define BLINK_TICKS             7
+#define TAP_AFTER_S           5.0f   /* bored: taps a foot... */
+#define TAP_CYCLE_S           6.5f   /* ...in bursts of this period */
+#define TAP_BURST_S           1.5f
+#define TAP_BEAT_S            0.30f
+
+/* ---- Scarf: a short chain, dragged through the air ---------------------- */
+
+#define SCARF_SPACING         1.9f
+#define SCARF_DRAG            0.835f  /* share of speed kept each tick */
+#define SCARF_SAG             0.075f  /* px/tick^2 pulling it down */
+#define SCARF_FLUTTER         0.10f   /* px/tick^2 of ripple at full speed */
+#define SCARF_ITERATIONS      4
+#define NECK_SIDE_RATE        0.28f   /* how fast the scarf swings round */
+#define SCARF_RESET_DISTANCE  40.0f   /* farther than this: he was teleported */
+
+/* ---- Frame choice ------------------------------------------------------- */
+
+/* The gait, in the order it is walked (it starts on a passing pose). */
+static const PlayerFrame k_gait[PF_WALK_FRAMES] = {
+    PF_WALK_0, PF_WALK_1, PF_WALK_2, PF_WALK_3,
+    PF_WALK_4, PF_WALK_5, PF_WALK_6, PF_WALK_7 };
+
+/* The duck shuffle and the punching shuffles keep the engine's 4-step beat. */
+static const PlayerFrame k_duck_walk[4] = {
+    PF_DUCK_WALK_0, PF_DUCK, PF_DUCK_WALK_1, PF_DUCK };
+static const PlayerFrame k_punch_walk[4] = {
+    PF_PUNCH_WALK_0, PF_PUNCH, PF_PUNCH_WALK_1, PF_PUNCH };
+static const PlayerFrame k_punch_duck_walk[4] = {
+    PF_PUNCH_DUCK_WALK_0, PF_PUNCH_DUCK, PF_PUNCH_DUCK_WALK_1, PF_PUNCH_DUCK };
+
+int bernie_walk_index(float distance)
+{
+    const int step = (int)(distance / WALK_FRAME_PX);
+    return step < 0 ? 0 : step % PF_WALK_FRAMES;
+}
+
+PlayerFrame bernie_walk_frame(float distance)
+{
+    return k_gait[bernie_walk_index(distance)];
+}
+
+static bool is_passing(int index)
+{
+    return index % 4 == 0;
+}
+
+/* Standing about: breathing, blinking and, in time, tapping a foot. */
+static PlayerFrame idle_frame(const BernieAnim *anim)
+{
+    const bool breath_out = ((int)(anim->idle_time / BREATH_PERIOD_S) & 1) != 0;
+    const bool blink = anim->blink_left > 0;
+
+    if (anim->idle_time >= TAP_AFTER_S) {
+        const float t = fmodf(anim->idle_time - TAP_AFTER_S, TAP_CYCLE_S);
+        if (t < TAP_BURST_S && fmodf(t, TAP_BEAT_S) < TAP_BEAT_S * 0.45f) {
+            return PF_IDLE_TAP;
+        }
+    }
+    if (blink) {
+        return breath_out ? PF_IDLE_BLINK_1 : PF_IDLE_BLINK_0;
+    }
+    return breath_out ? PF_IDLE_1 : PF_IDLE_0;
+}
+
+static PlayerFrame air_frame(const Player *player)
+{
+    const float vy = player->body.vel.y;
+
+    if (vy < JUMP_FAST_RISE) {
+        return PF_JUMP_RISE_0;
+    }
+    if (vy < JUMP_SLOW_RISE) {
+        return PF_JUMP_RISE_1;
+    }
+    if (vy <= JUMP_SLOW_FALL) {
+        return PF_JUMP_APEX;
+    }
+    return vy <= JUMP_FAST_FALL ? PF_JUMP_FALL_0 : PF_JUMP_FALL_1;
+}
+
+static PlayerFrame land_frame(const BernieAnim *anim)
+{
+    return anim->land_ticks <= LAND_DEEP_TICKS ? PF_LAND_0 : PF_LAND_1;
+}
+
+static bool is_skidding(const Player *player)
+{
+    return player->on_ground && !player->ducking &&
+           player->body.vel.x * (float)player->facing < -SKID_MIN_SPEED;
+}
+
+static PlayerFrame choose_frame(BernieAnim *anim, const Player *player)
+{
+    switch (player_pose(player)) {
+    case PLAYER_POSE_WALK: {
+        if (is_skidding(player)) {
+            return PF_SKID;
+        }
+        const int index = bernie_walk_index(player->walk_distance);
+        anim->walk_index = index;
+        return k_gait[index];
+    }
+    case PLAYER_POSE_IDLE:
+        if (anim->settle_ticks > 0) {
+            return anim->settle_frame;
+        }
+        if (anim->land_ticks > 0 && anim->land_ticks <= LAND_TICKS) {
+            return land_frame(anim);
+        }
+        return idle_frame(anim);
+    case PLAYER_POSE_JUMP:
+        return air_frame(player);
+    case PLAYER_POSE_UPPERCUT:
+        return PF_UPPERCUT;
+    case PLAYER_POSE_DUCK:
+        return PF_DUCK;
+    case PLAYER_POSE_DUCK_WALK:
+        return k_duck_walk[player_walk_step(player)];
+    case PLAYER_POSE_PUNCH:
+        return PF_PUNCH;
+    case PLAYER_POSE_PUNCH_WALK:
+        return k_punch_walk[player_walk_step(player)];
+    case PLAYER_POSE_PUNCH_AIR:
+        return PF_PUNCH_AIR;
+    case PLAYER_POSE_PUNCH_DUCK:
+        return PF_PUNCH_DUCK;
+    case PLAYER_POSE_PUNCH_DUCK_WALK:
+        return k_punch_duck_walk[player_walk_step(player)];
+    case PLAYER_POSE_SNOW_BEND:
+        return PF_SNOW_BEND;
+    case PLAYER_POSE_SNOW_SCOOP:
+        return PF_SNOW_SCOOP;
+    case PLAYER_POSE_SNOW_WIND:
+        return PF_SNOW_WIND;
+    case PLAYER_POSE_SNOW_SWING:
+        return PF_SNOW_SWING;
+    case PLAYER_POSE_SNOW_THROW:
+        return PF_SNOW_THROW;
+    }
+    return PF_IDLE_0;
+}
+
+/* ---- Where the scarf is tied -------------------------------------------- */
+
+/*
+ * The collar sits in a different place in each frame: lower when he crouches
+ * or squashes, a pixel forward when he leans into a stride. Offsets are from
+ * the middle of his feet; x counts toward the way he faces (so the scarf, tied
+ * behind his neck, is negative), y counts up.
+ */
+static Vec2 neck_offset(PlayerFrame frame)
+{
+    switch (frame) {
+    case PF_IDLE_1:
+    case PF_IDLE_BLINK_1:
+        return (Vec2){ -4.5f, 10.5f };
+    case PF_WALK_1:
+    case PF_WALK_2:
+    case PF_WALK_5:
+    case PF_WALK_6:
+        return (Vec2){ -3.5f, 11.5f };
+    case PF_WALK_3:
+    case PF_WALK_7:
+        return (Vec2){ -3.5f, 10.5f };
+    case PF_LAND_0:
+        return (Vec2){ -4.5f, 8.5f };
+    case PF_LAND_1:
+        return (Vec2){ -4.5f, 9.5f };
+    case PF_DUCK:
+    case PF_DUCK_WALK_0:
+    case PF_DUCK_WALK_1:
+    case PF_PUNCH_DUCK:
+    case PF_PUNCH_DUCK_WALK_0:
+    case PF_PUNCH_DUCK_WALK_1:
+        return (Vec2){ -4.5f, 5.5f };
+    case PF_SNOW_BEND:
+        return (Vec2){ -3.5f, 10.5f };
+    case PF_SNOW_SCOOP:
+        return (Vec2){ -2.5f, 9.5f };
+    default:
+        return (Vec2){ -4.5f, 11.5f };
+    }
+}
+
+static float round_px(float v)
+{
+    return floorf(v + 0.5f);
+}
+
+static Vec2 neck_position(const BernieAnim *anim, const Player *player)
+{
+    const Vec2 off = neck_offset(anim->frame);
+    const float cx = round_px(player->body.pos.x + player->body.size.x / 2.0f);
+    const float feet = round_px(player->body.pos.y + player->body.size.y);
+
+    /* neck_side swings from +1 (facing right) to -1, so the tie point crosses
+     * over his back over a few ticks instead of jumping when he turns. */
+    return (Vec2){ cx + off.x * anim->neck_side, feet - off.y };
+}
+
+static void hang_scarf(BernieAnim *anim)
+{
+    for (int i = 0; i < SCARF_NODES; i++) {
+        const Vec2 p = { anim->neck.x, anim->neck.y + (float)i * SCARF_SPACING };
+        anim->scarf[i].pos = p;
+        anim->scarf[i].prev = p;
+    }
+}
+
+static void update_scarf(BernieAnim *anim, const Player *player)
+{
+    const float speed = sqrtf(player->body.vel.x * player->body.vel.x +
+                              player->body.vel.y * player->body.vel.y);
+    const float flutter = SCARF_FLUTTER * fminf(speed / PLAYER_MAX_SPEED, 1.5f);
+
+    /* The tie point first: everything else hangs from it. */
+    const float target = (float)player->facing;
+    anim->neck_side += (target - anim->neck_side) * NECK_SIDE_RATE;
+    anim->neck = neck_position(anim, player);
+
+    const float dx = anim->neck.x - anim->scarf[0].pos.x;
+    const float dy = anim->neck.y - anim->scarf[0].pos.y;
+    if (!anim->ready || dx * dx + dy * dy >
+                            SCARF_RESET_DISTANCE * SCARF_RESET_DISTANCE) {
+        anim->ready = true;
+        hang_scarf(anim);
+    }
+
+    anim->scarf[0].prev = anim->scarf[0].pos;
+    anim->scarf[0].pos = anim->neck;
+    for (int i = 1; i < SCARF_NODES; i++) {
+        ScarfNode *n = &anim->scarf[i];
+        const Vec2 v = { (n->pos.x - n->prev.x) * SCARF_DRAG,
+                         (n->pos.y - n->prev.y) * SCARF_DRAG };
+        n->prev = n->pos;
+        n->pos.x += v.x;
+        n->pos.y += v.y + SCARF_SAG +
+                    flutter * sinf(anim->time * 19.0f + (float)i * 0.9f);
+    }
+    for (int pass = 0; pass < SCARF_ITERATIONS; pass++) {
+        for (int i = 1; i < SCARF_NODES; i++) {
+            ScarfNode *a = &anim->scarf[i - 1];
+            ScarfNode *b = &anim->scarf[i];
+            const float sx = b->pos.x - a->pos.x;
+            const float sy = b->pos.y - a->pos.y;
+            const float len = sqrtf(sx * sx + sy * sy);
+            if (len < 0.0001f) {
+                continue;
+            }
+            const float pull = (len - SCARF_SPACING) / len;
+            /* The first link is pinned at the neck; the rest share the error. */
+            const float wa = i == 1 ? 0.0f : 0.5f;
+            const float wb = i == 1 ? 1.0f : 0.5f;
+            a->pos.x += sx * pull * wa;
+            a->pos.y += sy * pull * wa;
+            b->pos.x -= sx * pull * wb;
+            b->pos.y -= sy * pull * wb;
+        }
+    }
+}
+
+/* ---- Public API --------------------------------------------------------- */
+
+void bernie_anim_init(BernieAnim *anim, uint32_t seed)
+{
+    memset(anim, 0, sizeof *anim);
+    rng_seed(&anim->rng, seed ^ 0xb3e41eu);
+    anim->frame = PF_IDLE_0;
+    anim->neck_side = 1.0f;
+    anim->was_on_ground = true;
+    anim->blink_timer = rng_float(&anim->rng, BLINK_MIN_S, BLINK_MAX_S);
+}
+
+static void update_memory(BernieAnim *anim, const Player *player)
+{
+    const bool still = player_pose(player) == PLAYER_POSE_IDLE;
+
+    anim->time += TICK_DT;
+
+    /* A landing: remember how hard, and start the squash. */
+    if (!anim->was_on_ground && player->on_ground &&
+        anim->last_vy > LAND_MIN_SPEED &&
+        fabsf(player->body.vel.x) < LAND_RUNNING_SPEED) {
+        anim->land_ticks = 1;
+    } else if (anim->land_ticks > 0) {
+        anim->land_ticks++;
+        if (anim->land_ticks > LAND_TICKS || !still) {
+            anim->land_ticks = 0;
+        }
+    }
+    if (!player->on_ground) {
+        anim->last_vy = player->body.vel.y;
+    }
+    anim->was_on_ground = player->on_ground;
+
+    /* Standing about, and the blinks and taps that come of it. */
+    if (still && anim->land_ticks == 0) {
+        anim->idle_time += TICK_DT;
+    } else {
+        anim->idle_time = 0.0f;
+    }
+    if (anim->blink_left > 0) {
+        anim->blink_left--;
+    } else {
+        anim->blink_timer -= TICK_DT;
+        if (anim->blink_timer <= 0.0f) {
+            anim->blink_left = BLINK_TICKS;
+            /* Now and then a quick double blink. */
+            anim->blink_timer = rng_percent(&anim->rng, 20)
+                ? 0.22f
+                : rng_float(&anim->rng, BLINK_MIN_S, BLINK_MAX_S);
+        }
+    }
+
+    /* Easing out of a stride: finish on the nearest passing pose. */
+    const PlayerPose pose = player_pose(player);
+    if (pose == PLAYER_POSE_WALK && !is_skidding(player)) {
+        anim->settle_ticks = 0;
+    } else if (pose == PLAYER_POSE_IDLE && anim->settle_ticks > 0) {
+        anim->settle_ticks--;
+    }
+}
+
+void bernie_anim_update(BernieAnim *anim, const Player *player)
+{
+    const PlayerFrame before = anim->frame;
+    const bool was_walking = before >= PF_WALK_0 && before <= PF_WALK_7;
+
+    update_memory(anim, player);
+
+    if (was_walking && player_pose(player) == PLAYER_POSE_IDLE &&
+        anim->settle_ticks == 0 && !is_passing(anim->walk_index)) {
+        /* He has just stopped mid-stride: ease through the next passing pose. */
+        anim->settle_ticks = SETTLE_TICKS;
+        anim->settle_frame = k_gait[((anim->walk_index + 3) / 4 * 4) %
+                                    PF_WALK_FRAMES];
+    }
+
+    anim->frame = choose_frame(anim, player);
+    update_scarf(anim, player);
+}

@@ -1,0 +1,313 @@
+#include <math.h>
+#include <string.h>
+
+#include "bernie_anim.h"
+#include "fx.h"
+#include "game.h"
+#include "input.h"
+#include "levelgen.h"
+#include "test.h"
+
+#define VIEW_W 480
+
+typedef struct Rig {
+    Game game;
+    Input input;
+    BernieAnim anim;
+} Rig;
+
+static void rig_init(Rig *rig, uint32_t seed)
+{
+    memset(&rig->input, 0, sizeof rig->input);
+    /* A generated level opens on a long flat stretch, unlike the test room
+     * (which has a wall a few pixels from the spawn). */
+    const LevelParams params = level_params_for_difficulty(0.0f);
+    CHECK(game_init(&rig->game, VIEW_W, seed, &params));
+    bernie_anim_init(&rig->anim, seed);
+}
+
+static void rig_step(Rig *rig, uint32_t buttons, int count)
+{
+    for (int i = 0; i < count; i++) {
+        input_update(&rig->input, buttons);
+        game_update(&rig->game, &rig->input);
+        bernie_anim_update(&rig->anim, &rig->game.player);
+    }
+}
+
+static bool is_idle_frame(PlayerFrame f)
+{
+    return f == PF_IDLE_0 || f == PF_IDLE_1 || f == PF_IDLE_BLINK_0 ||
+           f == PF_IDLE_BLINK_1 || f == PF_IDLE_TAP;
+}
+
+static bool is_walk_frame(PlayerFrame f)
+{
+    return f >= PF_WALK_0 && f <= PF_WALK_7;
+}
+
+static bool is_air_frame(PlayerFrame f)
+{
+    return f >= PF_JUMP_RISE_0 && f <= PF_JUMP_FALL_1;
+}
+
+static void test_standing_idles_breathes_and_blinks(void)
+{
+    Rig rig;
+    rig_init(&rig, 1);
+    rig_step(&rig, 0, 10);
+    CHECK(is_idle_frame(rig.anim.frame));
+
+    bool breath[2] = { false, false };
+    bool blinked = false;
+    for (int i = 0; i < 60 * 12; i++) {
+        rig_step(&rig, 0, 1);
+        const PlayerFrame f = rig.anim.frame;
+        CHECK(is_idle_frame(f));
+        breath[(f == PF_IDLE_1 || f == PF_IDLE_BLINK_1)] = true;
+        blinked = blinked || f == PF_IDLE_BLINK_0 || f == PF_IDLE_BLINK_1;
+    }
+    CHECK(breath[0] && breath[1]);
+    CHECK(blinked);
+    game_free(&rig.game);
+}
+
+static void test_a_long_wait_taps_a_foot_then_stops(void)
+{
+    Rig rig;
+    rig_init(&rig, 2);
+    bool tapped_early = false;
+    for (int i = 0; i < 60 * 4; i++) {
+        rig_step(&rig, 0, 1);
+        tapped_early = tapped_early || rig.anim.frame == PF_IDLE_TAP;
+    }
+    CHECK(!tapped_early);
+
+    bool tapped = false;
+    for (int i = 0; i < 60 * 8; i++) {
+        rig_step(&rig, 0, 1);
+        tapped = tapped || rig.anim.frame == PF_IDLE_TAP;
+    }
+    CHECK(tapped);
+
+    rig_step(&rig, BUTTON_RIGHT, 20);           /* moving resets the boredom */
+    CHECK(rig.anim.idle_time == 0.0f);
+    game_free(&rig.game);
+}
+
+static void test_walk_frame_follows_distance(void)
+{
+    CHECK(bernie_walk_index(0.0f) == 0);
+    CHECK(bernie_walk_index(4.9f) == 0);
+    CHECK(bernie_walk_index(5.1f) == 1);
+    CHECK(bernie_walk_index(5.0f * 8.0f) == 0);           /* the cycle wraps */
+    CHECK(bernie_walk_index(-3.0f) == 0);
+    for (float d = 0.0f; d < 400.0f; d += 0.7f) {
+        const int index = bernie_walk_index(d);
+        CHECK(index >= 0 && index < PF_WALK_FRAMES);
+        CHECK(is_walk_frame(bernie_walk_frame(d)));
+    }
+}
+
+static void test_running_walks_through_the_whole_gait(void)
+{
+    Rig rig;
+    rig_init(&rig, 3);
+    rig_step(&rig, 0, 10);
+    bool seen[PF_WALK_FRAMES] = { false };
+    for (int i = 0; i < 90; i++) {
+        rig_step(&rig, BUTTON_RIGHT, 1);
+        if (is_walk_frame(rig.anim.frame)) {
+            seen[rig.anim.frame - PF_WALK_0] = true;
+        }
+    }
+    for (int i = 0; i < PF_WALK_FRAMES; i++) {
+        CHECK(seen[i]);
+    }
+    game_free(&rig.game);
+}
+
+static void test_the_jump_goes_rise_apex_fall_then_lands(void)
+{
+    Rig rig;
+    rig_init(&rig, 4);
+    rig_step(&rig, 0, 10);
+
+    bool rose = false, apex = false, fell = false, landed = false;
+    rig_step(&rig, BUTTON_JUMP, 2);
+    for (int i = 0; i < 120; i++) {
+        rig_step(&rig, BUTTON_JUMP * (i < 10), 1);
+        const PlayerFrame f = rig.anim.frame;
+        rose = rose || f == PF_JUMP_RISE_0 || f == PF_JUMP_RISE_1;
+        apex = apex || f == PF_JUMP_APEX;
+        fell = fell || f == PF_JUMP_FALL_0 || f == PF_JUMP_FALL_1;
+        landed = landed || f == PF_LAND_0 || f == PF_LAND_1;
+        if (!rig.game.player.on_ground) {
+            CHECK(is_air_frame(f) || f == PF_UPPERCUT || f == PF_PUNCH_AIR);
+        }
+    }
+    CHECK(rose && apex && fell);
+    CHECK(landed);                              /* a hard landing squashes */
+    CHECK(rig.game.player.on_ground);
+    CHECK(is_idle_frame(rig.anim.frame));       /* and he stands up again */
+    game_free(&rig.game);
+}
+
+static void test_the_squash_does_not_hide_a_run(void)
+{
+    Rig rig;
+    rig_init(&rig, 5);
+    rig_step(&rig, BUTTON_RIGHT, 20);
+    rig_step(&rig, BUTTON_RIGHT | BUTTON_JUMP, 4);
+    for (int i = 0; i < 100; i++) {
+        rig_step(&rig, BUTTON_RIGHT, 1);
+        CHECK(rig.anim.frame != PF_LAND_0 && rig.anim.frame != PF_LAND_1);
+    }
+    game_free(&rig.game);
+}
+
+static void test_turning_hard_skids(void)
+{
+    Rig rig;
+    rig_init(&rig, 6);
+    rig_step(&rig, BUTTON_RIGHT, 40);
+    bool skidded = false;
+    for (int i = 0; i < 30; i++) {
+        rig_step(&rig, BUTTON_LEFT, 1);
+        skidded = skidded || rig.anim.frame == PF_SKID;
+    }
+    CHECK(skidded);
+
+    rig_step(&rig, 0, 120);                     /* and it is over when he stops */
+    CHECK(rig.anim.frame != PF_SKID);
+    game_free(&rig.game);
+}
+
+static void test_ducking_uses_the_duck_frames(void)
+{
+    Rig rig;
+    rig_init(&rig, 7);
+    rig_step(&rig, BUTTON_DOWN, 10);
+    CHECK(rig.anim.frame == PF_DUCK);
+    rig_step(&rig, BUTTON_DOWN | BUTTON_RIGHT, 30);
+    CHECK(rig.anim.frame == PF_DUCK || rig.anim.frame == PF_DUCK_WALK_0 ||
+          rig.anim.frame == PF_DUCK_WALK_1);
+    game_free(&rig.game);
+}
+
+static void test_the_scarf_trails_behind_a_run(void)
+{
+    Rig rig;
+    rig_init(&rig, 8);
+    rig_step(&rig, BUTTON_RIGHT, 60);
+    const BernieAnim *a = &rig.anim;
+    CHECK(rig.game.player.facing == FACING_RIGHT);
+    CHECK(a->scarf[SCARF_NODES - 1].pos.x < a->scarf[0].pos.x - 4.0f);
+    for (int i = 1; i < SCARF_NODES; i++) {
+        CHECK(a->scarf[i].pos.x <= a->scarf[i - 1].pos.x + 0.5f);
+    }
+    game_free(&rig.game);
+}
+
+static void test_the_scarf_hangs_when_he_stands(void)
+{
+    Rig rig;
+    rig_init(&rig, 9);
+    rig_step(&rig, BUTTON_RIGHT, 60);
+    rig_step(&rig, 0, 180);
+    const BernieAnim *a = &rig.anim;
+    CHECK(a->scarf[SCARF_NODES - 1].pos.y > a->scarf[0].pos.y + 4.0f);
+    CHECK(fabsf(a->scarf[SCARF_NODES - 1].pos.x - a->scarf[0].pos.x) < 8.0f);
+    game_free(&rig.game);
+}
+
+static void test_the_scarf_stays_tied_and_bounded(void)
+{
+    Rig rig;
+    rig_init(&rig, 10);
+    for (int round = 0; round < 40; round++) {
+        rig_step(&rig, BUTTON_RIGHT | ((round % 3 == 0) ? BUTTON_JUMP : 0), 25);
+        rig_step(&rig, BUTTON_LEFT, 15);
+        rig_step(&rig, BUTTON_DOWN, 10);
+        const BernieAnim *a = &rig.anim;
+        for (int i = 0; i < SCARF_NODES; i++) {
+            CHECK(isfinite(a->scarf[i].pos.x) && isfinite(a->scarf[i].pos.y));
+        }
+        CHECK(a->scarf[0].pos.x == a->neck.x && a->scarf[0].pos.y == a->neck.y);
+        for (int i = 1; i < SCARF_NODES; i++) {
+            const float dx = a->scarf[i].pos.x - a->scarf[i - 1].pos.x;
+            const float dy = a->scarf[i].pos.y - a->scarf[i - 1].pos.y;
+            CHECK(sqrtf(dx * dx + dy * dy) < 3.5f);     /* links never stretch */
+        }
+    }
+    game_free(&rig.game);
+}
+
+static void test_animation_never_changes_the_game(void)
+{
+    Rig a, b;
+    rig_init(&a, 11);
+    rig_init(&b, 11);
+    const uint32_t script[] = { BUTTON_RIGHT, BUTTON_RIGHT | BUTTON_JUMP,
+                                BUTTON_LEFT, BUTTON_DOWN, 0, BUTTON_PUNCH };
+    for (int i = 0; i < 300; i++) {
+        const uint32_t buttons = script[(i / 17) % 6];
+        rig_step(&a, buttons, 1);
+        input_update(&b.input, buttons);
+        game_update(&b.game, &b.input);         /* no animation at all */
+        CHECK(a.game.player.body.pos.x == b.game.player.body.pos.x);
+        CHECK(a.game.player.body.pos.y == b.game.player.body.pos.y);
+    }
+    game_free(&a.game);
+    game_free(&b.game);
+}
+
+static void test_the_same_game_animates_the_same_way(void)
+{
+    Rig a, b;
+    rig_init(&a, 12);
+    rig_init(&b, 12);
+    for (int i = 0; i < 400; i++) {
+        const uint32_t buttons = (i / 40) % 2 ? BUTTON_RIGHT : BUTTON_LEFT;
+        rig_step(&a, buttons, 1);
+        rig_step(&b, buttons, 1);
+        CHECK(a.anim.frame == b.anim.frame);
+        CHECK(a.anim.scarf[SCARF_NODES - 1].pos.x ==
+              b.anim.scarf[SCARF_NODES - 1].pos.x);
+    }
+    game_free(&a.game);
+    game_free(&b.game);
+}
+
+static void test_every_frame_is_a_valid_id(void)
+{
+    Rig rig;
+    rig_init(&rig, 13);
+    const uint32_t script[] = { BUTTON_RIGHT, BUTTON_RIGHT | BUTTON_JUMP,
+                                BUTTON_DOWN, BUTTON_PUNCH, BUTTON_SNOW,
+                                BUTTON_DOWN | BUTTON_PUNCH, BUTTON_JUMP,
+                                BUTTON_LEFT, 0 };
+    for (int i = 0; i < 900; i++) {
+        rig_step(&rig, script[(i / 11) % 9], 1);
+        CHECK(rig.anim.frame >= 0 && rig.anim.frame < PF_COUNT);
+    }
+    game_free(&rig.game);
+}
+
+void test_bernie_anim(void)
+{
+    test_standing_idles_breathes_and_blinks();
+    test_a_long_wait_taps_a_foot_then_stops();
+    test_walk_frame_follows_distance();
+    test_running_walks_through_the_whole_gait();
+    test_the_jump_goes_rise_apex_fall_then_lands();
+    test_the_squash_does_not_hide_a_run();
+    test_turning_hard_skids();
+    test_ducking_uses_the_duck_frames();
+    test_the_scarf_trails_behind_a_run();
+    test_the_scarf_hangs_when_he_stands();
+    test_the_scarf_stays_tied_and_bounded();
+    test_animation_never_changes_the_game();
+    test_the_same_game_animates_the_same_way();
+    test_every_frame_is_a_valid_id();
+}

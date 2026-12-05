@@ -25,7 +25,7 @@ build/obj/src/sprites.o: src/sprites.c src/sprites.h \
  /usr/include/SDL2/SDL_system.h /usr/include/SDL2/SDL_timer.h \
  /usr/include/SDL2/SDL_version.h /usr/include/SDL2/SDL_locale.h \
  /usr/include/SDL2/SDL_misc.h src/backdrop.h src/lighting.h \
- src/tilestyle.h src/rng.h src/config.h src/paint.h
+ src/player_frames.h src/tilestyle.h src/rng.h src/config.h src/paint.h
 src/sprites.h:
 /usr/include/SDL2/SDL.h:
 /usr/include/SDL2/SDL_main.h:
@@ -80,6 +80,7 @@ src/sprites.h:
 /usr/include/SDL2/SDL_misc.h:
 src/backdrop.h:
 src/lighting.h:
+src/player_frames.h:
 src/tilestyle.h:
 src/rng.h:
 src/config.h:

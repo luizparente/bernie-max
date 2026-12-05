@@ -28,6 +28,7 @@ int main(void)
     RUN_SUITE(test_levelgen);
     RUN_SUITE(test_game);
     RUN_SUITE(test_fx);
+    RUN_SUITE(test_bernie_anim);
     RUN_SUITE(test_player);
 
     printf("\n%d checks, %d failed\n", g_test_checks, g_test_failures);

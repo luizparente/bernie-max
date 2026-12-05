@@ -139,6 +139,126 @@ static void canvas_destroy(Canvas *canvas)
     SDL_FreeSurface(canvas->target);
 }
 
+/* ---- Motion strips: one animation, sampled, side by side ------------------ */
+
+#define STRIP_CELL_W 48
+#define STRIP_CELL_H 44
+#define STRIP_SCALE 3
+
+typedef struct Strip {
+    SDL_Surface *surface;
+    int cells;
+    int used;
+} Strip;
+
+static bool strip_create(Strip *strip, int cells)
+{
+    strip->cells = cells;
+    strip->used = 0;
+    strip->surface = SDL_CreateRGBSurfaceWithFormat(
+        0, STRIP_CELL_W * cells, STRIP_CELL_H, 32, SDL_PIXELFORMAT_RGBA32);
+    return strip->surface != NULL;
+}
+
+/* Renders the scene and keeps the patch of screen around Bernie. */
+static void strip_sample(Strip *strip, const Canvas *canvas, const Scene *scene)
+{
+    if (strip->used >= strip->cells) {
+        return;
+    }
+    render_game(canvas->renderer, &canvas->sheet, &scene->game, &scene->fx,
+                false);
+    SDL_RenderPresent(canvas->renderer);
+
+    const Body *body = &scene->game.player.body;
+    const int cx = (int)(body->pos.x + body->size.x / 2.0f -
+                         scene->game.camera.x + 0.5f);
+    const int feet = (int)(body->pos.y + body->size.y + 0.5f);
+    SDL_Rect from = { cx - STRIP_CELL_W / 2, feet - STRIP_CELL_H + 6,
+                      STRIP_CELL_W, STRIP_CELL_H };
+    SDL_Rect to = { strip->used * STRIP_CELL_W, 0, STRIP_CELL_W,
+                    STRIP_CELL_H };
+    SDL_BlitSurface(canvas->target, &from, strip->surface, &to);
+    strip->used++;
+}
+
+static bool strip_save(Strip *strip, const char *dir, const char *name)
+{
+    SDL_Surface *scaled = SDL_CreateRGBSurfaceWithFormat(
+        0, strip->surface->w * STRIP_SCALE, strip->surface->h * STRIP_SCALE,
+        32, SDL_PIXELFORMAT_RGBA32);
+    char path[512];
+    snprintf(path, sizeof path, "%s/%s.bmp", dir, name);
+    const bool ok = scaled != NULL &&
+                    SDL_BlitScaled(strip->surface, NULL, scaled, NULL) == 0 &&
+                    SDL_SaveBMP(scaled, path) == 0;
+    printf(ok ? "wrote %s\n" : "could not write %s\n", path);
+    SDL_FreeSurface(scaled);
+    SDL_FreeSurface(strip->surface);
+    return ok;
+}
+
+/* Holds `buttons` for `ticks`, sampling every `every` ticks. */
+static void strip_run(Strip *strip, const Canvas *canvas, Scene *scene,
+                      uint32_t buttons, int ticks, int every)
+{
+    for (int i = 0; i < ticks; i++) {
+        scene_tick(scene, buttons);
+        if (i % every == every - 1) {
+            strip_sample(strip, canvas, scene);
+        }
+    }
+}
+
+/* How Bernie moves: starting a run, a jump, a hard stop, a skid, standing. */
+static bool shoot_motion_strips(const Canvas *canvas, const char *dir)
+{
+    Scene scene = { .view_w = canvas->target->w };
+    Strip strip;
+    bool ok = true;
+
+    /* Standing for a few seconds: breathing, a blink, then tapping a foot. */
+    ok = ok && scene_init(&scene) && strip_create(&strip, 16);
+    for (int i = 0; ok && i < 16; i++) {
+        scene_ticks(&scene, 0, 30);
+        strip_sample(&strip, canvas, &scene);
+    }
+    ok = ok && strip_save(&strip, dir, "40_motion_idle");
+    game_free(&scene.game);
+
+    /* Setting off and running: every 3 ticks. */
+    scene = (Scene){ .view_w = canvas->target->w };
+    ok = ok && scene_init(&scene) && strip_create(&strip, 16);
+    strip_run(&strip, canvas, &scene, BUTTON_RIGHT, 48, 3);
+    ok = ok && strip_save(&strip, dir, "41_motion_run");
+    game_free(&scene.game);
+
+    /* A standing jump, up and down and the landing: every 3 ticks. */
+    scene = (Scene){ .view_w = canvas->target->w };
+    ok = ok && scene_init(&scene) && strip_create(&strip, 16);
+    strip_run(&strip, canvas, &scene, BUTTON_JUMP, 24, 3);
+    strip_run(&strip, canvas, &scene, 0, 39, 3);
+    ok = ok && strip_save(&strip, dir, "42_motion_jump");
+    game_free(&scene.game);
+
+    /* Run, then turn hard: the skid and the turn. */
+    scene = (Scene){ .view_w = canvas->target->w };
+    ok = ok && scene_init(&scene) && strip_create(&strip, 16);
+    scene_ticks(&scene, BUTTON_RIGHT, 40);
+    strip_run(&strip, canvas, &scene, BUTTON_LEFT, 32, 2);
+    ok = ok && strip_save(&strip, dir, "43_motion_skid");
+    game_free(&scene.game);
+
+    /* Run, then let go: easing into standing. */
+    scene = (Scene){ .view_w = canvas->target->w };
+    ok = ok && scene_init(&scene) && strip_create(&strip, 16);
+    scene_ticks(&scene, BUTTON_RIGHT, 40);
+    strip_run(&strip, canvas, &scene, 0, 48, 3);
+    ok = ok && strip_save(&strip, dir, "44_motion_stop");
+    game_free(&scene.game);
+    return ok;
+}
+
 /* The original 256-wide screen: every mechanic, one scene at a time. */
 static bool shoot_standard_scenes(const Canvas *canvas, const char *dir)
 {
@@ -429,7 +549,8 @@ int main(int argc, char **argv)
     Canvas canvas;
     bool ok = canvas_create(&canvas, MIN_SCREEN_W);
     if (ok) {
-        ok = shoot_standard_scenes(&canvas, dir);
+        ok = shoot_standard_scenes(&canvas, dir) &&
+             shoot_motion_strips(&canvas, dir);
         canvas_destroy(&canvas);
     }
     ok = ok && shoot_wide_scene(dir, 1366, 768, "15_wide_1366x768_debug", true);

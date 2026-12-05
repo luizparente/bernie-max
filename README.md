@@ -163,6 +163,8 @@ src/
   rng.[ch]       seeded random numbers (levels, particles)
   tilestyle.h    which cosmetic variant a tile takes (shared by fx and render)
   fx.[ch]        visual effects (snow, dust, sparkles); reads a Game, never writes
+  bernie_anim.[ch] which frame Bernie shows, and his scarf; reads a Player
+  player_frames.h  the list of Bernie's frames (shared by anim and sprites)
   camera.[ch]    scrolling camera with a dead zone
   view.[ch]      fits the logical screen to the display (whole-number scale)
   game.[ch]      whole simulation state (level, deaths, goal); game_update(input)
@@ -224,7 +226,30 @@ Bayer matrix, the way 8/16-bit hardware did it (`paint.c`).
   and ice, a blob shadow under Bernie that shows where a jump will end, and a
   shooting star every so often.
 
-All of it is presentation: `fx` only reads the game state and has its own
+### Bernie's animation
+
+Bernie is built from parts (head, torso, legs, arm) and 37 frames
+(`player_frames.h`), so one head can blink, squint or gasp and the legs can be
+mirrored for the other step. `bernie_anim.c` picks the frame every tick:
+
+- **Standing**: he breathes (head and shoulders a pixel lower, once a second),
+  blinks at random, and taps a foot in bursts if left waiting.
+- **Walking**: an 8-frame gait (passing, push-off, contact, down, and the same
+  again on the other leg) driven by the distance walked, so his feet never
+  slide. Letting go in mid-stride eases into standing instead of snapping.
+- **Jumping**: five frames chosen by vertical speed (push-off, rise, apex,
+  fall, reaching for the ground), then a short knees-bent squash on a hard
+  landing (not while running, so a run stays smooth).
+- **Skidding**: turning against his momentum braces his feet and throws up
+  snow.
+- **Scarf**: a seven-link chain pulled through the air (Verlet integration), so
+  it streams behind a run, sags when he stops and swings round when he turns.
+  It is drawn as square pixels, pixel-snapped.
+
+`make shots` writes `40_motion_*.bmp` strips (idle, run, jump, skid, stop)
+sampled over time, which is the quickest way to judge a change to the motion.
+
+All of it is presentation: `fx` and `bernie_anim` only read the game state and has its own
 random generator, so it cannot change how the game plays. Tune the look in the
 constants at the top of each file (`backdrop.c` palettes, `lighting.c` glow
 specs, `fx.c` amounts).

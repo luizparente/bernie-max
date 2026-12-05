@@ -11,6 +11,7 @@
 
 #include "backdrop.h"
 #include "lighting.h"
+#include "player_frames.h"
 #include "tilestyle.h"
 
 enum {
@@ -25,36 +26,15 @@ enum {
 };
 
 typedef enum SpriteId {
-    /* Bernie: every frame is a SPRITE_PLAYER_SIZE square, drawn facing right,
-     * with his hitbox centred horizontally and its bottom on the last row. */
-    SPRITE_PLAYER_IDLE,
-    SPRITE_PLAYER_WALK_0,
-    SPRITE_PLAYER_WALK_1,
-    SPRITE_PLAYER_WALK_2,
-    SPRITE_PLAYER_JUMP,
-    SPRITE_PLAYER_UPPERCUT,     /* arm thrown up at a present overhead */
-    SPRITE_PLAYER_DUCK,
-    SPRITE_PLAYER_DUCK_WALK_0,  /* the shuffle: one boot, then the other, lifts */
-    SPRITE_PLAYER_DUCK_WALK_1,
-    SPRITE_PLAYER_PUNCH,
-    SPRITE_PLAYER_PUNCH_WALK_0, /* punching while striding */
-    SPRITE_PLAYER_PUNCH_WALK_1,
-    SPRITE_PLAYER_PUNCH_AIR,
-    SPRITE_PLAYER_PUNCH_DUCK,
-    SPRITE_PLAYER_PUNCH_DUCK_WALK_0,
-    SPRITE_PLAYER_PUNCH_DUCK_WALK_1,
-    SPRITE_PLAYER_SNOW_BEND,    /* the snow cycle: lean down to the snow, */
-    SPRITE_PLAYER_SNOW_SCOOP,   /* pack a ball in the hand, */
-    SPRITE_PLAYER_SNOW_WIND,    /* stand with the arm cocked back, */
-    SPRITE_PLAYER_SNOW_SWING,   /* arm forward, the ball still in the fist */
-    SPRITE_PLAYER_SNOW_THROW,   /* the ball is gone: follow-through */
+    /* Bernie's frames come first, in PlayerFrame order (player_frames.h). */
+    SPRITE_PLAYER_0 = 0,
 
     /*
      * Terrain. Tiles come in variants (picked per cell by the renderer, so the
      * ground is not a wallpaper) and with their open sides rounded off or
      * shaded. Index a range with tile_variant * 4 + TILE_EDGE_* flags.
      */
-    SPRITE_TILE_SNOW_0,         /* snow-capped; used unless ground lies above */
+    SPRITE_TILE_SNOW_0 = PF_COUNT,  /* snow-capped; used unless ground lies above */
     SPRITE_TILE_EARTH_0 = SPRITE_TILE_SNOW_0 + GROUND_VARIANTS * 4,
     SPRITE_TILE_BRICK_0 = SPRITE_TILE_EARTH_0 + GROUND_VARIANTS * 4,
     SPRITE_TILE_PRESENT_0 = SPRITE_TILE_BRICK_0 + BRICK_VARIANTS * 4,
@@ -73,10 +53,6 @@ typedef enum SpriteId {
 
     SPRITE_COUNT = SPRITE_PUFF_0 + PUFF_SIZES
 } SpriteId;
-
-enum {
-    SPRITE_PLAYER_SIZE = 24
-};
 
 typedef struct SpriteSheet {
     SDL_Texture *atlas;

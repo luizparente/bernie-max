@@ -16,6 +16,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "bernie_anim.h"
 #include "game.h"
 #include "geometry.h"
 #include "projectile.h"
@@ -70,6 +71,7 @@ typedef struct ShootingStar {
 } ShootingStar;
 
 typedef struct Fx {
+    BernieAnim bernie;                  /* his frame and his scarf */
     float time;                         /* seconds since the effects began */
     int view_w;
     Rng rng;
@@ -86,6 +88,7 @@ typedef struct Fx {
     float last_vy;                      /* vertical speed before landing */
     float last_walk_distance;
     float breath_timer;
+    int skid_ticks;
     float goal_timer;
     int last_deaths;
     int last_levels;

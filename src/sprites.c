@@ -23,7 +23,7 @@ static const PaletteEntry k_palette[] = {
     { 'h', 0x58341a },  /* hair shadow */
     { 'S', 0xffe9dc },  /* skin, white */
     { 's', 0xe9b8a2 },  /* skin shade */
-    { 'E', 0x5b3414 },  /* eyes, brown */
+    { 'E', 0x3e210d },  /* eyes, dark brown */
     { 'W', 0xffffff },  /* white */
     { 'M', 0xc65f58 },  /* mouth */
     { 'R', 0xe0352b },  /* red (presents, flag) */
@@ -48,6 +48,15 @@ static const PaletteEntry k_palette[] = {
     { 'J', 0x4a6592 },  /* ice brick mortar */
     { 'G', 0x2f9a4a },  /* ribbon / holly green */
     { 'z', 0x0c1233 },  /* cast shadows */
+
+    { 'j', 0xc48a4a },  /* hair highlight */
+    { 'p', 0xf4a79c },  /* blush */
+    { 'o', 0x7a2a3a },  /* inside of an open mouth */
+    { 'm', 0x4db562 },  /* shirt highlight */
+    { 'U', 0xb39f6c },  /* the far leg's khaki, a touch darker */
+    { 'F', 0x2f2b38 },  /* the far boot */
+    { 'f', 0x1a1720 },  /* the far sole */
+    { 'u', 0x5d5870 },  /* a glint on a boot */
 };
 
 static bool palette_lookup(char key, uint32_t *rgb)
@@ -76,32 +85,49 @@ typedef struct Bitmap {
         (int)(sizeof name##_lines / sizeof name##_lines[0]), name##_lines }
 
 /* ---- Bernie: head (14x12), facing right -------------------------------- */
+/*
+ * The base head has a blank face; the eyes and mouth are small overlays so one
+ * head can look open-eyed, blink, squint or gasp. Light comes from the upper
+ * right, so the hair takes a highlight on top and the far side of the face
+ * sinks into shade.
+ */
 BITMAP(k_head,
     "....KKKKKK....",
-    "..KKHHHHHHKK..",
-    ".KHHhHHHHHHHK.",
-    "KHHHHHHHHHHHHK",
-    "KHHHHhHHHHHHHK",
+    "..KKHHjjHHKK..",
+    ".KHHjjHHHHHHK.",
+    "KHHjHHHHHHHHHK",
+    "KHHHHhHHHHHhHK",
     "KHHHSSSSShhhSK",
-    "KHHSSSSSSWESSK",
-    "KHsSSSSSSEESSK",
-    "KHssSSSSSEESSK",
-    ".KHHSSSSSSSSK.",
-    "..KKSSSSSMMKK.",
+    "KHHSSSSSSSSSSK",
+    "KHsSSSSSSSSSSK",
+    "KHssSSSSSSSSsK",
+    ".KHHSSSSSSpSK.",
+    "..KKSSSSSSSKK.",
     "....KKKKKK....");
 
-/* ---- Bernie: torsos (12 wide unless noted, 6 tall) --------------------- */
+/* Eyes (2x3, at column 9 row 6 of the head). */
+BITMAP(k_eye_open,   "WE", "EE", "EE");
+BITMAP(k_eye_blink,  "..", "EE", "..");
+BITMAP(k_eye_wide,   "WW", "WE", "WE");
+BITMAP(k_eye_squint, "..", "EE", "EK");
+
+/* Mouths (2x2, at column 9 row 9 of the head). */
+BITMAP(k_mouth_smile, "..", "MM");
+BITMAP(k_mouth_open,  "oo", "oM");
+BITMAP(k_mouth_grit,  "..", "KK");
+
+/* ---- Bernie: torsos (12 wide, 6 tall) ---------------------------------- */
 /*
- * Idle torso (also used while walking). The arms hang down the sides: a short
- * green sleeve at the shoulder, then a 2px skin forearm and hand level with
- * the hips. The skin against the green shirt and khaki pants sets them off
- * from the body.
+ * Every torso starts with the red-and-white scarf wound round the neck (the
+ * tails are animated separately, see bernie_anim.h), and ends the belt in a
+ * gold buckle. Idle torso: the arms hang down the sides, a short green sleeve
+ * at the shoulder, then a 2px skin forearm and hand level with the hips.
  */
 BITMAP(k_torso_idle,
-    ".KNNNNNNNNK.",
-    "KnNNNNNNNNnK",
-    "KNNNNNNNNNNK",
-    "KSSnLLLLnSSK",
+    ".KRRWRRWRRK.",
+    "KnNNNNNNNNmK",
+    "KNNNnNNNNNNK",
+    "KSSnLLYLnSSK",
     "KSSTTTTTTSSK",
     ".KKtTTTTtKK.");
 
@@ -111,40 +137,54 @@ BITMAP(k_torso_idle,
  * lowered hand's outline dips onto the first row of the legs.
  */
 BITMAP(k_torso_swing_a,
-    ".KNNNNNNNNK.",
-    "KnNNNNNNNNnK",
-    "KSSNNNNNNNNK",
-    "KSSnLLLLnNNK",
+    ".KRRWRRWRRK.",
+    "KnNNNNNNNNmK",
+    "KSSNNNnNNNNK",
+    "KSSnLLYLnNNK",
     "KKKTTTTTTSSK",
     "...tTTTTtSSK",
     ".........KK.");
 
 BITMAP(k_torso_swing_b,
-    ".KNNNNNNNNK.",
-    "KnNNNNNNNNnK",
-    "KNNNNNNNNSSK",
-    "KNNnLLLLnSSK",
+    ".KRRWRRWRRK.",
+    "KnNNNNNNNNmK",
+    "KNNNnNNNNSSK",
+    "KNNnLLYLnSSK",
     "KSSTTTTTTKKK",
     "KSStTTTTt...",
     ".KK.........");
 
 BITMAP(k_torso_jump,
-    ".KNNNNNNNNK.",
+    ".KRRWRRWRRK.",
     "KSKNNNNNNKSK",
     "KSKNNNNNNKSK",
-    ".KnLLLLLLnK.",
+    ".KnLLYLLLnK.",
     ".KTTTTTTTTK.",
     ".KttTTTTttK.");
 
 /* Uppercut: the right arm is a separate layer (k_arm_up); this torso has none. */
 BITMAP(k_torso_up,
-    ".KNNNNNNNNK.",
+    ".KRRWRRWRRK.",
     "KSKNNNNNNNNK",
     "KSKNNNNNNNNK",
-    ".KnLLLLLLnK.",
+    ".KnLLYLLLnK.",
     ".KTTTTTTTTK.",
     ".KttTTTTttK.");
 
+/*
+ * Punch torso: no arms of its own. In profile the far arm is hidden behind the
+ * body and the near one is the punching arm (k_arm_fwd), so nothing but the
+ * punch may stick out of the shoulders.
+ */
+BITMAP(k_torso_punch,
+    ".KRRWRRWRRK.",
+    "KNNNNNNNNNmK",
+    "KNNNNNNNNNNK",
+    ".KnLLYLLLnK.",
+    ".KTTTTTTTTK.",
+    ".KttTTTTttK.");
+
+/* ---- Bernie: arms ------------------------------------------------------- */
 /*
  * Uppercut arm, 5 wide and 10 tall, placed at row 2 so its sleeve ends right
  * on top of the torso: a small clenched fist, a slim forearm in front of the
@@ -161,19 +201,6 @@ BITMAP(k_arm_up,
     ".KNnK",
     ".KNnK",
     ".KNnK");
-
-/*
- * Punch torso: no arms of its own. In profile the far arm is hidden behind the
- * body and the near one is the punching arm (k_arm_fwd), so nothing but the
- * punch may stick out of the shoulders.
- */
-BITMAP(k_torso_punch,
-    ".KNNNNNNNNK.",
-    "KNNNNNNNNNNK",
-    "KNNNNNNNNNNK",
-    ".KnLLLLLLnK.",
-    ".KTTTTTTTTK.",
-    ".KttTTTTttK.");
 
 /*
  * Forward punch arm, 12 wide and 5 tall: the uppercut arm (k_arm_up) turned 90
@@ -247,22 +274,30 @@ BITMAP(k_arm_throw,
     "NNNsKKKK....",
     "nnnK........");
 
-/* ---- Bernie: legs (12 wide, 6 tall) ------------------------------------ */
+/* ---- Bernie: legs ------------------------------------------------------- */
+/*
+ * Legs are 12 wide at rest and 14 wide when striding. Where the two legs
+ * differ (the near one is khaki T / boot B / sole b, the far one the darker
+ * U / F / f) a gait frame can be mirrored by swapping the two sets.
+ */
 BITMAP(k_legs_stand,
     ".KTTTKKTTTK.",
     ".KTTTKKTTTK.",
     ".KTTTKKTTTK.",
-    ".KBBBKKBBBK.",
+    ".KuBBKKuBBK.",
     "KBBBBKKBBBBK",
     "KbbbbKKbbbbK");
 
-/*
- * Walking legs are the standing legs (same 3px khaki legs, same shoes and soles)
- * pulled one pixel apart in a stride, so a walking Bernie is recognisably the
- * standing one. They are 14 wide, one pixel more than the body on each side.
- * In stride_a the left leg trails with its foot lifted one row; stride_b is its
- * mirror. The passing frame between them is simply the standing legs.
- */
+/* Foot-tapping: the near boot lifted a row, toe down. */
+BITMAP(k_legs_tap,
+    ".KTTTKKTTTK.",
+    ".KTTTKKTTTK.",
+    ".KTTTKKBBBK.",
+    ".KuBBKKBBBK.",
+    "KBBBBKKbbbK.",
+    "KbbbbK.KKKK.");
+
+/* The stride used while punching (a simple two-pose shuffle). */
 BITMAP(k_legs_stride_a,
     "..KTTTKKTTTK..",
     ".KTTTK..KTTTK.",
@@ -279,6 +314,49 @@ BITMAP(k_legs_stride_b,
     "KBBBBK..KbbbbK",
     "KbbbbK........");
 
+/* The gait. Contact: legs wide apart, both boots flat. */
+BITMAP(k_legs_contact,
+    "..KUUUUTTTTK..",
+    ".KUUUUKKTTTTK.",
+    ".KUUUK..KTTTTK",
+    "KUFFFFK.KBBBBK",
+    "KFFFFFK.KBBBBK",
+    "KfffffK.KbbbbK");
+
+/* Down: the same, one row shorter (the body sinks into its knees). */
+BITMAP(k_legs_down,
+    "..KUUUUTTTTK..",
+    ".KUFFFFKBBBBK.",
+    "KFFFFFFKBBBBBK",
+    "KffffffKbbbbbK");
+
+/* Passing: the far leg takes the weight, the near knee swings through. */
+BITMAP(k_legs_pass,
+    "..KUUUUTTTTK..",
+    "..KUUUUTTTTK..",
+    "..KUUUUKTTTK..",
+    "..KFFFFKBBBBBK",
+    "..KFFFFKbbbbbK",
+    "..KffffKKKKKK.");
+
+/* Up: pushing off. The near leg trails with the toe down, the far one reaches. */
+BITMAP(k_legs_up,
+    "..KTTTTUUUUK..",
+    ".KTTTTKKUUUUK.",
+    ".KTTTK.KUUUUK.",
+    ".KBBBBK.KFFFFK",
+    "KBBBBBK.KFFFFK",
+    "KbbbbbK.KffffK");
+
+/* In the air. Pushing off: legs straight, toes pointed. */
+BITMAP(k_legs_push,
+    ".KTTTKKTTTK.",
+    ".KTTTKKTTTK.",
+    ".KTTTKKTTTK.",
+    ".KTTTKKTTTK.",
+    ".KuBBKKBBBK.",
+    "..KbbKKbbK..");
+
 BITMAP(k_legs_jump,
     ".KTTTTTTTTK.",
     ".KTTTKKTTTK.",
@@ -287,11 +365,41 @@ BITMAP(k_legs_jump,
     "KBBBK..KbbbK",
     "KbbbK.......");
 
-/* ---- Bernie: crouched body (12x6) and low punch arm (8x4) -------------- */
+/* Falling: legs reaching down and apart for the ground. */
+BITMAP(k_legs_reach,
+    "..KTTTTTTK..",
+    ".KTTKKKKTTK.",
+    "KTTK....KTTK",
+    "KBBK....KBBK",
+    "KBBK....KbbK",
+    "KbbK........");
+
+/* Landing: knees bent. Deep (3 rows), then straightening (4 rows). */
+BITMAP(k_legs_land_0,
+    "KTTTTTTTTTTTTK",
+    "KBBBBBKKBBBBBK",
+    "KbbbbbKKbbbbbK");
+
+BITMAP(k_legs_land_1,
+    ".KTTTTTTTTK.",
+    "KTTTKKKKTTTK",
+    "KBBBBKKBBBBK",
+    "KbbbbKKbbbbK");
+
+/* Skidding: both feet shoved out ahead. */
+BITMAP(k_legs_skid,
+    "...KTTTTTTK...",
+    "...KTTTKTTTK..",
+    "...KTTTK.KTTTK",
+    "...KBBBK.KBBBK",
+    "...KBBBK.KBBBK",
+    "...KbbbK.KbbbK");
+
+/* ---- Bernie: crouched body (12x6) -------------------------------------- */
 BITMAP(k_duck_body,
-    ".KNNNNNNNNK.",
-    "KNNNNNNNNNNK",
-    "KNLLLLLLLLNK",
+    ".KRRWRRWRRK.",
+    "KNNNNNNNNNmK",
+    "KNLLLYLLLLNK",
     "KTTTTTTTTTTK",
     "KBBBBKKBBBBK",
     "KbbbbKKbbbbK");
@@ -301,17 +409,17 @@ BITMAP(k_duck_body,
  * other, the same way the walking legs lift a foot.
  */
 BITMAP(k_duck_body_a,
-    ".KNNNNNNNNK.",
-    "KNNNNNNNNNNK",
-    "KNLLLLLLLLNK",
+    ".KRRWRRWRRK.",
+    "KNNNNNNNNNmK",
+    "KNLLLYLLLLNK",
     "KTTTTTTTTTTK",
     "KBBBBKKBBBBK",
     "......KbbbbK");
 
 BITMAP(k_duck_body_b,
-    ".KNNNNNNNNK.",
-    "KNNNNNNNNNNK",
-    "KNLLLLLLLLNK",
+    ".KRRWRRWRRK.",
+    "KNNNNNNNNNmK",
+    "KNLLLYLLLLNK",
     "KTTTTTTTTTTK",
     "KBBBBKKBBBBK",
     "KbbbbK......");
@@ -455,12 +563,13 @@ BITMAP(k_shadow_2,
  * variants that would otherwise be dozens of near-identical bitmaps.
  * ---------------------------------------------------------------------- */
 
-#define MAX_LAYERS 5
+#define MAX_LAYERS 8
 
 typedef struct Layer {
     const Bitmap *bitmap;
     int x;
     int y;
+    bool swap_legs;     /* exchange the near and far leg's colours */
 } Layer;
 
 /* Paints one sprite whose top-left cell is (x, y) in the atlas. */
@@ -484,115 +593,148 @@ typedef struct SpriteDef {
 #define HEAD_X 6
 #define BODY_X 6
 
-/* Standing frames: legs at y=18, torso at y=12, head at the top. */
-#define STANDING(legs, torso, torso_x, head_y)                               \
-    { PLAYER_CELL, PLAYER_CELL, 3, {                                         \
-        { &(legs), BODY_X, 18 },                                             \
-        { &(torso), (torso_x), 12 },                                         \
-        { &k_head, HEAD_X, (head_y) } }, NULL, 0 }
+/* The head: the blank face, then its eyes and its mouth on top. */
+#define HEAD(x, y, eye, mouth)                                               \
+    { &k_head, (x), (y), false },                                            \
+    { &(eye), (x) + 9, (y) + 6, false },                                     \
+    { &(mouth), (x) + 9, (y) + 9, false }
 
-/* Walking frames: like STANDING, with the 14px-wide stride legs. */
-#define WALKING(legs, torso, head_y)                                         \
-    { PLAYER_CELL, PLAYER_CELL, 3, {                                         \
-        { &(legs), BODY_X - 1, 18 },                                         \
-        { &(torso), BODY_X + 1, 12 },                                        \
-        { &k_head, HEAD_X, (head_y) } }, NULL, 0 }
+/* A standing figure: legs, then torso, then the head. */
+#define FRAME(legs, lx, ly, swap, torso, tx, ty, hx, hy, eye, mouth)         \
+    { PLAYER_CELL, PLAYER_CELL, 5, {                                         \
+        { &(legs), (lx), (ly), (swap) },                                     \
+        { &(torso), (tx), (ty), false },                                     \
+        HEAD(hx, hy, eye, mouth) }, NULL, 0 }
 
-/* Punching while walking: the punch pose over the stride legs. */
-#define PUNCH_WALKING(legs)                                                  \
+/* The same with an arm drawn over it all. */
+#define FRAME_ARM(legs, lx, ly, torso, tx, ty, hx, hy, eye, mouth, arm, ax, ay) \
+    { PLAYER_CELL, PLAYER_CELL, 6, {                                         \
+        { &(legs), (lx), (ly), false },                                      \
+        { &(torso), (tx), (ty), false },                                     \
+        HEAD(hx, hy, eye, mouth),                                            \
+        { &(arm), (ax), (ay), false } }, NULL, 0 }
+
+/* A crouched figure: one body bitmap, then the head. */
+#define DUCKED(body, eye, mouth)                                             \
     { PLAYER_CELL, PLAYER_CELL, 4, {                                         \
-        { &(legs), BODY_X - 1, 18 },                                         \
-        { &k_torso_punch, BODY_X, 12 },                                      \
-        { &k_head, HEAD_X, 0 },                                              \
-        { &k_arm_fwd, 9, 11 } }, NULL, 0 }
+        { &(body), BODY_X, 18, false },                                      \
+        HEAD(HEAD_X, 8, eye, mouth) }, NULL, 0 }
 
-/* The same, crouched. */
-#define PUNCH_DUCK_WALKING(body)                                             \
-    { PLAYER_CELL, PLAYER_CELL, 3, {                                         \
-        { &(body), BODY_X, 18 },                                             \
-        { &k_head, HEAD_X, 8 },                                              \
-        { &k_arm_fwd, 9, 16 } }, NULL, 0 }
+#define DUCKED_ARM(body, eye, mouth, arm, ax, ay)                            \
+    { PLAYER_CELL, PLAYER_CELL, 5, {                                         \
+        { &(body), BODY_X, 18, false },                                      \
+        HEAD(HEAD_X, 8, eye, mouth),                                         \
+        { &(arm), (ax), (ay), false } }, NULL, 0 }
 
 /* A hand-drawn sprite made of a single bitmap. */
 #define SINGLE(bitmap, w_, h_)                                               \
-    { (w_), (h_), 1, { { &(bitmap), 0, 0 } }, NULL, 0 }
+    { (w_), (h_), 1, { { &(bitmap), 0, 0, false } }, NULL, 0 }
+
+/* One stride step: legs (14 wide, at column 5), torso, head. */
+#define GAIT(legs, swap, torso, tx, ty, ly, hy)                              \
+    FRAME(legs, 5, ly, swap, torso, tx, ty, HEAD_X, hy, k_eye_open,          \
+          k_mouth_smile)
 
 static const SpriteDef k_sprite_defs[] = {
-    [SPRITE_PLAYER_IDLE]      = STANDING(k_legs_stand,    k_torso_idle,  BODY_X, 0),
-    [SPRITE_PLAYER_WALK_0]    = WALKING(k_legs_stride_a, k_torso_swing_a, 0),
-    [SPRITE_PLAYER_WALK_1]    = STANDING(k_legs_stand,    k_torso_idle,  BODY_X, 1),
-    [SPRITE_PLAYER_WALK_2]    = WALKING(k_legs_stride_b, k_torso_swing_b, 0),
-    [SPRITE_PLAYER_JUMP]      = STANDING(k_legs_jump,     k_torso_jump,  BODY_X, 0),
-    /* Punches: the uppercut's construction, with the arm turned to the front
-     * and a torso that shows no other arm. */
-    [SPRITE_PLAYER_PUNCH]     = { PLAYER_CELL, PLAYER_CELL, 4, {
-        { &k_legs_stand, BODY_X, 18 },
-        { &k_torso_punch, BODY_X, 12 },
-        { &k_head, HEAD_X, 0 },
-        { &k_arm_fwd, 9, 11 } }, NULL, 0 },
-    [SPRITE_PLAYER_PUNCH_WALK_0] = PUNCH_WALKING(k_legs_stride_a),
-    [SPRITE_PLAYER_PUNCH_WALK_1] = PUNCH_WALKING(k_legs_stride_b),
-    [SPRITE_PLAYER_PUNCH_AIR] = { PLAYER_CELL, PLAYER_CELL, 4, {
-        { &k_legs_jump, BODY_X, 18 },
-        { &k_torso_punch, BODY_X, 12 },
-        { &k_head, HEAD_X, 0 },
-        { &k_arm_fwd, 9, 11 } }, NULL, 0 },
+    /* Standing: he breathes (head and shoulders a pixel lower), blinks, and
+     * taps a foot when left waiting. */
+    [PF_IDLE_0] = FRAME(k_legs_stand, BODY_X, 18, false, k_torso_idle, BODY_X, 12,
+                        HEAD_X, 0, k_eye_open, k_mouth_smile),
+    [PF_IDLE_1] = FRAME(k_legs_stand, BODY_X, 18, false, k_torso_idle, BODY_X, 13,
+                        HEAD_X, 1, k_eye_open, k_mouth_smile),
+    [PF_IDLE_BLINK_0] = FRAME(k_legs_stand, BODY_X, 18, false, k_torso_idle, BODY_X, 12,
+                              HEAD_X, 0, k_eye_blink, k_mouth_smile),
+    [PF_IDLE_BLINK_1] = FRAME(k_legs_stand, BODY_X, 18, false, k_torso_idle, BODY_X, 13,
+                              HEAD_X, 1, k_eye_blink, k_mouth_smile),
+    [PF_IDLE_TAP] = FRAME(k_legs_tap, BODY_X, 18, false, k_torso_idle, BODY_X, 12,
+                          HEAD_X, 0, k_eye_open, k_mouth_smile),
 
-    /* Snow cycle. Leaning down the head and torso drop and push forward; the
-     * ball is the 8px snowball bitmap just behind the fist, where it will
-     * leave. */
-    [SPRITE_PLAYER_SNOW_BEND] = { PLAYER_CELL, PLAYER_CELL, 4, {
-        { &k_legs_stand, BODY_X, 18 },
-        { &k_torso_punch, BODY_X + 1, 13 },
-        { &k_head, HEAD_X + 2, 2 },
-        { &k_arm_bend, 14, 14 } }, NULL, 0 },
-    [SPRITE_PLAYER_SNOW_SCOOP] = { PLAYER_CELL, PLAYER_CELL, 4, {
-        { &k_legs_stand, BODY_X, 18 },
-        { &k_torso_punch, BODY_X + 1, 14 },
-        { &k_head, HEAD_X + 3, 4 },
-        { &k_arm_scoop, 14, 15 } }, NULL, 0 },
-    [SPRITE_PLAYER_SNOW_WIND] = { PLAYER_CELL, PLAYER_CELL, 4, {
-        { &k_legs_stand, BODY_X, 18 },
-        { &k_torso_punch, BODY_X, 12 },
-        { &k_arm_wind, 0, 5 },
-        { &k_head, HEAD_X, 0 } }, NULL, 0 },
-    [SPRITE_PLAYER_SNOW_SWING] = { PLAYER_CELL, PLAYER_CELL, 5, {
-        { &k_legs_stand, BODY_X, 18 },
-        { &k_torso_punch, BODY_X, 12 },
-        { &k_head, HEAD_X, 0 },
-        { &k_snowball, 16, 8 },
-        { &k_arm_throw, 9, 9 } }, NULL, 0 },
-    [SPRITE_PLAYER_SNOW_THROW] = { PLAYER_CELL, PLAYER_CELL, 4, {
-        { &k_legs_stand, BODY_X, 18 },
-        { &k_torso_punch, BODY_X, 12 },
-        { &k_head, HEAD_X, 0 },
-        { &k_arm_throw, 9, 9 } }, NULL, 0 },
+    /* The gait. The body sinks a pixel on the "down" frames (legs one row
+     * shorter, drawn a row lower, so the feet stay on the ground). */
+    [PF_WALK_0] = GAIT(k_legs_pass,    true,  k_torso_idle,    BODY_X,     12, 18, 0),
+    [PF_WALK_1] = GAIT(k_legs_up,      false, k_torso_idle,    BODY_X + 1, 12, 18, 0),
+    [PF_WALK_2] = GAIT(k_legs_contact, true,  k_torso_swing_b, BODY_X + 1, 12, 18, 0),
+    [PF_WALK_3] = GAIT(k_legs_down,    true,  k_torso_swing_b, BODY_X + 1, 13, 19, 1),
+    [PF_WALK_4] = GAIT(k_legs_pass,    false, k_torso_idle,    BODY_X,     12, 18, 0),
+    [PF_WALK_5] = GAIT(k_legs_up,      true,  k_torso_idle,    BODY_X + 1, 12, 18, 0),
+    [PF_WALK_6] = GAIT(k_legs_contact, false, k_torso_swing_a, BODY_X + 1, 12, 18, 0),
+    [PF_WALK_7] = GAIT(k_legs_down,    false, k_torso_swing_a, BODY_X + 1, 13, 19, 1),
+    [PF_SKID] = FRAME(k_legs_skid, 5, 18, false, k_torso_jump, BODY_X, 12,
+                      HEAD_X - 1, 0, k_eye_wide, k_mouth_open),
+
+    /* In the air, by vertical speed. */
+    [PF_JUMP_RISE_0] = FRAME(k_legs_push, BODY_X, 18, false, k_torso_jump, BODY_X, 12,
+                             HEAD_X, 0, k_eye_wide, k_mouth_smile),
+    [PF_JUMP_RISE_1] = FRAME(k_legs_push, BODY_X, 18, false, k_torso_jump, BODY_X, 12,
+                             HEAD_X, 0, k_eye_open, k_mouth_smile),
+    [PF_JUMP_APEX] = FRAME(k_legs_jump, BODY_X, 18, false, k_torso_jump, BODY_X, 12,
+                           HEAD_X, 0, k_eye_open, k_mouth_smile),
+    [PF_JUMP_FALL_0] = FRAME(k_legs_jump, BODY_X, 18, false, k_torso_jump, BODY_X, 12,
+                             HEAD_X, 0, k_eye_open, k_mouth_open),
+    [PF_JUMP_FALL_1] = FRAME(k_legs_reach, BODY_X, 18, false, k_torso_jump, BODY_X, 12,
+                             HEAD_X, 0, k_eye_wide, k_mouth_open),
+    [PF_LAND_0] = FRAME(k_legs_land_0, 5, 21, false, k_torso_idle, BODY_X, 15,
+                        HEAD_X, 3, k_eye_squint, k_mouth_smile),
+    [PF_LAND_1] = FRAME(k_legs_land_1, BODY_X, 20, false, k_torso_idle, BODY_X, 14,
+                        HEAD_X, 2, k_eye_open, k_mouth_smile),
 
     /* Uppercut: the head shrugs 3px down into the raised shoulder and the
      * small fist (drawn last, in front) rises just above it, flush with the
      * top of the hitbox where it meets the block. */
-    [SPRITE_PLAYER_UPPERCUT] = { PLAYER_CELL, PLAYER_CELL, 4, {
-        { &k_legs_jump, BODY_X, 18 },
-        { &k_torso_up, BODY_X, 12 },
-        { &k_head, HEAD_X, 3 },
-        { &k_arm_up, 8, 2 } }, NULL, 0 },
+    [PF_UPPERCUT] = FRAME_ARM(k_legs_jump, BODY_X, 18, k_torso_up, BODY_X, 12,
+                              HEAD_X, 3, k_eye_squint, k_mouth_grit,
+                              k_arm_up, 8, 2),
 
     /* Ducking: a 16px-tall box, so everything sits in the bottom 16 rows. */
-    [SPRITE_PLAYER_DUCK] = { PLAYER_CELL, PLAYER_CELL, 2, {
-        { &k_duck_body, BODY_X, 18 },
-        { &k_head, HEAD_X, 8 } }, NULL, 0 },
-    [SPRITE_PLAYER_DUCK_WALK_0] = { PLAYER_CELL, PLAYER_CELL, 2, {
-        { &k_duck_body_a, BODY_X, 18 },
-        { &k_head, HEAD_X, 8 } }, NULL, 0 },
-    [SPRITE_PLAYER_DUCK_WALK_1] = { PLAYER_CELL, PLAYER_CELL, 2, {
-        { &k_duck_body_b, BODY_X, 18 },
-        { &k_head, HEAD_X, 8 } }, NULL, 0 },
-    [SPRITE_PLAYER_PUNCH_DUCK_WALK_0] = PUNCH_DUCK_WALKING(k_duck_body_a),
-    [SPRITE_PLAYER_PUNCH_DUCK_WALK_1] = PUNCH_DUCK_WALKING(k_duck_body_b),
-    [SPRITE_PLAYER_PUNCH_DUCK] = { PLAYER_CELL, PLAYER_CELL, 3, {
-        { &k_duck_body, BODY_X, 18 },
-        { &k_head, HEAD_X, 8 },
-        { &k_arm_fwd, 9, 16 } }, NULL, 0 },
+    [PF_DUCK] = DUCKED(k_duck_body, k_eye_open, k_mouth_smile),
+    [PF_DUCK_WALK_0] = DUCKED(k_duck_body_a, k_eye_open, k_mouth_smile),
+    [PF_DUCK_WALK_1] = DUCKED(k_duck_body_b, k_eye_open, k_mouth_smile),
+
+    /* Punches: the uppercut's construction, with the arm turned to the front
+     * and a torso that shows no other arm. */
+    [PF_PUNCH] = FRAME_ARM(k_legs_stand, BODY_X, 18, k_torso_punch, BODY_X, 12,
+                           HEAD_X, 0, k_eye_open, k_mouth_grit, k_arm_fwd, 9, 11),
+    [PF_PUNCH_WALK_0] = FRAME_ARM(k_legs_stride_a, BODY_X - 1, 18, k_torso_punch,
+                                  BODY_X, 12, HEAD_X, 0, k_eye_open,
+                                  k_mouth_grit, k_arm_fwd, 9, 11),
+    [PF_PUNCH_WALK_1] = FRAME_ARM(k_legs_stride_b, BODY_X - 1, 18, k_torso_punch,
+                                  BODY_X, 12, HEAD_X, 0, k_eye_open,
+                                  k_mouth_grit, k_arm_fwd, 9, 11),
+    [PF_PUNCH_AIR] = FRAME_ARM(k_legs_jump, BODY_X, 18, k_torso_punch, BODY_X, 12,
+                               HEAD_X, 0, k_eye_open, k_mouth_grit,
+                               k_arm_fwd, 9, 11),
+    [PF_PUNCH_DUCK] = DUCKED_ARM(k_duck_body, k_eye_open, k_mouth_grit,
+                                 k_arm_fwd, 9, 16),
+    [PF_PUNCH_DUCK_WALK_0] = DUCKED_ARM(k_duck_body_a, k_eye_open, k_mouth_grit,
+                                        k_arm_fwd, 9, 16),
+    [PF_PUNCH_DUCK_WALK_1] = DUCKED_ARM(k_duck_body_b, k_eye_open, k_mouth_grit,
+                                        k_arm_fwd, 9, 16),
+
+    /* Snow cycle. Leaning down the head and torso drop and push forward; the
+     * ball is the 8px snowball bitmap just behind the fist, where it will
+     * leave. */
+    [PF_SNOW_BEND] = FRAME_ARM(k_legs_stand, BODY_X, 18, k_torso_punch,
+                               BODY_X + 1, 13, HEAD_X + 2, 2, k_eye_open,
+                               k_mouth_smile, k_arm_bend, 14, 14),
+    [PF_SNOW_SCOOP] = FRAME_ARM(k_legs_stand, BODY_X, 18, k_torso_punch,
+                                BODY_X + 1, 14, HEAD_X + 3, 4, k_eye_squint,
+                                k_mouth_grit, k_arm_scoop, 14, 15),
+    /* Wind-up: the arm (with the ball) is cocked back and drawn before the
+     * head, so the ball tucks in behind it. */
+    [PF_SNOW_WIND] = { PLAYER_CELL, PLAYER_CELL, 6, {
+        { &k_legs_stand, BODY_X, 18, false },
+        { &k_torso_punch, BODY_X, 12, false },
+        { &k_arm_wind, 0, 5, false },
+        HEAD(HEAD_X, 0, k_eye_open, k_mouth_grit) }, NULL, 0 },
+    [PF_SNOW_SWING] = { PLAYER_CELL, PLAYER_CELL, 7, {
+        { &k_legs_stand, BODY_X, 18, false },
+        { &k_torso_punch, BODY_X, 12, false },
+        HEAD(HEAD_X, 0, k_eye_squint, k_mouth_grit),
+        { &k_snowball, 16, 8, false },
+        { &k_arm_throw, 9, 9, false } }, NULL, 0 },
+    [PF_SNOW_THROW] = FRAME_ARM(k_legs_stand, BODY_X, 18, k_torso_punch, BODY_X, 12,
+                                HEAD_X, 0, k_eye_open, k_mouth_smile,
+                                k_arm_throw, 9, 9),
 
     [SPRITE_GOAL_TOP]      = SINGLE(k_goal_top, TILE_SIZE, TILE_SIZE),
     [SPRITE_GOAL_POLE]     = SINGLE(k_goal_pole, TILE_SIZE, TILE_SIZE),
@@ -960,7 +1102,7 @@ static SpriteDef g_defs[SPRITE_COUNT];
 
 static void define_painted(SpriteId id, int w, int h, PaintFn paint, int arg)
 {
-    g_defs[id] = (SpriteDef){ w, h, 0, { { NULL, 0, 0 } }, paint, arg };
+    g_defs[id] = (SpriteDef){ w, h, 0, { { NULL, 0, 0, false } }, paint, arg };
 }
 
 /* Fills the table: the hand-drawn entries, then the painted ranges. */
@@ -993,12 +1135,26 @@ static void define_sprites(void)
 /* Whether a sprite is hand-drawn character art that gets the moonlit finish. */
 static bool wants_polish(SpriteId id)
 {
-    return id < SPRITE_TILE_SNOW_0 || (id >= SPRITE_GOAL_TOP &&
-                                       id <= SPRITE_BURST_1);
+    return id < SPRITE_TILE_SNOW_0 ||
+           (id >= SPRITE_GOAL_TOP && id <= SPRITE_BURST_1);
+}
+
+/* The near and far leg differ only in colour: swapping them mirrors a step. */
+static char swap_leg_glyph(char glyph)
+{
+    switch (glyph) {
+    case 'T': return 'U';
+    case 'U': return 'T';
+    case 'B': return 'F';
+    case 'F': return 'B';
+    case 'b': return 'f';
+    case 'f': return 'b';
+    default: return glyph;
+    }
 }
 
 static bool blit_bitmap(SDL_Surface *surface, const Bitmap *bitmap,
-                        int dst_x, int dst_y)
+                        int dst_x, int dst_y, bool swap_legs)
 {
     const size_t width = strlen(bitmap->lines[0]);
 
@@ -1011,12 +1167,13 @@ static bool blit_bitmap(SDL_Surface *surface, const Bitmap *bitmap,
         }
         for (size_t col = 0; col < width; col++) {
             uint32_t rgb;
-            if (line[col] == '.') {
+            const char glyph = swap_legs ? swap_leg_glyph(line[col]) : line[col];
+            if (glyph == '.') {
                 continue;
             }
-            if (!palette_lookup(line[col], &rgb)) {
+            if (!palette_lookup(glyph, &rgb)) {
                 fprintf(stderr, "sprite art error: unknown glyph '%c'\n",
-                        line[col]);
+                        glyph);
                 return false;
             }
             paint_put(surface, dst_x + (int)col, dst_y + row, rgb, 255);
@@ -1165,7 +1322,7 @@ static SDL_Surface *build_atlas_surface(SDL_Rect rects[SPRITE_COUNT])
         for (int i = 0; i < def->layer_count; i++) {
             const Layer *layer = &def->layers[i];
             if (!blit_bitmap(surface, layer->bitmap, rects[id].x + layer->x,
-                             rects[id].y + layer->y)) {
+                             rects[id].y + layer->y, layer->swap_legs)) {
                 SDL_FreeSurface(surface);
                 return NULL;
             }
