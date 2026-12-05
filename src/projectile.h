@@ -1,12 +1,14 @@
 /*
- * projectile.h - Bernie's bouncing snowballs, kept in a fixed-size pool.
+ * projectile.h - Bernie's snowballs, kept in a fixed-size pool.
  *
- * Like Mario's fireballs: a snowball arcs forward, bounces along the floor
- * and bursts when it hits a wall or ceiling, or after a few seconds.
+ * A snowball flies forward, level at first and sinking gently, and bursts on
+ * whatever it hits, the ground included, or after a few seconds. It does not
+ * bounce. A ball that bursts against a present breaks it, like a punch does.
  */
 #ifndef BERNIE_PROJECTILE_H
 #define BERNIE_PROJECTILE_H
 
+#include "debris.h"
 #include "geometry.h"
 #include "physics.h"
 #include "tilemap.h"
@@ -33,16 +35,22 @@ void projectile_pool_clear(ProjectilePool *pool);
 /*
  * Launches a snowball whose top-left corner is `pos`, travelling in `dir`.
  * Returns false when the pool is full. A snowball created inside a wall
- * bursts immediately.
+ * bursts immediately, breaking any present it is inside (the fragments go to
+ * `debris`).
  */
-bool projectile_spawn(ProjectilePool *pool, const TileMap *map, Vec2 pos,
-                      Facing dir);
+bool projectile_spawn(ProjectilePool *pool, TileMap *map, DebrisPool *debris,
+                      Vec2 pos, Facing dir);
+
+/* True when a free slot is left for another snowball. */
+bool projectile_pool_has_room(const ProjectilePool *pool);
 
 /* Number of snowballs currently flying (bursting ones do not count). */
 int projectile_pool_flying_count(const ProjectilePool *pool);
 
-/* Advances every active projectile by one tick. */
-void projectile_pool_update(ProjectilePool *pool, const TileMap *map);
+/* Advances every active projectile by one tick; presents they burst against
+ * are removed from `map` and shatter into `debris`. */
+void projectile_pool_update(ProjectilePool *pool, TileMap *map,
+                            DebrisPool *debris);
 
 /*
  * Removes every snowball lying wholly outside the world span [left, right].

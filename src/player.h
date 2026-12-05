@@ -1,10 +1,10 @@
 /*
- * player.h - Bernie Max: movement, jumping, ducking, punching, throwing.
+ * player.h - Bernie Max: movement, jumping, ducking, punching, snow throwing.
  *
  * The player has no explicit state machine. Everything is derived from a few
  * orthogonal facts (on_ground, ducking, action timers), which keeps the
  * controls responsive and makes combinations such as "punch while jumping"
- * or "throw while ducking" work without extra states.
+ * or "punch while ducking" work without extra states.
  */
 #ifndef BERNIE_PLAYER_H
 #define BERNIE_PLAYER_H
@@ -29,8 +29,11 @@ typedef enum PlayerPose {
     PLAYER_POSE_PUNCH_AIR,
     PLAYER_POSE_PUNCH_DUCK,
     PLAYER_POSE_PUNCH_DUCK_WALK,
-    PLAYER_POSE_THROW,
-    PLAYER_POSE_THROW_AIR
+    PLAYER_POSE_SNOW_BEND,  /* the snow cycle, in order; its last step, the */
+    PLAYER_POSE_SNOW_SCOOP, /* ...and ends with PLAYER_POSE_SNOW_THROW */
+    PLAYER_POSE_SNOW_WIND,
+    PLAYER_POSE_SNOW_SWING,
+    PLAYER_POSE_SNOW_THROW  /* the ball has left his hand: follow-through */
 } PlayerPose;
 
 typedef struct Player {
@@ -42,9 +45,13 @@ typedef struct Player {
     float coyote_timer;         /* seconds left to jump after leaving a ledge */
     float jump_buffer_timer;    /* seconds an early jump press stays valid */
     float punch_timer;          /* seconds left in the punch; 0 when idle */
-    float throw_timer;          /* seconds left in the throw; 0 when idle */
     float uppercut_timer;       /* arm stays up this long after breaking one */
     bool present_overhead;      /* a present is within reach above his head */
+    bool on_snow;               /* standing on ground with snow on top */
+    bool snow_active;           /* in a scoop-and-throw cycle (Shift held) */
+    bool snow_thrown;           /* ...and the ball has already left his hand */
+    float snow_time;            /* seconds into the cycle */
+    float snow_cooldown;        /* seconds before the next cycle may start */
     float walk_distance;        /* pixels walked on the ground, drives the walk cycle */
 } Player;
 
@@ -54,7 +61,7 @@ void player_init(Player *player, Vec2 feet);
 /*
  * Advances one tick. Punching, or bumping a head against a ceiling, may
  * destroy breakable tiles in `map` (their fragments go to `debris`);
- * throwing adds snowballs to `projectiles`.
+ * the snow cycle adds snowballs to `projectiles`.
  */
 void player_update(Player *player, const Input *input, TileMap *map,
                    ProjectilePool *projectiles, DebrisPool *debris);

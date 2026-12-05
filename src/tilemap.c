@@ -155,6 +155,12 @@ void tilemap_set(TileMap *map, int col, int row, TileType type)
     }
 }
 
+bool tilemap_is_snowy(const TileMap *map, int col, int row)
+{
+    return tilemap_get(map, col, row) == TILE_GROUND &&
+           tilemap_get(map, col, row - 1) != TILE_GROUND;
+}
+
 bool tilemap_is_solid(const TileMap *map, int col, int row)
 {
     if (col < 0 || col >= map->cols) {

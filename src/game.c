@@ -111,7 +111,7 @@ void game_update(Game *game, const Input *input)
 {
     player_update(&game->player, input, &game->map, &game->projectiles,
                   &game->debris);
-    projectile_pool_update(&game->projectiles, &game->map);
+    projectile_pool_update(&game->projectiles, &game->map, &game->debris);
     debris_pool_update(&game->debris);
     game->level_ticks++;
 

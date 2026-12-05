@@ -104,6 +104,31 @@ static void test_breaking(void)
     tilemap_free(&map);
 }
 
+static void test_snowy_surfaces(void)
+{
+    static const char *const rows[] = {
+        "........",
+        "..X.B...",
+        "..#.#...",
+        "########",
+        "########",
+    };
+    TileMap map;
+    CHECK(tilemap_load_ascii(&map, rows, 5, NULL));
+
+    CHECK(tilemap_is_snowy(&map, 0, 3));        /* open-topped ground */
+    CHECK(tilemap_is_snowy(&map, 2, 2));        /* under a present: still */
+    CHECK(tilemap_is_snowy(&map, 4, 2));        /* under a brick: still */
+    CHECK(!tilemap_is_snowy(&map, 0, 4));       /* under more ground */
+    CHECK(!tilemap_is_snowy(&map, 2, 3));
+    CHECK(!tilemap_is_snowy(&map, 2, 1));       /* a present is not snowy */
+    CHECK(!tilemap_is_snowy(&map, 4, 1));       /* nor is a brick */
+    CHECK(!tilemap_is_snowy(&map, 1, 1));       /* nor air */
+    CHECK(!tilemap_is_snowy(&map, -1, 3));      /* nor outside the map */
+    CHECK(!tilemap_is_snowy(&map, 0, 99));
+    tilemap_free(&map);
+}
+
 void test_tilemap(void)
 {
     test_loading();
@@ -111,4 +136,5 @@ void test_tilemap(void)
     test_world_bounds();
     test_rect_queries();
     test_breaking();
+    test_snowy_surfaces();
 }

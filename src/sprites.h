@@ -27,8 +27,11 @@ typedef enum SpriteId {
     SPRITE_PLAYER_PUNCH_DUCK,
     SPRITE_PLAYER_PUNCH_DUCK_WALK_0,
     SPRITE_PLAYER_PUNCH_DUCK_WALK_1,
-    SPRITE_PLAYER_THROW,
-    SPRITE_PLAYER_THROW_AIR,
+    SPRITE_PLAYER_SNOW_BEND,    /* the snow cycle: lean down to the snow, */
+    SPRITE_PLAYER_SNOW_SCOOP,   /* pack a ball in the hand, */
+    SPRITE_PLAYER_SNOW_WIND,    /* stand with the arm cocked back, */
+    SPRITE_PLAYER_SNOW_SWING,   /* arm forward, the ball still in the fist */
+    SPRITE_PLAYER_SNOW_THROW,   /* the ball is gone: follow-through */
 
     SPRITE_TILE_GROUND_TOP,     /* snow-capped; used unless ground lies above */
     SPRITE_TILE_GROUND,

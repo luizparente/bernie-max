@@ -21,9 +21,19 @@ static float feet_y(const Player *player)
     return player->body.pos.y + player->body.size.y;
 }
 
+/* True when the tile under the middle of his feet is snow-topped ground. */
+static bool standing_on_snow(const Player *player, const TileMap *map)
+{
+    const Body *body = &player->body;
+    const int col = (int)floorf((body->pos.x + body->size.x / 2.0f) /
+                                (float)TILE_SIZE);
+    const int row = (int)floorf((feet_y(player) + 0.5f) / (float)TILE_SIZE);
+    return tilemap_is_snowy(map, col, row);
+}
+
 static bool is_busy(const Player *player)
 {
-    return player->punch_timer > 0.0f || player->throw_timer > 0.0f;
+    return player->punch_timer > 0.0f || player->snow_active;
 }
 
 /* ---- Per-tick steps ----------------------------------------------------- */
@@ -39,8 +49,8 @@ static void tick_timers(Player *player, const Input *input)
         : maxf(player->jump_buffer_timer - TICK_DT, 0.0f);
 
     player->punch_timer = maxf(player->punch_timer - TICK_DT, 0.0f);
-    player->throw_timer = maxf(player->throw_timer - TICK_DT, 0.0f);
     player->uppercut_timer = maxf(player->uppercut_timer - TICK_DT, 0.0f);
+    player->snow_cooldown = maxf(player->snow_cooldown - TICK_DT, 0.0f);
 }
 
 /* Changes the box height while keeping the feet in place. */
@@ -82,13 +92,33 @@ static void update_ducking(Player *player, const Input *input,
 
 static void update_facing(Player *player, int dir)
 {
-    if (dir != 0 && player->punch_timer <= 0.0f) {
+    if (dir != 0 && player->punch_timer <= 0.0f && !player->snow_active) {
         player->facing = (Facing)dir;
     }
 }
 
-/* Punching and throwing never stop him: he can keep walking through both. */
-static void update_horizontal(Player *player, int dir)
+/*
+ * Shift only does anything on a snowy surface (ground with an open top, not
+ * bricks or presents): there it plants him and scoops snow; elsewhere it is
+ * ignored altogether.
+ */
+static bool snow_key_down(const Player *player, const Input *input)
+{
+    return player->on_snow && input_is_held(input, BUTTON_SNOW);
+}
+
+/* Top speed on the ground: ducked he is slower, and holding Shift on snow he
+ * is planted and cannot walk at all. */
+static float ground_speed_limit(const Player *player, const Input *input)
+{
+    if (snow_key_down(player, input)) {
+        return 0.0f;
+    }
+    return player->ducking ? PLAYER_DUCK_SPEED : PLAYER_MAX_SPEED;
+}
+
+/* Punching never stops him: he can keep walking through a punch. */
+static void update_horizontal(Player *player, const Input *input, int dir)
 {
     Vec2 *vel = &player->body.vel;
     const bool opposing = dir != 0 && signf(vel->x) == -dir;
@@ -97,18 +127,21 @@ static void update_horizontal(Player *player, int dir)
 
     if (!player->on_ground) {
         rate = dir == 0 ? PLAYER_AIR_DRAG : PLAYER_AIR_ACCEL;
-    } else if (player->ducking) {
-        /* Ducked he shuffles at half speed; coming in faster, he slides down. */
-        target = (float)dir * PLAYER_DUCK_SPEED;
-        if (dir == 0 || fabsf(vel->x) > PLAYER_DUCK_SPEED) {
-            rate = PLAYER_DUCK_FRICTION;
-        } else {
-            rate = opposing ? PLAYER_TURN_DECEL : PLAYER_GROUND_ACCEL;
-        }
-    } else if (dir == 0) {
-        rate = PLAYER_GROUND_FRICTION;
     } else {
-        rate = opposing ? PLAYER_TURN_DECEL : PLAYER_GROUND_ACCEL;
+        /* Going faster than the limit (a run, then ducking or Shift), he
+         * slows down at the ground's friction, ducked with a longer slide;
+         * under Shift the limit is zero, so he comes to a stop. */
+        const float limit = ground_speed_limit(player, input);
+        const float friction = player->ducking ? PLAYER_DUCK_FRICTION
+                                               : PLAYER_GROUND_FRICTION;
+        target = (float)dir * limit;
+        if (opposing) {
+            rate = PLAYER_TURN_DECEL;
+        } else if (dir == 0 || fabsf(vel->x) > limit) {
+            rate = friction;
+        } else {
+            rate = PLAYER_GROUND_ACCEL;
+        }
     }
 
     vel->x = approachf(vel->x, target, rate * TICK_DT);
@@ -122,6 +155,11 @@ static void update_horizontal(Player *player, int dir)
 static void update_jump(Player *player, const Input *input)
 {
     Vec2 *vel = &player->body.vel;
+
+    /* Planted by Shift (on snow) he cannot jump (an early press is not remembered). */
+    if (snow_key_down(player, input)) {
+        player->jump_buffer_timer = 0.0f;
+    }
 
     if (player->jump_buffer_timer > 0.0f && player->coyote_timer > 0.0f) {
         vel->y = -PLAYER_JUMP_SPEED;
@@ -244,26 +282,80 @@ static void try_punch(Player *player, const Input *input, TileMap *map,
     }
 }
 
-static void try_throw(Player *player, const Input *input, const TileMap *map,
-                      ProjectilePool *projectiles)
+/*
+ * ---- Scooping and throwing snow ----------------------------------------------
+ * Holding Shift on a snowy surface runs a cycle (see PLAYER_SNOW_* in
+ * tuning.h) that repeats for as long as Shift stays down, with a rest between
+ * throws that sets the rate of fire. The ball leaves his hand at
+ * PLAYER_SNOW_RELEASE; until then letting go of Shift, leaving the snow or
+ * ducking aborts the cycle and no ball is thrown (and costs no rest).
+ */
+static void release_snowball(const Player *player, TileMap *map,
+                             ProjectilePool *projectiles, DebrisPool *debris)
 {
-    if (!input_was_pressed(input, BUTTON_THROW) || is_busy(player) ||
-        projectile_pool_flying_count(projectiles) >= PLAYER_MAX_SNOWBALLS) {
+    const Body *body = &player->body;
+    /* Starts a pixel inside the hand so it leaves from the fist. */
+    const Vec2 origin = {
+        player->facing == FACING_RIGHT ? body->pos.x + body->size.x - 1.0f
+                                       : body->pos.x - SNOWBALL_SIZE + 1.0f,
+        feet_y(player) - PLAYER_SNOW_HAND_TOP
+    };
+    projectile_spawn(projectiles, map, debris, origin, player->facing);
+}
+
+/* Advances a running cycle by one tick (runs before the facing is chosen, so
+ * that a new cycle can start facing the other way). */
+static void snow_advance(Player *player, const Input *input, TileMap *map,
+                         ProjectilePool *projectiles, DebrisPool *debris)
+{
+    if (!player->snow_active) {
         return;
     }
 
-    const Body *body = &player->body;
-    const float hand_top = player->ducking ? PLAYER_HAND_TOP_DUCK
-                                           : PLAYER_HAND_TOP_STAND;
-    const Vec2 origin = {
-        player->facing == FACING_RIGHT ? body->pos.x + body->size.x
-                                       : body->pos.x - SNOWBALL_SIZE,
-        feet_y(player) - hand_top
-    };
-
-    if (projectile_spawn(projectiles, map, origin, player->facing)) {
-        player->throw_timer = PLAYER_THROW_DURATION;
+    const bool aborted = !player->on_snow || player->ducking ||
+                         (!player->snow_thrown &&
+                          !input_is_held(input, BUTTON_SNOW));
+    if (aborted) {
+        player->snow_active = false;
+        return;
     }
+
+    player->snow_time += TICK_DT;
+    if (!player->snow_thrown && player->snow_time >= PLAYER_SNOW_RELEASE) {
+        release_snowball(player, map, projectiles, debris);
+        player->snow_thrown = true;
+    }
+    if (player->snow_time >= PLAYER_SNOW_DURATION) {
+        player->snow_active = false;
+        player->snow_cooldown = PLAYER_SNOW_COOLDOWN;   /* the rate of fire */
+    }
+}
+
+static void snow_try_start(Player *player, const Input *input,
+                           const ProjectilePool *projectiles)
+{
+    if (input_is_held(input, BUTTON_SNOW) && player->on_snow &&
+        !player->ducking && !is_busy(player) && player->snow_cooldown <= 0.0f &&
+        projectile_pool_has_room(projectiles)) {
+        player->snow_active = true;
+        player->snow_thrown = false;
+        player->snow_time = 0.0f;
+    }
+}
+
+static PlayerPose snow_pose(const Player *player)
+{
+    if (player->snow_time < PLAYER_SNOW_BEND_END) {
+        return PLAYER_POSE_SNOW_BEND;
+    }
+    if (player->snow_time < PLAYER_SNOW_SCOOP_END) {
+        return PLAYER_POSE_SNOW_SCOOP;
+    }
+    if (player->snow_time < PLAYER_SNOW_WIND_END) {
+        return PLAYER_POSE_SNOW_WIND;
+    }
+    return player->snow_thrown ? PLAYER_POSE_SNOW_THROW
+                              : PLAYER_POSE_SNOW_SWING;
 }
 
 /* ---- Public API --------------------------------------------------------- */
@@ -275,8 +367,9 @@ void player_update(Player *player, const Input *input, TileMap *map,
 
     tick_timers(player, input);
     update_ducking(player, input, map);
+    snow_advance(player, input, map, projectiles, debris);
     update_facing(player, dir);
-    update_horizontal(player, dir);
+    update_horizontal(player, input, dir);
     update_jump(player, input);
     kick_gravity(player, TICK_DT / 2.0f);
 
@@ -289,6 +382,7 @@ void player_update(Player *player, const Input *input, TileMap *map,
     if (!contacts.bottom) {
         kick_gravity(player, TICK_DT / 2.0f);   /* grounded: velocity stays 0 */
     }
+    player->on_snow = player->on_ground && standing_on_snow(player, map);
     player->present_overhead = !player->on_ground &&
                                present_overhead(player, map);
 
@@ -299,13 +393,12 @@ void player_update(Player *player, const Input *input, TileMap *map,
     }
 
     try_punch(player, input, map, debris);
-    try_throw(player, input, map, projectiles);
+    snow_try_start(player, input, projectiles);
 }
 
 PlayerPose player_pose(const Player *player)
 {
     const bool punching = player->punch_timer > 0.0f;
-    const bool throwing = player->throw_timer > 0.0f;
     const bool moving = player->on_ground &&
                         fabsf(player->body.vel.x) > PLAYER_WALK_MIN_SPEED;
 
@@ -315,14 +408,14 @@ PlayerPose player_pose(const Player *player)
         }
         return moving ? PLAYER_POSE_DUCK_WALK : PLAYER_POSE_DUCK;
     }
+    if (player->snow_active && player->on_ground) {
+        return snow_pose(player);
+    }
     if (punching) {
         if (!player->on_ground) {
             return PLAYER_POSE_PUNCH_AIR;
         }
         return moving ? PLAYER_POSE_PUNCH_WALK : PLAYER_POSE_PUNCH;
-    }
-    if (throwing) {
-        return player->on_ground ? PLAYER_POSE_THROW : PLAYER_POSE_THROW_AIR;
     }
     if (!player->on_ground) {
         const bool reaching = player->present_overhead &&

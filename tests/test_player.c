@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdlib.h>
 
 #include "config.h"
@@ -59,7 +60,7 @@ static void tick(Fixture *fx, uint32_t buttons)
     input_update(&fx->input, buttons);
     player_update(&fx->player, &fx->input, &fx->map, &fx->projectiles,
                   &fx->debris);
-    projectile_pool_update(&fx->projectiles, &fx->map);
+    projectile_pool_update(&fx->projectiles, &fx->map, &fx->debris);
     debris_pool_update(&fx->debris);
 }
 
@@ -575,14 +576,14 @@ static void test_ducked_bernie_walks_at_half_speed(void)
     const float x = fx.player.body.pos.x;
     ticks(&fx, BUTTON_DOWN | BUTTON_RIGHT, 40);
     CHECK(fx.player.ducking);
-    CHECK_NEAR(fx.player.body.vel.x, PLAYER_MAX_SPEED / 2.0, 0.001);
-    CHECK_NEAR(PLAYER_DUCK_SPEED, PLAYER_MAX_SPEED / 2.0, 0.001);
+    CHECK_NEAR(fx.player.body.vel.x, (double)(PLAYER_MAX_SPEED / 2.0f), 0.001);
+    CHECK_NEAR(PLAYER_DUCK_SPEED, (double)(PLAYER_MAX_SPEED / 2.0f), 0.001);
     CHECK(fx.player.body.pos.x > x + 20.0f);
     CHECK(player_pose(&fx.player) == PLAYER_POSE_DUCK_WALK);
     CHECK(fx.player.facing == FACING_RIGHT);
 
     ticks(&fx, BUTTON_DOWN | BUTTON_LEFT, 20);
-    CHECK_NEAR(fx.player.body.vel.x, -PLAYER_MAX_SPEED / 2.0, 0.001);
+    CHECK_NEAR(fx.player.body.vel.x, -(double)(PLAYER_MAX_SPEED / 2.0f), 0.001);
     CHECK(fx.player.facing == FACING_LEFT);
 
     ticks(&fx, BUTTON_DOWN, 40);
@@ -783,54 +784,472 @@ static void test_punch_cannot_be_restarted_mid_punch(void)
     fixture_free(&fx);
 }
 
-static void test_throw_snowballs(void)
+/* ---- Scooping and throwing snow (hold Shift) ---------------------------- */
+
+/* Ticks it takes to reach a point (in seconds) of the snow cycle. */
+static int snow_ticks(float seconds)
+{
+    return (int)ceilf(seconds / TICK_DT);
+}
+
+static int balls_in_flight(const Fixture *fx)
+{
+    return projectile_pool_flying_count(&fx->projectiles);
+}
+
+static void test_snow_phases_are_in_order(void)
+{
+    CHECK(0.0f < PLAYER_SNOW_BEND_END);
+    CHECK(PLAYER_SNOW_BEND_END < PLAYER_SNOW_SCOOP_END);
+    CHECK(PLAYER_SNOW_SCOOP_END < PLAYER_SNOW_WIND_END);
+    CHECK(PLAYER_SNOW_WIND_END < PLAYER_SNOW_RELEASE);
+    CHECK(PLAYER_SNOW_RELEASE < PLAYER_SNOW_DURATION);
+}
+
+static void test_snow_cycle_scoops_then_throws(void)
 {
     Fixture fx;
     fixture_init(&fx);
     settle(&fx);
 
-    tick(&fx, BUTTON_THROW);
-    CHECK(projectile_pool_flying_count(&fx.projectiles) == 1);
-    CHECK(player_pose(&fx.player) == PLAYER_POSE_THROW);
-
-    /* Cannot throw again during the throw animation. */
-    tick(&fx, 0);
-    tick(&fx, BUTTON_THROW);
-    CHECK(projectile_pool_flying_count(&fx.projectiles) == 1);
-
-    /* After it ends, a second one is allowed; a third is not (max 2). */
-    ticks(&fx, 0, 13);
-    tick(&fx, BUTTON_THROW);
-    CHECK(projectile_pool_flying_count(&fx.projectiles) == 2);
-    ticks(&fx, 0, 13);
-    tick(&fx, BUTTON_THROW);
-    CHECK(projectile_pool_flying_count(&fx.projectiles) == 2);
-
-    /* The snowballs travel in the direction Bernie faces. */
-    bool moving_right = false;
-    for (int i = 0; i < MAX_PROJECTILES; i++) {
-        const Projectile *p = &fx.projectiles.items[i];
-        moving_right |= p->state == PROJECTILE_FLYING && p->body.vel.x > 0.0f;
+    /* Poses in order, and the ball only appears once the hand lets go. */
+    PlayerPose order[5] = { PLAYER_POSE_SNOW_BEND, PLAYER_POSE_SNOW_SCOOP,
+                            PLAYER_POSE_SNOW_WIND, PLAYER_POSE_SNOW_SWING,
+                            PLAYER_POSE_SNOW_THROW };
+    int next = 0;
+    int first_ball_tick = 0;
+    for (int i = 1; i < snow_ticks(PLAYER_SNOW_DURATION); i++) {
+        tick(&fx, BUTTON_SNOW);
+        if (next < 5 && player_pose(&fx.player) == order[next]) {
+            next++;
+        }
+        if (i == 1) {
+            CHECK(player_pose(&fx.player) == PLAYER_POSE_SNOW_BEND);
+        }
+        if (first_ball_tick == 0 && balls_in_flight(&fx) > 0) {
+            first_ball_tick = i;
+        }
     }
-    CHECK(moving_right);
+    CHECK(next == 5);
+    CHECK(first_ball_tick > snow_ticks(PLAYER_SNOW_WIND_END));
+    CHECK(first_ball_tick <= snow_ticks(PLAYER_SNOW_RELEASE) + 1);
+
+    /* It leaves from the fist, in front of him, going forward. */
+    const Projectile *ball = &fx.projectiles.items[0];
+    CHECK(ball->state == PROJECTILE_FLYING);
+    CHECK(ball->body.vel.x > 0.0f);
+    CHECK(ball->body.pos.x >= fx.player.body.pos.x + PLAYER_WIDTH - 1.0f);
     fixture_free(&fx);
 }
 
-static void test_throw_while_ducking_and_facing_left(void)
+static void test_snow_released_early_aborts(void)
+{
+    /* All before the ball leaves. */
+    const int hold[] = { 3, snow_ticks(PLAYER_SNOW_WIND_END),
+                         snow_ticks(PLAYER_SNOW_RELEASE) - 3 };
+    for (size_t i = 0; i < sizeof hold / sizeof hold[0]; i++) {
+        Fixture fx;
+        fixture_init(&fx);
+        settle(&fx);
+
+        ticks(&fx, BUTTON_SNOW, hold[i]);
+        CHECK(fx.player.snow_active);
+        tick(&fx, 0);
+        CHECK(!fx.player.snow_active);
+        CHECK(player_pose(&fx.player) == PLAYER_POSE_IDLE);
+        ticks(&fx, 0, 80);
+        CHECK(balls_in_flight(&fx) == 0);
+        CHECK(fx.projectiles.items[0].state == PROJECTILE_INACTIVE);
+        fixture_free(&fx);
+    }
+}
+
+static void test_snow_may_be_released_after_the_throw(void)
 {
     Fixture fx;
     fixture_init(&fx);
     settle(&fx);
 
-    ticks(&fx, BUTTON_LEFT, 2);
-    ticks(&fx, BUTTON_DOWN, 3);
-    tick(&fx, BUTTON_DOWN | BUTTON_THROW);
+    ticks(&fx, BUTTON_SNOW, snow_ticks(PLAYER_SNOW_RELEASE) + 4);
+    CHECK(fx.player.snow_thrown);
+    CHECK(balls_in_flight(&fx) == 1);
 
-    CHECK(projectile_pool_flying_count(&fx.projectiles) == 1);
-    const Projectile *ball = &fx.projectiles.items[0];
-    CHECK(ball->body.vel.x < 0.0f);
-    CHECK(ball->body.pos.x < fx.player.body.pos.x);
-    CHECK(ball->body.pos.y > fx.player.body.pos.y);     /* low, from a crouch */
+    tick(&fx, 0);                               /* let go: follow-through */
+    CHECK(fx.player.snow_active);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_SNOW_THROW);
+
+    ticks(&fx, 0, snow_ticks(PLAYER_SNOW_DURATION)); /* it ends, no repeat */
+    CHECK(!fx.player.snow_active);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_IDLE);
+    fixture_free(&fx);
+}
+
+/* Ticks between the start of one throw and the start of the next. */
+static int snow_period_ticks(void)
+{
+    return snow_ticks(PLAYER_SNOW_DURATION) + snow_ticks(PLAYER_SNOW_COOLDOWN);
+}
+
+static void test_snow_rate_of_fire_is_half_of_back_to_back(void)
+{
+    CHECK_NEAR(PLAYER_SNOW_FIRE_RATE, 0.5, 0.0001);
+    /* One throw per two animation lengths: the animation itself is the same
+     * length as ever, the rest between throws is what halves the rate. */
+    CHECK_NEAR(PLAYER_SNOW_DURATION + PLAYER_SNOW_COOLDOWN,
+               (double)(PLAYER_SNOW_DURATION / PLAYER_SNOW_FIRE_RATE), 0.001);
+    CHECK_NEAR(PLAYER_SNOW_DURATION, 0.58, 0.0001);     /* not slowed down */
+    CHECK_NEAR(PLAYER_SNOW_RELEASE, 0.42, 0.0001);
+}
+
+static void test_snow_repeats_while_held_at_half_rate(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    int release_ticks[8];
+    int throws = 0;
+    bool was_thrown = false;
+    const int total = 5 * snow_period_ticks() + 5;
+    for (int i = 0; i < total; i++) {
+        tick(&fx, BUTTON_SNOW);
+        const bool thrown_now = fx.player.snow_thrown && fx.player.snow_active;
+        if (thrown_now && !was_thrown && throws < 8) {
+            release_ticks[throws++] = i;
+        }
+        was_thrown = thrown_now;
+    }
+    CHECK(throws >= 5 && throws <= 6);
+    for (int i = 1; i < throws; i++) {
+        const int gap = release_ticks[i] - release_ticks[i - 1];
+        CHECK(gap >= snow_period_ticks() - 1 && gap <= snow_period_ticks() + 1);
+        CHECK(gap >= 2 * snow_ticks(PLAYER_SNOW_DURATION) - 2);   /* half rate */
+    }
+    fixture_free(&fx);
+}
+
+static void test_snow_rests_between_throws(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    int length = 0;                             /* the throw takes its 0.58 s */
+    do {
+        tick(&fx, BUTTON_SNOW);
+        length++;
+    } while (fx.player.snow_active && length < 200);
+    CHECK(length >= snow_ticks(PLAYER_SNOW_DURATION) &&
+          length <= snow_ticks(PLAYER_SNOW_DURATION) + 2);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_IDLE);
+
+    /* With Shift still held, nothing starts until the rest is up. */
+    ticks(&fx, BUTTON_SNOW, snow_ticks(PLAYER_SNOW_COOLDOWN) - 4);
+    CHECK(!fx.player.snow_active);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_IDLE);
+    ticks(&fx, BUTTON_SNOW, 6);
+    CHECK(fx.player.snow_active);
+    fixture_free(&fx);
+}
+
+static void test_tapping_shift_does_not_beat_the_rate(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    ticks(&fx, BUTTON_SNOW, snow_ticks(PLAYER_SNOW_RELEASE) + 2);
+    CHECK(fx.player.snow_thrown);
+    ticks(&fx, 0, snow_ticks(PLAYER_SNOW_DURATION));    /* let go, it ends */
+    CHECK(!fx.player.snow_active);
+
+    /* Pressing again straight away still has to wait out the rest. */
+    ticks(&fx, BUTTON_SNOW, 5);
+    CHECK(!fx.player.snow_active);
+    tick(&fx, 0);
+    ticks(&fx, BUTTON_SNOW, snow_ticks(PLAYER_SNOW_COOLDOWN));
+    CHECK(fx.player.snow_active);
+    fixture_free(&fx);
+}
+
+static void test_aborted_throw_costs_no_rest(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    ticks(&fx, BUTTON_SNOW, 10);
+    tick(&fx, 0);                               /* aborted: no ball thrown */
+    CHECK(!fx.player.snow_active);
+    tick(&fx, BUTTON_SNOW);                     /* he can start again at once */
+    CHECK(fx.player.snow_active);
+    fixture_free(&fx);
+}
+
+static void test_snow_plants_him_on_the_spot(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    ticks(&fx, BUTTON_RIGHT, 15);
+    CHECK_NEAR(fx.player.body.vel.x, PLAYER_MAX_SPEED, 0.001);
+
+    /* Running, then Shift: he brakes to a halt... */
+    tick(&fx, BUTTON_RIGHT | BUTTON_SNOW);
+    CHECK(fx.player.body.vel.x < PLAYER_MAX_SPEED);
+    ticks(&fx, BUTTON_RIGHT | BUTTON_SNOW, 20);
+    CHECK_NEAR(fx.player.body.vel.x, 0.0, 0.001);
+
+    /* ...and no direction moves him for as long as it is held. */
+    const float x = fx.player.body.pos.x;
+    ticks(&fx, BUTTON_RIGHT | BUTTON_SNOW, 40);
+    ticks(&fx, BUTTON_LEFT | BUTTON_SNOW, 40);
+    CHECK_NEAR(fx.player.body.pos.x, x, 0.001);
+
+    /* Let go, and he walks again. */
+    ticks(&fx, BUTTON_RIGHT, 15);
+    CHECK_NEAR(fx.player.body.vel.x, PLAYER_MAX_SPEED, 0.001);
+    CHECK(fx.player.body.pos.x > x + 10.0f);
+    fixture_free(&fx);
+}
+
+static void test_snow_plants_a_ducked_bernie_too(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    ticks(&fx, BUTTON_DOWN | BUTTON_RIGHT, 20);
+    CHECK_NEAR(fx.player.body.vel.x, (double)(PLAYER_MAX_SPEED / 2.0f), 0.001);
+    ticks(&fx, BUTTON_DOWN | BUTTON_RIGHT | BUTTON_SNOW, 40);
+    CHECK_NEAR(fx.player.body.vel.x, 0.0, 0.001);
+    fixture_free(&fx);
+}
+
+static void test_snow_forbids_jumping(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    ticks(&fx, BUTTON_JUMP | BUTTON_SNOW, 20);
+    CHECK(fx.player.on_ground);
+    CHECK_NEAR(fx.player.body.vel.y, 0.0, 0.001);
+
+    /* A press during the snow is not saved up for when Shift is let go. */
+    tick(&fx, BUTTON_JUMP | BUTTON_SNOW);
+    ticks(&fx, 0, 10);
+    CHECK(fx.player.on_ground);
+
+    /* Mid-cycle, the jump press does not abandon the cycle either. */
+    ticks(&fx, BUTTON_SNOW, 10);
+    tick(&fx, BUTTON_SNOW | BUTTON_JUMP);
+    tick(&fx, BUTTON_SNOW);
+    CHECK(fx.player.on_ground);
+    CHECK(fx.player.snow_active);
+
+    /* Without Shift he jumps as always. */
+    ticks(&fx, 0, 50);
+    tick(&fx, BUTTON_JUMP);
+    CHECK(!fx.player.on_ground);
+    fixture_free(&fx);
+}
+
+static void test_snow_keeps_the_facing_until_the_next_cycle(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    fx.player.body.pos.x = 70.0f;               /* room to throw both ways */
+    settle(&fx);
+
+    const int cycle = snow_ticks(PLAYER_SNOW_DURATION);
+    ticks(&fx, BUTTON_SNOW, 5);
+    ticks(&fx, BUTTON_SNOW | BUTTON_LEFT, cycle - 7);
+    CHECK(fx.player.facing == FACING_RIGHT);    /* the swing is committed */
+
+    ticks(&fx, BUTTON_SNOW | BUTTON_LEFT, 8);   /* the throw ends: he may turn */
+    CHECK(!fx.player.snow_active);
+    CHECK(fx.player.facing == FACING_LEFT);
+
+    ticks(&fx, BUTTON_SNOW | BUTTON_LEFT, snow_ticks(PLAYER_SNOW_COOLDOWN) + 2);
+    CHECK(fx.player.snow_active);               /* second throw, turned round */
+
+    bool going_left = false;                    /* and its ball goes left */
+    for (int i = 0; i < snow_ticks(PLAYER_SNOW_RELEASE) + 5; i++) {
+        tick(&fx, BUTTON_SNOW | BUTTON_LEFT);
+        for (int j = 0; j < MAX_PROJECTILES; j++) {
+            const Projectile *p = &fx.projectiles.items[j];
+            going_left |= p->state == PROJECTILE_FLYING &&
+                          p->body.vel.x < 0.0f;
+        }
+    }
+    CHECK(going_left);
+    fixture_free(&fx);
+}
+
+static void test_snow_needs_the_ground(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    tick(&fx, BUTTON_JUMP);                     /* Shift pressed in mid-air */
+    ticks(&fx, BUTTON_SNOW, 5);
+    CHECK(!fx.player.on_ground);
+    CHECK(!fx.player.snow_active);
+    CHECK(balls_in_flight(&fx) == 0);
+
+    ticks(&fx, BUTTON_SNOW, 30);                /* lands, and starts scooping */
+    CHECK(fx.player.on_ground);
+    CHECK(fx.player.snow_active);
+    fixture_free(&fx);
+}
+
+/* Thrown from right up against a stack of presents, the ball breaks one. */
+static void test_snow_ball_breaks_a_present(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    fx.player.body.pos.x = 12.0f * TILE_SIZE - PLAYER_WIDTH;   /* flush */
+    settle(&fx);
+
+    CHECK(tilemap_get(&fx.map, 12, 11) == TILE_PRESENT);
+    ticks(&fx, BUTTON_SNOW, snow_ticks(PLAYER_SNOW_RELEASE) + 5);
+    CHECK(tilemap_get(&fx.map, 12, 11) == TILE_EMPTY);
+    CHECK(debris_pool_active_count(&fx.debris) > 0);
+
+    /* The next balls fly through the gap, rising a little as they go, and
+     * take the block above. */
+    ticks(&fx, BUTTON_SNOW, snow_period_ticks() + 5);
+    CHECK(tilemap_get(&fx.map, 12, 10) == TILE_EMPTY);
+    fixture_free(&fx);
+}
+
+static void test_snow_excludes_punch_and_ducking(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    ticks(&fx, BUTTON_SNOW, 5);
+    tick(&fx, BUTTON_SNOW | BUTTON_PUNCH);
+    CHECK(fx.player.punch_timer == 0.0f);
+    CHECK(fx.player.snow_active);
+
+    tick(&fx, BUTTON_SNOW | BUTTON_DOWN);       /* crouching drops the snow */
+    CHECK(fx.player.ducking);
+    CHECK(!fx.player.snow_active);
+    ticks(&fx, BUTTON_SNOW | BUTTON_DOWN, 60);
+    CHECK(!fx.player.snow_active);
+    CHECK(balls_in_flight(&fx) == 0);
+    fixture_free(&fx);
+}
+
+static void test_snow_waits_while_a_punch_is_busy(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    tick(&fx, BUTTON_SNOW | BUTTON_PUNCH);      /* the punch comes first */
+    CHECK(fx.player.punch_timer > 0.0f);
+    CHECK(!fx.player.snow_active);
+    ticks(&fx, BUTTON_SNOW, 25);                /* then the snow takes over */
+    CHECK(fx.player.snow_active);
+    fixture_free(&fx);
+}
+
+static void test_snow_waits_for_a_free_slot(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    for (int i = 0; i < MAX_PROJECTILES; i++) {
+        CHECK(projectile_spawn(&fx.projectiles, &fx.map, &fx.debris,
+                               (Vec2){ 100.0f, 20.0f }, FACING_RIGHT));
+    }
+
+    ticks(&fx, BUTTON_SNOW, 5);
+    CHECK(!fx.player.snow_active);              /* nowhere to put the ball */
+
+    projectile_pool_clear(&fx.projectiles);
+    tick(&fx, BUTTON_SNOW);
+    CHECK(fx.player.snow_active);
+    fixture_free(&fx);
+}
+
+/* Shift only works on snowy ground: the brick ledge (columns 0-3, top y =
+ * 128) and the stack of presents (column 12, top y = 160) have no snow. */
+static void stand_on_ledge(Fixture *fx)
+{
+    fx->player.body.pos = (Vec2){ 20.0f, 128.0f - PLAYER_HEIGHT };
+    settle(fx);
+    CHECK(fx->player.on_ground);
+    CHECK_NEAR(feet(fx), 128.0, 0.001);
+}
+
+static void test_snow_is_scooped_only_from_snowy_ground(void)
+{
+    Fixture floor;
+    fixture_init(&floor);
+    settle(&floor);
+    CHECK(floor.player.on_snow);
+
+    Fixture ledge;
+    fixture_init(&ledge);
+    stand_on_ledge(&ledge);
+    CHECK(!ledge.player.on_snow);               /* ice bricks: no snow */
+    ticks(&ledge, BUTTON_SNOW, 60);
+    CHECK(!ledge.player.snow_active);
+    CHECK(balls_in_flight(&ledge) == 0);
+    CHECK(player_pose(&ledge.player) == PLAYER_POSE_IDLE);
+
+    Fixture present;
+    fixture_init(&present);
+    present.player.body.pos = (Vec2){ 12.0f * TILE_SIZE + 2.0f,
+                                      160.0f - PLAYER_HEIGHT };
+    settle(&present);
+    CHECK(feet(&present) < 12.0f * TILE_SIZE);  /* on top of the stack */
+    CHECK(!present.player.on_snow);
+    ticks(&present, BUTTON_SNOW, 60);
+    CHECK(!present.player.snow_active);
+    CHECK(balls_in_flight(&present) == 0);
+
+    fixture_free(&present);
+    fixture_free(&ledge);
+    fixture_free(&floor);
+}
+
+static void test_shift_is_useless_without_snow(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    stand_on_ledge(&fx);
+
+    /* He walks and jumps as if it were not pressed at all. */
+    const float x = fx.player.body.pos.x;
+    ticks(&fx, BUTTON_RIGHT | BUTTON_SNOW, 10);
+    CHECK_NEAR(fx.player.body.vel.x, PLAYER_MAX_SPEED, 0.001);
+    CHECK(fx.player.body.pos.x > x + 5.0f);
+    tick(&fx, BUTTON_SNOW | BUTTON_JUMP);
+    CHECK(!fx.player.on_ground);
+    CHECK(fx.player.body.vel.y < 0.0f);
+    fixture_free(&fx);
+}
+
+static void test_walking_onto_snow_makes_shift_work(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    stand_on_ledge(&fx);
+
+    ticks(&fx, BUTTON_RIGHT, 80);               /* off the ledge, to the floor */
+    ticks(&fx, 0, 30);
+    CHECK(fx.player.on_ground);
+    CHECK(fx.player.on_snow);
+    ticks(&fx, BUTTON_SNOW, 5);
+    CHECK(fx.player.snow_active);
     fixture_free(&fx);
 }
 
@@ -876,7 +1295,26 @@ void test_player(void)
     test_punch_out_of_reach_breaks_nothing();
     test_punch_timing_and_moving_punch();
     test_punch_cannot_be_restarted_mid_punch();
-    test_throw_snowballs();
-    test_throw_while_ducking_and_facing_left();
+    test_snow_phases_are_in_order();
+    test_snow_cycle_scoops_then_throws();
+    test_snow_released_early_aborts();
+    test_snow_may_be_released_after_the_throw();
+    test_snow_rate_of_fire_is_half_of_back_to_back();
+    test_snow_repeats_while_held_at_half_rate();
+    test_snow_rests_between_throws();
+    test_tapping_shift_does_not_beat_the_rate();
+    test_aborted_throw_costs_no_rest();
+    test_snow_plants_him_on_the_spot();
+    test_snow_plants_a_ducked_bernie_too();
+    test_snow_forbids_jumping();
+    test_snow_keeps_the_facing_until_the_next_cycle();
+    test_snow_needs_the_ground();
+    test_snow_ball_breaks_a_present();
+    test_snow_excludes_punch_and_ducking();
+    test_snow_waits_while_a_punch_is_busy();
+    test_snow_waits_for_a_free_slot();
+    test_snow_is_scooped_only_from_snowy_ground();
+    test_shift_is_useless_without_snow();
+    test_walking_onto_snow_makes_shift_work();
     test_respawn_after_falling();
 }

@@ -170,9 +170,8 @@ static void test_distant_snowballs_are_removed(void)
     Game game;
     CHECK(game_init(&game, VIEW_W, 5, &params));
 
-    /* Throw along the flat run-in; the ball leaves the view and is culled,
-     * freeing the throw. */
-    tick(&game, BUTTON_THROW, 1);
+    /* Throw along the flat run-in; the ball leaves the view and is culled. */
+    tick(&game, BUTTON_SNOW, 60);
     CHECK(projectile_pool_flying_count(&game.projectiles) == 1);
     tick(&game, 0, 5 * TICKS_PER_SECOND);
     CHECK(projectile_pool_flying_count(&game.projectiles) == 0);

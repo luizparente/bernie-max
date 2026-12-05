@@ -182,14 +182,61 @@ BITMAP(k_arm_fwd,
     "RRRsssssSSSK",
     "rrrKKKKKKKKK");
 
-/* Throw: arm forward, open hand; 16 wide. */
-BITMAP(k_torso_throw,
-    ".KRRRRRRRRK.....",
-    "KRRRRRRRRRRKKKK.",
-    "KRRRRRRRRRRSSSKK",
-    "KRRRRRRRRRRSSSKK",
-    ".KRRRRRRRRKKKK..",
-    ".KrrRRRRrrK.....");
+/*
+ * Snow cycle arms. Bending over, the near arm hangs forward and down from the
+ * shoulder toward the snow (k_arm_bend, 9x8, at 14,14); in the scoop it reaches
+ * the ground and the hand closes on a lump of snow (k_arm_scoop, 9x9, at 14,15).
+ */
+BITMAP(k_arm_bend,
+    "..KRRK...",
+    "..KRRRK..",
+    "...KSSK..",
+    "...KSsK..",
+    "....KSSK.",
+    "....KSSK.",
+    ".....KSSK",
+    "......KKK");
+
+BITMAP(k_arm_scoop,
+    "..KRRK...",
+    "..KRRRK.c",
+    "...KSSK..",
+    "...KSsK.w",
+    "....KSSK.",
+    "....KSSSK",
+    "...cKKSKc",
+    "..cwwKKcw",
+    ".cwWwwwwc");
+
+/*
+ * Wind-up: the arm is cocked back, the fist holding the snowball up behind the
+ * head (9x9, at 0,5; drawn before the head so the ball tucks in behind it).
+ */
+BITMAP(k_arm_wind,
+    ".cccc....",
+    "cwWWwc...",
+    "cwWwwwc..",
+    "cwwwwwcKK",
+    ".ccwwKSSK",
+    "...cKSSK.",
+    "....KSSK.",
+    "....KRRK.",
+    ".....KRRK");
+
+/*
+ * Throwing arm, 12 wide and 7 tall: the punching arm (k_arm_fwd) with the
+ * forearm climbing 2 pixels in 12, about 10 degrees, the way the ball will
+ * fly. Its sleeve sits where the punch arm's does (9,9 puts it on the
+ * shoulder) and the fist is two rows higher.
+ */
+BITMAP(k_arm_throw,
+    "........KKKK",
+    "........SSSK",
+    "....KKKKSsSK",
+    "...KSSSSSSSK",
+    "RRRSssssKKKK",
+    "RRRsKKKK....",
+    "rrrK........");
 
 /* ---- Bernie: legs (12 wide, 6 tall) ------------------------------------ */
 BITMAP(k_legs_stand,
@@ -407,7 +454,7 @@ BITMAP(k_burst_1,
  * Sprite definitions: each sprite is a stack of bitmaps drawn in order.
  * ---------------------------------------------------------------------- */
 
-#define MAX_LAYERS 4
+#define MAX_LAYERS 5
 
 typedef struct Layer {
     const Bitmap *bitmap;
@@ -480,8 +527,36 @@ static const SpriteDef k_sprite_defs[SPRITE_COUNT] = {
         { &k_torso_punch, BODY_X, 12 },
         { &k_head, HEAD_X, 0 },
         { &k_arm_fwd, 9, 11 } } },
-    [SPRITE_PLAYER_THROW]     = STANDING(k_legs_stand,    k_torso_throw, BODY_X, 0),
-    [SPRITE_PLAYER_THROW_AIR] = STANDING(k_legs_jump,     k_torso_throw, BODY_X, 0),
+
+    /* Snow cycle. Leaning down the head and torso drop and push forward; the
+     * ball is the 8px snowball bitmap just behind the fist, where it will
+     * leave. */
+    [SPRITE_PLAYER_SNOW_BEND] = { PLAYER_CELL, PLAYER_CELL, 4, {
+        { &k_legs_stand, BODY_X, 18 },
+        { &k_torso_punch, BODY_X + 1, 13 },
+        { &k_head, HEAD_X + 2, 2 },
+        { &k_arm_bend, 14, 14 } } },
+    [SPRITE_PLAYER_SNOW_SCOOP] = { PLAYER_CELL, PLAYER_CELL, 4, {
+        { &k_legs_stand, BODY_X, 18 },
+        { &k_torso_punch, BODY_X + 1, 14 },
+        { &k_head, HEAD_X + 3, 4 },
+        { &k_arm_scoop, 14, 15 } } },
+    [SPRITE_PLAYER_SNOW_WIND] = { PLAYER_CELL, PLAYER_CELL, 4, {
+        { &k_legs_stand, BODY_X, 18 },
+        { &k_torso_punch, BODY_X, 12 },
+        { &k_arm_wind, 0, 5 },
+        { &k_head, HEAD_X, 0 } } },
+    [SPRITE_PLAYER_SNOW_SWING] = { PLAYER_CELL, PLAYER_CELL, 5, {
+        { &k_legs_stand, BODY_X, 18 },
+        { &k_torso_punch, BODY_X, 12 },
+        { &k_head, HEAD_X, 0 },
+        { &k_snowball, 16, 8 },
+        { &k_arm_throw, 9, 9 } } },
+    [SPRITE_PLAYER_SNOW_THROW] = { PLAYER_CELL, PLAYER_CELL, 4, {
+        { &k_legs_stand, BODY_X, 18 },
+        { &k_torso_punch, BODY_X, 12 },
+        { &k_head, HEAD_X, 0 },
+        { &k_arm_throw, 9, 9 } } },
 
     /* Uppercut: the head shrugs 3px down into the raised shoulder and the
      * small fist (drawn last, in front) rises just above it, flush with the

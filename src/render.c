@@ -56,10 +56,9 @@ static SpriteId tile_sprite(const TileMap *map, int col, int row)
 {
     switch (tilemap_get(map, col, row)) {
     case TILE_GROUND:
-        /* Snow settles on ground, bricks and presents, but not under more
-         * ground. */
-        return tilemap_get(map, col, row - 1) == TILE_GROUND
-            ? SPRITE_TILE_GROUND : SPRITE_TILE_GROUND_TOP;
+        /* Snow settles on open-topped ground, not under more ground. */
+        return tilemap_is_snowy(map, col, row) ? SPRITE_TILE_GROUND_TOP
+                                               : SPRITE_TILE_GROUND;
     case TILE_BRICK:
         return SPRITE_TILE_BRICK;
     case TILE_PRESENT:
@@ -185,10 +184,16 @@ static SpriteId player_sprite(const Player *player)
         return SPRITE_PLAYER_PUNCH_DUCK;
     case PLAYER_POSE_PUNCH_DUCK_WALK:
         return k_punch_duck_walk.frames[player_walk_step(player)];
-    case PLAYER_POSE_THROW:
-        return SPRITE_PLAYER_THROW;
-    case PLAYER_POSE_THROW_AIR:
-        return SPRITE_PLAYER_THROW_AIR;
+    case PLAYER_POSE_SNOW_BEND:
+        return SPRITE_PLAYER_SNOW_BEND;
+    case PLAYER_POSE_SNOW_SCOOP:
+        return SPRITE_PLAYER_SNOW_SCOOP;
+    case PLAYER_POSE_SNOW_WIND:
+        return SPRITE_PLAYER_SNOW_WIND;
+    case PLAYER_POSE_SNOW_SWING:
+        return SPRITE_PLAYER_SNOW_SWING;
+    case PLAYER_POSE_SNOW_THROW:
+        return SPRITE_PLAYER_SNOW_THROW;
     case PLAYER_POSE_IDLE:
     default:
         return SPRITE_PLAYER_IDLE;

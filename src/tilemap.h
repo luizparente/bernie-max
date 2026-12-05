@@ -55,6 +55,13 @@ void tilemap_set(TileMap *map, int col, int row, TileType type);
 bool tile_type_is_solid(TileType type);
 bool tile_type_is_breakable(TileType type);
 
+/*
+ * True when the cell is ground with snow on top: ground that has no ground
+ * above it. Only this kind of surface has snow Bernie can scoop up (bricks and
+ * presents do not), and it is drawn with the snow cap.
+ */
+bool tilemap_is_snowy(const TileMap *map, int col, int row);
+
 /* Collision query for one cell, including the world-bounds rules above. */
 bool tilemap_is_solid(const TileMap *map, int col, int row);
 

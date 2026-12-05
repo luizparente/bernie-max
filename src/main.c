@@ -43,8 +43,12 @@ static void print_usage(const char *program)
            "  Left/Right or A/D    move\n"
            "  Down or S            duck\n"
            "  Z, Space, Up or W    jump (hold for a higher jump)\n"
-           "  X, J, Ctrl, Alt or Shift   punch (breaks presents)\n"
-           "  C or K               throw a snowball (two at a time)\n"
+           "  X, J, Ctrl or Alt    punch (breaks presents)\n"
+           "  hold Shift           scoop up snow and throw it, over and over\n"
+           "                       (only standing on snowy ground)\n"
+           "                       (he cannot walk or jump meanwhile; keep it down\n"
+           "                       until the ball leaves his hand, or the throw\n"
+           "                       is aborted)\n"
            "  F1                   show hitboxes\n"
            "  Esc                  quit\n",
            GAME_TITLE, program, (double)DEFAULT_DIFFICULTY);

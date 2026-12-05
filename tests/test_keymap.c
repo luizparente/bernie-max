@@ -25,13 +25,12 @@ static void test_nothing_pressed(void)
     CHECK(buttons_with(NULL, 0) == 0u);
 }
 
-/* Ctrl, Alt and Shift, on either side of the keyboard, all punch. */
+/* Ctrl and Alt, on either side of the keyboard, punch. */
 static void test_modifiers_punch(void)
 {
     static const SDL_Scancode k_punch_keys[] = {
         SDL_SCANCODE_X, SDL_SCANCODE_J,
         SDL_SCANCODE_LCTRL, SDL_SCANCODE_RCTRL,
-        SDL_SCANCODE_LSHIFT, SDL_SCANCODE_RSHIFT,
         SDL_SCANCODE_LALT, SDL_SCANCODE_RALT,
     };
     for (size_t i = 0; i < sizeof k_punch_keys / sizeof k_punch_keys[0]; i++) {
@@ -42,16 +41,27 @@ static void test_modifiers_punch(void)
 /* Holding several punch keys is still just one punch button. */
 static void test_several_punch_keys_are_one_button(void)
 {
-    const SDL_Scancode both[] = { SDL_SCANCODE_LCTRL, SDL_SCANCODE_LSHIFT,
+    const SDL_Scancode both[] = { SDL_SCANCODE_LCTRL, SDL_SCANCODE_X,
                                   SDL_SCANCODE_RALT };
     CHECK(buttons_with(both, 3) == (uint32_t)BUTTON_PUNCH);
+}
+
+/* Shift, either one, is the hold-to-scoop-snow button and does not punch. */
+static void test_shift_is_the_snow_button(void)
+{
+    CHECK(buttons_for(SDL_SCANCODE_LSHIFT) == (uint32_t)BUTTON_SNOW);
+    CHECK(buttons_for(SDL_SCANCODE_RSHIFT) == (uint32_t)BUTTON_SNOW);
+    const SDL_Scancode punch_and_snow[] = { SDL_SCANCODE_LSHIFT,
+                                            SDL_SCANCODE_LCTRL };
+    CHECK(buttons_with(punch_and_snow, 2) ==
+          (uint32_t)(BUTTON_SNOW | BUTTON_PUNCH));
 }
 
 /* A modifier held while moving or jumping must not disturb those buttons. */
 static void test_modifiers_combine_with_other_buttons(void)
 {
     const SDL_Scancode run_jump_punch[] = {
-        SDL_SCANCODE_RIGHT, SDL_SCANCODE_SPACE, SDL_SCANCODE_LSHIFT };
+        SDL_SCANCODE_RIGHT, SDL_SCANCODE_SPACE, SDL_SCANCODE_LCTRL };
     CHECK(buttons_with(run_jump_punch, 3) ==
           (uint32_t)(BUTTON_RIGHT | BUTTON_JUMP | BUTTON_PUNCH));
 }
@@ -68,8 +78,8 @@ static void test_other_bindings_unchanged(void)
     CHECK(buttons_for(SDL_SCANCODE_SPACE) == (uint32_t)BUTTON_JUMP);
     CHECK(buttons_for(SDL_SCANCODE_UP) == (uint32_t)BUTTON_JUMP);
     CHECK(buttons_for(SDL_SCANCODE_W) == (uint32_t)BUTTON_JUMP);
-    CHECK(buttons_for(SDL_SCANCODE_C) == (uint32_t)BUTTON_THROW);
-    CHECK(buttons_for(SDL_SCANCODE_K) == (uint32_t)BUTTON_THROW);
+    CHECK(buttons_for(SDL_SCANCODE_C) == 0u);       /* the old throw keys */
+    CHECK(buttons_for(SDL_SCANCODE_K) == 0u);
 }
 
 /* Keys with no binding do nothing (including the F-key toggles). */
@@ -86,6 +96,7 @@ void test_keymap(void)
     test_nothing_pressed();
     test_modifiers_punch();
     test_several_punch_keys_are_one_button();
+    test_shift_is_the_snow_button();
     test_modifiers_combine_with_other_buttons();
     test_other_bindings_unchanged();
     test_unbound_keys_do_nothing();

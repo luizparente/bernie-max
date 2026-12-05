@@ -203,14 +203,28 @@ static bool shoot_standard_scenes(const Canvas *canvas, const char *dir)
                          "19_punch_shatter_c");
     game_free(&scene.game);
 
-    /* 6. Throwing: two snowballs in the air. */
+    /* 6. Throwing: hold Shift, and the ball is in flight. */
     ok = ok && scene_init(&scene);
-    scene_tick(&scene, BUTTON_THROW);
-    scene_ticks(&scene, 0, 13);
-    scene_tick(&scene, BUTTON_THROW);
-    scene_ticks(&scene, 0, 4);
+    scene_ticks(&scene, BUTTON_SNOW, 36);
     ok = ok && save_shot(renderer, target, &sheet, &scene, true, dir,
                          "08_throw_debug");
+    game_free(&scene.game);
+
+    /* 6b. Holding Shift: bend, scoop, wind-up, swing, release. Each shot is
+     * the tick at the middle of its phase, with a snowball in flight last. */
+    ok = ok && scene_init(&scene);
+    scene.game.player.body.pos.x = 6.5f * TILE_SIZE;   /* clear of the bars */
+    scene_ticks(&scene, 0, 3);
+    static const struct { int ticks; const char *name; } k_snow_shots[] = {
+        { 3, "26_snow_bend" }, { 7, "27_snow_scoop" },
+        { 8, "28_snow_wind" }, { 5, "29_snow_swing" },
+        { 6, "30_snow_throw" },
+    };
+    for (size_t i = 0; i < sizeof k_snow_shots / sizeof k_snow_shots[0]; i++) {
+        scene_ticks(&scene, BUTTON_SNOW, k_snow_shots[i].ticks);
+        ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                             k_snow_shots[i].name);
+    }
     game_free(&scene.game);
 
     /* 7. Facing left on top of the floating platform. */

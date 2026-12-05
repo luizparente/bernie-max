@@ -16,7 +16,7 @@ typedef enum Button {
     BUTTON_DOWN  = 1u << 2,
     BUTTON_JUMP  = 1u << 3,
     BUTTON_PUNCH = 1u << 4,
-    BUTTON_THROW = 1u << 5
+    BUTTON_SNOW  = 1u << 5      /* hold: scoop up snow and throw it, repeatedly */
 } Button;
 
 typedef struct Input {

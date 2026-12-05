@@ -29,8 +29,8 @@ replayed.
 | Move | Left / Right, A / D |
 | Duck | Down, S |
 | Jump (hold = higher) | Z, Space, Up, W |
-| Punch forward (breaks presents) | X, J, Ctrl, Alt, Shift (either side) |
-| Throw snowball (max 2 in flight) | C, K |
+| Punch forward (breaks presents) | X, J, Ctrl, Alt (either side) |
+| Scoop and throw snow (hold; snowy ground only) | Shift (either side) |
 | Hitbox / grid overlay | F1 |
 | Quit | Esc |
 
@@ -118,8 +118,29 @@ else) and must finish every level at every difficulty.
 - **Shattering**: a broken present bursts into 16 fragments cut from its own
   art. They pop up and outward, tumble in quarter turns and fall under the
   same gravity as everything else (`debris.[ch]`, tuned in `tuning.h`).
-- **Snowballs**: arc forward, bounce along the floor like Mario's fireballs,
-  burst on walls/ceilings, two at a time.
+- **Scooping snow (hold Shift)**: Shift only works on snow, i.e. ground with an
+  open top (the snow-capped tiles). On ice bricks, on presents and in the air
+  it does nothing at all: no scooping, and he walks and jumps as usual. On
+  snow it runs a cycle: bend down, scoop a ball from the snow, stand and cock
+  the arm, swing, release, follow through (about 0.6 s, phases in
+  `PLAYER_SNOW_*` in `tuning.h`). Shift must stay down until the ball leaves
+  his hand (0.42 s in); letting go sooner, jumping or ducking aborts the cycle
+  and throws nothing. After the release Shift can be let go, or kept down to
+  throw again. The **rate of fire** is half of back to back
+  (`PLAYER_SNOW_FIRE_RATE`): after a throw he rests, planted, for about 0.6 s
+  before the next one can start, so holding Shift throws one ball every 1.2 s.
+  The animation itself is not slowed. Aborting a throw costs no rest, and
+  tapping Shift cannot beat the rate. While Shift is down on snow he is
+  planted: he brakes to a stop and can neither walk nor jump. His facing and
+  the punch button are locked during a cycle (he can turn between throws).
+  This is Bernie's only way to throw.
+- **Snowballs**: leave the hand at shoulder height, 10 degrees above the
+  horizontal, and just go: they rise a few pixels, then sink to the ground
+  under a gravity of their own (derived from `SNOWBALL_FLIGHT_TIME`), about a
+  second in the air and roughly ten tiles. They splat where they land or hit:
+  no bouncing. **A ball that bursts against a
+  present breaks it** (as a punch does); bricks and ground stay. Thrown from
+  point blank, the ball breaks the block it starts inside.
 - Falling out of the world is a death (see Levels).
 
 ## Layout
@@ -134,7 +155,7 @@ src/
   input.[ch]     button bitmask + pressed/released edges
   tilemap.[ch]   tile grid, ASCII level loader, collision queries
   physics.[ch]   Body + physics_move() tile collision
-  player.[ch]    Bernie: movement, jump, duck, punch, throw
+  player.[ch]    Bernie: movement, jump, duck, punch, snow
   projectile.[ch] snowball pool
   debris.[ch]    fragments of broken blocks (visual only)
   levels.[ch]    the hand-made test room, built to any width

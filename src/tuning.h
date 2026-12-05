@@ -50,10 +50,33 @@
 #define PLAYER_FIST_TOP_DUCK      9.0f
 
 /* ---- Bernie: snowballs -------------------------------------------------- */
-#define PLAYER_THROW_DURATION     0.20f
-#define PLAYER_MAX_SNOWBALLS      2     /* simultaneously in flight */
-#define PLAYER_HAND_TOP_STAND    14.0f  /* top of a thrown ball above the feet */
-#define PLAYER_HAND_TOP_DUCK     10.0f
+
+/* ---- Bernie: scooping and throwing snow (hold Shift) ----------------------- */
+/*
+ * One cycle: bend down, scoop snow from the ground, stand and wind up, swing,
+ * release, follow through. Times are seconds from the start of the cycle, in
+ * order. Shift only works on a snowy surface (tilemap_is_snowy) and must stay
+ * down until PLAYER_SNOW_RELEASE, when the snowball
+ * leaves his hand; letting go earlier aborts the cycle. Afterwards Shift may
+ * be released, or kept down to start the next cycle after a short rest (see
+ * PLAYER_SNOW_FIRE_RATE). While Shift is
+ * down on snow he is planted: he can neither walk nor jump.
+ */
+#define PLAYER_SNOW_BEND_END      0.10f /* leaning down toward the snow */
+#define PLAYER_SNOW_SCOOP_END     0.28f /* hand in the snow, packing a ball */
+#define PLAYER_SNOW_WIND_END      0.36f /* standing up, arm cocked back */
+#define PLAYER_SNOW_RELEASE       0.42f /* arm swung forward: the ball leaves */
+#define PLAYER_SNOW_DURATION      0.58f /* end of the follow-through */
+/*
+ * Rate of fire, relative to throwing back to back: 1.0 would start the next
+ * cycle the moment one ends, 0.5 halves the number of throws per second. The
+ * animation itself is not slowed; Bernie just rests, planted, between throws
+ * (after a throw only: aborting a cycle costs nothing).
+ */
+#define PLAYER_SNOW_FIRE_RATE     0.5f
+#define PLAYER_SNOW_COOLDOWN     (PLAYER_SNOW_DURATION * \
+                                  (1.0f / PLAYER_SNOW_FIRE_RATE - 1.0f))
+#define PLAYER_SNOW_HAND_TOP     15.0f  /* top of the ball above the feet */
 
 /* ---- Breaking blocks ---------------------------------------------------- */
 #define PLAYER_HEAD_BUMP_REACH    1.0f  /* px above the head that count as a hit */
@@ -95,8 +118,21 @@
 #define MAX_PROJECTILES          8
 #define SNOWBALL_SIZE            6.0f
 #define SNOWBALL_SPEED         170.0f
-#define SNOWBALL_START_VY       60.0f
-#define SNOWBALL_BOUNCE_SPEED  200.0f
+/*
+ * A snowball leaves the hand at 10 degrees above the horizontal, flying at
+ * SNOWBALL_SPEED sideways, and simply goes: it rises a few pixels, then sinks
+ * under a gravity of its own to the ground, which it reaches after
+ * SNOWBALL_FLIGHT_TIME seconds (about ten tiles) and bursts on. It never
+ * bounces. The gravity is derived from those choices: over the flight time the
+ * ball must climb by its launch speed and fall the height of its bottom above
+ * the feet, so  g = 2 (h + vy t) / t^2.
+ */
+#define SNOWBALL_LAUNCH_SLOPE    0.17633f   /* tan(10 degrees): vy / vx */
+#define SNOWBALL_FLIGHT_TIME     0.95f
+#define SNOWBALL_GRAVITY       (2.0f * ((PLAYER_SNOW_HAND_TOP - SNOWBALL_SIZE) + \
+                                SNOWBALL_SPEED * SNOWBALL_LAUNCH_SLOPE *    \
+                                SNOWBALL_FLIGHT_TIME) /                     \
+                                (SNOWBALL_FLIGHT_TIME * SNOWBALL_FLIGHT_TIME))
 #define SNOWBALL_MAX_FALL      300.0f
 #define SNOWBALL_LIFETIME        3.0f
 #define SNOWBALL_BURST_TIME      0.15f

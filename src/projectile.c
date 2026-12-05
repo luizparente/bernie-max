@@ -20,8 +20,23 @@ static Projectile *find_free_slot(ProjectilePool *pool)
     return NULL;
 }
 
-bool projectile_spawn(ProjectilePool *pool, const TileMap *map, Vec2 pos,
-                      Facing dir)
+/* Most tiles one snowball can touch at once: a 6px ball spans at most two. */
+#define MAX_BROKEN_PER_BALL 4
+
+/* Breaks the presents inside `area` and sprays their fragments. */
+static void break_presents(TileMap *map, DebrisPool *debris, Rect area)
+{
+    TileCell broken[MAX_BROKEN_PER_BALL];
+    const int count = tilemap_break_in_rect(map, area, broken,
+                                            MAX_BROKEN_PER_BALL);
+    for (int i = 0; i < count && i < MAX_BROKEN_PER_BALL; i++) {
+        debris_burst_tile(debris, broken[i].col, broken[i].row,
+                          broken[i].type);
+    }
+}
+
+bool projectile_spawn(ProjectilePool *pool, TileMap *map, DebrisPool *debris,
+                      Vec2 pos, Facing dir)
 {
     Projectile *slot = find_free_slot(pool);
     if (slot == NULL) {
@@ -32,13 +47,25 @@ bool projectile_spawn(ProjectilePool *pool, const TileMap *map, Vec2 pos,
     slot->state = PROJECTILE_FLYING;
     slot->body.pos = pos;
     slot->body.size = (Vec2){ SNOWBALL_SIZE, SNOWBALL_SIZE };
-    slot->body.vel = (Vec2){ (float)dir * SNOWBALL_SPEED, SNOWBALL_START_VY };
+    slot->body.vel = (Vec2){ (float)dir * SNOWBALL_SPEED,
+                             -SNOWBALL_SPEED * SNOWBALL_LAUNCH_SLOPE };
 
     if (tilemap_rect_is_blocked(map, body_rect(&slot->body))) {
         slot->state = PROJECTILE_BURST;
         slot->body.vel = (Vec2){ 0.0f, 0.0f };
+        break_presents(map, debris, body_rect(&slot->body));
     }
     return true;
+}
+
+bool projectile_pool_has_room(const ProjectilePool *pool)
+{
+    for (int i = 0; i < MAX_PROJECTILES; i++) {
+        if (pool->items[i].state == PROJECTILE_INACTIVE) {
+            return true;
+        }
+    }
+    return false;
 }
 
 int projectile_pool_flying_count(const ProjectilePool *pool)
@@ -57,12 +84,33 @@ static void burst(Projectile *projectile)
     projectile->body.vel = (Vec2){ 0.0f, 0.0f };
 }
 
-static void update_flying(Projectile *projectile, const TileMap *map)
+/* Breaks the presents on the side(s) of the ball that just hit something. */
+static void break_presents_hit(TileMap *map, DebrisPool *debris,
+                               const Body *body, Contacts contacts)
+{
+    const Vec2 p = body->pos;
+    const Vec2 s = body->size;
+    if (contacts.left) {
+        break_presents(map, debris, (Rect){ p.x - 1.0f, p.y, 1.0f, s.y });
+    }
+    if (contacts.right) {
+        break_presents(map, debris, (Rect){ p.x + s.x, p.y, 1.0f, s.y });
+    }
+    if (contacts.top) {
+        break_presents(map, debris, (Rect){ p.x, p.y - 1.0f, s.x, 1.0f });
+    }
+    if (contacts.bottom) {
+        break_presents(map, debris, (Rect){ p.x, p.y + s.y, s.x, 1.0f });
+    }
+}
+
+static void update_flying(Projectile *projectile, TileMap *map,
+                          DebrisPool *debris)
 {
     Body *body = &projectile->body;
 
     projectile->timer += TICK_DT;
-    body->vel.y = minf(body->vel.y + GRAVITY * TICK_DT,
+    body->vel.y = minf(body->vel.y + SNOWBALL_GRAVITY * TICK_DT,
                        SNOWBALL_MAX_FALL);
 
     const Contacts contacts = physics_move(map, body, TICK_DT);
@@ -70,10 +118,9 @@ static void update_flying(Projectile *projectile, const TileMap *map)
     if (body->pos.y > tilemap_pixel_height(map)) {
         projectile->state = PROJECTILE_INACTIVE;    /* fell into a pit */
     } else if (contacts.left || contacts.right || contacts.top ||
-               projectile->timer >= SNOWBALL_LIFETIME) {
-        burst(projectile);
-    } else if (contacts.bottom) {
-        body->vel.y = -SNOWBALL_BOUNCE_SPEED;
+               contacts.bottom || projectile->timer >= SNOWBALL_LIFETIME) {
+        break_presents_hit(map, debris, body, contacts);
+        burst(projectile);      /* a snowball splats; it does not bounce */
     }
 }
 
@@ -85,12 +132,13 @@ static void update_burst(Projectile *projectile)
     }
 }
 
-void projectile_pool_update(ProjectilePool *pool, const TileMap *map)
+void projectile_pool_update(ProjectilePool *pool, TileMap *map,
+                            DebrisPool *debris)
 {
     for (int i = 0; i < MAX_PROJECTILES; i++) {
         Projectile *projectile = &pool->items[i];
         if (projectile->state == PROJECTILE_FLYING) {
-            update_flying(projectile, map);
+            update_flying(projectile, map, debris);
         } else if (projectile->state == PROJECTILE_BURST) {
             update_burst(projectile);
         }
