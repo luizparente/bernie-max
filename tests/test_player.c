@@ -256,6 +256,129 @@ static void test_punch_also_shatters_presents(void)
     fixture_free(&fx);
 }
 
+/* Jumps from `column` with jump held and reports which poses were shown. */
+typedef struct PoseLog {
+    bool saw_jump;
+    bool saw_uppercut;
+    PlayerPose first_airborne;
+} PoseLog;
+
+static PoseLog jump_and_log_poses(Fixture *fx, int column, int tick_count)
+{
+    PoseLog log = { false, false, PLAYER_POSE_IDLE };
+    bool first = true;
+
+    fx->player.body.pos.x = (float)(column * TILE_SIZE) + 2.0f;
+    settle(fx);
+    for (int i = 0; i < tick_count; i++) {
+        tick(fx, BUTTON_JUMP);
+        if (fx->player.on_ground) {
+            continue;
+        }
+        const PlayerPose pose = player_pose(&fx->player);
+        if (first) {
+            log.first_airborne = pose;
+            first = false;
+        }
+        log.saw_jump |= pose == PLAYER_POSE_JUMP;
+        log.saw_uppercut |= pose == PLAYER_POSE_UPPERCUT;
+    }
+    return log;
+}
+
+/* With nothing breakable overhead Bernie jumps normally: no arm. */
+static void test_no_uppercut_without_a_present(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+
+    const PoseLog log = jump_and_log_poses(&fx, 6, 60);
+
+    CHECK(log.first_airborne == PLAYER_POSE_JUMP);
+    CHECK(log.saw_jump);
+    CHECK(!log.saw_uppercut);
+    fixture_free(&fx);
+}
+
+/* Directly under a present the arm goes up as soon as he leaves the ground. */
+static void test_uppercut_under_a_present(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+
+    const PoseLog log = jump_and_log_poses(&fx, 14, 3);
+
+    CHECK(log.first_airborne == PLAYER_POSE_UPPERCUT);
+    fixture_free(&fx);
+}
+
+/* A present far above only raises the arm once it is within reach. */
+static void test_uppercut_waits_until_the_present_is_in_reach(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    tilemap_set(&fx.map, 6, 5, TILE_PRESENT);   /* bottom edge at y = 96 */
+
+    const PoseLog log = jump_and_log_poses(&fx, 6, 60);
+
+    CHECK(log.first_airborne == PLAYER_POSE_JUMP);  /* 74 px away at take-off */
+    CHECK(log.saw_uppercut);                        /* within reach near apex */
+    CHECK(tilemap_get(&fx.map, 6, 5) == TILE_PRESENT);  /* never reached it */
+    fixture_free(&fx);
+}
+
+/* A brick below a present shields it: he would hit the brick, so no arm. */
+static void test_brick_in_the_way_means_no_uppercut(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    tilemap_set(&fx.map, 1, 6, TILE_PRESENT);   /* above the brick ledge */
+
+    const PoseLog log = jump_and_log_poses(&fx, 1, 40);
+
+    CHECK(!log.saw_uppercut);
+    CHECK(fx.player.uppercut_timer == 0.0f);
+    CHECK(tilemap_get(&fx.map, 1, 8) == TILE_BRICK);
+    fixture_free(&fx);
+}
+
+/* Walking off a ledge is just a fall. */
+static void test_walking_off_a_ledge_is_a_plain_fall(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    fx.player.body.pos = (Vec2){ 2.0f * TILE_SIZE, 8.0f * TILE_SIZE -
+                                 PLAYER_HEIGHT - 20.0f };
+    for (int i = 0; i < 90 && !(!fx.player.on_ground &&
+                                 fx.player.body.vel.y > 0.0f); i++) {
+        tick(&fx, BUTTON_RIGHT);
+    }
+    CHECK(!fx.player.on_ground);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_JUMP);
+    fixture_free(&fx);
+}
+
+/* After breaking a present the fist stays up briefly, then relaxes. */
+static void test_arm_stays_up_after_breaking_a_present(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    fx.player.body.pos.x = 14.0f * TILE_SIZE + 2.0f;
+    settle(&fx);
+
+    for (int i = 0; i < 40 && fx.player.uppercut_timer <= 0.0f; i++) {
+        tick(&fx, BUTTON_JUMP);
+    }
+    CHECK(fx.player.uppercut_timer > 0.0f);
+    CHECK(fx.player.body.vel.y >= 0.0f);        /* already falling... */
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_UPPERCUT);   /* ...fist up */
+
+    ticks(&fx, 0, (int)(PLAYER_UPPERCUT_HOLD * (float)TICKS_PER_SECOND) + 2);
+    CHECK(!fx.player.on_ground);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_JUMP);
+    fixture_free(&fx);
+}
+
 /* Gravity is one constant: the rise and the fall take equal time (parabola). */
 static void test_jump_is_a_symmetric_parabola(void)
 {
@@ -660,6 +783,12 @@ void test_player(void)
     test_wall_blocks_walking();
     test_variable_jump_height();
     test_jump_is_a_symmetric_parabola();
+    test_no_uppercut_without_a_present();
+    test_uppercut_under_a_present();
+    test_uppercut_waits_until_the_present_is_in_reach();
+    test_brick_in_the_way_means_no_uppercut();
+    test_walking_off_a_ledge_is_a_plain_fall();
+    test_arm_stays_up_after_breaking_a_present();
     test_head_bump_breaks_present();
     test_head_bump_creates_all_pieces_and_stops_the_jump();
     test_head_bump_spares_bricks();

@@ -21,6 +21,7 @@ typedef enum PlayerPose {
     PLAYER_POSE_IDLE,
     PLAYER_POSE_WALK,
     PLAYER_POSE_JUMP,       /* airborne, rising or falling */
+    PLAYER_POSE_UPPERCUT,   /* airborne, arm up at a present overhead */
     PLAYER_POSE_DUCK,
     PLAYER_POSE_PUNCH,
     PLAYER_POSE_PUNCH_AIR,
@@ -39,6 +40,8 @@ typedef struct Player {
     float jump_buffer_timer;    /* seconds an early jump press stays valid */
     float punch_timer;          /* seconds left in the punch; 0 when idle */
     float throw_timer;          /* seconds left in the throw; 0 when idle */
+    float uppercut_timer;       /* arm stays up this long after breaking one */
+    bool present_overhead;      /* a present is within reach above his head */
     float walk_distance;        /* pixels walked, drives the walk cycle */
 } Player;
 

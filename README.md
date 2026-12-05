@@ -52,7 +52,10 @@ The game always runs fullscreen (integer-scaled, centred, black borders).
   the ground. A standing fist hits floor-level blocks, so reaching higher ones
   needs a jump. Destroys present blocks.
 - **Head bumps**: jumping into a present from underneath breaks it (bricks and
-  ground stay solid, and the jump is cut short as usual).
+  ground stay solid, and the jump is cut short as usual). When a present is
+  overhead and within reach (32 px) Bernie throws an arm up while rising so it
+  reads as an uppercut; the arm stays up for 0.2 s after the break. Without a
+  present above him he jumps normally, and a brick in the way means no arm.
 - **Shattering**: a broken present bursts into 16 fragments cut from its own
   art. They pop up and outward, tumble in quarter turns and fall under the
   same gravity as everything else (`debris.[ch]`, tuned in `tuning.h`).

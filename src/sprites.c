@@ -99,6 +99,35 @@ BITMAP(k_torso_jump,
     ".KRRRRRRRRK.",
     ".KrrRRRRrrK.");
 
+/* Uppercut: the right arm is a separate layer (k_arm_up); this torso has none. */
+BITMAP(k_torso_up,
+    ".KRRRRRRRRK.",
+    "KSKRRRRRRRRK",
+    "KSKRRRRRRRRK",
+    ".KrYYYYYYrK.",
+    ".KRRRRRRRRK.",
+    ".KrrRRRRrrK.");
+
+/*
+ * Uppercut arm, 5 wide and 13 tall, placed at row 1: a small clenched fist
+ * whose top is the highest point of the pose, a slim forearm in front of the
+ * head, and a red sleeve at the shoulder.
+ */
+BITMAP(k_arm_up,
+    "KKKKK",
+    "KSSSK",
+    "KSsSK",
+    "KSSSK",
+    ".KSsK",
+    ".KSsK",
+    ".KSsK",
+    ".KSsK",
+    ".KSsK",
+    ".KSsK",
+    ".KRrK",
+    ".KRrK",
+    ".KRrK");
+
 /* Punch: right arm fully extended; 18 wide so the fist ends at the cell edge. */
 BITMAP(k_torso_punch,
     ".KRRRRRRRRK.......",
@@ -322,6 +351,15 @@ static const SpriteDef k_sprite_defs[SPRITE_COUNT] = {
     [SPRITE_PLAYER_PUNCH_AIR] = STANDING(k_legs_jump,     k_torso_punch, BODY_X, 0),
     [SPRITE_PLAYER_THROW]     = STANDING(k_legs_stand,    k_torso_throw, BODY_X, 0),
     [SPRITE_PLAYER_THROW_AIR] = STANDING(k_legs_jump,     k_torso_throw, BODY_X, 0),
+
+    /* Uppercut: the head shrugs 3px down into the shoulders so the small
+     * raised fist (drawn last, in front) ends up the highest point, level
+     * with the top of the hitbox where it meets the block. */
+    [SPRITE_PLAYER_UPPERCUT] = { PLAYER_CELL, PLAYER_CELL, 4, {
+        { &k_legs_jump, BODY_X, 18 },
+        { &k_torso_up, BODY_X, 12 },
+        { &k_head, HEAD_X, 3 },
+        { &k_arm_up, 8, 1 } } },
 
     /* Ducking: a 16px-tall box, so everything sits in the bottom 16 rows. */
     [SPRITE_PLAYER_DUCK] = { PLAYER_CELL, PLAYER_CELL, 2, {

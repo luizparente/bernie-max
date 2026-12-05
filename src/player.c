@@ -40,6 +40,7 @@ static void tick_timers(Player *player, const Input *input)
 
     player->punch_timer = maxf(player->punch_timer - TICK_DT, 0.0f);
     player->throw_timer = maxf(player->throw_timer - TICK_DT, 0.0f);
+    player->uppercut_timer = maxf(player->uppercut_timer - TICK_DT, 0.0f);
 }
 
 /* Changes the box height while keeping the feet in place. */
@@ -174,8 +175,9 @@ bool player_fist_rect(const Player *player, Rect *out)
 /* Most tiles one hit can break: a fist or a head touches at most four. */
 #define MAX_BROKEN_PER_HIT 4
 
-/* Destroys breakable tiles under `area` and sprays their fragments. */
-static void break_tiles(TileMap *map, Rect area, DebrisPool *debris)
+/* Destroys breakable tiles under `area`, sprays their fragments and returns
+ * how many broke. */
+static int break_tiles(TileMap *map, Rect area, DebrisPool *debris)
 {
     TileCell broken[MAX_BROKEN_PER_HIT];
     const int count = tilemap_break_in_rect(map, area, broken,
@@ -184,15 +186,49 @@ static void break_tiles(TileMap *map, Rect area, DebrisPool *debris)
         debris_burst_tile(debris, broken[i].col, broken[i].row,
                           broken[i].type);
     }
+    return count;
 }
 
-/* Cracks open whatever breakable block Bernie just hit with his head. */
-static void bump_head(const Player *player, TileMap *map, DebrisPool *debris)
+/*
+ * Cracks open whatever breakable block Bernie just hit with his head. Only a
+ * real break counts as an uppercut; bumping a brick is just a bump.
+ */
+static void bump_head(Player *player, TileMap *map, DebrisPool *debris)
 {
     const Body *body = &player->body;
     const Rect above = { body->pos.x, body->pos.y - PLAYER_HEAD_BUMP_REACH,
                          body->size.x, PLAYER_HEAD_BUMP_REACH };
-    break_tiles(map, above, debris);
+    if (break_tiles(map, above, debris) > 0) {
+        player->uppercut_timer = PLAYER_UPPERCUT_HOLD;
+    }
+}
+
+/*
+ * True when the first solid block above Bernie's head, within
+ * PLAYER_UPPERCUT_REACH, is a present he would break by jumping into it. A
+ * brick in the way means he would hit that instead.
+ */
+static bool present_overhead(const Player *player, const TileMap *map)
+{
+    const Body *body = &player->body;
+    const int col_lo = tile_first_overlapped(body->pos.x);
+    const int col_hi = tile_last_overlapped(body->pos.x + body->size.x);
+    const float limit = body->pos.y - PLAYER_UPPERCUT_REACH;
+
+    for (int row = tile_last_overlapped(body->pos.y);
+         (float)((row + 1) * TILE_SIZE) >= limit; row--) {
+        bool solid = false;
+        bool breakable = false;
+        for (int col = col_lo; col <= col_hi; col++) {
+            const TileType type = tilemap_get(map, col, row);
+            solid = solid || tile_type_is_solid(type);
+            breakable = breakable || tile_type_is_breakable(type);
+        }
+        if (solid) {
+            return breakable;
+        }
+    }
+    return false;
 }
 
 static void try_punch(Player *player, const Input *input, TileMap *map,
@@ -253,6 +289,8 @@ void player_update(Player *player, const Input *input, TileMap *map,
     if (!contacts.bottom) {
         kick_gravity(player, TICK_DT / 2.0f);   /* grounded: velocity stays 0 */
     }
+    player->present_overhead = !player->on_ground &&
+                               present_overhead(player, map);
 
     if (player->on_ground && !player->ducking) {
         player->walk_distance += fabsf(player->body.vel.x) * TICK_DT;
@@ -279,7 +317,10 @@ PlayerPose player_pose(const Player *player)
         return player->on_ground ? PLAYER_POSE_THROW : PLAYER_POSE_THROW_AIR;
     }
     if (!player->on_ground) {
-        return PLAYER_POSE_JUMP;
+        const bool reaching = player->present_overhead &&
+                              player->body.vel.y < 0.0f;
+        return reaching || player->uppercut_timer > 0.0f
+            ? PLAYER_POSE_UPPERCUT : PLAYER_POSE_JUMP;
     }
     return fabsf(player->body.vel.x) > 1.0f ? PLAYER_POSE_WALK
                                             : PLAYER_POSE_IDLE;

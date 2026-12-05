@@ -57,6 +57,8 @@
 
 /* ---- Breaking blocks ---------------------------------------------------- */
 #define PLAYER_HEAD_BUMP_REACH    1.0f  /* px above the head that count as a hit */
+#define PLAYER_UPPERCUT_REACH    32.0f  /* a present this close above raises the arm */
+#define PLAYER_UPPERCUT_HOLD      0.20f /* arm stays raised after breaking one (s) */
 #define MAX_DEBRIS              128
 #define DEBRIS_GRID               4     /* a block shatters into GRID^2 pieces */
 #define DEBRIS_SPREAD            14.0f  /* sideways px/s per px from block centre */

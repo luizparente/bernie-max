@@ -126,6 +126,8 @@ static SpriteId player_sprite(const Player *player)
         return k_walk_frames[player_walk_step(player)];
     case PLAYER_POSE_JUMP:
         return SPRITE_PLAYER_JUMP;
+    case PLAYER_POSE_UPPERCUT:
+        return SPRITE_PLAYER_UPPERCUT;
     case PLAYER_POSE_DUCK:
         return SPRITE_PLAYER_DUCK;
     case PLAYER_POSE_PUNCH:
