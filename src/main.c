@@ -24,7 +24,7 @@ static void print_usage(const char *program)
            "  Left/Right or A/D    move\n"
            "  Down or S            duck\n"
            "  Z, Space, Up or W    jump (hold for a higher jump)\n"
-           "  X or J               punch (breaks presents)\n"
+           "  X, J, Ctrl, Alt or Shift   punch (breaks presents)\n"
            "  C or K               throw a snowball (two at a time)\n"
            "  F1                   show hitboxes\n"
            "  Esc                  quit\n",

@@ -4,6 +4,7 @@
 
 #include "config.h"
 #include "input.h"
+#include "keymap.h"
 
 static SDL_Renderer *create_renderer(SDL_Window *window)
 {
@@ -141,44 +142,7 @@ PlatformEvents platform_poll_events(void)
     return result;
 }
 
-static bool any_key(const Uint8 *keys, const SDL_Scancode *codes, size_t count)
-{
-    for (size_t i = 0; i < count; i++) {
-        if (keys[codes[i]]) {
-            return true;
-        }
-    }
-    return false;
-}
-
-#define ANY_KEY(keys, ...)                                                   \
-    any_key((keys), (const SDL_Scancode[]){ __VA_ARGS__ },                   \
-            sizeof((const SDL_Scancode[]){ __VA_ARGS__ }) /                  \
-                sizeof(SDL_Scancode))
-
 uint32_t platform_read_buttons(void)
 {
-    const Uint8 *keys = SDL_GetKeyboardState(NULL);
-    uint32_t held = 0;
-
-    if (ANY_KEY(keys, SDL_SCANCODE_LEFT, SDL_SCANCODE_A)) {
-        held |= BUTTON_LEFT;
-    }
-    if (ANY_KEY(keys, SDL_SCANCODE_RIGHT, SDL_SCANCODE_D)) {
-        held |= BUTTON_RIGHT;
-    }
-    if (ANY_KEY(keys, SDL_SCANCODE_DOWN, SDL_SCANCODE_S)) {
-        held |= BUTTON_DOWN;
-    }
-    if (ANY_KEY(keys, SDL_SCANCODE_Z, SDL_SCANCODE_SPACE, SDL_SCANCODE_UP,
-                SDL_SCANCODE_W)) {
-        held |= BUTTON_JUMP;
-    }
-    if (ANY_KEY(keys, SDL_SCANCODE_X, SDL_SCANCODE_J)) {
-        held |= BUTTON_PUNCH;
-    }
-    if (ANY_KEY(keys, SDL_SCANCODE_C, SDL_SCANCODE_K)) {
-        held |= BUTTON_THROW;
-    }
-    return held;
+    return keymap_buttons(SDL_GetKeyboardState(NULL));
 }

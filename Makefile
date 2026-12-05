@@ -32,9 +32,13 @@ ENGINE_SRC := src/input.c src/tilemap.c src/physics.c src/projectile.c \
 # Platform layer: window, input sampling, sprites, drawing.
 PLATFORM_SRC := src/platform.c src/sprites.c src/render.c
 
-APP_SRC   := src/main.c $(PLATFORM_SRC) $(ENGINE_SRC)
-TEST_SRC  := $(wildcard tests/*.c) $(ENGINE_SRC)
-SHOTS_SRC := tools/render_shots.c $(PLATFORM_SRC) $(ENGINE_SRC)
+# The key bindings are data that needs only SDL's scancode header, so the tests
+# can cover them without linking SDL.
+KEYMAP_SRC := src/keymap.c
+
+APP_SRC   := src/main.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
+TEST_SRC  := $(wildcard tests/*.c) $(KEYMAP_SRC) $(ENGINE_SRC)
+SHOTS_SRC := tools/render_shots.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 
 obj = $(patsubst %.c,$(BUILD)/obj/%.o,$(1))
 

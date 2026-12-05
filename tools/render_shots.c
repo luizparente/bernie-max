@@ -184,6 +184,25 @@ static bool shoot_standard_scenes(const Canvas *canvas, const char *dir)
                          "07_after_punch");
     game_free(&scene.game);
 
+    /* 5b. The punch shatters a present just like a head bump does. */
+    ok = ok && scene_init(&scene);
+    scene.game.player.body.pos.x = 12.0f * TILE_SIZE - 12.0f;
+    scene_ticks(&scene, 0, 3);
+    scene_tick(&scene, BUTTON_PUNCH);
+    for (int i = 0; i < 30 &&
+         debris_pool_active_count(&scene.game.debris) == 0; i++) {
+        scene_tick(&scene, 0);
+    }
+    ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                         "17_punch_shatter_a");
+    scene_ticks(&scene, 0, 5);
+    ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                         "18_punch_shatter_b");
+    scene_ticks(&scene, 0, 8);
+    ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                         "19_punch_shatter_c");
+    game_free(&scene.game);
+
     /* 6. Throwing: two snowballs in the air. */
     ok = ok && scene_init(&scene);
     scene_tick(&scene, BUTTON_THROW);

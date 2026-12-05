@@ -21,6 +21,7 @@ int main(void)
     RUN_SUITE(test_projectile);
     RUN_SUITE(test_debris);
     RUN_SUITE(test_view);
+    RUN_SUITE(test_keymap);
     RUN_SUITE(test_levels);
     RUN_SUITE(test_player);
 

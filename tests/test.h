@@ -40,6 +40,7 @@ void test_physics(void);
 void test_projectile(void);
 void test_debris(void);
 void test_view(void);
+void test_keymap(void);
 void test_levels(void);
 void test_player(void);
 

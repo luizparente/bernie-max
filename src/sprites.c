@@ -109,9 +109,9 @@ BITMAP(k_torso_up,
     ".KrrRRRRrrK.");
 
 /*
- * Uppercut arm, 5 wide and 13 tall, placed at row 1: a small clenched fist
- * whose top is the highest point of the pose, a slim forearm in front of the
- * head, and a red sleeve at the shoulder.
+ * Uppercut arm, 5 wide and 10 tall, placed at row 2 so its sleeve ends right
+ * on top of the torso: a small clenched fist, a slim forearm in front of the
+ * head, and a red sleeve at the raised shoulder.
  */
 BITMAP(k_arm_up,
     "KKKKK",
@@ -121,21 +121,38 @@ BITMAP(k_arm_up,
     ".KSsK",
     ".KSsK",
     ".KSsK",
-    ".KSsK",
-    ".KSsK",
-    ".KSsK",
     ".KRrK",
     ".KRrK",
     ".KRrK");
 
-/* Punch: right arm fully extended; 18 wide so the fist ends at the cell edge. */
+/*
+ * Punch torso: no arms of its own. In profile the far arm is hidden behind the
+ * body and the near one is the punching arm (k_arm_fwd), so nothing but the
+ * punch may stick out of the shoulders.
+ */
 BITMAP(k_torso_punch,
-    ".KRRRRRRRRK.......",
-    "KRRRRRRRRRKKKKKKK.",
-    "KRRRRRRRRRRRSSSSKK",
-    "KRRRRRRRRRRRSSSSKK",
-    ".KRRRRRRRRKKKKKKK.",
-    ".KrrRRRRrrK.......");
+    ".KRRRRRRRRK.",
+    "KRRRRRRRRRRK",
+    "KRRRRRRRRRRK",
+    ".KrYYYYYYrK.",
+    ".KRRRRRRRRK.",
+    ".KrrRRRRrrK.");
+
+/*
+ * Forward punch arm, 12 wide and 5 tall: the uppercut arm (k_arm_up) turned 90
+ * degrees clockwise, with a slightly longer forearm. The sleeve sits at the
+ * shoulder on the left and the clenched fist leads on the right. It is a
+ * separate layer over the torso, as in the uppercut. Its first three columns
+ * have no outline, so the sleeve melts into the chest (its shaded underside
+ * also hides the belt) and the arm seems to come out from under the shoulder;
+ * the outline starts where it leaves the body.
+ */
+BITMAP(k_arm_fwd,
+    "........KKKK",
+    "...KKKKKSSSK",
+    "RRRSSSSSSsSK",
+    "RRRsssssSSSK",
+    "rrrKKKKKKKKK");
 
 /* Throw: arm forward, open hand; 16 wide. */
 BITMAP(k_torso_throw,
@@ -195,12 +212,6 @@ BITMAP(k_duck_body,
     "KRRRRRRRRRRK",
     "KBBBBKKBBBBK",
     "KbbbbKKbbbbK");
-
-BITMAP(k_duck_fist,
-    "KKKKKKKK",
-    "RRRSSSKK",
-    "RRRSSSKK",
-    "KKKKKKKK");
 
 /* ---- Tiles (16x16) ------------------------------------------------------ */
 BITMAP(k_tile_ground_top,
@@ -347,19 +358,29 @@ static const SpriteDef k_sprite_defs[SPRITE_COUNT] = {
     [SPRITE_PLAYER_WALK_1]    = STANDING(k_legs_pass,     k_torso_idle,  BODY_X, 1),
     [SPRITE_PLAYER_WALK_2]    = STANDING(k_legs_stride_b, k_torso_idle,  BODY_X, 0),
     [SPRITE_PLAYER_JUMP]      = STANDING(k_legs_jump,     k_torso_jump,  BODY_X, 0),
-    [SPRITE_PLAYER_PUNCH]     = STANDING(k_legs_stand,    k_torso_punch, BODY_X, 0),
-    [SPRITE_PLAYER_PUNCH_AIR] = STANDING(k_legs_jump,     k_torso_punch, BODY_X, 0),
+    /* Punches: the uppercut's construction, with the arm turned to the front
+     * and a torso that shows no other arm. */
+    [SPRITE_PLAYER_PUNCH]     = { PLAYER_CELL, PLAYER_CELL, 4, {
+        { &k_legs_stand, BODY_X, 18 },
+        { &k_torso_punch, BODY_X, 12 },
+        { &k_head, HEAD_X, 0 },
+        { &k_arm_fwd, 9, 11 } } },
+    [SPRITE_PLAYER_PUNCH_AIR] = { PLAYER_CELL, PLAYER_CELL, 4, {
+        { &k_legs_jump, BODY_X, 18 },
+        { &k_torso_punch, BODY_X, 12 },
+        { &k_head, HEAD_X, 0 },
+        { &k_arm_fwd, 9, 11 } } },
     [SPRITE_PLAYER_THROW]     = STANDING(k_legs_stand,    k_torso_throw, BODY_X, 0),
     [SPRITE_PLAYER_THROW_AIR] = STANDING(k_legs_jump,     k_torso_throw, BODY_X, 0),
 
-    /* Uppercut: the head shrugs 3px down into the shoulders so the small
-     * raised fist (drawn last, in front) ends up the highest point, level
-     * with the top of the hitbox where it meets the block. */
+    /* Uppercut: the head shrugs 3px down into the raised shoulder and the
+     * small fist (drawn last, in front) rises just above it, flush with the
+     * top of the hitbox where it meets the block. */
     [SPRITE_PLAYER_UPPERCUT] = { PLAYER_CELL, PLAYER_CELL, 4, {
         { &k_legs_jump, BODY_X, 18 },
         { &k_torso_up, BODY_X, 12 },
         { &k_head, HEAD_X, 3 },
-        { &k_arm_up, 8, 1 } } },
+        { &k_arm_up, 8, 2 } } },
 
     /* Ducking: a 16px-tall box, so everything sits in the bottom 16 rows. */
     [SPRITE_PLAYER_DUCK] = { PLAYER_CELL, PLAYER_CELL, 2, {
@@ -367,8 +388,8 @@ static const SpriteDef k_sprite_defs[SPRITE_COUNT] = {
         { &k_head, HEAD_X, 8 } } },
     [SPRITE_PLAYER_PUNCH_DUCK] = { PLAYER_CELL, PLAYER_CELL, 3, {
         { &k_duck_body, BODY_X, 18 },
-        { &k_duck_fist, 16, 18 },
-        { &k_head, HEAD_X, 8 } } },
+        { &k_head, HEAD_X, 8 },
+        { &k_arm_fwd, 9, 16 } } },
 
     [SPRITE_TILE_GROUND_TOP] = { TILE_SIZE, TILE_SIZE, 1, { { &k_tile_ground_top, 0, 0 } } },
     [SPRITE_TILE_GROUND]     = { TILE_SIZE, TILE_SIZE, 1, { { &k_tile_ground, 0, 0 } } },

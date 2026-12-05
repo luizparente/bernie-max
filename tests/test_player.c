@@ -252,7 +252,8 @@ static void test_punch_also_shatters_presents(void)
     ticks(&fx, 0, 15);
 
     CHECK(tilemap_get(&fx.map, 12, 11) == TILE_EMPTY);
-    CHECK(debris_pool_active_count(&fx.debris) >= DEBRIS_GRID * DEBRIS_GRID);
+    /* Exactly the shatter a head bump gives: one block, all its pieces. */
+    CHECK(debris_pool_active_count(&fx.debris) == DEBRIS_GRID * DEBRIS_GRID);
     fixture_free(&fx);
 }
 

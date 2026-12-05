@@ -22,7 +22,7 @@ make SAN=1 test   # same, under AddressSanitizer + UBSan
 | Move | Left / Right, A / D |
 | Duck | Down, S |
 | Jump (hold = higher) | Z, Space, Up, W |
-| Punch (breaks presents) | X, J |
+| Punch forward (breaks presents) | X, J, Ctrl, Alt, Shift (either side) |
 | Throw snowball (max 2 in flight) | C, K |
 | Hitbox / grid overlay | F1 |
 | Quit | Esc |
@@ -55,7 +55,7 @@ it. See `view.h`.
   out.
 - **Punch**: a short-lived fist hitbox in front of Bernie; feet are planted on
   the ground. A standing fist hits floor-level blocks, so reaching higher ones
-  needs a jump. Destroys present blocks.
+  needs a jump. Breaks present blocks with the same shatter as a head bump.
 - **Head bumps**: jumping into a present from underneath breaks it (bricks and
   ground stay solid, and the jump is cut short as usual). When a present is
   overhead and within reach (32 px) Bernie throws an arm up while rising so it
