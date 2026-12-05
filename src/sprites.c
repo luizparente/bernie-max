@@ -24,12 +24,17 @@ static const PaletteEntry k_palette[] = {
     { 'E', 0x5b3414 },  /* eyes, brown */
     { 'W', 0xffffff },  /* white */
     { 'M', 0xc65f58 },  /* mouth */
-    { 'R', 0xe0352b },  /* jumpsuit red */
-    { 'r', 0x9c1f27 },  /* jumpsuit shade */
-    { 'Y', 0xffd23f },  /* belt yellow */
+    { 'R', 0xe0352b },  /* red (presents, flag) */
+    { 'r', 0x9c1f27 },  /* red shade */
+    { 'N', 0x2e8b40 },  /* Bernie's shirt, green */
+    { 'n', 0x1d5e2f },  /* shirt shade */
+    { 'L', 0x45434d },  /* Bernie's belt, dark grey */
+    { 'T', 0xc8b27c },  /* Bernie's pants, khaki */
+    { 't', 0x9c8856 },  /* pants shade */
+    { 'Y', 0xffd23f },  /* yellow (ribbons, goal star) */
     { 'y', 0xc8922a },  /* yellow shade */
-    { 'B', 0x6e4424 },  /* boots */
-    { 'b', 0x3e2512 },  /* boot soles */
+    { 'B', 0x38343f },  /* shoes, black (lifted a little off the outline) */
+    { 'b', 0x1f1b25 },  /* shoe soles */
 
     { 'w', 0xf1f6ff },  /* snow */
     { 'c', 0xb4cdee },  /* snow shade */
@@ -85,16 +90,17 @@ BITMAP(k_head,
 /* ---- Bernie: torsos (12 wide unless noted, 6 tall) --------------------- */
 /*
  * Idle torso (also used while walking). The arms hang down the sides: a short
- * red sleeve at the shoulder, then a 2px skin forearm and hand level with the
- * hips. The skin against the red suit sets them off from the body.
+ * green sleeve at the shoulder, then a 2px skin forearm and hand level with
+ * the hips. The skin against the green shirt and khaki pants sets them off
+ * from the body.
  */
 BITMAP(k_torso_idle,
-    ".KRRRRRRRRK.",
-    "KrRRRRRRRRrK",
-    "KRRRRRRRRRRK",
-    "KSSrYYYYrSSK",
-    "KSSRRRRRRSSK",
-    ".KKrRRRRrKK.");
+    ".KNNNNNNNNK.",
+    "KnNNNNNNNNnK",
+    "KNNNNNNNNNNK",
+    "KSSnLLLLnSSK",
+    "KSSTTTTTTSSK",
+    ".KKtTTTTtKK.");
 
 /*
  * Walking torsos: the idle torso with its arms swung one pixel, one hand up and
@@ -102,44 +108,44 @@ BITMAP(k_torso_idle,
  * lowered hand's outline dips onto the first row of the legs.
  */
 BITMAP(k_torso_swing_a,
-    ".KRRRRRRRRK.",
-    "KrRRRRRRRRrK",
-    "KSSRRRRRRRRK",
-    "KSSrYYYYrRRK",
-    "KKKRRRRRRSSK",
-    "...rRRRRrSSK",
+    ".KNNNNNNNNK.",
+    "KnNNNNNNNNnK",
+    "KSSNNNNNNNNK",
+    "KSSnLLLLnNNK",
+    "KKKTTTTTTSSK",
+    "...tTTTTtSSK",
     ".........KK.");
 
 BITMAP(k_torso_swing_b,
-    ".KRRRRRRRRK.",
-    "KrRRRRRRRRrK",
-    "KRRRRRRRRSSK",
-    "KRRrYYYYrSSK",
-    "KSSRRRRRRKKK",
-    "KSSrRRRRr...",
+    ".KNNNNNNNNK.",
+    "KnNNNNNNNNnK",
+    "KNNNNNNNNSSK",
+    "KNNnLLLLnSSK",
+    "KSSTTTTTTKKK",
+    "KSStTTTTt...",
     ".KK.........");
 
 BITMAP(k_torso_jump,
-    ".KRRRRRRRRK.",
-    "KSKRRRRRRKSK",
-    "KSKRRRRRRKSK",
-    ".KrYYYYYYrK.",
-    ".KRRRRRRRRK.",
-    ".KrrRRRRrrK.");
+    ".KNNNNNNNNK.",
+    "KSKNNNNNNKSK",
+    "KSKNNNNNNKSK",
+    ".KnLLLLLLnK.",
+    ".KTTTTTTTTK.",
+    ".KttTTTTttK.");
 
 /* Uppercut: the right arm is a separate layer (k_arm_up); this torso has none. */
 BITMAP(k_torso_up,
-    ".KRRRRRRRRK.",
-    "KSKRRRRRRRRK",
-    "KSKRRRRRRRRK",
-    ".KrYYYYYYrK.",
-    ".KRRRRRRRRK.",
-    ".KrrRRRRrrK.");
+    ".KNNNNNNNNK.",
+    "KSKNNNNNNNNK",
+    "KSKNNNNNNNNK",
+    ".KnLLLLLLnK.",
+    ".KTTTTTTTTK.",
+    ".KttTTTTttK.");
 
 /*
  * Uppercut arm, 5 wide and 10 tall, placed at row 2 so its sleeve ends right
  * on top of the torso: a small clenched fist, a slim forearm in front of the
- * head, and a red sleeve at the raised shoulder.
+ * head, and a green sleeve at the raised shoulder.
  */
 BITMAP(k_arm_up,
     "KKKKK",
@@ -149,9 +155,9 @@ BITMAP(k_arm_up,
     ".KSsK",
     ".KSsK",
     ".KSsK",
-    ".KRrK",
-    ".KRrK",
-    ".KRrK");
+    ".KNnK",
+    ".KNnK",
+    ".KNnK");
 
 /*
  * Punch torso: no arms of its own. In profile the far arm is hidden behind the
@@ -159,12 +165,12 @@ BITMAP(k_arm_up,
  * punch may stick out of the shoulders.
  */
 BITMAP(k_torso_punch,
-    ".KRRRRRRRRK.",
-    "KRRRRRRRRRRK",
-    "KRRRRRRRRRRK",
-    ".KrYYYYYYrK.",
-    ".KRRRRRRRRK.",
-    ".KrrRRRRrrK.");
+    ".KNNNNNNNNK.",
+    "KNNNNNNNNNNK",
+    "KNNNNNNNNNNK",
+    ".KnLLLLLLnK.",
+    ".KTTTTTTTTK.",
+    ".KttTTTTttK.");
 
 /*
  * Forward punch arm, 12 wide and 5 tall: the uppercut arm (k_arm_up) turned 90
@@ -178,9 +184,9 @@ BITMAP(k_torso_punch,
 BITMAP(k_arm_fwd,
     "........KKKK",
     "...KKKKKSSSK",
-    "RRRSSSSSSsSK",
-    "RRRsssssSSSK",
-    "rrrKKKKKKKKK");
+    "NNNSSSSSSsSK",
+    "NNNsssssSSSK",
+    "nnnKKKKKKKKK");
 
 /*
  * Snow cycle arms. Bending over, the near arm hangs forward and down from the
@@ -188,8 +194,8 @@ BITMAP(k_arm_fwd,
  * the ground and the hand closes on a lump of snow (k_arm_scoop, 9x9, at 14,15).
  */
 BITMAP(k_arm_bend,
-    "..KRRK...",
-    "..KRRRK..",
+    "..KNNK...",
+    "..KNNNK..",
     "...KSSK..",
     "...KSsK..",
     "....KSSK.",
@@ -198,8 +204,8 @@ BITMAP(k_arm_bend,
     "......KKK");
 
 BITMAP(k_arm_scoop,
-    "..KRRK...",
-    "..KRRRK.c",
+    "..KNNK...",
+    "..KNNNK.c",
     "...KSSK..",
     "...KSsK.w",
     "....KSSK.",
@@ -220,8 +226,8 @@ BITMAP(k_arm_wind,
     ".ccwwKSSK",
     "...cKSSK.",
     "....KSSK.",
-    "....KRRK.",
-    ".....KRRK");
+    "....KNNK.",
+    ".....KNNK");
 
 /*
  * Throwing arm, 12 wide and 7 tall: the punching arm (k_arm_fwd) with the
@@ -234,56 +240,56 @@ BITMAP(k_arm_throw,
     "........SSSK",
     "....KKKKSsSK",
     "...KSSSSSSSK",
-    "RRRSssssKKKK",
-    "RRRsKKKK....",
-    "rrrK........");
+    "NNNSssssKKKK",
+    "NNNsKKKK....",
+    "nnnK........");
 
 /* ---- Bernie: legs (12 wide, 6 tall) ------------------------------------ */
 BITMAP(k_legs_stand,
-    ".KRRRKKRRRK.",
-    ".KRRRKKRRRK.",
-    ".KRRRKKRRRK.",
+    ".KTTTKKTTTK.",
+    ".KTTTKKTTTK.",
+    ".KTTTKKTTTK.",
     ".KBBBKKBBBK.",
     "KBBBBKKBBBBK",
     "KbbbbKKbbbbK");
 
 /*
- * Walking legs are the standing legs (same 3px red legs, same boots and soles)
+ * Walking legs are the standing legs (same 3px khaki legs, same shoes and soles)
  * pulled one pixel apart in a stride, so a walking Bernie is recognisably the
  * standing one. They are 14 wide, one pixel more than the body on each side.
  * In stride_a the left leg trails with its foot lifted one row; stride_b is its
  * mirror. The passing frame between them is simply the standing legs.
  */
 BITMAP(k_legs_stride_a,
-    "..KRRRKKRRRK..",
-    ".KRRRK..KRRRK.",
-    ".KBBBK..KRRRK.",
+    "..KTTTKKTTTK..",
+    ".KTTTK..KTTTK.",
+    ".KBBBK..KTTTK.",
     "KBBBBK..KBBBK.",
     "KbbbbK..KBBBBK",
     "........KbbbbK");
 
 BITMAP(k_legs_stride_b,
-    "..KRRRKKRRRK..",
-    ".KRRRK..KRRRK.",
-    ".KRRRK..KBBBK.",
+    "..KTTTKKTTTK..",
+    ".KTTTK..KTTTK.",
+    ".KTTTK..KBBBK.",
     ".KBBBK..KBBBBK",
     "KBBBBK..KbbbbK",
     "KbbbbK........");
 
 BITMAP(k_legs_jump,
-    ".KRRRRRRRRK.",
-    ".KRRRKKRRRK.",
-    "KRRRK..KRRRK",
+    ".KTTTTTTTTK.",
+    ".KTTTKKTTTK.",
+    "KTTTK..KTTTK",
     "KBBBK..KBBBK",
     "KBBBK..KbbbK",
     "KbbbK.......");
 
 /* ---- Bernie: crouched body (12x6) and low punch arm (8x4) -------------- */
 BITMAP(k_duck_body,
-    ".KRRRRRRRRK.",
-    "KRRRRRRRRRRK",
-    "KRYYYYYYYYRK",
-    "KRRRRRRRRRRK",
+    ".KNNNNNNNNK.",
+    "KNNNNNNNNNNK",
+    "KNLLLLLLLLNK",
+    "KTTTTTTTTTTK",
     "KBBBBKKBBBBK",
     "KbbbbKKbbbbK");
 
@@ -292,18 +298,18 @@ BITMAP(k_duck_body,
  * other, the same way the walking legs lift a foot.
  */
 BITMAP(k_duck_body_a,
-    ".KRRRRRRRRK.",
-    "KRRRRRRRRRRK",
-    "KRYYYYYYYYRK",
-    "KRRRRRRRRRRK",
+    ".KNNNNNNNNK.",
+    "KNNNNNNNNNNK",
+    "KNLLLLLLLLNK",
+    "KTTTTTTTTTTK",
     "KBBBBKKBBBBK",
     "......KbbbbK");
 
 BITMAP(k_duck_body_b,
-    ".KRRRRRRRRK.",
-    "KRRRRRRRRRRK",
-    "KRYYYYYYYYRK",
-    "KRRRRRRRRRRK",
+    ".KNNNNNNNNK.",
+    "KNNNNNNNNNNK",
+    "KNLLLLLLLLNK",
+    "KTTTTTTTTTTK",
     "KBBBBKKBBBBK",
     "KbbbbK......");
 
