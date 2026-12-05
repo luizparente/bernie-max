@@ -83,13 +83,18 @@ BITMAP(k_head,
     "....KKKKKK....");
 
 /* ---- Bernie: torsos (12 wide unless noted, 6 tall) --------------------- */
+/*
+ * Idle torso (also used while walking). The arms hang down the sides: a short
+ * red sleeve at the shoulder, then a 2px skin forearm and hand level with the
+ * hips. The skin against the red suit sets them off from the body.
+ */
 BITMAP(k_torso_idle,
     ".KRRRRRRRRK.",
+    "KrRRRRRRRRrK",
     "KRRRRRRRRRRK",
-    "KSRRRRRRRRSK",
-    ".KrYYYYYYrK.",
-    ".KRRRRRRRRK.",
-    ".KrrRRRRrrK.");
+    "KSSrYYYYrSSK",
+    "KSSRRRRRRSSK",
+    ".KKrRRRRrKK.");
 
 BITMAP(k_torso_jump,
     ".KRRRRRRRRK.",
