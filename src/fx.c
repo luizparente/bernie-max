@@ -146,6 +146,24 @@ static void observe_player(Fx *fx, const Game *game)
         fx->skid_ticks = 0;
     }
 
+    /* The somersault: a ring of glints as it starts, a faint trail while it
+     * lasts. */
+    if (player->somersaulting) {
+        static const Tint glints[2] = { TINT_SNOW, TINT_ICE };
+        const Vec2 centre = vec2(feet.x, feet.y - (float)SOMERSAULT_PIVOT_Y);
+        if (!fx->was_somersault) {
+            fx->spin_ticks = 0;
+            emit_burst(fx, PARTICLE_SPARKLE, glints, 2, centre, 5, 42.0f,
+                       0.32f);
+        } else if (++fx->spin_ticks % 4 == 0) {
+            emit(fx, PARTICLE_SPARKLE, glints[(fx->spin_ticks / 4) % 2],
+                 vec2(centre.x + rng_float(&fx->rng, -4.0f, 4.0f),
+                      centre.y + rng_float(&fx->rng, -4.0f, 4.0f)),
+                 vec2(0.0f, 0.0f), 0.26f);
+        }
+    }
+    fx->was_somersault = player->somersaulting;
+
     /* Breath hangs in the cold air whenever he is standing about. */
     fx->breath_timer += TICK_DT;
     const bool still = player->on_ground && speed < BREATH_STILL_SPEED &&

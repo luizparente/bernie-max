@@ -424,6 +424,35 @@ BITMAP(k_duck_body_b,
     "KBBBBKKBBBBK",
     "KbbbbK......");
 
+/* ---- Bernie: the somersault ball (18x18) --------------------------------- */
+/*
+ * Tucked up, facing right: his own head on top (so the face stays his), the
+ * green back curled on the left with the scarf round the neck, knees under the
+ * chin and the boots at the bottom right. Drawn once, facing right and upright;
+ * the eight somersault frames are this turned, see paint_somersault().
+ */
+BITMAP(k_tuck_body,
+    "..................",
+    "..................",
+    "..................",
+    "..................",
+    "..KKKK............",
+    ".KNNNNK...........",
+    "KNNNNNNK..........",
+    "KRWRWRRK..........",
+    "KNNNNNNNK.........",
+    "KmNNNNNNNK........",
+    "KNNNNNNNnTK.......",
+    "KNNNNNNnnTTTTTK...",
+    ".KNNNNnnTTTTTTTK..",
+    ".KnNNnnTTTTTTTTTK.",
+    "..KnnnnttTTTTTTTK.",
+    "...KKnnttBBBBBBBK.",
+    ".....KKKtBBBBBBbK.",
+    ".......KKKKKKKKKK.");
+
+enum { TUCK_SIZE = 18, TUCK_HEAD_X = 4, TUCK_HEAD_Y = 0 };
+
 /* ---- Goal pole (16x16 tiles) -------------------------------------------- */
 /* A candy-cane pole: two-tile stripes that run diagonally round it. */
 BITMAP(k_goal_pole,
@@ -1098,6 +1127,67 @@ static void paint_puff(SDL_Surface *s, int tx, int ty, int arg)
 
 #define ATLAS_WIDTH 256
 
+/* The upright tucked-up Bernie as one grid of glyphs: body, then his head. */
+static void compose_tuck(char grid[TUCK_SIZE][TUCK_SIZE])
+{
+    memset(grid, '.', (size_t)TUCK_SIZE * TUCK_SIZE);
+    const struct { const Bitmap *bitmap; int x; int y; } parts[] = {
+        { &k_tuck_body, 0, 0 },
+        { &k_head, TUCK_HEAD_X, TUCK_HEAD_Y },
+        { &k_eye_open, TUCK_HEAD_X + 9, TUCK_HEAD_Y + 6 },
+        { &k_mouth_smile, TUCK_HEAD_X + 9, TUCK_HEAD_Y + 9 },
+    };
+    for (size_t i = 0; i < sizeof parts / sizeof parts[0]; i++) {
+        const Bitmap *bitmap = parts[i].bitmap;
+        const int width = (int)strlen(bitmap->lines[0]);
+        for (int row = 0; row < bitmap->rows; row++) {
+            for (int col = 0; col < width; col++) {
+                const int gx = parts[i].x + col;
+                const int gy = parts[i].y + row;
+                const char glyph = bitmap->lines[row][col];
+                if (glyph != '.' && gx < TUCK_SIZE && gy < TUCK_SIZE) {
+                    grid[gy][gx] = glyph;
+                }
+            }
+        }
+    }
+}
+
+/*
+ * Paints the tucked-up Bernie turned `arg` eighths of a turn clockwise. The
+ * ball is rotated about its centre by sampling the nearest pixel of the art,
+ * so every pixel stays a whole, hard-edged square; at the quarter turns this
+ * is an exact turn of the art.
+ */
+static void paint_somersault(SDL_Surface *s, int x, int y, int arg)
+{
+    char grid[TUCK_SIZE][TUCK_SIZE];
+    compose_tuck(grid);
+
+    const float angle = (float)arg * (3.14159265f / 4.0f);
+    const float c = cosf(angle);
+    const float sn = sinf(angle);
+    const float pivot_x = SPRITE_PLAYER_SIZE / 2.0f;
+    const float pivot_y = (float)(SPRITE_PLAYER_SIZE - SOMERSAULT_PIVOT_Y);
+    const float half = (float)TUCK_SIZE / 2.0f;
+
+    for (int py = 0; py < SPRITE_PLAYER_SIZE; py++) {
+        for (int px = 0; px < SPRITE_PLAYER_SIZE; px++) {
+            const float u = (float)px + 0.5f - pivot_x;
+            const float v = (float)py + 0.5f - pivot_y;
+            const int col = (int)floorf(u * c + v * sn + half);
+            const int row = (int)floorf(-u * sn + v * c + half);
+            uint32_t rgb;
+            if (col < 0 || col >= TUCK_SIZE || row < 0 || row >= TUCK_SIZE ||
+                grid[row][col] == '.' ||
+                !palette_lookup(grid[row][col], &rgb)) {
+                continue;
+            }
+            paint_put(s, x + px, y + py, rgb, 255);
+        }
+    }
+}
+
 static SpriteDef g_defs[SPRITE_COUNT];
 
 static void define_painted(SpriteId id, int w, int h, PaintFn paint, int arg)
@@ -1111,6 +1201,10 @@ static void define_sprites(void)
     memset(g_defs, 0, sizeof g_defs);
     for (size_t i = 0; i < sizeof k_sprite_defs / sizeof k_sprite_defs[0]; i++) {
         g_defs[i] = k_sprite_defs[i];
+    }
+    for (int i = 0; i < PF_SOMERSAULT_FRAMES; i++) {
+        define_painted(PF_SOMERSAULT_0 + i, SPRITE_PLAYER_SIZE,
+                       SPRITE_PLAYER_SIZE, paint_somersault, i);
     }
     for (int i = 0; i < GROUND_VARIANTS * 4; i++) {
         define_painted(SPRITE_TILE_SNOW_0 + i, TILE_SIZE, TILE_SIZE,
@@ -1312,6 +1406,9 @@ static SDL_Surface *build_atlas_surface(SDL_Rect rects[SPRITE_COUNT])
         const SpriteDef *def = &g_defs[id];
         if (def->paint != NULL) {
             def->paint(surface, rects[id].x, rects[id].y, def->arg);
+            if (wants_polish((SpriteId)id)) {
+                polish_sprite(surface, rects[id]);
+            }
             continue;
         }
         if (def->layer_count == 0) {

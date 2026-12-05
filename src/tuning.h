@@ -40,6 +40,16 @@
 #define PLAYER_COYOTE_TIME        0.08f /* grace after walking off a ledge */
 #define PLAYER_JUMP_BUFFER_TIME   0.10f /* early press remembered until landing */
 
+/*
+ * ---- Bernie: somersault ---------------------------------------------------
+ * A second jump press while airborne (once per jump) tucks him into a spinning
+ * somersault until he lands. It does not change how he moves: the same
+ * gravity, the same steering, no extra height. What it adds is a smashing
+ * landing: while he falls in a somersault, anything breakable under his feet
+ * is destroyed and he carries on falling through it.
+ */
+#define PLAYER_SOMERSAULT_REACH   1.5f  /* px below his feet that already count */
+
 /* ---- Bernie: punch ------------------------------------------------------ */
 #define PLAYER_PUNCH_DURATION     0.30f
 #define PLAYER_PUNCH_ACTIVE_START 0.08f /* seconds after start the fist is live */
@@ -113,6 +123,7 @@
 /* ---- Animation ---------------------------------------------------------- */
 #define PLAYER_WALK_STRIDE_PX     6.0f  /* distance walked per animation step */
 #define PLAYER_WALK_MIN_SPEED     1.0f  /* slower than this he is standing still */
+#define PLAYER_SOMERSAULT_PERIOD  0.30f /* seconds for one full turn */
 
 /* ---- Snowball projectile ------------------------------------------------ */
 #define MAX_PROJECTILES          8

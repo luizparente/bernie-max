@@ -1263,6 +1263,236 @@ static void test_respawn_after_falling(void)
     fixture_free(&fx);
 }
 
+/* ---- Somersault ---------------------------------------------------------- */
+
+/* Puts Bernie in the open air, centred over `col`, `height` px above the
+ * floor, standing still: ready for a press. */
+static void hang_over(Fixture *fx, int col, float height)
+{
+    fx->player.body.pos = (Vec2){ (float)col * TILE_SIZE + TILE_SIZE / 2.0f -
+                                      PLAYER_WIDTH / 2.0f,
+                                  12.0f * TILE_SIZE - PLAYER_HEIGHT - height };
+    fx->player.body.vel = (Vec2){ 0.0f, 0.0f };
+    fx->player.on_ground = false;
+    fx->player.coyote_timer = 0.0f;
+    tick(fx, 0);
+}
+
+static void test_a_second_press_in_the_air_starts_a_somersault(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+
+    tick(&fx, BUTTON_JUMP);                     /* the jump itself */
+    CHECK(!fx.player.on_ground);
+    CHECK(!fx.player.somersaulting);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_JUMP);
+
+    ticks(&fx, BUTTON_JUMP, 4);                 /* holding is not a press */
+    CHECK(!fx.player.somersaulting);
+    ticks(&fx, 0, 3);
+    tick(&fx, BUTTON_JUMP);                     /* the second press */
+    CHECK(fx.player.somersaulting);
+    CHECK(fx.player.somersault_used);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_SOMERSAULT);
+
+    for (int i = 0; i < 300 && !fx.player.on_ground; i++) {
+        tick(&fx, 0);
+        if (!fx.player.on_ground) {
+            CHECK(player_pose(&fx.player) == PLAYER_POSE_SOMERSAULT);
+        }
+    }
+    CHECK(fx.player.on_ground);                 /* landing ends it... */
+    CHECK(!fx.player.somersaulting);
+    CHECK(!fx.player.somersault_used);          /* ...and re-arms it */
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_IDLE);
+
+    tick(&fx, BUTTON_JUMP);                     /* a fresh jump, a fresh one */
+    ticks(&fx, 0, 4);
+    tick(&fx, BUTTON_JUMP);
+    CHECK(fx.player.somersaulting);
+    fixture_free(&fx);
+}
+
+static void test_a_press_on_the_ground_is_only_a_jump(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    tick(&fx, BUTTON_JUMP);
+    CHECK(fx.player.body.vel.y < 0.0f);
+    CHECK(!fx.player.somersaulting && !fx.player.somersault_used);
+    fixture_free(&fx);
+}
+
+static void test_the_somersault_does_not_change_the_flight(void)
+{
+    /* The same jumps, with and without the extra press, fly the same arc. */
+    Fixture plain, spin;
+    fixture_init(&plain);
+    fixture_init(&spin);
+    settle(&plain);
+    settle(&spin);
+    for (int i = 0; i < 70; i++) {
+        const uint32_t steer = i < 40 ? BUTTON_RIGHT : BUTTON_LEFT;
+        const uint32_t jump = i == 0 ? BUTTON_JUMP : (i < 12 ? BUTTON_JUMP : 0);
+        tick(&plain, steer | jump);
+        tick(&spin, steer | jump | (i == 15 ? BUTTON_JUMP : 0));
+        CHECK(plain.player.body.pos.x == spin.player.body.pos.x);
+        CHECK(plain.player.body.pos.y == spin.player.body.pos.y);
+        CHECK(plain.player.body.vel.y == spin.player.body.vel.y);
+    }
+    CHECK(spin.player.somersault_used || spin.player.on_ground);
+    fixture_free(&plain);
+    fixture_free(&spin);
+}
+
+static void test_early_and_ledge_presses_stay_ordinary_jumps(void)
+{
+    /* A press just after leaving a ledge is the usual coyote jump. */
+    Fixture grace;
+    fixture_init(&grace);
+    walk_off_ledge(&grace);
+    ticks(&grace, BUTTON_RIGHT, 1);
+    tick(&grace, BUTTON_RIGHT | BUTTON_JUMP);
+    CHECK(grace.player.body.vel.y < 0.0f);
+    CHECK(!grace.player.somersaulting);
+    fixture_free(&grace);
+
+    /* ...and a press a moment before landing is remembered for the next jump,
+     * not spent on a somersault. */
+    Fixture early;
+    fixture_init(&early);
+    settle(&early);
+    fall_until_near_floor(&early, 60.0f, 14.0f);
+    tick(&early, BUTTON_JUMP);
+    CHECK(!early.player.somersaulting);
+    CHECK(hops_after_landing(&early, 20));
+    fixture_free(&early);
+
+    /* A press with time to spare is a somersault, and leaves no jump behind. */
+    Fixture spare;
+    fixture_init(&spare);
+    settle(&spare);
+    fall_until_near_floor(&spare, 100.0f, 70.0f);
+    tick(&spare, BUTTON_JUMP);
+    CHECK(spare.player.somersaulting);
+    CHECK(!hops_after_landing(&spare, 90));
+    fixture_free(&spare);
+}
+
+static int present_tiles_at(const Fixture *fx, int col, int row_lo, int row_hi)
+{
+    int count = 0;
+    for (int row = row_lo; row <= row_hi; row++) {
+        count += tilemap_get(&fx->map, col, row) == TILE_PRESENT;
+    }
+    return count;
+}
+
+static void test_a_somersault_smashes_what_it_falls_on(void)
+{
+    /* Over the stack of two presents (column 12): both go, he lands on the
+     * floor beneath them. */
+    Fixture fx;
+    fixture_init(&fx);
+    hang_over(&fx, 12, 60.0f);
+    CHECK(present_tiles_at(&fx, 12, 10, 11) == 2);
+    tick(&fx, BUTTON_JUMP);
+    CHECK(fx.player.somersaulting);
+    for (int i = 0; i < 300 && !fx.player.on_ground; i++) {
+        tick(&fx, 0);
+    }
+    CHECK(fx.player.on_ground);
+    CHECK(present_tiles_at(&fx, 12, 10, 11) == 0);
+    CHECK_NEAR(feet(&fx), 12.0 * TILE_SIZE, 0.001);
+    CHECK(debris_pool_active_count(&fx.debris) > 0);
+    fixture_free(&fx);
+
+    /* Without the somersault the same fall just lands on the stack. */
+    Fixture plain;
+    fixture_init(&plain);
+    hang_over(&plain, 12, 60.0f);
+    for (int i = 0; i < 300 && !plain.player.on_ground; i++) {
+        tick(&plain, 0);
+    }
+    CHECK(present_tiles_at(&plain, 12, 10, 11) == 2);
+    CHECK_NEAR(feet(&plain), 10.0 * TILE_SIZE, 0.001);
+    fixture_free(&plain);
+}
+
+static void test_a_somersault_spares_bricks_and_ends_on_them(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    hang_over(&fx, 8, 50.0f);                   /* over the bar (row 10) */
+    fx.player.body.pos.x += TILE_SIZE / 2.0f;   /* ...across both its tiles */
+    tick(&fx, BUTTON_JUMP);
+    CHECK(fx.player.somersaulting);
+    for (int i = 0; i < 300 && !fx.player.on_ground; i++) {
+        tick(&fx, 0);
+    }
+    CHECK(fx.player.on_ground);
+    CHECK(!fx.player.somersaulting);
+    CHECK(tilemap_get(&fx.map, 8, 10) == TILE_BRICK);
+    CHECK(tilemap_get(&fx.map, 9, 10) == TILE_BRICK);
+    CHECK_NEAR(feet(&fx), 10.0 * TILE_SIZE, 0.001);
+    fixture_free(&fx);
+}
+
+static void test_only_a_falling_somersault_smashes(void)
+{
+    Rect box;
+    Fixture fx;
+    fixture_init(&fx);
+    hang_over(&fx, 12, 60.0f);
+    CHECK(!player_stomp_rect(&fx.player, &box));        /* not spinning */
+    tick(&fx, BUTTON_JUMP);
+    CHECK(player_stomp_rect(&fx.player, &box));         /* falling and spinning */
+    CHECK_NEAR(box.x, fx.player.body.pos.x, 0.001);
+    CHECK_NEAR(box.y, feet(&fx), 0.001);
+    CHECK(box.h > PLAYER_SOMERSAULT_REACH);
+
+    fx.player.body.vel.y = -100.0f;                     /* rising: nothing */
+    CHECK(!player_stomp_rect(&fx.player, &box));
+    fixture_free(&fx);
+
+    /* A somersault that rises into a present uses his head, as a jump does. */
+    Fixture up;
+    fixture_init(&up);
+    up.player.body.pos = (Vec2){ 14.0f * TILE_SIZE + 2.0f,
+                                 12.0f * TILE_SIZE - PLAYER_HEIGHT };
+    settle(&up);
+    ticks(&up, BUTTON_JUMP, 5);                 /* nearly at the present */
+    tick(&up, 0);
+    tick(&up, BUTTON_JUMP);
+    CHECK(up.player.somersaulting);
+    for (int i = 0; i < 60; i++) {
+        tick(&up, 0);
+    }
+    CHECK(tilemap_get(&up.map, 14, 8) == TILE_EMPTY);   /* his head broke it */
+    fixture_free(&up);
+}
+
+static void test_a_somersault_replaces_a_punch(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    tick(&fx, BUTTON_JUMP);
+    ticks(&fx, 0, 3);
+    tick(&fx, BUTTON_PUNCH);
+    CHECK(fx.player.punch_timer > 0.0f);
+    tick(&fx, BUTTON_JUMP);                     /* the somersault cancels it */
+    CHECK(fx.player.somersaulting);
+    CHECK(fx.player.punch_timer == 0.0f);
+    tick(&fx, BUTTON_PUNCH);                    /* and he cannot punch in it */
+    CHECK(fx.player.punch_timer == 0.0f);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_SOMERSAULT);
+    fixture_free(&fx);
+}
+
 void test_player(void)
 {
     test_stands_on_floor();
@@ -1284,6 +1514,14 @@ void test_player(void)
     test_air_control();
     test_jump_needs_a_fresh_press();
     test_jump_buffer();
+    test_a_second_press_in_the_air_starts_a_somersault();
+    test_a_press_on_the_ground_is_only_a_jump();
+    test_the_somersault_does_not_change_the_flight();
+    test_early_and_ledge_presses_stay_ordinary_jumps();
+    test_a_somersault_smashes_what_it_falls_on();
+    test_a_somersault_spares_bricks_and_ends_on_them();
+    test_only_a_falling_somersault_smashes();
+    test_a_somersault_replaces_a_punch();
     test_coyote_time();
     test_duck_and_stand();
     test_ducked_bernie_walks_at_half_speed();

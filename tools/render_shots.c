@@ -249,6 +249,24 @@ static bool shoot_motion_strips(const Canvas *canvas, const char *dir)
     ok = ok && strip_save(&strip, dir, "43_motion_skid");
     game_free(&scene.game);
 
+    /* A somersault dropped onto the stack of two presents: both are smashed. */
+    scene = (Scene){ .view_w = canvas->target->w };
+    ok = ok && scene_init(&scene) && strip_create(&strip, 16);
+    {
+        const int pad = (scene.game.map.cols - 16) / 2;
+        scene.game.player.body.pos = (Vec2){
+            (float)((pad + 12) * TILE_SIZE) + 2.0f,
+            12.0f * TILE_SIZE - PLAYER_HEIGHT - 88.0f };
+        scene.game.player.on_ground = false;
+        scene_ticks(&scene, 0, 4);
+        strip_sample(&strip, canvas, &scene);
+        scene_tick(&scene, BUTTON_JUMP);        /* the second press */
+        strip_sample(&strip, canvas, &scene);
+        strip_run(&strip, canvas, &scene, 0, 56, 4);
+    }
+    ok = ok && strip_save(&strip, dir, "45_motion_somersault_smash");
+    game_free(&scene.game);
+
     /* Run, then let go: easing into standing. */
     scene = (Scene){ .view_w = canvas->target->w };
     ok = ok && scene_init(&scene) && strip_create(&strip, 16);

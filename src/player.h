@@ -22,6 +22,7 @@ typedef enum PlayerPose {
     PLAYER_POSE_WALK,
     PLAYER_POSE_JUMP,       /* airborne, rising or falling */
     PLAYER_POSE_UPPERCUT,   /* airborne, arm up at a present overhead */
+    PLAYER_POSE_SOMERSAULT, /* airborne, tucked and spinning */
     PLAYER_POSE_DUCK,
     PLAYER_POSE_DUCK_WALK,
     PLAYER_POSE_PUNCH,
@@ -42,6 +43,8 @@ typedef struct Player {
     bool on_ground;
     bool ducking;
     bool jumping;               /* rising because of a jump (variable height) */
+    bool somersaulting;         /* in the mid-air somersault (until he lands) */
+    bool somersault_used;       /* ...already done in this jump */
     float coyote_timer;         /* seconds left to jump after leaving a ledge */
     float jump_buffer_timer;    /* seconds an early jump press stays valid */
     float punch_timer;          /* seconds left in the punch; 0 when idle */
@@ -70,6 +73,13 @@ PlayerPose player_pose(const Player *player);
 
 /* Step of the 4-frame walk cycle (0..3). */
 int player_walk_step(const Player *player);
+
+/*
+ * Writes the area just under his feet and returns true while a somersault is
+ * falling and smashing whatever it lands on (a future enemy can be tested
+ * against the same box).
+ */
+bool player_stomp_rect(const Player *player, Rect *out);
 
 /* Writes the fist hitbox and returns true while a punch can hit things. */
 bool player_fist_rect(const Player *player, Rect *out);

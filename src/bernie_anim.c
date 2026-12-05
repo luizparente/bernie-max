@@ -119,6 +119,14 @@ static bool is_skidding(const Player *player)
            player->body.vel.x * (float)player->facing < -SKID_MIN_SPEED;
 }
 
+/* How far round a somersault he is, in eighths of a turn. */
+static int somersault_step(const BernieAnim *anim)
+{
+    const int step = (int)(anim->spin_time / PLAYER_SOMERSAULT_PERIOD *
+                           (float)PF_SOMERSAULT_FRAMES);
+    return step % PF_SOMERSAULT_FRAMES;
+}
+
 static PlayerFrame choose_frame(BernieAnim *anim, const Player *player)
 {
     switch (player_pose(player)) {
@@ -142,6 +150,8 @@ static PlayerFrame choose_frame(BernieAnim *anim, const Player *player)
         return air_frame(player);
     case PLAYER_POSE_UPPERCUT:
         return PF_UPPERCUT;
+    case PLAYER_POSE_SOMERSAULT:
+        return PF_SOMERSAULT_0 + somersault_step(anim);
     case PLAYER_POSE_DUCK:
         return PF_DUCK;
     case PLAYER_POSE_DUCK_WALK:
@@ -217,9 +227,24 @@ static float round_px(float v)
     return floorf(v + 0.5f);
 }
 
+/* The tie point of the scarf on the turning ball, as an offset from his feet
+ * (x toward the way he faces, y up). */
+static Vec2 somersault_neck_offset(PlayerFrame frame)
+{
+    const float angle = (float)(frame - PF_SOMERSAULT_0) * (3.14159265f / 4.0f);
+    const float c = cosf(angle);
+    const float s = sinf(angle);
+    const float x = SOMERSAULT_NECK_X * c - SOMERSAULT_NECK_Y * s;
+    const float y = SOMERSAULT_NECK_X * s + SOMERSAULT_NECK_Y * c;   /* down */
+    return (Vec2){ x, (float)SOMERSAULT_PIVOT_Y - y };
+}
+
 static Vec2 neck_position(const BernieAnim *anim, const Player *player)
 {
-    const Vec2 off = neck_offset(anim->frame);
+    const Vec2 off = (anim->frame >= PF_SOMERSAULT_0 &&
+                      anim->frame < PF_SOMERSAULT_0 + PF_SOMERSAULT_FRAMES)
+        ? somersault_neck_offset(anim->frame)
+        : neck_offset(anim->frame);
     const float cx = round_px(player->body.pos.x + player->body.size.x / 2.0f);
     const float feet = round_px(player->body.pos.y + player->body.size.y);
 
@@ -306,6 +331,9 @@ static void update_memory(BernieAnim *anim, const Player *player)
     const bool still = player_pose(player) == PLAYER_POSE_IDLE;
 
     anim->time += TICK_DT;
+    anim->spin_time = player_pose(player) == PLAYER_POSE_SOMERSAULT
+        ? anim->spin_time + TICK_DT
+        : 0.0f;
 
     /* A landing: remember how hard, and start the squash. */
     if (!anim->was_on_ground && player->on_ground &&

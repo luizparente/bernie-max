@@ -89,6 +89,8 @@ typedef struct Fx {
     float last_walk_distance;
     float breath_timer;
     int skid_ticks;
+    bool was_somersault;                /* spinning last tick */
+    int spin_ticks;
     float goal_timer;
     int last_deaths;
     int last_levels;

@@ -33,7 +33,8 @@ static bool standing_on_snow(const Player *player, const TileMap *map)
 
 static bool is_busy(const Player *player)
 {
-    return player->punch_timer > 0.0f || player->snow_active;
+    return player->punch_timer > 0.0f || player->snow_active ||
+           player->somersaulting;
 }
 
 /* ---- Per-tick steps ----------------------------------------------------- */
@@ -148,11 +149,46 @@ static void update_horizontal(Player *player, const Input *input, int dir)
 }
 
 /*
+ * True when he will touch down within the jump-buffer time. A press then is an
+ * early press for the next jump (remembered, as always), not a somersault.
+ */
+static bool landing_imminent(const Player *player, const TileMap *map)
+{
+    const float vy = player->body.vel.y;
+    if (vy <= 0.0f) {
+        return false;
+    }
+    const float t = PLAYER_JUMP_BUFFER_TIME;
+    const Rect below = { player->body.pos.x, feet_y(player),
+                         player->body.size.x,
+                         vy * t + 0.5f * GRAVITY * t * t };
+    return tilemap_rect_is_blocked(map, below);
+}
+
+/* A second press in the air, once per jump, starts the somersault. */
+static bool try_somersault(Player *player, const Input *input,
+                           const TileMap *map)
+{
+    if (!input_was_pressed(input, BUTTON_JUMP) || player->on_ground ||
+        player->coyote_timer > 0.0f || player->somersault_used ||
+        landing_imminent(player, map)) {
+        return false;
+    }
+    player->somersaulting = true;
+    player->somersault_used = true;
+    player->jumping = false;
+    player->jump_buffer_timer = 0.0f;   /* the press is spent: no jump on landing */
+    player->punch_timer = 0.0f;
+    return true;
+}
+
+/*
  * Jump with a short grace period after leaving a ledge (coyote time) and a
  * short memory of an early press (jump buffer). Releasing the button while
- * rising cuts the jump short, giving variable height.
+ * rising cuts the jump short, giving variable height. A press in the air
+ * (after that grace) is the somersault.
  */
-static void update_jump(Player *player, const Input *input)
+static void update_jump(Player *player, const Input *input, const TileMap *map)
 {
     Vec2 *vel = &player->body.vel;
 
@@ -167,6 +203,8 @@ static void update_jump(Player *player, const Input *input)
         player->on_ground = false;
         player->coyote_timer = 0.0f;
         player->jump_buffer_timer = 0.0f;
+    } else if (try_somersault(player, input, map)) {
+        return;
     } else if (player->jumping) {
         if (vel->y >= 0.0f) {
             player->jumping = false;
@@ -207,6 +245,17 @@ bool player_fist_rect(const Player *player, Rect *out)
     out->y = feet_y(player) - top;
     out->x = player->facing == FACING_RIGHT ? body->pos.x + body->size.x
                                             : body->pos.x - out->w;
+    return true;
+}
+
+bool player_stomp_rect(const Player *player, Rect *out)
+{
+    const float fall = player->body.vel.y * TICK_DT;
+    if (!player->somersaulting || fall <= 0.0f) {
+        return false;
+    }
+    *out = (Rect){ player->body.pos.x, feet_y(player), player->body.size.x,
+                   fall + PLAYER_SOMERSAULT_REACH };
     return true;
 }
 
@@ -370,8 +419,14 @@ void player_update(Player *player, const Input *input, TileMap *map,
     snow_advance(player, input, map, projectiles, debris);
     update_facing(player, dir);
     update_horizontal(player, input, dir);
-    update_jump(player, input);
+    update_jump(player, input, map);
     kick_gravity(player, TICK_DT / 2.0f);
+
+    /* A falling somersault smashes what is under it before he would land. */
+    Rect stomp;
+    if (player_stomp_rect(player, &stomp)) {
+        break_tiles(map, stomp, debris);
+    }
 
     /* Landing is detected by the downward push gravity applies every tick. */
     const Contacts contacts = physics_move(map, &player->body, TICK_DT);
@@ -381,6 +436,10 @@ void player_update(Player *player, const Input *input, TileMap *map,
     }
     if (!contacts.bottom) {
         kick_gravity(player, TICK_DT / 2.0f);   /* grounded: velocity stays 0 */
+    }
+    if (player->on_ground) {
+        player->somersaulting = false;
+        player->somersault_used = false;
     }
     player->on_snow = player->on_ground && standing_on_snow(player, map);
     player->present_overhead = !player->on_ground &&
@@ -407,6 +466,9 @@ PlayerPose player_pose(const Player *player)
             return moving ? PLAYER_POSE_PUNCH_DUCK_WALK : PLAYER_POSE_PUNCH_DUCK;
         }
         return moving ? PLAYER_POSE_DUCK_WALK : PLAYER_POSE_DUCK;
+    }
+    if (player->somersaulting) {
+        return PLAYER_POSE_SOMERSAULT;
     }
     if (player->snow_active && player->on_ground) {
         return snow_pose(player);

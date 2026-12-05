@@ -44,6 +44,7 @@ typedef struct BernieAnim {
     int settle_ticks;               /* easing from a stride into standing */
     PlayerFrame settle_frame;
     int walk_index;                 /* where in the gait he was last */
+    float spin_time;                /* seconds into a somersault, 0 = none */
     float neck_side;                /* -1..1: which side the scarf hangs on */
     bool ready;                     /* the scarf has been placed */
     ScarfNode scarf[SCARF_NODES];

@@ -62,12 +62,35 @@ typedef enum PlayerFrame {
     PF_SNOW_SWING,              /* arm forward, the ball still in the fist */
     PF_SNOW_THROW,              /* the ball is gone: follow-through */
 
+    /*
+     * The mid-air somersault: one tucked-up Bernie, turned an eighth of a turn
+     * further each frame (clockwise when he faces right).
+     */
+    PF_SOMERSAULT_0,
+    PF_SOMERSAULT_1,
+    PF_SOMERSAULT_2,
+    PF_SOMERSAULT_3,
+    PF_SOMERSAULT_4,
+    PF_SOMERSAULT_5,
+    PF_SOMERSAULT_6,
+    PF_SOMERSAULT_7,
+
     PF_COUNT
 } PlayerFrame;
 
 enum {
     PF_WALK_FRAMES = 8,
+    PF_SOMERSAULT_FRAMES = 8,
+    SOMERSAULT_PIVOT_Y = 9,     /* the spin's centre, px above his feet */
     SPRITE_PLAYER_SIZE = 24
 };
+
+/*
+ * Where the scarf is tied while he is tucked, in the ball's own (unturned)
+ * pixels: from its centre, x toward the way he faces and y down. The
+ * animation turns it with the ball.
+ */
+#define SOMERSAULT_NECK_X   (-5.5f)
+#define SOMERSAULT_NECK_Y   (-1.5f)
 
 #endif /* BERNIE_PLAYER_FRAMES_H */

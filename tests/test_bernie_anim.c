@@ -183,6 +183,66 @@ static void test_turning_hard_skids(void)
     game_free(&rig.game);
 }
 
+static bool is_somersault_frame(PlayerFrame f)
+{
+    return f >= PF_SOMERSAULT_0 && f < PF_SOMERSAULT_0 + PF_SOMERSAULT_FRAMES;
+}
+
+static void test_a_somersault_turns_through_every_frame_in_order(void)
+{
+    Rig rig;
+    rig_init(&rig, 14);
+    rig_step(&rig, 0, 10);
+    rig_step(&rig, BUTTON_JUMP, 6);
+    rig_step(&rig, 0, 2);
+    rig_step(&rig, BUTTON_JUMP, 1);             /* the second press */
+
+    bool seen[PF_SOMERSAULT_FRAMES] = { false };
+    int previous = -1;
+    for (int i = 0; i < 120 && !rig.game.player.on_ground; i++) {
+        rig_step(&rig, 0, 1);
+        if (!is_somersault_frame(rig.anim.frame)) {
+            continue;
+        }
+        const int step = (int)rig.anim.frame - (int)PF_SOMERSAULT_0;
+        seen[step] = true;
+        /* Always forward, one frame at a time or holding; wrapping is a turn. */
+        CHECK(previous < 0 || step == previous || step == (previous + 1) % 8);
+        previous = step;
+    }
+    for (int i = 0; i < PF_SOMERSAULT_FRAMES; i++) {
+        CHECK(seen[i]);
+    }
+    CHECK(rig.game.player.on_ground);
+    rig_step(&rig, 0, 2);
+    CHECK(!is_somersault_frame(rig.anim.frame));    /* and it ends on landing */
+    game_free(&rig.game);
+}
+
+static void test_the_scarf_follows_the_spinning_ball(void)
+{
+    Rig rig;
+    rig_init(&rig, 15);
+    rig_step(&rig, 0, 10);
+    rig_step(&rig, BUTTON_RIGHT | BUTTON_JUMP, 8);
+    rig_step(&rig, BUTTON_RIGHT, 2);
+    rig_step(&rig, BUTTON_RIGHT | BUTTON_JUMP, 1);
+    float lowest = 1e9f, highest = -1e9f;
+    for (int i = 0; i < 100 && !rig.game.player.on_ground; i++) {
+        rig_step(&rig, BUTTON_RIGHT, 1);
+        const BernieAnim *a = &rig.anim;
+        for (int n = 0; n < SCARF_NODES; n++) {
+            CHECK(isfinite(a->scarf[n].pos.x) && isfinite(a->scarf[n].pos.y));
+        }
+        if (is_somersault_frame(a->frame)) {
+            lowest = fminf(lowest, a->neck.y);
+            highest = fmaxf(highest, a->neck.y);
+        }
+    }
+    CHECK(highest - lowest > 6.0f);     /* the tie point goes round with it */
+    game_free(&rig.game);
+}
+
 static void test_ducking_uses_the_duck_frames(void)
 {
     Rig rig;
@@ -303,6 +363,8 @@ void test_bernie_anim(void)
     test_the_jump_goes_rise_apex_fall_then_lands();
     test_the_squash_does_not_hide_a_run();
     test_turning_hard_skids();
+    test_a_somersault_turns_through_every_frame_in_order();
+    test_the_scarf_follows_the_spinning_ball();
     test_ducking_uses_the_duck_frames();
     test_the_scarf_trails_behind_a_run();
     test_the_scarf_hangs_when_he_stands();

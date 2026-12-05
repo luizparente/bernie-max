@@ -28,7 +28,7 @@ replayed.
 | --- | --- |
 | Move | Left / Right, A / D |
 | Duck | Down, S |
-| Jump (hold = higher) | Z, Space, Up, W |
+| Jump (hold = higher); press again in the air for a somersault | Z, Space, Up, W |
 | Punch forward (breaks presents) | X, J, Ctrl, Alt (either side) |
 | Scoop and throw snow (hold; snowy ground only) | Shift (either side) |
 | Hitbox / grid overlay | F1 |
@@ -102,6 +102,16 @@ else) and must finish every level at every difficulty.
   while airborne.
 - **Variable-height jump** (release early to cut it), **coyote time** and
   **jump buffering**.
+- **Somersault**: a second jump press in the air (once per jump, re-armed on
+  landing) tucks him into a spinning ball until he lands. It changes nothing
+  about how he flies (same gravity, same steering, no extra height, so every
+  generated level stays exactly as hard as before). What it adds is a smashing
+  landing: while he falls in a somersault, anything breakable under his feet
+  (today the presents) shatters and he carries on falling through it.
+  `player_stomp_rect()` gives the area under his feet, ready for enemies to be
+  tested against. A press just before touching down is still the buffered
+  jump, and a press within the coyote time of a ledge is still the ledge jump.
+  Starting one cancels a punch in progress; he cannot punch while spinning.
 - **Ducking**: smaller hitbox (exactly one tile high). He can still walk
   while holding Down, at half speed (`PLAYER_DUCK_SPEED`); ducking at a run
   slides him down to that speed. If there's no headroom Bernie stays ducked
@@ -240,6 +250,10 @@ mirrored for the other step. `bernie_anim.c` picks the frame every tick:
 - **Jumping**: five frames chosen by vertical speed (push-off, rise, apex,
   fall, reaching for the ground), then a short knees-bent squash on a hard
   landing (not while running, so a run stays smooth).
+- **Somersault**: eight frames of one tucked-up Bernie turned an eighth of a
+  turn at a time (pixel-exact at the quarter turns, nearest-pixel at the
+  diagonals), a full turn every 0.3 s; the scarf is tied to the spinning ball
+  and whips round it, and a few glints mark the start.
 - **Skidding**: turning against his momentum braces his feet and throws up
   snow.
 - **Scarf**: a seven-link chain pulled through the air (Verlet integration), so
