@@ -16,6 +16,13 @@ static float player_center_x(const Game *game)
     return game->player.body.pos.x + game->player.body.size.x / 2.0f;
 }
 
+/* Penguins are thrown out of whatever the camera shows. */
+static void show_screen_to_penguins(Game *game)
+{
+    enemies_set_screen(&game->enemies, game->camera.x,
+                       game->camera.x + (float)game->view_w);
+}
+
 /* Puts Bernie back at the start of the current map with a clean slate. */
 static void reset_run(Game *game)
 {
@@ -25,6 +32,7 @@ static void reset_run(Game *game)
     game->level_ticks = 0;
     camera_snap(&game->camera, player_center_x(game), game->view_w,
                 game->map.cols * TILE_SIZE);
+    show_screen_to_penguins(game);
 }
 
 /*
@@ -40,6 +48,7 @@ static bool load_generated_level(Game *game)
     tilemap_free(&game->map);
     game->map = level.map;
     game->canes = level.canes;
+    game->enemies = level.enemies;
     game->spawn = level.spawn;
     game->goal_col = level.goal_col;
     game->goal_row = level.goal_row;
@@ -73,6 +82,7 @@ bool game_init_test_room(Game *game, int view_w)
     }
     /* One cane between the spawn and the low bar, for Bernie to walk behind. */
     const int pad = (game->map.cols - TEST_ROOM_COLS) / 2;
+    enemies_clear(&game->enemies);          /* none: the room is for testing moves */
     canes_clear(&game->canes);
     (void)canes_add(&game->canes,
                     (Vec2){ ((float)(pad + 3) + 0.5f) * (float)TILE_SIZE,
@@ -115,11 +125,45 @@ static void handle_goal(Game *game)
     reset_run(game);
 }
 
+/* Snowballs and thrown canes that reach a penguin throw it out of the screen. */
+static void strike_penguins_with_projectiles(Game *game)
+{
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+        const Enemy *enemy = &game->enemies.items[i];
+        int dir;
+        if (enemy_can_be_struck(enemy) &&
+            projectile_strike(&game->projectiles, enemy_rect(enemy),
+                              &game->debris, &dir)) {
+            enemies_throw(&game->enemies, i, dir);
+        }
+    }
+}
+
+/* A walking penguin that touches Bernie shoves him away from it. */
+static void shove_player_from_penguins(Game *game)
+{
+    const int hit = enemies_touching(&game->enemies, body_rect(&game->player.body));
+    if (hit < 0) {
+        return;
+    }
+    const Enemy *enemy = &game->enemies.items[hit];
+    const float away = player_center_x(game) -
+                       (enemy->body.pos.x + enemy->body.size.x / 2.0f);
+    (void)player_bump(&game->player,
+                      away < 0.0f ? -1 : (away > 0.0f ? 1 : -(int)enemy->facing));
+}
+
 void game_update(Game *game, const Input *input)
 {
+    show_screen_to_penguins(game);
     player_update(&game->player, input, &game->map, &game->canes,
-                  &game->projectiles, &game->debris);
+                  &game->enemies, &game->projectiles, &game->debris);
+    const Body *body = &game->player.body;
+    enemies_update(&game->enemies, &game->map,
+                   (Vec2){ player_center_x(game), body->pos.y + body->size.y });
     projectile_pool_update(&game->projectiles, &game->map, &game->debris);
+    strike_penguins_with_projectiles(game);
+    shove_player_from_penguins(game);
     debris_pool_update(&game->debris);
     game->level_ticks++;
 

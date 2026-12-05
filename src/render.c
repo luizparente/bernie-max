@@ -520,6 +520,15 @@ static void draw_debug(SDL_Renderer *renderer, const Game *game,
                          255, 80, 255);
         }
     }
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+        const Enemy *enemy = &game->enemies.items[i];
+        if (enemy->active) {
+            /* Red while it can shove him, orange when it is harmless. */
+            const bool harmless = enemy->state != ENEMY_WALKING;
+            outline_rect(renderer, enemy_rect(enemy), origin_x, 255,
+                         harmless ? 160 : 40, 40);
+        }
+    }
 }
 
 /*
@@ -552,21 +561,20 @@ static void draw_side_walls(SDL_Renderer *renderer, const SpriteSheet *sheet,
  * he is. It tells where a jump will end, and it ties him to the ground. It is
  * cropped to the stretch of solid floor, so it never hangs over a pit.
  */
-static void draw_player_shadow(SDL_Renderer *renderer,
-                               const SpriteSheet *sheet, const Game *game,
-                               int origin_x)
+/* The blob shadow on the floor under something standing or flying at
+ * (`feet_x`, `feet_y`), if there is floor within reach below it. */
+static void draw_shadow_under(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                              const TileMap *map, float feet_x, float feet_y,
+                              int origin_x)
 {
-    const Body *body = &game->player.body;
-    const float feet_x = body->pos.x + body->size.x / 2.0f;
-    const float feet_y = body->pos.y + body->size.y;
     const int col = (int)floorf(feet_x / (float)TILE_SIZE);
 
     int row = (int)floorf(feet_y / (float)TILE_SIZE);
-    while (row < game->map.rows && !tilemap_is_solid(&game->map, col, row)) {
+    while (row < map->rows && !tilemap_is_solid(map, col, row)) {
         row++;
     }
     const float distance = (float)(row * TILE_SIZE) - feet_y;
-    if (row >= game->map.rows || distance < -1.0f ||
+    if (row >= map->rows || distance < -1.0f ||
         distance > (float)SHADOW_REACH_PX) {
         return;
     }
@@ -578,10 +586,10 @@ static void draw_player_shadow(SDL_Renderer *renderer,
     /* The solid run of floor under him, at most one tile either side. */
     int lo_col = col;
     int hi_col = col;
-    while (lo_col > col - 1 && tilemap_is_solid(&game->map, lo_col - 1, row)) {
+    while (lo_col > col - 1 && tilemap_is_solid(map, lo_col - 1, row)) {
         lo_col--;
     }
-    while (hi_col < col + 1 && tilemap_is_solid(&game->map, hi_col + 1, row)) {
+    while (hi_col < col + 1 && tilemap_is_solid(map, hi_col + 1, row)) {
         hi_col++;
     }
     const int lo = origin_x + lo_col * TILE_SIZE;
@@ -607,6 +615,94 @@ static void draw_player_shadow(SDL_Renderer *renderer,
     SDL_SetTextureAlphaMod(sheet->atlas, (Uint8)(alpha < 24 ? 24 : alpha));
     SDL_RenderCopy(renderer, sheet->atlas, &part, &dst);
     SDL_SetTextureAlphaMod(sheet->atlas, 255);
+}
+
+static void draw_player_shadow(SDL_Renderer *renderer,
+                               const SpriteSheet *sheet, const Game *game,
+                               int origin_x)
+{
+    const Body *body = &game->player.body;
+    draw_shadow_under(renderer, sheet, &game->map,
+                      body->pos.x + body->size.x / 2.0f,
+                      body->pos.y + body->size.y, origin_x);
+}
+
+/* ---- Penguins ----------------------------------------------------------- */
+
+/* Which frame a penguin shows: a waddle while it walks, wide eyes when hit. */
+static PenguinFrame penguin_frame(const Enemy *enemy)
+{
+    if (enemy->state != ENEMY_WALKING) {
+        return PENGUIN_HURT;
+    }
+    if (fabsf(enemy->body.vel.x) < 6.0f) {
+        return PENGUIN_STAND;
+    }
+    const int phase = (int)(enemy->walk_distance / 4.0f) & 3;
+    return phase == 0 ? PENGUIN_STEP_A : (phase == 2 ? PENGUIN_STEP_B
+                                                      : PENGUIN_STAND);
+}
+
+/* Three little stars circling a dazed penguin's head. */
+static void draw_daze_stars(SDL_Renderer *renderer, const Enemy *enemy,
+                            int origin_x)
+{
+    const float spun = (ENEMY_DAZE_TIME - enemy->timer) * 9.0f;
+    const int cx = origin_x + to_pixel(enemy->body.pos.x + enemy->body.size.x / 2.0f);
+    const int top = to_pixel(enemy->body.pos.y) - 4;
+    for (int i = 0; i < 3; i++) {
+        const float angle = spun + (float)i * 2.0944f;
+        const int x = cx + (int)floorf(cosf(angle) * (enemy->body.size.x * 0.5f + 3.0f));
+        const int y = top + (int)floorf(sinf(angle) * 3.0f);
+        const bool front = sinf(angle) > 0.0f;
+        if (front) {                                /* a plus-shaped star */
+            fill_square(renderer, 0xffe27a, x - 1, y, 3);
+            fill_square(renderer, 0xffe27a, x, y - 1, 1);
+            fill_square(renderer, 0xffe27a, x, y + 3, 1);
+            fill_square(renderer, 0xfff6c8, x, y + 1, 1);
+        } else {
+            fill_square(renderer, 0xc9a63c, x, y, 2);
+        }
+    }
+}
+
+static void draw_enemies(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                         const Game *game, int origin_x, int view_w)
+{
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+        const Enemy *enemy = &game->enemies.items[i];
+        const Body *body = &enemy->body;
+        if (!enemy->active || origin_x + to_pixel(body->pos.x) > view_w + 40 ||
+            origin_x + to_pixel(body->pos.x + body->size.x) < -40) {
+            continue;
+        }
+        draw_shadow_under(renderer, sheet, &game->map,
+                          body->pos.x + body->size.x / 2.0f,
+                          body->pos.y + body->size.y, origin_x);
+
+        const SDL_Rect *src = &sheet->rects[sprite_penguin(enemy->size,
+                                                           penguin_frame(enemy))];
+        const bool flip = enemy->facing == FACING_LEFT;
+        if (enemy->state == ENEMY_FLYING) {
+            /* Tumbling end over end, a quarter turn at a time. */
+            const int quarter = (int)(enemy->timer * (enemy->banished ? 20.0f : 13.0f)) % 4;
+            const SDL_Rect dst = {
+                origin_x + to_pixel(body->pos.x + body->size.x / 2.0f) - src->w / 2,
+                to_pixel(body->pos.y + body->size.y / 2.0f) - src->h / 2,
+                src->w, src->h };
+            SDL_RenderCopyEx(renderer, sheet->atlas, src, &dst,
+                             (double)((float)enemy->thrown_dir * 90.0f * (float)quarter),
+                             NULL, flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+            continue;
+        }
+        draw_sprite(renderer, sheet,
+                    sprite_penguin(enemy->size, penguin_frame(enemy)),
+                    origin_x + to_pixel(body->pos.x) - PENGUIN_PAD_X,
+                    to_pixel(body->pos.y) - PENGUIN_PAD_Y, flip);
+        if (enemy->state == ENEMY_DAZED) {
+            draw_daze_stars(renderer, enemy, origin_x);
+        }
+    }
 }
 
 /* ---- Effects ------------------------------------------------------------ */
@@ -788,13 +884,21 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
     }
     draw_tiles(renderer, sheet, &game->map, origin_x, view_w, time);
     draw_player_shadow(renderer, sheet, game, origin_x);
+    draw_enemies(renderer, sheet, game, origin_x, view_w);
     draw_projectiles(renderer, sheet, &game->projectiles, origin_x);
-    draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, true);
-    draw_player(renderer, sheet, &game->player, &fx->bernie, origin_x);
+    /* Just shoved, he blinks (and cannot be shoved again until it stops). */
+    const bool blink = ((int)(game->player.invulnerable_timer * 16.0f) & 1) != 0 &&
+                       game->player.invulnerable_timer > 0.0f;
+    if (!blink) {
+        draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, true);
+        draw_player(renderer, sheet, &game->player, &fx->bernie, origin_x);
+    }
     draw_canes(renderer, sheet, &game->canes, origin_x, view_w);
     draw_debris(renderer, sheet, &game->debris, fx, origin_x);
     /* The blade in his hand cuts through the pieces it has just made. */
-    draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, false);
+    if (!blink) {
+        draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, false);
+    }
     draw_particles(renderer, sheet, fx, origin_x);
     if (game->has_goal) {
         draw_goal_glow(renderer, sheet, game, origin_x, time);

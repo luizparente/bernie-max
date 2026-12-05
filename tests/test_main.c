@@ -29,6 +29,7 @@ int main(void)
     RUN_SUITE(test_game);
     RUN_SUITE(test_fx);
     RUN_SUITE(test_candycane);
+    RUN_SUITE(test_enemy);
     RUN_SUITE(test_bernie_anim);
     RUN_SUITE(test_player);
 

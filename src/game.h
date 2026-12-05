@@ -16,6 +16,7 @@
 #include "camera.h"
 #include "candycane.h"
 #include "debris.h"
+#include "enemy.h"
 #include "geometry.h"
 #include "input.h"
 #include "levelgen.h"
@@ -26,6 +27,7 @@
 typedef struct Game {
     TileMap map;
     CaneField canes;            /* candy canes still standing in the snow */
+    EnemyField enemies;         /* the evil penguins, walking or thrown */
     Vec2 spawn;                 /* where Bernie's feet start and respawn */
     bool has_goal;              /* false in the test room */
     int goal_col;

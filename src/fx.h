@@ -97,6 +97,7 @@ typedef struct Fx {
     int last_levels;
     ProjectileState last_projectile[MAX_PROJECTILES];
     bool cane_standing[MAX_CANES];      /* which canes stood last tick */
+    int8_t enemy_state[MAX_ENEMIES];    /* each penguin's EnemyState last tick, -1 if none */
     uint8_t debris_look[MAX_DEBRIS];    /* wrapping a shattered present wore */
     int trail_ticks[MAX_PROJECTILES];
 } Fx;

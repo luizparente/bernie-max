@@ -27,6 +27,7 @@
 #include <stdint.h>
 
 #include "candycane.h"
+#include "enemy.h"
 #include "geometry.h"
 #include "tilemap.h"
 
@@ -87,6 +88,7 @@ int level_limit_recovery_cols(void);    /* flat needed to land and steady himsel
 typedef struct Level {
     TileMap map;
     CaneField canes;            /* candy canes planted in the snow */
+    EnemyField enemies;         /* evil penguins on the flat ground */
     Vec2 spawn;                 /* where Bernie's feet start */
     int goal_col;               /* column of the goal pole */
     int goal_row;               /* first ground row under it */

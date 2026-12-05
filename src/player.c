@@ -57,6 +57,8 @@ static void tick_timers(Player *player, const Input *input)
     player->punch_timer = maxf(player->punch_timer - TICK_DT, 0.0f);
     player->uppercut_timer = maxf(player->uppercut_timer - TICK_DT, 0.0f);
     player->snow_cooldown = maxf(player->snow_cooldown - TICK_DT, 0.0f);
+    player->stagger_timer = maxf(player->stagger_timer - TICK_DT, 0.0f);
+    player->invulnerable_timer = maxf(player->invulnerable_timer - TICK_DT, 0.0f);
 }
 
 /* Changes the box height while keeping the feet in place. */
@@ -358,15 +360,22 @@ static void try_take_sword(Player *player, CaneField *canes)
 }
 
 static void try_punch(Player *player, const Input *input, TileMap *map,
-                      DebrisPool *debris)
+                      EnemyField *enemies, DebrisPool *debris)
 {
     if (input_was_pressed(input, BUTTON_PUNCH) && !is_busy(player)) {
         player->punch_timer = PLAYER_PUNCH_DURATION;
     }
 
+    /* A swing that smashes a block or throws a penguin is a hit. */
     Rect fist;
-    if (player_fist_rect(player, &fist) && break_tiles(map, fist, debris) > 0) {
-        wear_sword(player, fist, debris);
+    if (player_fist_rect(player, &fist)) {
+        int hits = break_tiles(map, fist, debris);
+        if (enemies != NULL) {
+            hits += enemies_strike(enemies, fist, (int)player->facing);
+        }
+        if (hits > 0) {
+            wear_sword(player, fist, debris);
+        }
     }
 }
 
@@ -431,6 +440,7 @@ static void snow_advance(Player *player, const Input *input, TileMap *map,
     const bool committed = cane ? player->cane_grabbed : player->snow_thrown;
     const bool grounded = cane ? player->on_ground : player->on_snow;
     const bool aborted = !grounded || player->ducking ||
+                         player->stagger_timer > 0.0f ||
                          (!committed && !input_is_held(input, BUTTON_SNOW));
     if (aborted) {
         /* Ducking with the cane already in his hand keeps it: as a sword (a
@@ -477,7 +487,7 @@ static void snow_try_start(Player *player, const Input *input,
     const bool wanted = sword ? input_was_pressed(input, BUTTON_SNOW)
                               : input_is_held(input, BUTTON_SNOW);
     if (!wanted || !player->on_ground || player->ducking || is_busy(player) ||
-        player->snow_cooldown > 0.0f ||
+        player->stagger_timer > 0.0f || player->snow_cooldown > 0.0f ||
         !projectile_pool_has_room(projectiles)) {
         return;
     }
@@ -527,9 +537,23 @@ static PlayerPose snow_pose(const Player *player)
 
 /* ---- Public API --------------------------------------------------------- */
 
+bool player_bump(Player *player, int dir)
+{
+    if (player->invulnerable_timer > 0.0f) {
+        return false;
+    }
+    player->body.vel = (Vec2){ (float)(dir < 0 ? -1 : 1) * PLAYER_BUMP_SPEED,
+                               -PLAYER_BUMP_HOP };
+    player->on_ground = false;
+    player->jumping = false;
+    player->stagger_timer = PLAYER_STAGGER_TIME;
+    player->invulnerable_timer = PLAYER_INVULNERABLE_TIME;
+    return true;
+}
+
 void player_update(Player *player, const Input *input, TileMap *map,
-                   CaneField *canes, ProjectilePool *projectiles,
-                   DebrisPool *debris)
+                   CaneField *canes, EnemyField *enemies,
+                   ProjectilePool *projectiles, DebrisPool *debris)
 {
     const int dir = input_axis_x(input);
 
@@ -538,7 +562,8 @@ void player_update(Player *player, const Input *input, TileMap *map,
     try_take_sword(player, canes);
     snow_advance(player, input, map, canes, projectiles, debris);
     update_facing(player, dir);
-    update_horizontal(player, input, dir);
+    /* Reeling from a shove he cannot steer: the momentum carries him. */
+    update_horizontal(player, input, player->stagger_timer > 0.0f ? 0 : dir);
     update_jump(player, input, map);
     kick_gravity(player, TICK_DT / 2.0f);
 
@@ -546,6 +571,11 @@ void player_update(Player *player, const Input *input, TileMap *map,
     Rect stomp;
     if (player_stomp_rect(player, &stomp)) {
         break_tiles(map, stomp, debris);
+        if (enemies != NULL) {
+            const int toward = player->body.vel.x < 0.0f ? -1
+                : (player->body.vel.x > 0.0f ? 1 : (int)player->facing);
+            enemies_strike(enemies, stomp, toward);
+        }
     }
 
     /* Landing is detected by the downward push gravity applies every tick. */
@@ -571,7 +601,7 @@ void player_update(Player *player, const Input *input, TileMap *map,
         player->walk_distance = 0.0f;
     }
 
-    try_punch(player, input, map, debris);
+    try_punch(player, input, map, enemies, debris);
     snow_try_start(player, input, canes, projectiles);
 }
 

@@ -197,6 +197,7 @@ src/
   player.[ch]    Bernie: movement, jump, duck, punch, snow
   projectile.[ch] snowball and thrown-cane pool
   candycane.[ch] candy canes planted in the snow, and standing in front of one
+  enemy.[ch]     evil penguins: placement, walking, chasing, being thrown
   debris.[ch]    fragments of broken blocks (visual only)
   levels.[ch]    the hand-made test room, built to any width
   levelgen.[ch]  random level generator, parameters and physical limits
@@ -265,6 +266,46 @@ Bayer matrix, the way 8/16-bit hardware did it (`paint.c`).
   for a present, ice-blue for a brick), a rippling goal flag, glints on snow
   and ice, a blob shadow under Bernie that shows where a jump will end, and a
   shooting star every so often.
+
+### Evil penguins
+
+`enemy.[ch]`, with the shove in `player.c` and the hits in `game.c`.
+
+- **Where:** scattered over flat open ground every 30 to 70 tiles (never within
+  26 of the start or 10 of the goal), from a random stream of their own, so
+  they never change a level's tiles and a level always has the same ones.
+- **Size:** each one gets a random height from 0.7 to 1.3 times Bernie's (seven
+  steps; the middle one is exactly his height), so some are shorter than him and
+  some taller. Every size is painted as its own whole-pixel sprite, never scaled.
+- **Behaviour:** they waddle about near where they stand (turning at walls and
+  ledges, never walking off one). Once Bernie is in sight (160 px sideways, 64
+  up or down) they come after him at 68 px/s, which is slower than his 100, and
+  stop and glare when they reach him. A chaser stops at a ledge instead of
+  following him into a pit. Far from him (over 640 px) they simply wait.
+- **Struck:** a punch, a sword swing (it counts as a hit, and reaches 16 px), a
+  somersault landing, a snowball or a thrown cane throws a penguin out of the
+  screen: a high arc past the edge of whatever the camera shows, in the
+  direction of the blow, tumbling. It does not die. It lands out of sight, is
+  dazed for 1.8 s (stars, harmless), then walks back for him. If the throw drops
+  it into a pit it is put back where it last stood.
+- **Struck again while dazed:** the second blow banishes it. It is sent off the
+  screen in the same arc, through walls, with a bigger burst of sparks, and is
+  gone for good: it does not land and does not come back. (Only rebuilding the
+  level, after Bernie falls in a pit, brings every penguin back.) The 1.8 s of
+  stun is what gives Bernie time to run up to one that landed half a screen
+  away; a sword hit on the finishing blow counts toward the cane's five.
+- **Touching:** a walking penguin that touches Bernie shoves him up and away and
+  he blinks for 1.2 s, during which he cannot be shoved again. For 0.3 s he
+  cannot steer, and a snow throw in progress is cut short.
+- **Not yet:** they do not hurt or kill him, and difficulty does not change how
+  many there are. The generated-level bot test plays without them: it only
+  runs and jumps, so it proves the terrain can be crossed, not that penguins
+  can be fought.
+
+`make shots` writes `55_penguin_sheet` (every sprite beside Bernie),
+`56`/`57_penguin_sizes`, `58_penguin_patrol`, `59_penguin_chase`,
+`60`-`65_throw_*` (the blow, the arc, gone), `66_penguin_states` and
+`67`-`72_banish_*` (the finishing blow).
 
 ### Candy canes
 

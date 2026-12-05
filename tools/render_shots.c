@@ -108,6 +108,48 @@ static bool save_atlas(SDL_Renderer *renderer, SDL_Surface *target,
     return ok;
 }
 
+/*
+ * Every penguin sprite on a grey backdrop at native size: one row per size
+ * (shortest at the top), the four frames along it, and Bernie at the left of
+ * each row for scale. Two columns of rows, so it fits a screen.
+ */
+static bool save_penguin_sheet(SDL_Renderer *renderer, SDL_Surface *target,
+                               const SpriteSheet *sheet, const char *dir)
+{
+    SDL_SetRenderDrawColor(renderer, 96, 96, 112, 255);
+    SDL_RenderClear(renderer);
+    int row_y[2] = { 4, 4 };
+    for (int size = 0; size < ENEMY_SIZES; size++) {
+        const int column = size < 4 ? 0 : 1;
+        const int x0 = 2 + column * 128;
+        const int feet = row_y[column] + 36;
+        const SDL_Rect bernie = sheet->rects[PF_IDLE_0];
+        SDL_Rect to = { x0, feet - bernie.h, bernie.w, bernie.h };
+        SDL_RenderCopy(renderer, sheet->atlas, &bernie, &to);
+        for (int frame = 0; frame < PENGUIN_FRAMES; frame++) {
+            const SDL_Rect from = sheet->rects[sprite_penguin(size, (PenguinFrame)frame)];
+            to = (SDL_Rect){ x0 + 24 + frame * 26, feet - from.h + 1, from.w, from.h };
+            SDL_RenderCopy(renderer, sheet->atlas, &from, &to);
+        }
+        row_y[column] += 42;
+    }
+    SDL_RenderPresent(renderer);
+
+    SDL_Surface *scaled = SDL_CreateRGBSurfaceWithFormat(
+        0, target->w * SHOT_SCALE, target->h * SHOT_SCALE, 32,
+        SDL_PIXELFORMAT_RGBA32);
+    if (scaled == NULL || SDL_BlitScaled(target, NULL, scaled, NULL) != 0) {
+        SDL_FreeSurface(scaled);
+        return false;
+    }
+    char path[512];
+    snprintf(path, sizeof path, "%s/55_penguin_sheet.bmp", dir);
+    const bool ok = SDL_SaveBMP(scaled, path) == 0;
+    printf(ok ? "wrote %s\n" : "could not write %s\n", path);
+    SDL_FreeSurface(scaled);
+    return ok;
+}
+
 /* A software-rendered screen of a given logical width, plus its art. */
 typedef struct Canvas {
     SDL_Surface *target;
@@ -361,6 +403,7 @@ static bool shoot_standard_scenes(const Canvas *canvas, const char *dir)
     const SpriteSheet sheet = canvas->sheet;
     Scene scene = { .view_w = canvas->target->w };
     bool ok = save_atlas(renderer, target, &sheet, dir);
+    ok = ok && save_penguin_sheet(renderer, target, &sheet, dir);
 
     /* 1. Standing at the spawn point. */
     ok = ok && scene_init(&scene);
@@ -614,6 +657,131 @@ static bool shoot_level_scene(Canvas *canvas, Scene *scene, const char *dir,
 
 /* The real game at 1920x1080: the start, then each kind of hazard, then the
  * goal. */
+/* Where penguin `index`'s feet are. */
+static Vec2 penguin_feet(const Enemy *enemy)
+{
+    return (Vec2){ enemy->body.pos.x + enemy->body.size.x / 2.0f,
+                   enemy->body.pos.y + enemy->body.size.y };
+}
+
+/* Bernie, feet on the ground, with his middle `x` pixels left of `feet`. */
+static void put_bernie_left_of(Scene *scene, Vec2 feet, float gap)
+{
+    Player *player = &scene->game.player;
+    player->body.pos = (Vec2){ feet.x - gap - player->body.size.x / 2.0f,
+                               feet.y - player->body.size.y };
+    player->body.vel = (Vec2){ 0.0f, 0.0f };
+    scene_ticks(scene, 0, 3);
+}
+
+/* Evil penguins: the sizes, patrolling, chasing, being struck and thrown. */
+static bool shoot_penguin_scenes(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    const LevelParams params = level_params_for_difficulty(0.5f);
+    const LevelParams gentle = level_params_for_difficulty(0.0f);   /* a long flat run */
+    Scene scene = { .view_w = view.width };
+    scene.input = (Input){ 0, 0, 0 };
+    fx_init(&scene.fx, view.width, SHOT_SEED);
+    bool ok = game_init(&scene.game, view.width, SHOT_SEED, &gentle);
+
+    /* All the sizes in a row next to Bernie, in the level's first flat run. */
+    {
+        scene_ticks(&scene, 0, 3);
+        Game *game = &scene.game;
+        enemies_clear(&game->enemies);
+        const float base = game->player.body.pos.x + 70.0f;
+        const float floor_y = game->spawn.y;
+        for (int size = 0; size < ENEMY_SIZES; size++) {
+            enemies_add(&game->enemies,
+                        (Vec2){ base + (float)size * 28.0f, floor_y }, size,
+                        FACING_LEFT);
+        }
+        enemies_set_screen(&game->enemies, game->camera.x,
+                           game->camera.x + (float)game->view_w);
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                             &scene, false, dir, "56_penguin_sizes");
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                             &scene, true, dir, "57_penguin_sizes_debug");
+        /* The same row with one dazed and one tumbling through the air. */
+        game->enemies.items[1].state = ENEMY_DAZED;
+        game->enemies.items[1].timer = 0.45f;
+        game->enemies.items[4].state = ENEMY_FLYING;
+        game->enemies.items[4].timer = 0.17f;
+        game->enemies.items[4].thrown_dir = 1;
+        game->enemies.items[4].body.pos.y -= 26.0f;
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                             &scene, false, dir, "66_penguin_states");
+    }
+    game_free(&scene.game);
+
+    /* The first penguin of a real level: unaware, then chasing. */
+    ok = ok && game_init(&scene.game, view.width, SHOT_SEED, &params);
+    fx_init(&scene.fx, view.width, SHOT_SEED);
+    int first = -1;
+    for (int i = 0; i < MAX_ENEMIES && first < 0; i++) {
+        first = scene.game.enemies.items[i].active ? i : -1;
+    }
+    ok = ok && first >= 0;
+    if (ok) {
+        Enemy *enemy = &scene.game.enemies.items[first];
+        enemy->facing = FACING_LEFT;
+        put_bernie_left_of(&scene, penguin_feet(enemy), 230.0f);
+        scene_ticks(&scene, 0, 40);
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                             &scene, false, dir, "58_penguin_patrol");
+        scene.game.player.invulnerable_timer = 0.0f;
+        put_bernie_left_of(&scene, penguin_feet(enemy), 110.0f);
+        scene_ticks(&scene, 0, 30);
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                             &scene, false, dir, "59_penguin_chase");
+    }
+    game_free(&scene.game);
+
+    /* A punch: the blow and the arc over the screen; then, a penguin that is
+     * still dazed, struck again, which sends it off for good. */
+    for (int round = 0; round < 2; round++) {
+        ok = ok && game_init(&scene.game, view.width, SHOT_SEED, &params);
+        fx_init(&scene.fx, view.width, SHOT_SEED);
+        if (!ok) {
+            break;
+        }
+        enemies_clear(&scene.game.enemies);
+        const Vec2 feet = { scene.game.player.body.pos.x + 60.0f, scene.game.spawn.y };
+        enemies_add(&scene.game.enemies, feet, ENEMY_SIZES - 2, FACING_LEFT);
+        enemies_set_screen(&scene.game.enemies, scene.game.camera.x,
+                           scene.game.camera.x + (float)scene.game.view_w);
+        put_bernie_left_of(&scene, feet, 14.0f);
+        scene.game.player.invulnerable_timer = 5.0f;    /* no shove: this is the blow */
+        if (round == 1) {
+            scene.game.enemies.items[0].state = ENEMY_DAZED;    /* already hit once */
+            scene.game.enemies.items[0].timer = 1.5f;
+        }
+        static const int k_after[6] = { 6, 7, 9, 12, 14, 18 };
+        static const char *const k_names[2][6] = {
+            { "60_throw_a", "61_throw_b", "62_throw_c", "63_throw_d",
+              "64_throw_e", "65_throw_f" },
+            { "67_banish_a", "68_banish_b", "69_banish_c", "70_banish_d",
+              "71_banish_e", "72_banish_f" } };
+        scene_ticks(&scene, BUTTON_PUNCH, 1);
+        int ticks = 1;
+        for (int i = 0; i < 6; i++) {
+            const int target = i < 2 ? k_after[i] : k_after[i] * 3;
+            scene_ticks(&scene, 0, target - ticks);
+            ticks = target;
+            ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                                 &scene, false, dir, k_names[round][i]);
+        }
+        game_free(&scene.game);
+    }
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 static bool shoot_level_scenes(const char *dir)
 {
     const ViewSize view = view_fit(1920, 1080);
@@ -672,6 +840,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_wide_scene(dir, 1366, 768, "15_wide_1366x768_debug", true);
     ok = ok && shoot_wide_scene(dir, 1920, 1080, "16_wide_1920x1080", false);
     ok = ok && shoot_level_scenes(dir);
+    ok = ok && shoot_penguin_scenes(dir);
 
     SDL_Quit();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

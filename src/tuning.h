@@ -111,6 +111,45 @@
 #define CANE_PIECE_COLS            2    /* a broken cane splits into this grid */
 #define CANE_PIECE_ROWS            6    /* ...of DEBRIS_GRID-sized pieces */
 
+/*
+ * ---- Evil penguins ---------------------------------------------------------
+ * They waddle about near where they stand and, once Bernie is in sight, come
+ * after him, slower than he can run. Anything that strikes one (a punch, a
+ * sword, a somersault landing, a snowball, a thrown cane) throws it out of the
+ * screen: it does not die, it lands out of sight, shakes its head and walks
+ * back. Hit again while it is still dazed it is sent flying for good. Touching
+ * a walking one shoves Bernie away.
+ */
+#define MAX_ENEMIES               64
+#define ENEMY_SIZES                7    /* random heights, shortest to tallest... */
+#define ENEMY_MIN_SCALE            0.70f /* ...as a share of Bernie's height: some */
+#define ENEMY_MAX_SCALE            1.30f /* are shorter than him, some taller */
+#define ENEMY_WIDTH_RATIO          0.64f /* box width / box height */
+#define ENEMY_PATROL_SPEED        26.0f
+#define ENEMY_CHASE_SPEED         68.0f /* he runs at PLAYER_MAX_SPEED (100) */
+#define ENEMY_ACCEL              420.0f
+#define ENEMY_SIGHT_PX           160.0f /* sees him this far to either side... */
+#define ENEMY_SIGHT_HEIGHT        64.0f /* ...and this far above or below */
+#define ENEMY_STAND_OFF            8.0f /* a chaser this close to him stops and glares */
+#define ENEMY_PATROL_RADIUS       56.0f /* how far it wanders from where it stood */
+#define ENEMY_ACTIVE_PX          640.0f /* farther from Bernie than this it waits */
+#define ENEMY_THROW_SPEED_Y      340.0f /* launch speed upward when struck */
+#define ENEMY_THROW_GRAVITY      560.0f /* floatier than Bernie's: a long flight */
+#define ENEMY_THROW_MARGIN        64.0f /* flies this far past the edge of the screen */
+#define ENEMY_MIN_RANGE          160.0f /* ...but at least this far */
+#define ENEMY_DEFAULT_RANGE      300.0f /* how far it flies when no screen is set */
+#define ENEMY_MAX_FLIGHT           3.0f /* seconds, then it is put back down */
+#define ENEMY_DAZE_TIME            1.8f /* shaking its head after landing: time to run up and finish it */
+#define ENEMY_GAP_MIN_COLS        30    /* tiles between penguins... */
+#define ENEMY_GAP_MAX_COLS        70
+#define ENEMY_START_MARGIN_COLS   26    /* none this close to the spawn... */
+#define ENEMY_END_MARGIN_COLS     10    /* ...or the goal */
+#define ENEMY_BODY_INSET           2.0f /* touching Bernie needs this much overlap */
+#define PLAYER_BUMP_SPEED        150.0f /* shoved sideways by a penguin */
+#define PLAYER_BUMP_HOP          150.0f /* ...and up */
+#define PLAYER_STAGGER_TIME        0.30f /* no steering while he reels */
+#define PLAYER_INVULNERABLE_TIME   1.20f /* no second shove for this long */
+
 /* ---- Breaking blocks ---------------------------------------------------- */
 #define PLAYER_HEAD_BUMP_REACH    1.0f  /* px above the head that count as a hit */
 #define PLAYER_UPPERCUT_REACH    32.0f  /* a present this close above raises the arm */

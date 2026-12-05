@@ -48,6 +48,7 @@ void test_levelgen(void);
 void test_game(void);
 void test_fx(void);
 void test_candycane(void);
+void test_enemy(void);
 void test_bernie_anim(void);
 void test_player(void);
 

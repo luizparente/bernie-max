@@ -12,6 +12,7 @@
 #include "backdrop.h"
 #include "lighting.h"
 #include "player_frames.h"
+#include "tuning.h"
 #include "tilestyle.h"
 
 enum {
@@ -20,6 +21,9 @@ enum {
     SLASH_FIRST_DEGREES = -150, /* ...from raised behind him (-90 is straight up) */
     SLASH_STEP_DEGREES = 15,    /* ...to swung down in front (+60), y pointing down */
     SLASH_SIZE = 40,            /* square sprites with the hand in the middle */
+    PENGUIN_FRAMES = 4,         /* stand, two waddle steps, thrown or dazed */
+    PENGUIN_PAD_X = 3,          /* a penguin sprite reaches this far past its box */
+    PENGUIN_PAD_Y = 1,          /* ...sideways and up (a beak, a flipper, the outline) */
     FLAG_FRAMES = 3,
     SHADOW_SIZES = 3,
     PUFF_SIZES = 4,             /* 3, 5, 7 and 9 pixels across */
@@ -64,6 +68,11 @@ typedef enum SpriteId {
     SPRITE_CANE_SLASH_0,        /* the sword mid-strike: SLASH_VARIANTS angles, */
     SPRITE_CANE_SLASH_LAST = SPRITE_CANE_SLASH_0 + SLASH_VARIANTS - 1,
 
+    /* Evil penguins: ENEMY_SIZES heights, PENGUIN_FRAMES frames each, painted
+     * for their box (never scaled), facing right. */
+    SPRITE_PENGUIN_0,
+    SPRITE_PENGUIN_LAST = SPRITE_PENGUIN_0 + ENEMY_SIZES * PENGUIN_FRAMES - 1,
+
     SPRITE_SHADOW_0,            /* a blob shadow: large, medium, small */
     SPRITE_PUFF_0 = SPRITE_SHADOW_0 + SHADOW_SIZES,    /* dust balls, small to large */
 
@@ -92,6 +101,16 @@ enum {
  * mirrored sprite leans the other way, so this picks the opposite one.
  */
 SpriteId sprite_cane_stand(float tilt, bool flipped);
+
+typedef enum PenguinFrame {
+    PENGUIN_STAND,
+    PENGUIN_STEP_A,         /* a waddle: leaning one way, a foot up */
+    PENGUIN_STEP_B,         /* ...and the other way */
+    PENGUIN_HURT            /* eyes wide, flippers up: thrown, or dazed */
+} PenguinFrame;
+
+/* The penguin sprite for size step `size` (see enemy.h) in `frame`. */
+SpriteId sprite_penguin(int size, PenguinFrame frame);
 
 /*
  * The sword sprite closest to `degrees` (0 forward, -90 up, +90 down, for a

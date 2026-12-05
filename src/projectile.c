@@ -177,6 +177,26 @@ void projectile_pool_update(ProjectilePool *pool, TileMap *map,
     }
 }
 
+bool projectile_strike(ProjectilePool *pool, Rect target, DebrisPool *debris,
+                       int *dir)
+{
+    for (int i = 0; i < MAX_PROJECTILES; i++) {
+        Projectile *projectile = &pool->items[i];
+        if (projectile->state != PROJECTILE_FLYING ||
+            !rect_overlaps(body_rect(&projectile->body), target)) {
+            continue;
+        }
+        *dir = projectile->body.vel.x < 0.0f ? -1 : 1;
+        if (projectile->kind == PROJECTILE_CANE) {
+            shatter_cane(projectile, debris);
+        } else {
+            burst(projectile);
+        }
+        return true;
+    }
+    return false;
+}
+
 void projectile_pool_cull(ProjectilePool *pool, float left, float right)
 {
     for (int i = 0; i < MAX_PROJECTILES; i++) {

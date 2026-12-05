@@ -1,8 +1,8 @@
 build/obj/src/main.o: src/main.c src/config.h src/fx.h src/bernie_anim.h \
  src/geometry.h src/player.h src/candycane.h src/tilemap.h src/tuning.h \
- src/debris.h src/rng.h src/input.h src/physics.h src/projectile.h \
- src/player_frames.h src/game.h src/camera.h src/levelgen.h \
- src/tilestyle.h src/platform.h /usr/include/SDL2/SDL.h \
+ src/enemy.h src/physics.h src/debris.h src/rng.h src/input.h \
+ src/projectile.h src/player_frames.h src/game.h src/camera.h \
+ src/levelgen.h src/tilestyle.h src/platform.h /usr/include/SDL2/SDL.h \
  /usr/include/SDL2/SDL_main.h /usr/include/SDL2/SDL_stdinc.h \
  /usr/include/SDL2/SDL_config.h /usr/include/SDL2/SDL_platform.h \
  /usr/include/SDL2/begin_code.h /usr/include/SDL2/close_code.h \
@@ -37,10 +37,11 @@ src/player.h:
 src/candycane.h:
 src/tilemap.h:
 src/tuning.h:
+src/enemy.h:
+src/physics.h:
 src/debris.h:
 src/rng.h:
 src/input.h:
-src/physics.h:
 src/projectile.h:
 src/player_frames.h:
 src/game.h:

@@ -373,6 +373,9 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     (void)canes_place(&level->canes, &level->map, seed,
                       SPAWN_COL + CANE_EDGE_MARGIN_COLS,
                       level->goal_col - CANE_EDGE_MARGIN_COLS);
+    (void)enemies_place(&level->enemies, &level->map, seed,
+                        SPAWN_COL + ENEMY_START_MARGIN_COLS,
+                        level->goal_col - ENEMY_END_MARGIN_COLS);
     return true;
 }
 

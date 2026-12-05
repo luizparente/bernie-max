@@ -490,6 +490,10 @@ static BotRun bot_play(uint32_t seed, float difficulty)
         run.why = "could not start";
         return run;
     }
+    /* The bot only runs and jumps: it proves the terrain can be crossed, not
+     * that penguins can be fought, so it plays without them (a level restart
+     * would bring them back, but the bot never dies on a level it finishes). */
+    enemies_clear(&game.enemies);
 
     Input input = { 0, 0, 0 };
     float best_x = 0.0f;

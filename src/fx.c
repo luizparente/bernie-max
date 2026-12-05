@@ -291,6 +291,50 @@ static void observe_canes(Fx *fx, const Game *game)
     }
 }
 
+static int8_t enemy_state_of(const Enemy *enemy)
+{
+    return enemy->active ? (int8_t)enemy->state : (int8_t)-1;
+}
+
+/*
+ * A penguin that has just been struck bursts into sparkles, one in the air
+ * throws off snow and glints as it goes, and one that lands puffs up dust.
+ */
+static void observe_enemies(Fx *fx, const Game *game)
+{
+    static const Tint hit[3] = { TINT_GOLD, TINT_SNOW, TINT_ICE };
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+        const Enemy *enemy = &game->enemies.items[i];
+        const int8_t now = enemy_state_of(enemy);
+        const int8_t before = fx->enemy_state[i];
+        const Vec2 middle = vec2(enemy->body.pos.x + enemy->body.size.x / 2.0f,
+                                 enemy->body.pos.y + enemy->body.size.y / 2.0f);
+        const Vec2 feet = vec2(middle.x, enemy->body.pos.y + enemy->body.size.y);
+
+        if (now == ENEMY_FLYING && before != ENEMY_FLYING && before >= 0) {
+            /* A finishing blow (it was dazed) is a bigger burst. */
+            const int pieces = before == ENEMY_DAZED ? 16 : 9;
+            emit_burst(fx, PARTICLE_SPARKLE, hit, 3, middle, pieces, 120.0f, 0.55f);
+            emit_burst(fx, PARTICLE_FLECK, hit + 1, 1, middle, 5, 70.0f, 0.6f);
+        } else if (now == ENEMY_FLYING) {
+            if (((int)(enemy->timer / TICK_DT) & 1) == 0) {
+                emit(fx, PARTICLE_FLECK, TINT_SNOW,
+                     vec2(middle.x - (float)enemy->thrown_dir * 4.0f,
+                          middle.y + rng_float(&fx->rng, -4.0f, 4.0f)),
+                     vec2(-(float)enemy->thrown_dir * rng_float(&fx->rng, 10.0f, 40.0f),
+                          rng_float(&fx->rng, -10.0f, 20.0f)),
+                     rng_float(&fx->rng, 0.25f, 0.45f));
+            }
+            if (((int)(enemy->timer / TICK_DT) % 6) == 0) {
+                emit(fx, PARTICLE_SPARKLE, TINT_ICE, middle, vec2(0.0f, -6.0f), 0.35f);
+            }
+        } else if (before == ENEMY_FLYING && now == ENEMY_DAZED) {
+            emit_dust(fx, feet, 6, 55.0f, 45.0f);
+        }
+        fx->enemy_state[i] = now;
+    }
+}
+
 /* The goal's star throws off a gold twinkle now and then. */
 static void observe_goal(Fx *fx, const Game *game)
 {
@@ -430,6 +474,9 @@ void fx_update(Fx *fx, const Game *game)
         for (int i = 0; i < MAX_CANES; i++) {
             fx->cane_standing[i] = game->canes.items[i].active;
         }
+        for (int i = 0; i < MAX_ENEMIES; i++) {
+            fx->enemy_state[i] = enemy_state_of(&game->enemies.items[i]);
+        }
         fx->was_on_ground = game->player.on_ground;
         fx->last_vy = 0.0f;
         fx->last_walk_distance = game->player.walk_distance;
@@ -446,5 +493,6 @@ void fx_update(Fx *fx, const Game *game)
     observe_projectiles(fx, game);
     observe_debris(fx, game);
     observe_canes(fx, game);
+    observe_enemies(fx, game);
     observe_goal(fx, game);
 }

@@ -71,6 +71,14 @@ void projectile_pool_update(ProjectilePool *pool, TileMap *map,
                             DebrisPool *debris);
 
 /*
+ * Lets one flying projectile that overlaps `target` hit it: a snowball bursts,
+ * a cane shatters into `debris`. Returns true and the direction it was
+ * travelling (-1 or +1) in `dir`, or false when none touches `target`.
+ */
+bool projectile_strike(ProjectilePool *pool, Rect target, DebrisPool *debris,
+                       int *dir);
+
+/*
  * Removes every snowball lying wholly outside the world span [left, right].
  * In a scrolling level a ball can roll on far out of sight; this stops it
  * from holding one of the player's throws for good.
