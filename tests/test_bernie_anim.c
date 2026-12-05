@@ -243,6 +243,70 @@ static void test_the_scarf_follows_the_spinning_ball(void)
     game_free(&rig.game);
 }
 
+static void test_a_cane_in_hand_is_drawn_where_the_hand_is(void)
+{
+    Vec2 grip;
+
+    /* With nothing in his hand, nothing is drawn... */
+    CHECK(bernie_held_cane(PF_IDLE_0, false, &grip) == HELD_NONE);
+    CHECK(bernie_held_cane(PF_WALK_3, false, &grip) == HELD_NONE);
+    CHECK(bernie_held_cane(PF_PUNCH, false, &grip) == HELD_NONE);
+
+    /* ...a sword is carried, swung when he punches and hidden when he tucks. */
+    for (int f = PF_IDLE_0; f <= PF_UPPERCUT; f++) {
+        CHECK(bernie_held_cane((PlayerFrame)f, true, &grip) == HELD_CARRY);
+        CHECK(isfinite(grip.x) && isfinite(grip.y));
+        CHECK(grip.y > 0.0f && grip.y < PLAYER_HEIGHT);
+    }
+    for (int f = PF_PUNCH; f <= PF_PUNCH_DUCK_WALK_1; f++) {
+        CHECK(bernie_held_cane((PlayerFrame)f, true, &grip) == HELD_SWING);
+    }
+    CHECK(bernie_held_cane(PF_DUCK, true, &grip) == HELD_CARRY);
+    CHECK(grip.y < 8.0f);                               /* low when crouched */
+    for (int f = PF_SOMERSAULT_0; f < PF_SOMERSAULT_0 + PF_SOMERSAULT_FRAMES; f++) {
+        CHECK(bernie_held_cane((PlayerFrame)f, true, &grip) == HELD_NONE);
+    }
+    for (int f = PF_SNOW_BEND; f <= PF_SNOW_THROW; f++) {
+        CHECK(bernie_held_cane((PlayerFrame)f, true, &grip) == HELD_NONE);
+    }
+
+    /* The sword swings from the middle of the engine's fist box. */
+    CHECK(bernie_held_cane(PF_PUNCH, true, &grip) == HELD_SWING);
+    CHECK_NEAR(grip.y, PLAYER_FIST_TOP_STAND - PLAYER_FIST_HEIGHT / 2.0f, 0.001);
+    CHECK(bernie_held_cane(PF_PUNCH_DUCK, true, &grip) == HELD_SWING);
+    CHECK_NEAR(grip.y, PLAYER_FIST_TOP_DUCK - PLAYER_FIST_HEIGHT / 2.0f, 0.001);
+
+    /* The frames of a throw carry their cane whether or not he wields one. */
+    CHECK(bernie_held_cane(PF_CANE_WIND, false, &grip) == HELD_BACK);
+    CHECK(grip.x < 0.0f);                               /* wound back */
+    CHECK(bernie_held_cane(PF_CANE_SWING, false, &grip) == HELD_SWING);
+    CHECK(grip.x > 0.0f);
+}
+
+static void test_throwing_a_cane_uses_the_cane_frames(void)
+{
+    Rig rig;
+    rig_init(&rig, 16);
+    rig_step(&rig, 0, 10);
+    const Body *body = &rig.game.player.body;
+    CHECK(canes_add(&rig.game.canes,
+                    (Vec2){ body->pos.x + body->size.x / 2.0f,
+                            body->pos.y + body->size.y }, false));
+
+    bool bend = false, wind = false, swing = false, snow = false;
+    for (int i = 0; i < 40; i++) {
+        rig_step(&rig, BUTTON_SNOW, 1);
+        const PlayerFrame f = rig.anim.frame;
+        bend = bend || f == PF_SNOW_BEND;
+        wind = wind || f == PF_CANE_WIND;
+        swing = swing || f == PF_CANE_SWING;
+        snow = snow || f == PF_SNOW_WIND || f == PF_SNOW_SWING;
+    }
+    CHECK(bend && wind && swing);
+    CHECK(!snow);                       /* no snowball frames: it is a cane */
+    game_free(&rig.game);
+}
+
 static void test_ducking_uses_the_duck_frames(void)
 {
     Rig rig;
@@ -365,6 +429,8 @@ void test_bernie_anim(void)
     test_turning_hard_skids();
     test_a_somersault_turns_through_every_frame_in_order();
     test_the_scarf_follows_the_spinning_ball();
+    test_a_cane_in_hand_is_drawn_where_the_hand_is();
+    test_throwing_a_cane_uses_the_cane_frames();
     test_ducking_uses_the_duck_frames();
     test_the_scarf_trails_behind_a_run();
     test_the_scarf_hangs_when_he_stands();

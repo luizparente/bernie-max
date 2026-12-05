@@ -197,7 +197,17 @@ static void observe_projectiles(Fx *fx, const Game *game)
         const Vec2 centre = vec2(p->body.pos.x + p->body.size.x / 2.0f,
                                  p->body.pos.y + p->body.size.y / 2.0f);
 
-        if (p->state == PROJECTILE_FLYING) {
+        if (p->state == PROJECTILE_FLYING && p->kind == PROJECTILE_CANE) {
+            /* A thrown cane sheds red and white glints. */
+            if (++fx->trail_ticks[i] % TRAIL_EVERY_TICKS == 0) {
+                emit(fx, PARTICLE_SPARKLE,
+                     (fx->trail_ticks[i] / TRAIL_EVERY_TICKS) % 2 ? TINT_RED
+                                                                 : TINT_SNOW,
+                     centre, vec2(rng_float(&fx->rng, -8.0f, 8.0f),
+                                  rng_float(&fx->rng, -8.0f, 4.0f)),
+                     rng_float(&fx->rng, 0.2f, 0.3f));
+            }
+        } else if (p->state == PROJECTILE_FLYING) {
             if (++fx->trail_ticks[i] % TRAIL_EVERY_TICKS == 0) {
                 emit(fx, PARTICLE_FLECK, TINT_SNOW, centre,
                      vec2(rng_float(&fx->rng, -6.0f, 6.0f),
@@ -247,6 +257,14 @@ static void observe_debris(Fx *fx, const Game *game)
         if (d->piece_col != 0 || d->piece_row != 0) {
             continue;
         }
+        if (d->source == DEBRIS_FROM_CANE) {
+            /* A broken cane: red and white glints round the middle of it. */
+            static const Tint candy[3] = { TINT_RED, TINT_SNOW, TINT_RED };
+            const Vec2 middle = vec2(d->pos.x + 2.0f, d->pos.y + 10.0f);
+            emit_burst(fx, PARTICLE_SPARKLE, candy, 3, middle, 9, 90.0f, 0.75f);
+            emit_dust(fx, vec2(middle.x, middle.y + 8.0f), 2, 26.0f, 12.0f);
+            continue;
+        }
         const Vec2 centre = vec2(d->pos.x + half - 2.0f, d->pos.y + half - 2.0f);
         if (d->tile == TILE_PRESENT) {
             emit_burst(fx, PARTICLE_SPARKLE, present, 4, centre, 11, 95.0f,
@@ -255,6 +273,21 @@ static void observe_debris(Fx *fx, const Game *game)
             emit_burst(fx, PARTICLE_SPARKLE, ice, 2, centre, 6, 75.0f, 0.6f);
         }
         emit_dust(fx, vec2(centre.x, centre.y + 4.0f), 2, 26.0f, 12.0f);
+    }
+}
+
+/* Taking a cane lets off a few glints where it stood. */
+static void observe_canes(Fx *fx, const Game *game)
+{
+    static const Tint candy[2] = { TINT_RED, TINT_SNOW };
+    for (int i = 0; i < MAX_CANES; i++) {
+        const Cane *cane = &game->canes.items[i];
+        if (fx->cane_standing[i] && !cane->active) {
+            emit_burst(fx, PARTICLE_SPARKLE, candy, 2,
+                       vec2(cane->base.x, cane->base.y - CANE_HEIGHT / 2.0f),
+                       6, 55.0f, 0.5f);
+        }
+        fx->cane_standing[i] = cane->active;
     }
 }
 
@@ -394,6 +427,9 @@ void fx_update(Fx *fx, const Game *game)
         memset(fx->particles, 0, sizeof fx->particles);
         memset(fx->last_projectile, 0, sizeof fx->last_projectile);
         memset(fx->trail_ticks, 0, sizeof fx->trail_ticks);
+        for (int i = 0; i < MAX_CANES; i++) {
+            fx->cane_standing[i] = game->canes.items[i].active;
+        }
         fx->was_on_ground = game->player.on_ground;
         fx->last_vy = 0.0f;
         fx->last_walk_distance = game->player.walk_distance;
@@ -409,5 +445,6 @@ void fx_update(Fx *fx, const Game *game)
     observe_player(fx, game);
     observe_projectiles(fx, game);
     observe_debris(fx, game);
+    observe_canes(fx, game);
     observe_goal(fx, game);
 }

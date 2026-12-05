@@ -4,6 +4,9 @@
  * A snowball flies forward, level at first and sinking gently, and bursts on
  * whatever it hits, the ground included, or after a few seconds. It does not
  * bounce. A ball that bursts against a present breaks it, like a punch does.
+ *
+ * A thrown candy cane flies the same way, but instead of poofing it shatters
+ * into pieces on whatever it hits (breaking a present on the way, like a ball).
  */
 #ifndef BERNIE_PROJECTILE_H
 #define BERNIE_PROJECTILE_H
@@ -20,8 +23,14 @@ typedef enum ProjectileState {
     PROJECTILE_BURST            /* short poof animation, harmless */
 } ProjectileState;
 
+typedef enum ProjectileKind {
+    PROJECTILE_SNOWBALL,
+    PROJECTILE_CANE
+} ProjectileKind;
+
 typedef struct Projectile {
     ProjectileState state;
+    ProjectileKind kind;
     Body body;
     float timer;    /* age while flying, time since impact while bursting */
 } Projectile;
@@ -40,6 +49,15 @@ void projectile_pool_clear(ProjectilePool *pool);
  */
 bool projectile_spawn(ProjectilePool *pool, TileMap *map, DebrisPool *debris,
                       Vec2 pos, Facing dir);
+
+/*
+ * Throws a candy cane whose top-left corner is `pos` (its hitbox is
+ * CANE_THROWN_SIZE square), travelling in `dir`. It never poofs: when it hits
+ * something it is gone at once and its pieces are in `debris`. False when the
+ * pool is full.
+ */
+bool projectile_spawn_cane(ProjectilePool *pool, TileMap *map,
+                           DebrisPool *debris, Vec2 pos, Facing dir);
 
 /* True when a free slot is left for another snowball. */
 bool projectile_pool_has_room(const ProjectilePool *pool);

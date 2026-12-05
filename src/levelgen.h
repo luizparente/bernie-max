@@ -13,6 +13,8 @@
  *   block  a mesa of bricks or breakable presents to jump over (or punch)
  *   bar    a low bar of bricks: duck and walk under it, or jump on top
  * and longer flat stretches may carry floating bricks and presents to bump.
+ * Candy canes are then planted on open flat ground every now and then, from a
+ * random stream of their own, so they never change the shape of a level.
  *
  * Every size is limited by what Bernie's jump can do (see the limits below,
  * which are derived from tuning.h), so no parameter setting can produce a
@@ -24,6 +26,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "candycane.h"
 #include "geometry.h"
 #include "tilemap.h"
 
@@ -83,6 +86,7 @@ int level_limit_recovery_cols(void);    /* flat needed to land and steady himsel
 
 typedef struct Level {
     TileMap map;
+    CaneField canes;            /* candy canes planted in the snow */
     Vec2 spawn;                 /* where Bernie's feet start */
     int goal_col;               /* column of the goal pole */
     int goal_row;               /* first ground row under it */

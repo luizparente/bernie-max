@@ -176,6 +176,10 @@ static PlayerFrame choose_frame(BernieAnim *anim, const Player *player)
         return PF_SNOW_SWING;
     case PLAYER_POSE_SNOW_THROW:
         return PF_SNOW_THROW;
+    case PLAYER_POSE_CANE_WIND:
+        return PF_CANE_WIND;
+    case PLAYER_POSE_CANE_SWING:
+        return PF_CANE_SWING;
     }
     return PF_IDLE_0;
 }
@@ -220,6 +224,35 @@ static Vec2 neck_offset(PlayerFrame frame)
     default:
         return (Vec2){ -4.5f, 11.5f };
     }
+}
+
+HeldCane bernie_held_cane(PlayerFrame frame, bool sword, Vec2 *grip)
+{
+    if (frame == PF_CANE_WIND) {
+        *grip = (Vec2){ -5.5f, 13.0f };
+        return HELD_BACK;
+    }
+    if (frame == PF_CANE_SWING) {
+        *grip = (Vec2){ 7.0f, 12.0f };
+        return HELD_SWING;
+    }
+    const bool tucked = frame >= PF_SOMERSAULT_0 &&
+                        frame < PF_SOMERSAULT_0 + PF_SOMERSAULT_FRAMES;
+    const bool snow = frame >= PF_SNOW_BEND && frame <= PF_SNOW_THROW;
+    if (!sword || tucked || snow) {
+        return HELD_NONE;
+    }
+
+    const bool punching = frame >= PF_PUNCH && frame <= PF_PUNCH_DUCK_WALK_1;
+    if (punching) {
+        /* From the middle of the fist, which is where the engine's box is. */
+        const bool ducked = frame >= PF_PUNCH_DUCK;
+        const float top = ducked ? PLAYER_FIST_TOP_DUCK : PLAYER_FIST_TOP_STAND;
+        *grip = (Vec2){ PLAYER_WIDTH / 2.0f - 1.0f, top - PLAYER_FIST_HEIGHT / 2.0f };
+        return HELD_SWING;
+    }
+    *grip = (Vec2){ 6.0f, fmaxf(neck_offset(frame).y - 4.5f, 3.0f) };
+    return HELD_CARRY;
 }
 
 static float round_px(float v)

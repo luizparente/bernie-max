@@ -267,6 +267,66 @@ static bool shoot_motion_strips(const Canvas *canvas, const char *dir)
     ok = ok && strip_save(&strip, dir, "45_motion_somersault_smash");
     game_free(&scene.game);
 
+    /* Shift in front of a cane: bend, grab, wind up, throw, and it shatters. */
+    scene = (Scene){ .view_w = canvas->target->w };
+    ok = ok && scene_init(&scene) && strip_create(&strip, 16);
+    scene.game.player.body.pos.x = scene.game.canes.items[0].base.x - 6.0f;
+    scene_ticks(&scene, 0, 4);
+    strip_run(&strip, canvas, &scene, BUTTON_SNOW, 64, 4);
+    ok = ok && strip_save(&strip, dir, "46_motion_cane_throw");
+    game_free(&scene.game);
+
+    /* A sword in hand, thrown with Shift: wind-up, release, the cane shatters. */
+    scene = (Scene){ .view_w = canvas->target->w };
+    ok = ok && scene_init(&scene) && strip_create(&strip, 16);
+    {
+        scene.game.player.body.pos.x = scene.game.canes.items[0].base.x - 6.0f;
+        const int pad = (scene.game.map.cols - 16) / 2;
+        tilemap_set(&scene.game.map, pad + 4, 11, TILE_PRESENT);
+        scene_ticks(&scene, 0, 4);
+        strip_run(&strip, canvas, &scene, BUTTON_DOWN, 6, 6);
+        strip_run(&strip, canvas, &scene, 0, 12, 12);
+        strip_run(&strip, canvas, &scene, BUTTON_SNOW, 60, 4);
+    }
+    ok = ok && strip_save(&strip, dir, "49_motion_sword_throw");
+    game_free(&scene.game);
+
+    /* Ducking in front of a cane: it becomes a sword; two swings at presents. */
+    scene = (Scene){ .view_w = canvas->target->w };
+    ok = ok && scene_init(&scene) && strip_create(&strip, 16);
+    {
+        const float x = scene.game.canes.items[0].base.x - 6.0f;
+        scene.game.player.body.pos.x = x;
+        const int pad = (scene.game.map.cols - 16) / 2;
+        tilemap_set(&scene.game.map, pad + 4, 11, TILE_PRESENT);
+        scene_ticks(&scene, 0, 4);
+        strip_run(&strip, canvas, &scene, BUTTON_DOWN, 8, 4);
+        strip_run(&strip, canvas, &scene, 0, 12, 4);
+        strip_run(&strip, canvas, &scene, BUTTON_PUNCH, 1, 1);
+        strip_run(&strip, canvas, &scene, 0, 40, 4);
+        tilemap_set(&scene.game.map, pad + 4, 11, TILE_PRESENT);
+        strip_run(&strip, canvas, &scene, BUTTON_PUNCH, 1, 1);
+    }
+    ok = ok && strip_save(&strip, dir, "47_motion_cane_sword");
+    game_free(&scene.game);
+
+    /* The fifth hit: the sword smashes the present and breaks with it. */
+    scene = (Scene){ .view_w = canvas->target->w };
+    ok = ok && scene_init(&scene) && strip_create(&strip, 16);
+    {
+        const int pad = (scene.game.map.cols - 16) / 2;
+        scene.game.player.body.pos.x = scene.game.canes.items[0].base.x - 6.0f;
+        canes_take(&scene.game.canes, 0);       /* the one in his hand */
+        scene.game.player.sword_hits = 1;
+        tilemap_set(&scene.game.map, pad + 4, 11, TILE_PRESENT);
+        scene_ticks(&scene, 0, 4);
+        strip_sample(&strip, canvas, &scene);
+        scene_tick(&scene, BUTTON_PUNCH);
+        strip_run(&strip, canvas, &scene, 0, 60, 4);
+    }
+    ok = ok && strip_save(&strip, dir, "48_motion_cane_breaks");
+    game_free(&scene.game);
+
     /* Run, then let go: easing into standing. */
     scene = (Scene){ .view_w = canvas->target->w };
     ok = ok && scene_init(&scene) && strip_create(&strip, 16);
@@ -367,6 +427,28 @@ static bool shoot_standard_scenes(const Canvas *canvas, const char *dir)
         scene_ticks(&scene, BUTTON_SNOW, k_snow_shots[i].ticks);
         ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
                              k_snow_shots[i].name);
+    }
+    game_free(&scene.game);
+
+    /* 6b. A candy cane planted in the snow: Bernie walks behind it, and in
+     * front of it Shift throws the cane instead of snow. */
+    ok = ok && scene_init(&scene);
+    {
+        const Cane *cane = &scene.game.canes.items[0];
+        scene.game.player.body.pos.x = cane->base.x - 14.0f;
+        scene_ticks(&scene, 0, 3);
+        scene_ticks(&scene, BUTTON_RIGHT, 6);       /* walking into it... */
+        ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                             "50_cane_behind");
+        scene_ticks(&scene, 0, 30);
+        ok = ok && save_shot(renderer, target, &sheet, &scene, true, dir,
+                             "51_cane_debug");
+        scene_ticks(&scene, BUTTON_SNOW, 30);       /* ...in hand, winding up */
+        ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                             "52_cane_wind");
+        scene_ticks(&scene, BUTTON_SNOW, 8);
+        ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                             "53_cane_swing");
     }
     game_free(&scene.game);
 

@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 #include "camera.h"
+#include "candycane.h"
 #include "debris.h"
 #include "geometry.h"
 #include "input.h"
@@ -24,6 +25,7 @@
 
 typedef struct Game {
     TileMap map;
+    CaneField canes;            /* candy canes still standing in the snow */
     Vec2 spawn;                 /* where Bernie's feet start and respawn */
     bool has_goal;              /* false in the test room */
     int goal_col;

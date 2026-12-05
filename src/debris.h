@@ -18,10 +18,17 @@
 #include "tilemap.h"
 #include "tuning.h"
 
+/* What a piece was cut from. */
+typedef enum DebrisSource {
+    DEBRIS_FROM_TILE,   /* a block: DEBRIS_GRID x DEBRIS_GRID pieces */
+    DEBRIS_FROM_CANE    /* a candy cane: CANE_PIECE_COLS x CANE_PIECE_ROWS */
+} DebrisSource;
+
 typedef struct Debris {
     bool active;
+    DebrisSource source;
     TileType tile;      /* the block this came from (selects the art) */
-    int piece_col;      /* which cell of the DEBRIS_GRID x DEBRIS_GRID split */
+    int piece_col;      /* which cell of the grid the thing was split into */
     int piece_row;
     Vec2 pos;           /* centre of the piece, in pixels */
     Vec2 vel;
@@ -42,6 +49,12 @@ void debris_pool_clear(DebrisPool *pool);
  * than DEBRIS_GRID^2 when the pool is nearly full.
  */
 int debris_burst_tile(DebrisPool *pool, int col, int row, TileType type);
+
+/*
+ * Shatters a candy cane standing upright with its middle at `centre`, into
+ * CANE_PIECE_COLS x CANE_PIECE_ROWS pieces. Returns how many were created.
+ */
+int debris_burst_cane(DebrisPool *pool, Vec2 centre);
 
 int debris_pool_active_count(const DebrisPool *pool);
 

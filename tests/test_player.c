@@ -36,6 +36,7 @@ typedef struct Fixture {
     TileMap map;
     Vec2 spawn;
     Player player;
+    CaneField canes;
     ProjectilePool projectiles;
     DebrisPool debris;
     Input input;
@@ -45,6 +46,7 @@ static void fixture_init(Fixture *fx)
 {
     CHECK(tilemap_load_ascii(&fx->map, k_world, WORLD_ROWS, &fx->spawn));
     player_init(&fx->player, fx->spawn);
+    canes_clear(&fx->canes);
     projectile_pool_clear(&fx->projectiles);
     debris_pool_clear(&fx->debris);
     fx->input = (Input){ 0, 0, 0 };
@@ -58,8 +60,8 @@ static void fixture_free(Fixture *fx)
 static void tick(Fixture *fx, uint32_t buttons)
 {
     input_update(&fx->input, buttons);
-    player_update(&fx->player, &fx->input, &fx->map, &fx->projectiles,
-                  &fx->debris);
+    player_update(&fx->player, &fx->input, &fx->map, &fx->canes,
+                  &fx->projectiles, &fx->debris);
     projectile_pool_update(&fx->projectiles, &fx->map, &fx->debris);
     debris_pool_update(&fx->debris);
 }
@@ -1493,6 +1495,423 @@ static void test_a_somersault_replaces_a_punch(void)
     fixture_free(&fx);
 }
 
+/* ---- Candy canes ---------------------------------------------------------- */
+
+/* Plants one cane in front of column `col` and puts Bernie in front of it
+ * (with the world's low bar taken away, so nothing is in the way of a throw). */
+static void stand_at_cane(Fixture *fx, int col)
+{
+    tilemap_set(&fx->map, 8, 10, TILE_EMPTY);
+    tilemap_set(&fx->map, 9, 10, TILE_EMPTY);
+    canes_clear(&fx->canes);
+    CHECK(canes_add(&fx->canes,
+                    (Vec2){ ((float)col + 0.5f) * TILE_SIZE, 12.0f * TILE_SIZE },
+                    false));
+    fx->player.body.pos.x = ((float)col + 0.5f) * TILE_SIZE - PLAYER_WIDTH / 2.0f;
+    settle(fx);
+    CHECK(fx->player.on_ground && fx->player.on_snow);
+}
+
+static int flying_of_kind(const Fixture *fx, ProjectileKind kind)
+{
+    int count = 0;
+    for (int i = 0; i < MAX_PROJECTILES; i++) {
+        const Projectile *p = &fx->projectiles.items[i];
+        count += p->state == PROJECTILE_FLYING && p->kind == kind;
+    }
+    return count;
+}
+
+static int cane_pieces(const Fixture *fx)
+{
+    int count = 0;
+    for (int i = 0; i < MAX_DEBRIS; i++) {
+        count += fx->debris.items[i].active &&
+                 fx->debris.items[i].source == DEBRIS_FROM_CANE;
+    }
+    return count;
+}
+
+static void test_shift_in_front_of_a_cane_throws_the_cane_not_snow(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    stand_at_cane(&fx, 7);
+    CHECK(canes_count(&fx.canes) == 1);
+
+    bool wind = false, swing = false;
+    int grabbed_tick = 0, flight_tick = 0;
+    for (int i = 1; i < snow_ticks(PLAYER_SNOW_DURATION); i++) {
+        tick(&fx, BUTTON_SNOW);
+        wind = wind || player_pose(&fx.player) == PLAYER_POSE_CANE_WIND;
+        swing = swing || player_pose(&fx.player) == PLAYER_POSE_CANE_SWING;
+        if (i == 1) {
+            CHECK(player_pose(&fx.player) == PLAYER_POSE_SNOW_BEND);
+            CHECK(canes_count(&fx.canes) == 1);         /* not yet in his hand */
+        }
+        if (grabbed_tick == 0 && canes_count(&fx.canes) == 0) {
+            grabbed_tick = i;
+        }
+        if (flight_tick == 0 && flying_of_kind(&fx, PROJECTILE_CANE) > 0) {
+            flight_tick = i;
+        }
+        CHECK(flying_of_kind(&fx, PROJECTILE_SNOWBALL) == 0);   /* no snow */
+    }
+    CHECK(wind && swing);
+    CHECK(grabbed_tick >= snow_ticks(PLAYER_SNOW_SCOOP_END) - 1);
+    CHECK(grabbed_tick <= snow_ticks(PLAYER_SNOW_SCOOP_END) + 2);
+    CHECK(flight_tick > grabbed_tick);
+    CHECK(flight_tick <= snow_ticks(PLAYER_SNOW_RELEASE) + 1);
+    CHECK(!player_has_sword(&fx.player));
+    fixture_free(&fx);
+
+    /* Away from the cane, Shift still scoops snow as it always did. */
+    Fixture away;
+    fixture_init(&away);
+    settle(&away);
+    canes_clear(&away.canes);
+    CHECK(canes_add(&away.canes, (Vec2){ 7.5f * TILE_SIZE, 12.0f * TILE_SIZE }, false));
+    ticks(&away, BUTTON_SNOW, snow_ticks(PLAYER_SNOW_RELEASE) + 2);
+    CHECK(flying_of_kind(&away, PROJECTILE_SNOWBALL) == 1);
+    CHECK(canes_count(&away.canes) == 1);
+    fixture_free(&away);
+}
+
+static void test_letting_go_before_the_grab_leaves_the_cane(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    stand_at_cane(&fx, 7);
+    ticks(&fx, BUTTON_SNOW, snow_ticks(PLAYER_SNOW_SCOOP_END) - 4);
+    tick(&fx, 0);
+    CHECK(!fx.player.snow_active);
+    CHECK(canes_count(&fx.canes) == 1);                 /* still standing */
+    ticks(&fx, 0, 40);
+    CHECK(flying_of_kind(&fx, PROJECTILE_CANE) == 0);
+    fixture_free(&fx);
+
+    /* Once it is in his hand the throw goes ahead, Shift or not. */
+    Fixture held;
+    fixture_init(&held);
+    stand_at_cane(&held, 7);
+    ticks(&held, BUTTON_SNOW, snow_ticks(PLAYER_SNOW_SCOOP_END) + 2);
+    CHECK(canes_count(&held.canes) == 0);
+    bool thrown = false;
+    for (int i = 0; i < 40; i++) {
+        tick(&held, 0);
+        thrown = thrown || flying_of_kind(&held, PROJECTILE_CANE) > 0;
+    }
+    CHECK(thrown);
+    fixture_free(&held);
+}
+
+static void test_a_thrown_cane_shatters_like_a_present(void)
+{
+    /* Into the stack of presents at column 12: it breaks one and itself. */
+    Fixture fx;
+    fixture_init(&fx);
+    stand_at_cane(&fx, 7);
+    CHECK(tilemap_get(&fx.map, 12, 11) == TILE_PRESENT);
+    ticks(&fx, BUTTON_SNOW, snow_ticks(PLAYER_SNOW_RELEASE) + 2);
+    for (int i = 0; i < 60 && flying_of_kind(&fx, PROJECTILE_CANE) > 0; i++) {
+        tick(&fx, 0);
+    }
+    CHECK(flying_of_kind(&fx, PROJECTILE_CANE) == 0);
+    CHECK(tilemap_get(&fx.map, 12, 11) == TILE_EMPTY);
+    CHECK(cane_pieces(&fx) == CANE_PIECE_COLS * CANE_PIECE_ROWS);
+    for (int i = 0; i < MAX_PROJECTILES; i++) {
+        CHECK(fx.projectiles.items[i].state != PROJECTILE_BURST);   /* no poof */
+    }
+    fixture_free(&fx);
+
+    /* Against nothing but the wall and floor it breaks all the same. */
+    Fixture wall;
+    fixture_init(&wall);
+    stand_at_cane(&wall, 7);
+    tick(&wall, BUTTON_LEFT);                           /* face the open side */
+    wall.player.body.pos.x = 7.5f * TILE_SIZE - PLAYER_WIDTH / 2.0f;
+    ticks(&wall, BUTTON_SNOW, snow_ticks(PLAYER_SNOW_RELEASE) + 2);
+    for (int i = 0; i < 90 && flying_of_kind(&wall, PROJECTILE_CANE) > 0; i++) {
+        tick(&wall, 0);
+    }
+    CHECK(wall.player.facing == FACING_LEFT);
+    CHECK(flying_of_kind(&wall, PROJECTILE_CANE) == 0);
+    CHECK(cane_pieces(&wall) == CANE_PIECE_COLS * CANE_PIECE_ROWS);
+    fixture_free(&wall);
+}
+
+static void test_ducking_in_front_of_a_cane_takes_it_as_a_sword(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    stand_at_cane(&fx, 7);
+    tick(&fx, BUTTON_DOWN);
+    CHECK(fx.player.ducking);
+    CHECK(player_has_sword(&fx.player));
+    CHECK(fx.player.sword_hits == PLAYER_SWORD_HITS);
+    CHECK(canes_count(&fx.canes) == 0);
+    CHECK(!fx.player.snow_active);
+
+    ticks(&fx, 0, 20);                                  /* he keeps it */
+    CHECK(player_has_sword(&fx.player));
+    fixture_free(&fx);
+
+    /* Ducking anywhere else takes nothing. */
+    Fixture away;
+    fixture_init(&away);
+    settle(&away);
+    canes_clear(&away.canes);
+    CHECK(canes_add(&away.canes, (Vec2){ 7.5f * TILE_SIZE, 12.0f * TILE_SIZE }, false));
+    ticks(&away, BUTTON_DOWN, 10);
+    CHECK(!player_has_sword(&away.player));
+    CHECK(canes_count(&away.canes) == 1);
+    fixture_free(&away);
+}
+
+static void test_only_one_cane_at_a_time(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    stand_at_cane(&fx, 7);
+    CHECK(canes_add(&fx.canes, (Vec2){ 7.5f * TILE_SIZE + 3.0f, 12.0f * TILE_SIZE },
+                    false));
+    tick(&fx, BUTTON_DOWN);
+    CHECK(player_has_sword(&fx.player));
+    CHECK(canes_count(&fx.canes) == 1);                 /* the other is left */
+
+    ticks(&fx, BUTTON_DOWN, 10);                        /* ducking again: no */
+    ticks(&fx, 0, 5);
+    ticks(&fx, BUTTON_DOWN, 10);
+    CHECK(canes_count(&fx.canes) == 1);
+    CHECK(fx.player.sword_hits == PLAYER_SWORD_HITS);
+
+    /* With a hand full Shift throws the sword rather than scooping snow. */
+    ticks(&fx, 0, 5);
+    ticks(&fx, BUTTON_SNOW, 3);
+    CHECK(fx.player.snow_active && fx.player.cane_throw);
+    CHECK(canes_count(&fx.canes) == 1);                 /* the other stays put */
+    fixture_free(&fx);
+
+    /* Nor can he grab one in the middle of throwing another. */
+    Fixture busy;
+    fixture_init(&busy);
+    stand_at_cane(&busy, 7);
+    CHECK(canes_add(&busy.canes, (Vec2){ 7.5f * TILE_SIZE + 3.0f, 12.0f * TILE_SIZE },
+                    false));
+    ticks(&busy, BUTTON_SNOW, snow_ticks(PLAYER_SNOW_SCOOP_END) + 2);
+    CHECK(canes_count(&busy.canes) == 1);               /* one taken, one left */
+    CHECK(!player_has_sword(&busy.player));
+    fixture_free(&busy);
+}
+
+static void test_shift_throws_the_sword_in_his_hand(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    stand_at_cane(&fx, 7);
+    tick(&fx, BUTTON_DOWN);
+    CHECK(player_has_sword(&fx.player));
+    ticks(&fx, 0, 20);                                  /* stands up, lets go */
+    CHECK(!fx.player.snow_active);
+    CHECK(player_has_sword(&fx.player));
+
+    /* A press starts a throw: no bend, no scoop, a cane flies and the hand is
+     * empty again. It is a cane, not a snowball. */
+    tick(&fx, BUTTON_SNOW);
+    CHECK(fx.player.cane_throw && fx.player.snow_active);
+    CHECK(player_has_sword(&fx.player));                /* until it leaves */
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_CANE_WIND);
+    tick(&fx, BUTTON_SNOW);
+    CHECK(fx.player.body.vel.x == 0.0f);                /* planted while he winds up */
+    ticks(&fx, BUTTON_SNOW, snow_ticks(PLAYER_SNOW_RELEASE));
+    CHECK(flying_of_kind(&fx, PROJECTILE_CANE) == 1);
+    CHECK(flying_of_kind(&fx, PROJECTILE_SNOWBALL) == 0);
+    CHECK(!player_has_sword(&fx.player));
+    CHECK(canes_count(&fx.canes) == 0);                 /* nothing came out of the snow */
+
+    /* With the hand empty again, Shift goes back to scooping snow. */
+    ticks(&fx, 0, 60);
+    tick(&fx, BUTTON_SNOW);
+    CHECK(fx.player.snow_active && !fx.player.cane_throw);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_SNOW_BEND);
+    fixture_free(&fx);
+}
+
+static void test_the_thrown_sword_must_be_a_fresh_press(void)
+{
+    /* Shift held down while he picks the cane up does not throw it at once. */
+    Fixture fx;
+    fixture_init(&fx);
+    stand_at_cane(&fx, 7);
+    ticks(&fx, BUTTON_DOWN | BUTTON_SNOW, 3);
+    CHECK(player_has_sword(&fx.player));
+    CHECK(!fx.player.snow_active);
+    ticks(&fx, BUTTON_SNOW, 30);                        /* up, still holding it */
+    CHECK(!fx.player.snow_active);
+    CHECK(player_has_sword(&fx.player));
+    fixture_free(&fx);
+}
+
+static void test_a_thrown_sword_keeps_its_hits_if_the_throw_is_cut_short(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    stand_at_cane(&fx, 7);
+    tick(&fx, BUTTON_DOWN);
+    ticks(&fx, 0, 20);
+    fx.player.sword_hits = 2;
+
+    tick(&fx, BUTTON_SNOW);                             /* begins to throw it... */
+    CHECK(fx.player.snow_active);
+    tick(&fx, BUTTON_DOWN);                             /* ...ducks: still his */
+    CHECK(!fx.player.snow_active);
+    CHECK(player_has_sword(&fx.player));
+    CHECK(fx.player.sword_hits == 2);                   /* not made new again */
+    CHECK(flying_of_kind(&fx, PROJECTILE_CANE) == 0);
+    fixture_free(&fx);
+}
+
+static void test_a_thrown_sword_shatters_and_breaks_a_present(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    stand_at_cane(&fx, 7);
+    tick(&fx, BUTTON_DOWN);
+    ticks(&fx, 0, 20);
+    fx.player.body.pos.x = 11.0f * TILE_SIZE - 20.0f;   /* before the stack */
+    settle(&fx);
+    CHECK(tilemap_get(&fx.map, 12, 11) == TILE_PRESENT);
+    tick(&fx, BUTTON_SNOW);
+    ticks(&fx, BUTTON_SNOW, 90);
+    CHECK(flying_of_kind(&fx, PROJECTILE_CANE) == 0);   /* it has broken up */
+    CHECK(tilemap_get(&fx.map, 12, 11) != TILE_PRESENT);
+    fixture_free(&fx);
+}
+
+static void test_ducking_after_the_grab_keeps_the_cane_as_a_sword(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    stand_at_cane(&fx, 7);
+    ticks(&fx, BUTTON_SNOW, snow_ticks(PLAYER_SNOW_SCOOP_END) + 2);
+    CHECK(canes_count(&fx.canes) == 0);
+    tick(&fx, BUTTON_SNOW | BUTTON_DOWN);
+    CHECK(!fx.player.snow_active);
+    CHECK(fx.player.sword_hits == PLAYER_SWORD_HITS);
+    ticks(&fx, 0, 40);
+    CHECK(flying_of_kind(&fx, PROJECTILE_CANE) == 0);   /* nothing is thrown */
+    CHECK(player_has_sword(&fx.player));
+    fixture_free(&fx);
+}
+
+/* Throws a punch and waits it out. */
+static void swing(Fixture *fx)
+{
+    tick(fx, BUTTON_PUNCH);
+    ticks(fx, 0, 25);
+}
+
+static void test_a_sword_reaches_further_than_a_fist(void)
+{
+    /* The stack of presents at column 12 is 12px beyond his body. */
+    Fixture fist;
+    fixture_init(&fist);
+    settle(&fist);
+    fist.player.body.pos.x = 12.0f * TILE_SIZE - 12.0f - PLAYER_WIDTH;
+    settle(&fist);
+    swing(&fist);
+    CHECK(tilemap_get(&fist.map, 12, 11) == TILE_PRESENT);
+    fixture_free(&fist);
+
+    Fixture sword;
+    fixture_init(&sword);
+    settle(&sword);
+    sword.player.body.pos.x = 12.0f * TILE_SIZE - 12.0f - PLAYER_WIDTH;
+    sword.player.sword_hits = PLAYER_SWORD_HITS;
+    settle(&sword);
+    Rect box;
+    tick(&sword, BUTTON_PUNCH);
+    ticks(&sword, 0, 6);
+    CHECK(player_fist_rect(&sword.player, &box) || sword.player.punch_timer > 0.0f);
+    swing(&sword);
+    CHECK(tilemap_get(&sword.map, 12, 11) == TILE_EMPTY);
+    CHECK(sword.player.sword_hits == PLAYER_SWORD_HITS - 1);
+    fixture_free(&sword);
+}
+
+static void test_a_sword_breaks_on_the_fifth_hit(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    fx.player.body.pos.x = 7.0f * TILE_SIZE;
+    fx.player.sword_hits = PLAYER_SWORD_HITS;
+    settle(&fx);
+
+    /* Swings that smash nothing cost nothing: air, then a brick. */
+    swing(&fx);
+    CHECK(fx.player.sword_hits == PLAYER_SWORD_HITS);
+    tilemap_set(&fx.map, 8, 11, TILE_BRICK);
+    swing(&fx);
+    CHECK(tilemap_get(&fx.map, 8, 11) == TILE_BRICK);
+    CHECK(fx.player.sword_hits == PLAYER_SWORD_HITS);
+
+    for (int hit = 1; hit <= PLAYER_SWORD_HITS; hit++) {
+        tilemap_set(&fx.map, 8, 11, TILE_PRESENT);
+        swing(&fx);
+        CHECK(tilemap_get(&fx.map, 8, 11) == TILE_EMPTY);
+        CHECK(fx.player.sword_hits == PLAYER_SWORD_HITS - hit);
+        CHECK(player_has_sword(&fx.player) == (hit < PLAYER_SWORD_HITS));
+        if (hit < PLAYER_SWORD_HITS) {
+            CHECK(cane_pieces(&fx) == 0);               /* intact until the last */
+        }
+    }
+    /* The fifth broke it, in a shower of pieces like a present's. */
+    CHECK(cane_pieces(&fx) == CANE_PIECE_COLS * CANE_PIECE_ROWS);
+
+    /* A plain fist again: reach is back to a fist's. */
+    Rect box;
+    tick(&fx, BUTTON_PUNCH);
+    for (int i = 0; i < 10 && !player_fist_rect(&fx.player, &box); i++) {
+        tick(&fx, 0);
+    }
+    CHECK(player_fist_rect(&fx.player, &box));
+    CHECK_NEAR(box.w, PLAYER_FIST_REACH, 0.001);
+    fixture_free(&fx);
+}
+
+static void test_a_sword_swing_hits_once_however_many_blocks_it_breaks(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    fx.player.body.pos.x = 7.0f * TILE_SIZE;
+    fx.player.sword_hits = PLAYER_SWORD_HITS;
+    settle(&fx);
+    tilemap_set(&fx.map, 8, 11, TILE_PRESENT);
+    tilemap_set(&fx.map, 8, 10, TILE_PRESENT);          /* a pair, one swing */
+    swing(&fx);
+    CHECK(tilemap_get(&fx.map, 8, 11) == TILE_EMPTY);
+    CHECK(fx.player.sword_hits == PLAYER_SWORD_HITS - 1);
+    fixture_free(&fx);
+}
+
+static void test_a_somersault_or_head_bump_does_not_wear_the_sword(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    fx.player.body.pos = (Vec2){ 14.0f * TILE_SIZE + 2.0f,
+                                 12.0f * TILE_SIZE - PLAYER_HEIGHT };
+    fx.player.sword_hits = PLAYER_SWORD_HITS;
+    settle(&fx);
+    ticks(&fx, BUTTON_JUMP, 8);                         /* bumps the present */
+    ticks(&fx, 0, 60);
+    CHECK(tilemap_get(&fx.map, 14, 8) == TILE_EMPTY);
+    CHECK(fx.player.sword_hits == PLAYER_SWORD_HITS);
+    fixture_free(&fx);
+}
+
 void test_player(void)
 {
     test_stands_on_floor();
@@ -1522,6 +1941,20 @@ void test_player(void)
     test_a_somersault_spares_bricks_and_ends_on_them();
     test_only_a_falling_somersault_smashes();
     test_a_somersault_replaces_a_punch();
+    test_shift_in_front_of_a_cane_throws_the_cane_not_snow();
+    test_letting_go_before_the_grab_leaves_the_cane();
+    test_a_thrown_cane_shatters_like_a_present();
+    test_ducking_in_front_of_a_cane_takes_it_as_a_sword();
+    test_only_one_cane_at_a_time();
+    test_shift_throws_the_sword_in_his_hand();
+    test_the_thrown_sword_must_be_a_fresh_press();
+    test_a_thrown_sword_keeps_its_hits_if_the_throw_is_cut_short();
+    test_a_thrown_sword_shatters_and_breaks_a_present();
+    test_ducking_after_the_grab_keeps_the_cane_as_a_sword();
+    test_a_sword_reaches_further_than_a_fist();
+    test_a_sword_breaks_on_the_fifth_hit();
+    test_a_sword_swing_hits_once_however_many_blocks_it_breaks();
+    test_a_somersault_or_head_bump_does_not_wear_the_sword();
     test_coyote_time();
     test_duck_and_stand();
     test_ducked_bernie_walks_at_half_speed();

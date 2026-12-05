@@ -17,6 +17,7 @@
 #include <stdint.h>
 
 #include "bernie_anim.h"
+#include "candycane.h"
 #include "game.h"
 #include "geometry.h"
 #include "projectile.h"
@@ -95,6 +96,7 @@ typedef struct Fx {
     int last_deaths;
     int last_levels;
     ProjectileState last_projectile[MAX_PROJECTILES];
+    bool cane_standing[MAX_CANES];      /* which canes stood last tick */
     uint8_t debris_look[MAX_DEBRIS];    /* wrapping a shattered present wore */
     int trail_ticks[MAX_PROJECTILES];
 } Fx;

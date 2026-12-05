@@ -62,6 +62,12 @@ typedef enum PlayerFrame {
     PF_SNOW_SWING,              /* arm forward, the ball still in the fist */
     PF_SNOW_THROW,              /* the ball is gone: follow-through */
 
+    /* The same cycle with a candy cane: the bend, grab and follow-through
+     * frames above are shared; these two differ in having no snowball. The
+     * cane in his hand is drawn over the frame (see bernie_held_cane). */
+    PF_CANE_WIND,
+    PF_CANE_SWING,
+
     /*
      * The mid-air somersault: one tucked-up Bernie, turned an eighth of a turn
      * further each frame (clockwise when he faces right).

@@ -88,6 +88,29 @@
                                   (1.0f / PLAYER_SNOW_FIRE_RATE - 1.0f))
 #define PLAYER_SNOW_HAND_TOP     15.0f  /* top of the ball above the feet */
 
+/*
+ * ---- Candy canes ----------------------------------------------------------
+ * Canes stand planted in the snow here and there (see candycane.h). Standing
+ * in front of one with Shift runs the snow cycle above on the cane instead:
+ * he grabs it from the ground and throws it, and it shatters on whatever it
+ * hits. Ducking in front of one picks it up as a sword: his punch reaches
+ * further, and the cane breaks on the fifth thing it smashes. He can hold only
+ * one at a time.
+ */
+#define MAX_CANES                160
+#define CANE_HEIGHT               24.0f /* standing, above the snow */
+#define CANE_GRAB_WIDTH           10.0f /* how wide it is to stand "in front" of */
+#define CANE_MAX_TILT_DEGREES     15.0f /* planted canes lean up to this far either way */
+#define CANE_TILT_STEP_DEGREES     3    /* ...in steps of this (one sprite each) */
+#define CANE_GAP_MIN_COLS         28    /* tiles between canes... */
+#define CANE_GAP_MAX_COLS         64    /* ...a few seconds' walk apart */
+#define CANE_EDGE_MARGIN_COLS     10    /* none this close to the spawn or goal */
+#define PLAYER_SWORD_HITS          5    /* what a sword smashes before it breaks */
+#define PLAYER_SWORD_REACH        16.0f /* fist reach with a sword (8 without) */
+#define CANE_THROWN_SIZE          12.0f /* hitbox of a flying cane (a cane is long) */
+#define CANE_PIECE_COLS            2    /* a broken cane splits into this grid */
+#define CANE_PIECE_ROWS            6    /* ...of DEBRIS_GRID-sized pieces */
+
 /* ---- Breaking blocks ---------------------------------------------------- */
 #define PLAYER_HEAD_BUMP_REACH    1.0f  /* px above the head that count as a hit */
 #define PLAYER_UPPERCUT_REACH    32.0f  /* a present this close above raises the arm */

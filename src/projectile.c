@@ -35,27 +35,55 @@ static void break_presents(TileMap *map, DebrisPool *debris, Rect area)
     }
 }
 
-bool projectile_spawn(ProjectilePool *pool, TileMap *map, DebrisPool *debris,
-                      Vec2 pos, Facing dir)
+static void shatter_cane(Projectile *projectile, DebrisPool *debris)
+{
+    const Body *body = &projectile->body;
+    (void)debris_burst_cane(debris,
+                            (Vec2){ body->pos.x + body->size.x / 2.0f,
+                                    body->pos.y + body->size.y / 2.0f });
+    projectile->state = PROJECTILE_INACTIVE;
+}
+
+static bool spawn_kind(ProjectilePool *pool, TileMap *map, DebrisPool *debris,
+                       Vec2 pos, Facing dir, ProjectileKind kind)
 {
     Projectile *slot = find_free_slot(pool);
     if (slot == NULL) {
         return false;
     }
 
+    const float size = kind == PROJECTILE_CANE ? CANE_THROWN_SIZE
+                                               : SNOWBALL_SIZE;
     memset(slot, 0, sizeof *slot);
+    slot->kind = kind;
     slot->state = PROJECTILE_FLYING;
     slot->body.pos = pos;
-    slot->body.size = (Vec2){ SNOWBALL_SIZE, SNOWBALL_SIZE };
+    slot->body.size = (Vec2){ size, size };
     slot->body.vel = (Vec2){ (float)dir * SNOWBALL_SPEED,
                              -SNOWBALL_SPEED * SNOWBALL_LAUNCH_SLOPE };
 
     if (tilemap_rect_is_blocked(map, body_rect(&slot->body))) {
-        slot->state = PROJECTILE_BURST;
         slot->body.vel = (Vec2){ 0.0f, 0.0f };
         break_presents(map, debris, body_rect(&slot->body));
+        if (kind == PROJECTILE_CANE) {
+            shatter_cane(slot, debris);
+        } else {
+            slot->state = PROJECTILE_BURST;
+        }
     }
     return true;
+}
+
+bool projectile_spawn(ProjectilePool *pool, TileMap *map, DebrisPool *debris,
+                      Vec2 pos, Facing dir)
+{
+    return spawn_kind(pool, map, debris, pos, dir, PROJECTILE_SNOWBALL);
+}
+
+bool projectile_spawn_cane(ProjectilePool *pool, TileMap *map,
+                           DebrisPool *debris, Vec2 pos, Facing dir)
+{
+    return spawn_kind(pool, map, debris, pos, dir, PROJECTILE_CANE);
 }
 
 bool projectile_pool_has_room(const ProjectilePool *pool)
@@ -120,7 +148,11 @@ static void update_flying(Projectile *projectile, TileMap *map,
     } else if (contacts.left || contacts.right || contacts.top ||
                contacts.bottom || projectile->timer >= SNOWBALL_LIFETIME) {
         break_presents_hit(map, debris, body, contacts);
-        burst(projectile);      /* a snowball splats; it does not bounce */
+        if (projectile->kind == PROJECTILE_CANE) {
+            shatter_cane(projectile, debris);   /* a cane breaks apart */
+        } else {
+            burst(projectile);  /* a snowball splats; it does not bounce */
+        }
     }
 }
 

@@ -31,6 +31,11 @@ static bool standing_on_snow(const Player *player, const TileMap *map)
     return tilemap_is_snowy(map, col, row);
 }
 
+bool player_has_sword(const Player *player)
+{
+    return player->sword_hits > 0;
+}
+
 static bool is_busy(const Player *player)
 {
     return player->punch_timer > 0.0f || player->snow_active ||
@@ -105,7 +110,11 @@ static void update_facing(Player *player, int dir)
  */
 static bool snow_key_down(const Player *player, const Input *input)
 {
-    return player->on_snow && input_is_held(input, BUTTON_SNOW);
+    /* With a sword in hand there is no snow to scoop; Shift throws the sword
+     * (a press, not a hold), and he is planted only once that has begun. */
+    return (player->cane_throw ||
+            (player->on_snow && !player_has_sword(player))) &&
+           input_is_held(input, BUTTON_SNOW);
 }
 
 /* Top speed on the ground: ducked he is slower, and holding Shift on snow he
@@ -240,7 +249,7 @@ bool player_fist_rect(const Player *player, Rect *out)
     const Body *body = &player->body;
     const float top = player->ducking ? PLAYER_FIST_TOP_DUCK
                                       : PLAYER_FIST_TOP_STAND;
-    out->w = PLAYER_FIST_REACH;
+    out->w = player_has_sword(player) ? PLAYER_SWORD_REACH : PLAYER_FIST_REACH;
     out->h = PLAYER_FIST_HEIGHT;
     out->y = feet_y(player) - top;
     out->x = player->facing == FACING_RIGHT ? body->pos.x + body->size.x
@@ -318,6 +327,36 @@ static bool present_overhead(const Player *player, const TileMap *map)
     return false;
 }
 
+/*
+ * A sword wears with every swing that smashes something; the last one breaks
+ * the cane itself, in the same shower of pieces a present makes.
+ */
+static void wear_sword(Player *player, Rect fist, DebrisPool *debris)
+{
+    if (!player_has_sword(player)) {
+        return;
+    }
+    player->sword_hits--;
+    if (player->sword_hits == 0) {
+        (void)debris_burst_cane(debris, (Vec2){ fist.x + fist.w / 2.0f,
+                                                fist.y + fist.h / 2.0f });
+    }
+}
+
+/* Ducking in front of a cane takes it as a sword (one at a time). */
+static void try_take_sword(Player *player, CaneField *canes)
+{
+    if (canes == NULL || !player->ducking || player_has_sword(player) ||
+        is_busy(player)) {
+        return;
+    }
+    const int cane = canes_touching(canes, body_rect(&player->body));
+    if (cane >= 0) {
+        canes_take(canes, cane);
+        player->sword_hits = PLAYER_SWORD_HITS;
+    }
+}
+
 static void try_punch(Player *player, const Input *input, TileMap *map,
                       DebrisPool *debris)
 {
@@ -326,8 +365,8 @@ static void try_punch(Player *player, const Input *input, TileMap *map,
     }
 
     Rect fist;
-    if (player_fist_rect(player, &fist)) {
-        break_tiles(map, fist, debris);
+    if (player_fist_rect(player, &fist) && break_tiles(map, fist, debris) > 0) {
+        wear_sword(player, fist, debris);
     }
 }
 
@@ -352,44 +391,119 @@ static void release_snowball(const Player *player, TileMap *map,
     projectile_spawn(projectiles, map, debris, origin, player->facing);
 }
 
+static void release_cane(const Player *player, TileMap *map,
+                         ProjectilePool *projectiles, DebrisPool *debris)
+{
+    const Body *body = &player->body;
+    const Vec2 origin = {
+        player->facing == FACING_RIGHT ? body->pos.x + body->size.x - 1.0f
+                                       : body->pos.x - CANE_THROWN_SIZE + 1.0f,
+        /* Centred on the hand, where a snowball's middle would be. */
+        feet_y(player) - PLAYER_SNOW_HAND_TOP + SNOWBALL_SIZE / 2.0f -
+            CANE_THROWN_SIZE / 2.0f
+    };
+    projectile_spawn_cane(projectiles, map, debris, origin, player->facing);
+}
+
+static void end_cycle(Player *player)
+{
+    player->snow_active = false;
+    player->cane_throw = false;
+    player->cane_grabbed = false;
+}
+
 /* Advances a running cycle by one tick (runs before the facing is chosen, so
  * that a new cycle can start facing the other way). */
 static void snow_advance(Player *player, const Input *input, TileMap *map,
-                         ProjectilePool *projectiles, DebrisPool *debris)
+                         CaneField *canes, ProjectilePool *projectiles,
+                         DebrisPool *debris)
 {
     if (!player->snow_active) {
         return;
     }
 
-    const bool aborted = !player->on_snow || player->ducking ||
-                         (!player->snow_thrown &&
-                          !input_is_held(input, BUTTON_SNOW));
+    /*
+     * A snow cycle needs snow underfoot and Shift down until the ball leaves.
+     * A cane cycle only needs the ground and Shift until the cane is in his
+     * hand; after that it is his and the throw goes ahead.
+     */
+    const bool cane = player->cane_throw;
+    const bool committed = cane ? player->cane_grabbed : player->snow_thrown;
+    const bool grounded = cane ? player->on_ground : player->on_snow;
+    const bool aborted = !grounded || player->ducking ||
+                         (!committed && !input_is_held(input, BUTTON_SNOW));
     if (aborted) {
-        player->snow_active = false;
+        /* Ducking with the cane already in his hand keeps it: as a sword (a
+         * sword he was already wielding keeps the hits it had left). */
+        if (cane && player->cane_grabbed && !player->snow_thrown &&
+            player->sword_hits == 0) {
+            player->sword_hits = PLAYER_SWORD_HITS;
+        }
+        end_cycle(player);
         return;
     }
 
     player->snow_time += TICK_DT;
+    if (cane && !player->cane_grabbed &&
+        player->snow_time >= PLAYER_SNOW_SCOOP_END) {
+        canes_take(canes, player->cane_target);
+        player->cane_grabbed = true;
+    }
     if (!player->snow_thrown && player->snow_time >= PLAYER_SNOW_RELEASE) {
-        release_snowball(player, map, projectiles, debris);
+        if (cane) {
+            release_cane(player, map, projectiles, debris);
+            player->sword_hits = 0;             /* it has left his hand */
+        } else {
+            release_snowball(player, map, projectiles, debris);
+        }
         player->snow_thrown = true;
     }
     if (player->snow_time >= PLAYER_SNOW_DURATION) {
-        player->snow_active = false;
+        end_cycle(player);
         player->snow_cooldown = PLAYER_SNOW_COOLDOWN;   /* the rate of fire */
     }
 }
 
+/*
+ * Shift starts a cycle: with a sword in hand (a fresh press), it throws that;
+ * otherwise on a cane he is standing in front of, if there is one (and then no
+ * snow is scooped), otherwise on snowy ground.
+ */
 static void snow_try_start(Player *player, const Input *input,
+                           const CaneField *canes,
                            const ProjectilePool *projectiles)
 {
-    if (input_is_held(input, BUTTON_SNOW) && player->on_snow &&
-        !player->ducking && !is_busy(player) && player->snow_cooldown <= 0.0f &&
-        projectile_pool_has_room(projectiles)) {
+    const bool sword = player_has_sword(player);
+    const bool wanted = sword ? input_was_pressed(input, BUTTON_SNOW)
+                              : input_is_held(input, BUTTON_SNOW);
+    if (!wanted || !player->on_ground || player->ducking || is_busy(player) ||
+        player->snow_cooldown > 0.0f ||
+        !projectile_pool_has_room(projectiles)) {
+        return;
+    }
+
+    if (sword) {
+        /* The cane is already in his hand: straight to the wind-up. */
+        player->cane_throw = true;
+        player->cane_grabbed = true;
         player->snow_active = true;
         player->snow_thrown = false;
-        player->snow_time = 0.0f;
+        player->snow_time = PLAYER_SNOW_SCOOP_END;
+        return;
     }
+
+    const int cane = canes != NULL
+        ? canes_touching(canes, body_rect(&player->body)) : -1;
+    if (cane >= 0) {
+        player->cane_throw = true;
+        player->cane_grabbed = false;
+        player->cane_target = cane;
+    } else if (!player->on_snow) {
+        return;
+    }
+    player->snow_active = true;
+    player->snow_thrown = false;
+    player->snow_time = 0.0f;
 }
 
 static PlayerPose snow_pose(const Player *player)
@@ -401,22 +515,28 @@ static PlayerPose snow_pose(const Player *player)
         return PLAYER_POSE_SNOW_SCOOP;
     }
     if (player->snow_time < PLAYER_SNOW_WIND_END) {
-        return PLAYER_POSE_SNOW_WIND;
+        return player->cane_throw ? PLAYER_POSE_CANE_WIND
+                                  : PLAYER_POSE_SNOW_WIND;
     }
-    return player->snow_thrown ? PLAYER_POSE_SNOW_THROW
+    if (player->snow_thrown) {
+        return PLAYER_POSE_SNOW_THROW;
+    }
+    return player->cane_throw ? PLAYER_POSE_CANE_SWING
                               : PLAYER_POSE_SNOW_SWING;
 }
 
 /* ---- Public API --------------------------------------------------------- */
 
 void player_update(Player *player, const Input *input, TileMap *map,
-                   ProjectilePool *projectiles, DebrisPool *debris)
+                   CaneField *canes, ProjectilePool *projectiles,
+                   DebrisPool *debris)
 {
     const int dir = input_axis_x(input);
 
     tick_timers(player, input);
     update_ducking(player, input, map);
-    snow_advance(player, input, map, projectiles, debris);
+    try_take_sword(player, canes);
+    snow_advance(player, input, map, canes, projectiles, debris);
     update_facing(player, dir);
     update_horizontal(player, input, dir);
     update_jump(player, input, map);
@@ -452,7 +572,7 @@ void player_update(Player *player, const Input *input, TileMap *map,
     }
 
     try_punch(player, input, map, debris);
-    snow_try_start(player, input, projectiles);
+    snow_try_start(player, input, canes, projectiles);
 }
 
 PlayerPose player_pose(const Player *player)

@@ -50,6 +50,21 @@ typedef struct BernieAnim {
     ScarfNode scarf[SCARF_NODES];
 } BernieAnim;
 
+/* How a candy cane in his hand is shown in a frame. */
+typedef enum HeldCane {
+    HELD_NONE,
+    HELD_CARRY,         /* resting in the hand, pointing up and forward */
+    HELD_BACK,          /* wound back for a throw */
+    HELD_SWING          /* held out forward: a sword swing, or the throw's swing */
+} HeldCane;
+
+/*
+ * What to draw in his hand in `frame` and where the grip is, as an offset from
+ * the middle of his feet (x toward the way he faces, y up). `sword` says he
+ * wields one; the frames of a throw show their cane whatever `sword` is.
+ */
+HeldCane bernie_held_cane(PlayerFrame frame, bool sword, Vec2 *grip);
+
 void bernie_anim_init(BernieAnim *anim, uint32_t seed);
 
 /* Observes `player` after one simulation tick; picks the frame and moves the

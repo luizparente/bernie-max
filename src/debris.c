@@ -40,6 +40,7 @@ int debris_burst_tile(DebrisPool *pool, int col, int row, TileType type)
             const float off_y = ((float)pr + 0.5f) * piece - tile / 2.0f;
 
             d->active = true;
+            d->source = DEBRIS_FROM_TILE;
             d->tile = type;
             d->piece_col = pc;
             d->piece_row = pr;
@@ -49,6 +50,41 @@ int debris_burst_tile(DebrisPool *pool, int col, int row, TileType type)
             d->vel.x = off_x * DEBRIS_SPREAD +
                        rng_float(&pool->rng, -DEBRIS_JITTER_X, DEBRIS_JITTER_X);
             d->vel.y = -DEBRIS_POP_SPEED + off_y * DEBRIS_POP_SLOPE +
+                       rng_float(&pool->rng, -DEBRIS_JITTER_Y, DEBRIS_JITTER_Y);
+            d->spin = rng_float(&pool->rng, DEBRIS_SPIN_MIN, DEBRIS_SPIN_MAX) *
+                      (off_x < 0.0f ? -1.0f : 1.0f);
+            d->age = 0.0f;
+            created++;
+        }
+    }
+    return created;
+}
+
+int debris_burst_cane(DebrisPool *pool, Vec2 centre)
+{
+    const float piece = (float)TILE_SIZE / (float)DEBRIS_GRID;
+    const float width = piece * (float)CANE_PIECE_COLS;
+    const float height = piece * (float)CANE_PIECE_ROWS;
+    int created = 0;
+
+    for (int pr = 0; pr < CANE_PIECE_ROWS; pr++) {
+        for (int pc = 0; pc < CANE_PIECE_COLS; pc++) {
+            Debris *d = find_free_slot(pool);
+            if (d == NULL) {
+                return created;
+            }
+            const float off_x = ((float)pc + 0.5f) * piece - width / 2.0f;
+            const float off_y = ((float)pr + 0.5f) * piece - height / 2.0f;
+
+            d->active = true;
+            d->source = DEBRIS_FROM_CANE;
+            d->tile = TILE_EMPTY;
+            d->piece_col = pc;
+            d->piece_row = pr;
+            d->pos = (Vec2){ centre.x + off_x, centre.y + off_y };
+            d->vel.x = off_x * DEBRIS_SPREAD * 1.6f +
+                       rng_float(&pool->rng, -DEBRIS_JITTER_X, DEBRIS_JITTER_X);
+            d->vel.y = -DEBRIS_POP_SPEED * 0.8f + off_y * DEBRIS_POP_SLOPE +
                        rng_float(&pool->rng, -DEBRIS_JITTER_Y, DEBRIS_JITTER_Y);
             d->spin = rng_float(&pool->rng, DEBRIS_SPIN_MIN, DEBRIS_SPIN_MAX) *
                       (off_x < 0.0f ? -1.0f : 1.0f);

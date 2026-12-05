@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "candycane.h"
 #include "config.h"
 #include "debris.h"
 #include "paint.h"
@@ -179,12 +180,35 @@ static void draw_goal_glow(SDL_Renderer *renderer, const SpriteSheet *sheet,
                   (int)(150.0f + 40.0f * sinf(time * 3.2f)));
 }
 
+/* A flying cane tumbles end over end in quarter turns, the way it was thrown. */
+static void draw_thrown_cane(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                             const Projectile *p, int origin_x)
+{
+    const SDL_Rect *src = &sheet->rects[SPRITE_CANE_SPIN];
+    const float dir = p->body.vel.x < 0.0f ? -1.0f : 1.0f;
+    const int quarter = (int)(p->timer * 14.0f) % 4;
+    const SDL_Rect dst = {
+        origin_x + to_pixel(p->body.pos.x + p->body.size.x / 2.0f) - src->w / 2,
+        to_pixel(p->body.pos.y + p->body.size.y / 2.0f) - src->h / 2,
+        src->w, src->h };
+    SDL_RenderCopyEx(renderer, sheet->atlas, src, &dst,
+                     (double)(dir * 90.0f * (float)quarter), NULL,
+                     dir < 0.0f ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+    lighting_glow(renderer, &sheet->lighting, GLOW_ICE, dst.x + src->w / 2,
+                  dst.y + src->h / 2, 70);
+}
+
 static void draw_projectiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
                              const ProjectilePool *pool, int origin_x)
 {
     for (int i = 0; i < MAX_PROJECTILES; i++) {
         const Projectile *p = &pool->items[i];
         if (p->state == PROJECTILE_INACTIVE) {
+            continue;
+        }
+
+        if (p->kind == PROJECTILE_CANE) {
+            draw_thrown_cane(renderer, sheet, p, origin_x);
             continue;
         }
 
@@ -231,8 +255,10 @@ static void draw_debris(SDL_Renderer *renderer, const SpriteSheet *sheet,
             continue;
         }
 
-        const SDL_Rect *tile = &sheet->rects[debris_sprite(
-            d->tile, fx_debris_look(fx, i))];
+        const SDL_Rect *tile = &sheet->rects[
+            d->source == DEBRIS_FROM_CANE
+                ? SPRITE_CANE_BITS
+                : debris_sprite(d->tile, fx_debris_look(fx, i))];
         const SDL_Rect src = { tile->x + d->piece_col * size,
                                tile->y + d->piece_row * size, size, size };
         const SDL_Rect dst = { origin_x + to_pixel(d->pos.x) - size / 2,
@@ -241,6 +267,55 @@ static void draw_debris(SDL_Renderer *renderer, const SpriteSheet *sheet,
                          90.0 * (double)debris_quarter_turns(d), NULL,
                          SDL_FLIP_NONE);
     }
+}
+
+/*
+ * The planted canes. They are drawn after Bernie, so he walks behind them:
+ * they are a layer in front of the action, though they never get in his way.
+ */
+static void draw_canes(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                       const CaneField *canes, int origin_x, int view_w)
+{
+    for (int i = 0; i < MAX_CANES; i++) {
+        const Cane *cane = &canes->items[i];
+        if (!cane->active) {
+            continue;
+        }
+        const int x = origin_x + to_pixel(cane->base.x) - CANE_STAND_BASE_X;
+        if (x > view_w || x + sheet->rects[SPRITE_CANE_STAND_0].w < 0) {
+            continue;
+        }
+        const bool flipped = !cane->hook_left;      /* the art's crook turns left */
+        draw_sprite(renderer, sheet, sprite_cane_stand(cane->tilt, flipped), x,
+                    to_pixel(cane->base.y) - CANE_STAND_BASE_Y, flipped);
+    }
+}
+
+/* The cane in his hand: carried, wound back for a throw, or swung. */
+static void draw_held_cane(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                           const Player *player, const BernieAnim *anim,
+                           int origin_x)
+{
+    Vec2 grip;
+    const HeldCane held = bernie_held_cane(anim->frame,
+                                           player_has_sword(player), &grip);
+    if (held == HELD_NONE) {
+        return;
+    }
+    static const struct { SpriteId id; int x; int y; } k_look[] = {
+        [HELD_CARRY] = { SPRITE_CANE_CARRY, CANE_CARRY_GRIP_X, CANE_CARRY_GRIP_Y },
+        [HELD_BACK] = { SPRITE_CANE_BACK, CANE_BACK_GRIP_X, CANE_BACK_GRIP_Y },
+        [HELD_SWING] = { SPRITE_CANE_SWING, CANE_SWING_GRIP_X, CANE_SWING_GRIP_Y },
+    };
+    const Body *body = &player->body;
+    const bool left = player->facing == FACING_LEFT;
+    const int cx = to_pixel(body->pos.x + body->size.x / 2.0f);
+    const int feet = to_pixel(body->pos.y + body->size.y);
+    const int w = sheet->rects[k_look[held].id].w;
+    const int gx = cx + (left ? -1 : 1) * (int)floorf(grip.x + 0.5f);
+    const int x = gx - (left ? w - k_look[held].x : k_look[held].x);
+    const int y = feet - (int)floorf(grip.y + 0.5f) - k_look[held].y;
+    draw_sprite(renderer, sheet, k_look[held].id, origin_x + x, y, left);
 }
 
 /* The red-and-white scarf: a chain of 2px links, outlined, tail behind him. */
@@ -330,6 +405,12 @@ static void draw_debug(SDL_Renderer *renderer, const Game *game,
         const Projectile *p = &game->projectiles.items[i];
         if (p->state == PROJECTILE_FLYING) {
             outline_rect(renderer, body_rect(&p->body), origin_x, 255, 230, 0);
+        }
+    }
+    for (int i = 0; i < MAX_CANES; i++) {
+        if (game->canes.items[i].active) {
+            outline_rect(renderer, cane_rect(&game->canes.items[i]), origin_x,
+                         255, 80, 255);
         }
     }
 }
@@ -602,6 +683,8 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_player_shadow(renderer, sheet, game, origin_x);
     draw_projectiles(renderer, sheet, &game->projectiles, origin_x);
     draw_player(renderer, sheet, &game->player, &fx->bernie, origin_x);
+    draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x);
+    draw_canes(renderer, sheet, &game->canes, origin_x, view_w);
     draw_debris(renderer, sheet, &game->debris, fx, origin_x);
     draw_particles(renderer, sheet, fx, origin_x);
     if (game->has_goal) {

@@ -39,6 +39,7 @@ static bool load_generated_level(Game *game)
     }
     tilemap_free(&game->map);
     game->map = level.map;
+    game->canes = level.canes;
     game->spawn = level.spawn;
     game->goal_col = level.goal_col;
     game->goal_row = level.goal_row;
@@ -70,6 +71,13 @@ bool game_init_test_room(Game *game, int view_w)
     if (!levels_load_test_room(&game->map, &game->spawn, view_w / TILE_SIZE)) {
         return false;
     }
+    /* One cane between the spawn and the low bar, for Bernie to walk behind. */
+    const int pad = (game->map.cols - TEST_ROOM_COLS) / 2;
+    canes_clear(&game->canes);
+    (void)canes_add(&game->canes,
+                    (Vec2){ ((float)(pad + 3) + 0.5f) * (float)TILE_SIZE,
+                            (float)((SCREEN_H / TILE_SIZE - 2) * TILE_SIZE) },
+                    false);
     reset_run(game);
     return true;
 }
@@ -109,8 +117,8 @@ static void handle_goal(Game *game)
 
 void game_update(Game *game, const Input *input)
 {
-    player_update(&game->player, input, &game->map, &game->projectiles,
-                  &game->debris);
+    player_update(&game->player, input, &game->map, &game->canes,
+                  &game->projectiles, &game->debris);
     projectile_pool_update(&game->projectiles, &game->map, &game->debris);
     debris_pool_update(&game->debris);
     game->level_ticks++;

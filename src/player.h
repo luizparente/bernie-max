@@ -9,6 +9,7 @@
 #ifndef BERNIE_PLAYER_H
 #define BERNIE_PLAYER_H
 
+#include "candycane.h"
 #include "geometry.h"
 #include "debris.h"
 #include "input.h"
@@ -34,7 +35,9 @@ typedef enum PlayerPose {
     PLAYER_POSE_SNOW_SCOOP, /* ...and ends with PLAYER_POSE_SNOW_THROW */
     PLAYER_POSE_SNOW_WIND,
     PLAYER_POSE_SNOW_SWING,
-    PLAYER_POSE_SNOW_THROW  /* the ball has left his hand: follow-through */
+    PLAYER_POSE_SNOW_THROW, /* the ball has left his hand: follow-through */
+    PLAYER_POSE_CANE_WIND,  /* the same cycle with a candy cane in hand: the */
+    PLAYER_POSE_CANE_SWING  /* bend, grab and follow-through poses are shared */
 } PlayerPose;
 
 typedef struct Player {
@@ -52,6 +55,10 @@ typedef struct Player {
     bool present_overhead;      /* a present is within reach above his head */
     bool on_snow;               /* standing on ground with snow on top */
     bool snow_active;           /* in a scoop-and-throw cycle (Shift held) */
+    bool cane_throw;            /* ...and it is a candy cane he is throwing */
+    bool cane_grabbed;          /* ...and it has been taken from the ground */
+    int cane_target;            /* ...which one, in the CaneField */
+    int sword_hits;             /* hits left in the cane he wields; 0 = none */
     bool snow_thrown;           /* ...and the ball has already left his hand */
     float snow_time;            /* seconds into the cycle */
     float snow_cooldown;        /* seconds before the next cycle may start */
@@ -64,10 +71,16 @@ void player_init(Player *player, Vec2 feet);
 /*
  * Advances one tick. Punching, or bumping a head against a ceiling, may
  * destroy breakable tiles in `map` (their fragments go to `debris`);
- * the snow cycle adds snowballs to `projectiles`.
+ * the snow cycle adds snowballs to `projectiles`. Standing in front of a
+ * candy cane in `canes` (which may be NULL for none) with Shift throws it
+ * instead, and ducking there takes it as a sword.
  */
 void player_update(Player *player, const Input *input, TileMap *map,
-                   ProjectilePool *projectiles, DebrisPool *debris);
+                   CaneField *canes, ProjectilePool *projectiles,
+                   DebrisPool *debris);
+
+/* True while he wields a cane as a sword. */
+bool player_has_sword(const Player *player);
 
 PlayerPose player_pose(const Player *player);
 

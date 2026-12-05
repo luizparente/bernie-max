@@ -27,10 +27,10 @@ replayed.
 | Action | Keys |
 | --- | --- |
 | Move | Left / Right, A / D |
-| Duck | Down, S |
+| Duck (in front of a candy cane: take it as a sword) | Down, S |
 | Jump (hold = higher); press again in the air for a somersault | Z, Space, Up, W |
 | Punch forward (breaks presents) | X, J, Ctrl, Alt (either side) |
-| Scoop and throw snow (hold; snowy ground only) | Shift (either side) |
+| Scoop and throw snow (hold; snowy ground only). In front of a candy cane: grab it and throw it instead. With a cane in hand: throw it (press) | Shift (either side) |
 | Hitbox / grid overlay | F1 |
 | Quit | Esc |
 
@@ -66,6 +66,13 @@ and over, then a run to the goal. The hazards:
 | bar | a low bar of bricks: duck and walk under it, or jump on top |
 
 Longer flat stretches may also carry floating bricks and presents to bump.
+
+**Candy canes** stand planted in the snow every now and then (28 to 64 tiles
+apart, on flat open snowy ground, never near the start or the goal). They
+come from a random stream of their own, so they never change a level's shape,
+and a level always has the same ones. Each leans a random angle (up to 15 degrees, either way) so none
+stands dead straight. They do not block anything: Bernie walks
+*behind* them, and they are drawn in front of him. See *Candy canes* below.
 
 ### Tuning the generator
 
@@ -112,6 +119,28 @@ else) and must finish every level at every difficulty.
   tested against. A press just before touching down is still the buffered
   jump, and a press within the coyote time of a ledge is still the ledge jump.
   Starting one cancels a punch in progress; he cannot punch while spinning.
+- **Candy canes** (`candycane.[ch]`, `player.c`): with a cane overlapping him
+  (he is "behind" it):
+  - **Shift** does not scoop snow. He bends, grabs the cane out of the ground
+    (it disappears from the snow as his hand closes on it, and from then on the
+    throw is committed even if Shift is let go), winds up and throws it. It
+    flies like a snowball (`SNOWBALL_*`), breaks a present it hits, and shatters
+    into pieces on whatever it hits, ground included, the way a present does.
+  - **Down** (ducking there) picks it up as a **sword**. Punch (X) then swings
+    it: the fist reaches `PLAYER_SWORD_REACH` (16 px, instead of 8), and every
+    swing that smashes something wears it down; it breaks, in the same shower
+    of pieces as a present, on the `PLAYER_SWORD_HITS`th (5th). A swing that hits
+    nothing, or a brick, costs nothing, and one swing counts once however many
+    blocks it breaks.
+  - He holds **one cane at a time**: with a sword in hand he cannot take
+    another, and Shift never scoops snow. A fresh **Shift** press instead
+    **throws the sword**: no bend or scoop, straight to the wind-up and the
+    throw, and the cane flies and shatters like any thrown cane. The hits it
+    had left do not matter once it is gone. If the throw is cut short by ducking,
+    he keeps the sword with the hits it had. Shift already held while he picks
+    the cane up does not throw it. Ducking in the middle of a throw, after the
+    grab, keeps the cane as a sword.
+  - A somersault does not wear the sword; neither does a head bump.
 - **Ducking**: smaller hitbox (exactly one tile high). He can still walk
   while holding Down, at half speed (`PLAYER_DUCK_SPEED`); ducking at a run
   slides him down to that speed. If there's no headroom Bernie stays ducked
@@ -166,7 +195,8 @@ src/
   tilemap.[ch]   tile grid, ASCII level loader, collision queries
   physics.[ch]   Body + physics_move() tile collision
   player.[ch]    Bernie: movement, jump, duck, punch, snow
-  projectile.[ch] snowball pool
+  projectile.[ch] snowball and thrown-cane pool
+  candycane.[ch] candy canes planted in the snow, and standing in front of one
   debris.[ch]    fragments of broken blocks (visual only)
   levels.[ch]    the hand-made test room, built to any width
   levelgen.[ch]  random level generator, parameters and physical limits
@@ -235,6 +265,21 @@ Bayer matrix, the way 8/16-bit hardware did it (`paint.c`).
   for a present, ice-blue for a brick), a rippling goal flag, glints on snow
   and ice, a blob shadow under Bernie that shows where a jump will end, and a
   shooting star every so often.
+
+### Candy canes
+
+Every cane sprite is painted from one description in `sprites.c` (the planted
+one in eleven leans, 3 degrees apart, each painted at its angle rather than
+turned afterwards, so the stripes stay clean): a path (a
+straight shaft ending in a crook) swept 4 px wide, with red and white stripes
+that run diagonally along it, a dark outline and a shaded side away from the
+moon. The variants (planted in a little heap of snow, carried, wound back for a
+throw, held out as a sword, tumbling through the air, and a plain length the
+broken pieces are cut from) only change where the path starts and which way it
+points, so a cane looks the same everywhere. Planted canes are drawn after
+Bernie, so he walks behind them; the one in his hand is drawn over his frame at
+a grip point `bernie_held_cane()` gives for each frame. A broken cane splits
+into 2x6 pieces of 4 px (`debris_burst_cane`) and throws red-and-white glints.
 
 ### Bernie's animation
 

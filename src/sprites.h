@@ -15,6 +15,7 @@
 #include "tilestyle.h"
 
 enum {
+    CANE_TILT_VARIANTS = 11,    /* -15..+15 degrees: see CANE_TILT_STEP_DEGREES */
     FLAG_FRAMES = 3,
     SHADOW_SIZES = 3,
     PUFF_SIZES = 4,             /* 3, 5, 7 and 9 pixels across */
@@ -48,11 +49,43 @@ typedef enum SpriteId {
     SPRITE_BURST_0,
     SPRITE_BURST_1,
 
+    /* Candy canes, all painted from one candy-stripe path (see sprites.c). */
+    SPRITE_CANE_STAND_0,        /* planted in the snow: CANE_TILT_VARIANTS sprites, */
+                                /* leaning from -15 to +15 degrees in 3 degree steps */
+    SPRITE_CANE_CARRY = SPRITE_CANE_STAND_0 + CANE_TILT_VARIANTS,          /* in his hand, pointing up and forward */
+    SPRITE_CANE_BACK,           /* in his hand, wound back, pointing up and back */
+    SPRITE_CANE_SWING,          /* in his hand, held out forward as a sword */
+    SPRITE_CANE_SPIN,           /* thrown, tumbling (turned in quarter turns) */
+    SPRITE_CANE_BITS,           /* a straight length of cane: what pieces are cut from */
+
     SPRITE_SHADOW_0,            /* a blob shadow: large, medium, small */
     SPRITE_PUFF_0 = SPRITE_SHADOW_0 + SHADOW_SIZES,    /* dust balls, small to large */
 
     SPRITE_COUNT = SPRITE_PUFF_0 + PUFF_SIZES
 } SpriteId;
+
+/*
+ * Where each cane sprite is gripped or planted, in its own pixels (x from the
+ * left, y from the top), for a sprite facing right. For a flipped one the
+ * renderer mirrors the x.
+ */
+enum {
+    CANE_STAND_BASE_X = 14,     /* the shaft's middle... */
+    CANE_STAND_BASE_Y = 25,     /* ...where it meets the snow */
+    CANE_CARRY_GRIP_X = 3,
+    CANE_CARRY_GRIP_Y = 20,
+    CANE_BACK_GRIP_X = 19,
+    CANE_BACK_GRIP_Y = 20,
+    CANE_SWING_GRIP_X = 1,
+    CANE_SWING_GRIP_Y = 8
+};
+
+/*
+ * The planted-cane sprite that leans `tilt` degrees (clamped to what exists,
+ * rounded to the nearest step), for a sprite drawn flipped when `flipped`: a
+ * mirrored sprite leans the other way, so this picks the opposite one.
+ */
+SpriteId sprite_cane_stand(float tilt, bool flipped);
 
 typedef struct SpriteSheet {
     SDL_Texture *atlas;

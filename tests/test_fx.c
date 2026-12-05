@@ -90,6 +90,43 @@ static void test_landing_raises_dust(void)
     game_free(&game);
 }
 
+static void test_taking_or_breaking_a_cane_throws_off_glints(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 5);
+    step(&game, &fx, &input, 0, 10);
+    CHECK(count_kind(&fx, PARTICLE_SPARKLE) == 0);
+
+    /* Stand in front of the room's cane and take it as a sword. */
+    game.player.body.pos.x = game.canes.items[0].base.x - 6.0f;
+    step(&game, &fx, &input, 0, 3);
+    const int before = count_kind(&fx, PARTICLE_SPARKLE);
+    step(&game, &fx, &input, BUTTON_DOWN, 2);
+    CHECK(canes_count(&game.canes) == 0);
+    CHECK(count_kind(&fx, PARTICLE_SPARKLE) > before);
+
+    /* Let those fade, then break the sword on a present with its last hit. */
+    step(&game, &fx, &input, 0, 60);
+    CHECK(count_kind(&fx, PARTICLE_SPARKLE) == 0);
+    game.player.sword_hits = 1;
+    const int col = (int)(game.canes.items[0].base.x / (float)TILE_SIZE) + 1;
+    tilemap_set(&game.map, col, 11, TILE_PRESENT);
+    step(&game, &fx, &input, BUTTON_PUNCH, 1);
+    step(&game, &fx, &input, 0, 12);
+    CHECK(!player_has_sword(&game.player));
+    int cane_pieces = 0;
+    for (int i = 0; i < MAX_DEBRIS; i++) {
+        cane_pieces += game.debris.items[i].active &&
+                       game.debris.items[i].source == DEBRIS_FROM_CANE;
+    }
+    CHECK(cane_pieces == CANE_PIECE_COLS * CANE_PIECE_ROWS);
+    CHECK(count_kind(&fx, PARTICLE_SPARKLE) > 4);
+    game_free(&game);
+}
+
 static void test_dust_always_dies(void)
 {
     Game game;
@@ -252,6 +289,7 @@ void test_fx(void)
     test_snow_fills_the_screen_in_three_depths();
     test_flakes_fall_and_stay_on_screen();
     test_landing_raises_dust();
+    test_taking_or_breaking_a_cane_throws_off_glints();
     test_dust_always_dies();
     test_standing_still_breathes_out();
     test_running_on_snow_kicks_up_snow();

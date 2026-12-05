@@ -370,6 +370,9 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
                            (float)(BASE_SURFACE_ROW * TILE_SIZE) };
     level->goal_col = p.length_cols - GOAL_FROM_END_COLS;
     level->goal_row = surface_row(&b);
+    (void)canes_place(&level->canes, &level->map, seed,
+                      SPAWN_COL + CANE_EDGE_MARGIN_COLS,
+                      level->goal_col - CANE_EDGE_MARGIN_COLS);
     return true;
 }
 
