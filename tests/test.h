@@ -46,6 +46,7 @@ void test_levels(void);
 void test_camera(void);
 void test_levelgen(void);
 void test_game(void);
+void test_fx(void);
 void test_player(void);
 
 #endif /* BERNIE_TEST_H */

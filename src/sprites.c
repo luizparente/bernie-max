@@ -1,10 +1,12 @@
 #include "sprites.h"
 
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "config.h"
+#include "paint.h"
 
 /* ------------------------------------------------------------------------
  * Palette. Every art glyph maps to one colour; '.' is transparent.
@@ -45,6 +47,7 @@ static const PaletteEntry k_palette[] = {
     { 'I', 0x7fa0cc },  /* ice brick */
     { 'J', 0x4a6592 },  /* ice brick mortar */
     { 'G', 0x2f9a4a },  /* ribbon / holly green */
+    { 'z', 0x0c1233 },  /* cast shadows */
 };
 
 static bool palette_lookup(char key, uint32_t *rgb)
@@ -313,79 +316,6 @@ BITMAP(k_duck_body_b,
     "KBBBBKKBBBBK",
     "KbbbbK......");
 
-/* ---- Tiles (16x16) ------------------------------------------------------ */
-BITMAP(k_tile_ground_top,
-    "wwwwwwwwwwwwwwww",
-    "wwwwwwwwwwwwwwww",
-    "WWWwwwwwwWWwwwww",
-    "wwwwwwwwwwwwwwww",
-    "cwwwwcwwwwwwcwww",
-    "ccwwccccwwwwccwc",
-    "dcccdDddcccdddcc",
-    "dddddeddddDdddde",
-    "dedddddDdddeddDd",
-    "dddDddddedddddDd",
-    "DddddedddddDdddd",
-    "dddeddddDdddeddd",
-    "ddddddedddddddDd",
-    "DddDdddddeddddde",
-    "dddddDddddddDddd",
-    "dedddddeddddddde");
-
-BITMAP(k_tile_ground,
-    "dddddeddddDdddde",
-    "dedddddDdddeddDd",
-    "dddDddddedddddDd",
-    "DddddedddddDdddd",
-    "dddeddddDdddeddd",
-    "ddddddedddddddDd",
-    "DddDdddddeddddde",
-    "dddddDddddddDddd",
-    "dedddddeddddddde",
-    "dddDddddedddDddd",
-    "ddeddddddDddddDd",
-    "DdddddeddddedddD",
-    "dddDdddddddddedd",
-    "ddddeddDddddddDd",
-    "dedddddddeddDddd",
-    "dddddeddddDdddde");
-
-BITMAP(k_tile_brick,
-    "JJJJJJJJJJJJJJJJ",
-    "iiiiiiiJiiiiiiiJ",
-    "iIIIIIIJiIIIIIIJ",
-    "iIIIIIIJiIIIIIIJ",
-    "iIIIIIIJiIIIIIIJ",
-    "iIIIIIIJiIIIIIIJ",
-    "IIIIIIIJIIIIIIIJ",
-    "JJJJJJJJJJJJJJJJ",
-    "iiiJiiiiiiiJiiii",
-    "iIIJiIIIIIIJiIII",
-    "iIIJiIIIIIIJiIII",
-    "iIIJiIIIIIIJiIII",
-    "iIIJiIIIIIIJiIII",
-    "IIIJIIIIIIIJIIII",
-    "JJJJJJJJJJJJJJJJ",
-    "JJJJJJJJJJJJJJJJ");
-
-BITMAP(k_tile_present,
-    "rrrrrrrrrrrrrrrr",
-    "rRRRRRYGGYRRRRRr",
-    "rRWRRYGyyGYRRRRr",
-    "rRRRRRRYYRRRRRRr",
-    "rRRRRRRYYRRRRRRr",
-    "rRRRRRRYYRRRRRRr",
-    "rRRRRRRYYRRRRRRr",
-    "rYYYYYYYYYYYYYYr",
-    "ryyyyyyyyyyyyyyr",
-    "rRRRRRRYyRRRRRRr",
-    "rRRRRRRYyRRRRRRr",
-    "rRRRRRRYyRRRRRRr",
-    "rRRRRRRYyRRRRRrr",
-    "rRRRRRRYyRRRRrrr",
-    "rRRRRRRYyRRrrrrr",
-    "rrrrrrrrrrrrrrrr");
-
 /* ---- Goal pole (16x16 tiles) -------------------------------------------- */
 /* A candy-cane pole: two-tile stripes that run diagonally round it. */
 BITMAP(k_goal_pole,
@@ -406,24 +336,47 @@ BITMAP(k_goal_pole,
     "......KWWK......",
     "......KWRK......");
 
-/* The top: a gold star above the pole and a holly-green flag on it. */
+/* The top: a gold star above the pole. The flag is a separate, animated sprite
+ * attached to the right of the pole at (10, 8). */
 BITMAP(k_goal_top,
     ".......KK.......",
     "......KYYK......",
     ".....KYYYYK.....",
     "..KKKYYWYYKKK...",
-    "..KYYYYYYYYYYK..",
+    "..KYYYYWYYYYYK..",
     "...KYYYYYYYYK...",
     "....KyYYYYyK....",
     ".....KYKKYK.....",
-    "......KKKRRKKKK.",
-    "......KRRKGGGGKK",
-    "......KRWKGGGGGK",
-    "......KWWKGGGGKK",
-    "......KWRKGGKK..",
-    "......KRRKKK....",
+    "......KRRK......",
     "......KRWK......",
-    "......KWWK......");
+    "......KWWK......",
+    "......KWRK......",
+    "......KRRK......",
+    "......KRWK......",
+    "......KWWK......",
+    "......KWRK......");
+
+/* Holly-green flag, three frames of it rippling in the night wind. */
+BITMAP(k_flag_0,
+    "KKKKK.",
+    "GGGGGK",
+    "GGGGKK",
+    "GGGKK.",
+    "KKKK..");
+
+BITMAP(k_flag_1,
+    "KKKKKK",
+    "GGGGGK",
+    "GGGGGK",
+    "GGGGK.",
+    "KKKK..");
+
+BITMAP(k_flag_2,
+    "KKKK..",
+    "GGGGK.",
+    "GGGGGK",
+    "GGGGKK",
+    "KKKK..");
 
 /* ---- Snowball and its burst (8x8) -------------------------------------- */
 BITMAP(k_snowball,
@@ -456,8 +409,50 @@ BITMAP(k_burst_1,
     "w......w",
     "........");
 
+/* ---- Present: a template, recoloured per variant ------------------------ */
+/*
+ * o outline   L box light   b box   d box shade
+ * Q ribbon light   R ribbon   P ribbon shade
+ */
+BITMAP(k_present,
+    "oooooooooooooooo",
+    "oLLLLLQQQQLLLLdo",
+    "oLbbbQRPPRQbbbdo",
+    "oLbbbbQRRPbbbbdo",
+    "oLbbbbQRRPbbbbdo",
+    "oLbbbbQRRPbbbbdo",
+    "oLbbbbQRRPbbbbdo",
+    "oQQQQQQQQQQQQQQo",
+    "oRRRRRRRRRRRRRRo",
+    "oLbbbbQRRPbbbbdo",
+    "oLbbbbQRRPbbbbdo",
+    "oLbbbbQRRPbbbbdo",
+    "oLbbbbQRRPbbbbdo",
+    "oLddddQRRPdddddo",
+    "oddddddRRPdddddo",
+    "oooooooooooooooo");
+
+/* ---- Shadows: a flat dark blob, in three sizes (alpha set when drawn) --- */
+BITMAP(k_shadow_0,
+    "..zzzzzzzzzzzz..",
+    ".zzzzzzzzzzzzzz.",
+    "..zzzzzzzzzzzz..");
+
+BITMAP(k_shadow_1,
+    "..zzzzzzzz..",
+    ".zzzzzzzzzz.",
+    "..zzzzzzzz..");
+
+BITMAP(k_shadow_2,
+    ".zzzzzz.",
+    "..zzzz..");
+
 /* ------------------------------------------------------------------------
- * Sprite definitions: each sprite is a stack of bitmaps drawn in order.
+ * Sprite definitions
+ *
+ * Hand-drawn sprites are a stack of bitmaps drawn in order. Terrain and the
+ * small effects are painted by code (`paint`), because they come in many
+ * variants that would otherwise be dozens of near-identical bitmaps.
  * ---------------------------------------------------------------------- */
 
 #define MAX_LAYERS 5
@@ -468,11 +463,16 @@ typedef struct Layer {
     int y;
 } Layer;
 
+/* Paints one sprite whose top-left cell is (x, y) in the atlas. */
+typedef void (*PaintFn)(SDL_Surface *s, int x, int y, int arg);
+
 typedef struct SpriteDef {
     int w;
     int h;
     int layer_count;
     Layer layers[MAX_LAYERS];
+    PaintFn paint;      /* used instead of the layers when set */
+    int arg;
 } SpriteDef;
 
 /*
@@ -489,14 +489,14 @@ typedef struct SpriteDef {
     { PLAYER_CELL, PLAYER_CELL, 3, {                                         \
         { &(legs), BODY_X, 18 },                                             \
         { &(torso), (torso_x), 12 },                                         \
-        { &k_head, HEAD_X, (head_y) } } }
+        { &k_head, HEAD_X, (head_y) } }, NULL, 0 }
 
 /* Walking frames: like STANDING, with the 14px-wide stride legs. */
 #define WALKING(legs, torso, head_y)                                         \
     { PLAYER_CELL, PLAYER_CELL, 3, {                                         \
         { &(legs), BODY_X - 1, 18 },                                         \
         { &(torso), BODY_X + 1, 12 },                                        \
-        { &k_head, HEAD_X, (head_y) } } }
+        { &k_head, HEAD_X, (head_y) } }, NULL, 0 }
 
 /* Punching while walking: the punch pose over the stride legs. */
 #define PUNCH_WALKING(legs)                                                  \
@@ -504,16 +504,20 @@ typedef struct SpriteDef {
         { &(legs), BODY_X - 1, 18 },                                         \
         { &k_torso_punch, BODY_X, 12 },                                      \
         { &k_head, HEAD_X, 0 },                                              \
-        { &k_arm_fwd, 9, 11 } } }
+        { &k_arm_fwd, 9, 11 } }, NULL, 0 }
 
 /* The same, crouched. */
 #define PUNCH_DUCK_WALKING(body)                                             \
     { PLAYER_CELL, PLAYER_CELL, 3, {                                         \
         { &(body), BODY_X, 18 },                                             \
         { &k_head, HEAD_X, 8 },                                              \
-        { &k_arm_fwd, 9, 16 } } }
+        { &k_arm_fwd, 9, 16 } }, NULL, 0 }
 
-static const SpriteDef k_sprite_defs[SPRITE_COUNT] = {
+/* A hand-drawn sprite made of a single bitmap. */
+#define SINGLE(bitmap, w_, h_)                                               \
+    { (w_), (h_), 1, { { &(bitmap), 0, 0 } }, NULL, 0 }
+
+static const SpriteDef k_sprite_defs[] = {
     [SPRITE_PLAYER_IDLE]      = STANDING(k_legs_stand,    k_torso_idle,  BODY_X, 0),
     [SPRITE_PLAYER_WALK_0]    = WALKING(k_legs_stride_a, k_torso_swing_a, 0),
     [SPRITE_PLAYER_WALK_1]    = STANDING(k_legs_stand,    k_torso_idle,  BODY_X, 1),
@@ -525,14 +529,14 @@ static const SpriteDef k_sprite_defs[SPRITE_COUNT] = {
         { &k_legs_stand, BODY_X, 18 },
         { &k_torso_punch, BODY_X, 12 },
         { &k_head, HEAD_X, 0 },
-        { &k_arm_fwd, 9, 11 } } },
+        { &k_arm_fwd, 9, 11 } }, NULL, 0 },
     [SPRITE_PLAYER_PUNCH_WALK_0] = PUNCH_WALKING(k_legs_stride_a),
     [SPRITE_PLAYER_PUNCH_WALK_1] = PUNCH_WALKING(k_legs_stride_b),
     [SPRITE_PLAYER_PUNCH_AIR] = { PLAYER_CELL, PLAYER_CELL, 4, {
         { &k_legs_jump, BODY_X, 18 },
         { &k_torso_punch, BODY_X, 12 },
         { &k_head, HEAD_X, 0 },
-        { &k_arm_fwd, 9, 11 } } },
+        { &k_arm_fwd, 9, 11 } }, NULL, 0 },
 
     /* Snow cycle. Leaning down the head and torso drop and push forward; the
      * ball is the 8px snowball bitmap just behind the fist, where it will
@@ -541,28 +545,28 @@ static const SpriteDef k_sprite_defs[SPRITE_COUNT] = {
         { &k_legs_stand, BODY_X, 18 },
         { &k_torso_punch, BODY_X + 1, 13 },
         { &k_head, HEAD_X + 2, 2 },
-        { &k_arm_bend, 14, 14 } } },
+        { &k_arm_bend, 14, 14 } }, NULL, 0 },
     [SPRITE_PLAYER_SNOW_SCOOP] = { PLAYER_CELL, PLAYER_CELL, 4, {
         { &k_legs_stand, BODY_X, 18 },
         { &k_torso_punch, BODY_X + 1, 14 },
         { &k_head, HEAD_X + 3, 4 },
-        { &k_arm_scoop, 14, 15 } } },
+        { &k_arm_scoop, 14, 15 } }, NULL, 0 },
     [SPRITE_PLAYER_SNOW_WIND] = { PLAYER_CELL, PLAYER_CELL, 4, {
         { &k_legs_stand, BODY_X, 18 },
         { &k_torso_punch, BODY_X, 12 },
         { &k_arm_wind, 0, 5 },
-        { &k_head, HEAD_X, 0 } } },
+        { &k_head, HEAD_X, 0 } }, NULL, 0 },
     [SPRITE_PLAYER_SNOW_SWING] = { PLAYER_CELL, PLAYER_CELL, 5, {
         { &k_legs_stand, BODY_X, 18 },
         { &k_torso_punch, BODY_X, 12 },
         { &k_head, HEAD_X, 0 },
         { &k_snowball, 16, 8 },
-        { &k_arm_throw, 9, 9 } } },
+        { &k_arm_throw, 9, 9 } }, NULL, 0 },
     [SPRITE_PLAYER_SNOW_THROW] = { PLAYER_CELL, PLAYER_CELL, 4, {
         { &k_legs_stand, BODY_X, 18 },
         { &k_torso_punch, BODY_X, 12 },
         { &k_head, HEAD_X, 0 },
-        { &k_arm_throw, 9, 9 } } },
+        { &k_arm_throw, 9, 9 } }, NULL, 0 },
 
     /* Uppercut: the head shrugs 3px down into the raised shoulder and the
      * small fist (drawn last, in front) rises just above it, flush with the
@@ -571,63 +575,426 @@ static const SpriteDef k_sprite_defs[SPRITE_COUNT] = {
         { &k_legs_jump, BODY_X, 18 },
         { &k_torso_up, BODY_X, 12 },
         { &k_head, HEAD_X, 3 },
-        { &k_arm_up, 8, 2 } } },
+        { &k_arm_up, 8, 2 } }, NULL, 0 },
 
     /* Ducking: a 16px-tall box, so everything sits in the bottom 16 rows. */
     [SPRITE_PLAYER_DUCK] = { PLAYER_CELL, PLAYER_CELL, 2, {
         { &k_duck_body, BODY_X, 18 },
-        { &k_head, HEAD_X, 8 } } },
+        { &k_head, HEAD_X, 8 } }, NULL, 0 },
     [SPRITE_PLAYER_DUCK_WALK_0] = { PLAYER_CELL, PLAYER_CELL, 2, {
         { &k_duck_body_a, BODY_X, 18 },
-        { &k_head, HEAD_X, 8 } } },
+        { &k_head, HEAD_X, 8 } }, NULL, 0 },
     [SPRITE_PLAYER_DUCK_WALK_1] = { PLAYER_CELL, PLAYER_CELL, 2, {
         { &k_duck_body_b, BODY_X, 18 },
-        { &k_head, HEAD_X, 8 } } },
+        { &k_head, HEAD_X, 8 } }, NULL, 0 },
     [SPRITE_PLAYER_PUNCH_DUCK_WALK_0] = PUNCH_DUCK_WALKING(k_duck_body_a),
     [SPRITE_PLAYER_PUNCH_DUCK_WALK_1] = PUNCH_DUCK_WALKING(k_duck_body_b),
     [SPRITE_PLAYER_PUNCH_DUCK] = { PLAYER_CELL, PLAYER_CELL, 3, {
         { &k_duck_body, BODY_X, 18 },
         { &k_head, HEAD_X, 8 },
-        { &k_arm_fwd, 9, 16 } } },
+        { &k_arm_fwd, 9, 16 } }, NULL, 0 },
 
-    [SPRITE_TILE_GROUND_TOP] = { TILE_SIZE, TILE_SIZE, 1, { { &k_tile_ground_top, 0, 0 } } },
-    [SPRITE_TILE_GROUND]     = { TILE_SIZE, TILE_SIZE, 1, { { &k_tile_ground, 0, 0 } } },
-    [SPRITE_TILE_BRICK]      = { TILE_SIZE, TILE_SIZE, 1, { { &k_tile_brick, 0, 0 } } },
-    [SPRITE_TILE_PRESENT]    = { TILE_SIZE, TILE_SIZE, 1, { { &k_tile_present, 0, 0 } } },
-    [SPRITE_GOAL_TOP]        = { TILE_SIZE, TILE_SIZE, 1, { { &k_goal_top, 0, 0 } } },
-    [SPRITE_GOAL_POLE]       = { TILE_SIZE, TILE_SIZE, 1, { { &k_goal_pole, 0, 0 } } },
+    [SPRITE_GOAL_TOP]      = SINGLE(k_goal_top, TILE_SIZE, TILE_SIZE),
+    [SPRITE_GOAL_POLE]     = SINGLE(k_goal_pole, TILE_SIZE, TILE_SIZE),
+    [SPRITE_GOAL_FLAG_0]   = SINGLE(k_flag_0, 6, 5),
+    [SPRITE_GOAL_FLAG_0 + 1] = SINGLE(k_flag_1, 6, 5),
+    [SPRITE_GOAL_FLAG_0 + 2] = SINGLE(k_flag_2, 6, 5),
 
-    [SPRITE_SNOWBALL] = { 8, 8, 1, { { &k_snowball, 0, 0 } } },
-    [SPRITE_BURST_0]  = { 8, 8, 1, { { &k_burst_0, 0, 0 } } },
-    [SPRITE_BURST_1]  = { 8, 8, 1, { { &k_burst_1, 0, 0 } } },
+    [SPRITE_SNOWBALL] = SINGLE(k_snowball, 8, 8),
+    [SPRITE_BURST_0]  = SINGLE(k_burst_0, 8, 8),
+    [SPRITE_BURST_1]  = SINGLE(k_burst_1, 8, 8),
+
+    [SPRITE_SHADOW_0] = SINGLE(k_shadow_0, 16, 3),
+    [SPRITE_SHADOW_0 + 1] = SINGLE(k_shadow_1, 12, 3),
+    [SPRITE_SHADOW_0 + 2] = SINGLE(k_shadow_2, 8, 2),
 };
 
 /* ------------------------------------------------------------------------
- * Software drawing onto SDL surfaces
+ * Colour helpers for the painters. Shadows lean violet and highlights lean
+ * warm or moonlit: shifting the hue as well as the brightness is what keeps
+ * pixel art from looking flat.
+ * ---------------------------------------------------------------------- */
+
+#define SNOW_HI     0xfbfdff
+#define SNOW_LIT    0xe2eefc
+#define SNOW_MID    0xc2d5f3
+#define SNOW_SHADE  0x9bb3e2
+#define SNOW_DEEP   0x7488c4
+
+#define EARTH_LIGHT 0x7d5642
+#define EARTH_BASE  0x64443b
+#define EARTH_MID   0x4f3637
+#define EARTH_DARK  0x3a2a31
+#define EARTH_FROST 0xa9c3ea
+#define STONE_LIGHT 0x9d96b0
+#define STONE_DARK  0x625c7e
+#define OVERHANG_SHADOW 0x1f1f4a
+
+static int hash_range(uint32_t hash, int low, int high)
+{
+    return low + (int)(hash % (uint32_t)(high - low + 1));
+}
+
+/* ---- Ground: snow-capped top and frozen earth -------------------------- */
+
+#define TILE_EDGE_LEFT_BIT  1
+#define TILE_EDGE_RIGHT_BIT 2
+
+static void paint_earth_pixel(SDL_Surface *s, int tx, int ty, int px, int py,
+                              int variant)
+{
+    const uint32_t salt = (uint32_t)variant * 977u + 5u;
+    const uint32_t n = hash2(px / 2, py, salt) >> 8;
+    uint32_t rgb = EARTH_BASE;
+    switch (n % 11u) {
+    case 0: case 1: rgb = EARTH_DARK; break;
+    case 2: rgb = EARTH_MID; break;
+    case 3: case 4: rgb = EARTH_LIGHT; break;
+    default: break;
+    }
+    paint_put(s, tx + px, ty + py, rgb, 255);
+}
+
+/* A small stone: a lit top row over a shaded bottom row, with a dark rim. */
+static void paint_stone(SDL_Surface *s, int x, int y)
+{
+    paint_rect(s, x, y, 3, 1, STONE_LIGHT, 255);
+    paint_rect(s, x, y + 1, 3, 1, STONE_DARK, 255);
+    paint_put(s, x + 1, y, 0xd4cfe6, 255);
+}
+
+static void paint_earth(SDL_Surface *s, int tx, int ty, int arg)
+{
+    const int variant = arg / 4;
+    const int edges = arg % 4;
+
+    for (int py = 0; py < TILE_SIZE; py++) {
+        for (int px = 0; px < TILE_SIZE; px++) {
+            paint_earth_pixel(s, tx, ty, px, py, variant);
+        }
+    }
+
+    const uint32_t h = hash2(variant, 31, 0xe47u);
+    paint_stone(s, tx + hash_range(h, 1, 10), ty + hash_range(h >> 8, 7, 12));
+    if (variant & 1) {
+        paint_stone(s, tx + hash_range(h >> 4, 2, 12),
+                    ty + hash_range(h >> 12, 12, 14));
+    }
+    for (int i = 0; i < 3; i++) {   /* frost glinting in the soil */
+        const uint32_t f = hash2(variant, i, 0xf20u);
+        paint_put(s, tx + hash_range(f, 0, 15), ty + hash_range(f >> 8, 6, 15),
+                  EARTH_FROST, 255);
+    }
+    if (variant & 2) {              /* a dark root crack */
+        const int cx = hash_range(h >> 16, 3, 9);
+        paint_put(s, tx + cx, ty + 9, EARTH_DARK, 255);
+        paint_put(s, tx + cx + 1, ty + 10, EARTH_DARK, 255);
+        paint_put(s, tx + cx + 1, ty + 11, EARTH_DARK, 255);
+        paint_put(s, tx + cx + 2, ty + 12, EARTH_DARK, 255);
+    }
+
+    /* Walls: the face toward the moon (right) catches light; the one away
+     * from it sinks into shadow. */
+    for (int py = 0; py < TILE_SIZE; py++) {
+        if (edges & TILE_EDGE_LEFT_BIT) {
+            paint_put(s, tx, ty + py, 0x2a1f2e, 255);
+            paint_put(s, tx + 1, ty + py, EARTH_DARK, 255);
+        }
+        if (edges & TILE_EDGE_RIGHT_BIT) {
+            paint_put(s, tx + TILE_SIZE - 1, ty + py, 0x8f6a58, 255);
+            paint_put(s, tx + TILE_SIZE - 2, ty + py, EARTH_LIGHT, 255);
+        }
+    }
+}
+
+/*
+ * Snow cap. Each column's depth wobbles from a hash, with the occasional drip
+ * hanging below; the snow is lit on top, shaded underneath, and throws a
+ * violet shadow on the earth below. Open ends are rounded off so a ledge of
+ * snow looks like a soft drift, not a cut slab.
+ */
+static void paint_snow_top(SDL_Surface *s, int tx, int ty, int arg)
+{
+    const int variant = arg / 4;
+    const int edges = arg % 4;
+    int depth[TILE_SIZE];
+    bool drip[TILE_SIZE];
+
+    paint_earth(s, tx, ty, arg);
+
+    for (int x = 0; x < TILE_SIZE; x++) {
+        const uint32_t h = hash2(x, variant, 0x5a0u);
+        depth[x] = 5 + (int)(h % 3u);
+        drip[x] = (h >> 12) % 5u == 0 && x > 1 && x < TILE_SIZE - 2;
+    }
+    /* Smooth the profile so the lip does not look like a barcode. */
+    for (int x = 1; x < TILE_SIZE - 1; x++) {
+        if (depth[x] - depth[x - 1] > 1) {
+            depth[x] = depth[x - 1] + 1;
+        }
+    }
+
+    for (int x = 0; x < TILE_SIZE; x++) {
+        const int d = depth[x];
+        for (int y = 0; y < d + 1; y++) {       /* shadow on the soil */
+            if (y == d) {
+                uint32_t rgb;
+                int a;
+                if (paint_get(s, tx + x, ty + y, &rgb, &a)) {
+                    paint_put(s, tx + x, ty + y,
+                              rgb_mix(rgb, OVERHANG_SHADOW, 150), 255);
+                }
+            }
+        }
+        for (int y = 0; y < d; y++) {
+            uint32_t rgb = SNOW_LIT;
+            if (y == 0) {
+                rgb = SNOW_HI;
+            } else if (y >= d - 1) {
+                rgb = SNOW_SHADE;
+            } else if (y >= d - 2) {
+                rgb = SNOW_MID;
+            } else if ((hash2(x, y, (uint32_t)variant + 77u) >> 9) % 7u == 0) {
+                rgb = SNOW_HI;
+            }
+            paint_put(s, tx + x, ty + y, rgb, 255);
+        }
+        if (drip[x]) {                          /* a hanging blob of snow */
+            paint_put(s, tx + x, ty + d, SNOW_SHADE, 255);
+            paint_put(s, tx + x, ty + d + 1, SNOW_DEEP, 255);
+        }
+    }
+
+    /* Rounded ends: erase the very corner and cap the next pixel in shade. */
+    for (int side = 0; side < 2; side++) {
+        const bool open = (edges & (side == 0 ? TILE_EDGE_LEFT_BIT
+                                              : TILE_EDGE_RIGHT_BIT)) != 0;
+        if (!open) {
+            continue;
+        }
+        const int sx = side == 0 ? 0 : TILE_SIZE - 1;
+        const int in = side == 0 ? 1 : -1;
+        paint_put(s, tx + sx, ty, 0, 0);
+        paint_put(s, tx + sx + in, ty, SNOW_LIT, 255);
+        paint_put(s, tx + sx, ty + 1, side == 0 ? SNOW_SHADE : SNOW_HI, 255);
+        for (int y = 1; y < depth[sx]; y++) {
+            paint_put(s, tx + sx, ty + y, side == 0 ? SNOW_SHADE : SNOW_LIT,
+                      255);
+        }
+        paint_put(s, tx + sx, ty, 0, 0);
+    }
+}
+
+/* ---- Ice bricks --------------------------------------------------------- */
+
+#define ICE_MORTAR      0x34447f
+#define ICE_MORTAR_DARK 0x28356a
+#define ICE_TOP         0xd4e6fb
+#define ICE_LEFT        0xbad2f2
+#define ICE_BASE_HI     0x9dbbe3
+#define ICE_BASE_LO     0x89a8d8
+#define ICE_RIGHT       0x7b9ad0
+#define ICE_BOTTOM      0x6a8cc4
+#define ICE_GLOSS       0xbdd4f0
+
+/* Where in the brick pattern a pixel lies: false on mortar. */
+static bool brick_cell(int x, int y, int *x0, int *x1, int *y0, int *y1)
+{
+    if (y == 0 || y == 7 || y >= 14) {
+        return false;
+    }
+    if (y < 7) {
+        if (x == 7 || x == 15) {
+            return false;
+        }
+        *x0 = x < 7 ? 0 : 8;
+        *x1 = x < 7 ? 6 : 14;
+        *y0 = 1;
+        *y1 = 6;
+        return true;
+    }
+    if (x == 3 || x == 11) {
+        return false;
+    }
+    *x0 = x < 3 ? 0 : (x < 11 ? 4 : 12);
+    *x1 = x < 3 ? 2 : (x < 11 ? 10 : 15);
+    *y0 = 8;
+    *y1 = 13;
+    return true;
+}
+
+/* arg: bit 0 = variant, bit 1 = snow on top, bit 2 = icicles underneath. */
+static void paint_brick(SDL_Surface *s, int tx, int ty, int arg)
+{
+    const int variant = arg & 1;
+    const bool snow = (arg & 2) != 0;
+    const bool icicles = (arg & 4) != 0;
+
+    for (int y = 0; y < TILE_SIZE; y++) {
+        for (int x = 0; x < TILE_SIZE; x++) {
+            int x0 = 0;
+            int x1 = 0;
+            int y0 = 0;
+            int y1 = 0;
+            uint32_t rgb;
+            if (!brick_cell(x, y, &x0, &x1, &y0, &y1)) {
+                rgb = y == 15 ? ICE_MORTAR_DARK : ICE_MORTAR;
+            } else if (y == y0) {
+                rgb = ICE_TOP;
+            } else if (x == x0) {
+                rgb = ICE_LEFT;
+            } else if (y == y1) {
+                rgb = ICE_BOTTOM;
+            } else if (x == x1) {
+                rgb = ICE_RIGHT;
+            } else {
+                rgb = (y - y0) * 2 < (y1 - y0) ? ICE_BASE_HI : ICE_BASE_LO;
+                if ((x - y + variant * 5 + 22) % 11 == 0) {
+                    rgb = ICE_GLOSS;            /* glassy diagonal sheen */
+                }
+            }
+            paint_put(s, tx + x, ty + y, rgb, 255);
+        }
+    }
+
+    if (icicles) {
+        static const int k_spikes[2][3] = { { 2, 7, 12 }, { 4, 9, 13 } };
+        for (int i = 0; i < 3; i++) {
+            const int x = k_spikes[variant][i];
+            paint_rect(s, tx + x, ty + 11, 2, 2, SNOW_LIT, 255);
+            paint_put(s, tx + x, ty + 13, SNOW_MID, 255);
+            paint_put(s, tx + x, ty + 14, SNOW_DEEP, 255);
+            paint_put(s, tx + x + 1, ty + 11, SNOW_HI, 255);
+        }
+    }
+
+    if (snow) {
+        for (int x = 0; x < TILE_SIZE; x++) {
+            const int d = 3 + (int)(hash2(x, variant, 0xb71u) % 2u);
+            for (int y = 0; y < d; y++) {
+                paint_put(s, tx + x, ty + y,
+                          y == 0 ? SNOW_HI : (y == d - 1 ? SNOW_SHADE
+                                                         : SNOW_LIT), 255);
+            }
+            uint32_t rgb;
+            int a;
+            if (paint_get(s, tx + x, ty + d, &rgb, &a)) {
+                paint_put(s, tx + x, ty + d, rgb_mix(rgb, OVERHANG_SHADOW, 110),
+                          255);
+            }
+        }
+        paint_put(s, tx, ty, 0, 0);
+        paint_put(s, tx + TILE_SIZE - 1, ty, 0, 0);
+    }
+}
+
+/* ---- Presents ------------------------------------------------------------ */
+
+typedef struct Wrapping {
+    uint32_t outline, light, box, shade;
+    uint32_t ribbon_light, ribbon, ribbon_shade;
+} Wrapping;
+
+static const Wrapping k_wrappings[PRESENT_VARIANTS] = {
+    { 0x5a1226, 0xff6f60, 0xe0352b, 0xa3212f, 0xfff0a0, 0xffd23f, 0xc8922a },
+    { 0x0f3a2a, 0x62d67c, 0x2f9a4a, 0x1f6a3a, 0xff8272, 0xe0352b, 0x9c1f27 },
+    { 0x1a2a6a, 0x86b6ff, 0x4a7de0, 0x2f4fa8, 0xffffff, 0xe6eeff, 0xaebfe8 },
+};
+
+static void paint_present(SDL_Surface *s, int tx, int ty, int arg)
+{
+    const Wrapping *w = &k_wrappings[arg];
+
+    for (int y = 0; y < k_present.rows; y++) {
+        for (int x = 0; x < TILE_SIZE; x++) {
+            uint32_t rgb = w->box;
+            switch (k_present.lines[y][x]) {
+            case 'o': rgb = w->outline; break;
+            case 'L': rgb = w->light; break;
+            case 'd': rgb = w->shade; break;
+            case 'Q': rgb = w->ribbon_light; break;
+            case 'R': rgb = w->ribbon; break;
+            case 'P': rgb = w->ribbon_shade; break;
+            default: break;
+            }
+            paint_put(s, tx + x, ty + y, rgb, 255);
+        }
+    }
+    paint_put(s, tx + 2, ty + 2, 0xffffff, 255);    /* a point of shine */
+    paint_put(s, tx + 3, ty + 2, w->light, 255);
+}
+
+/* ---- Small effects ------------------------------------------------------- */
+
+/* A ball of snow dust: lit from the upper right, with a feathered edge. */
+static void paint_puff(SDL_Surface *s, int tx, int ty, int arg)
+{
+    const int radius = arg + 1;
+    const float centre = (float)radius;
+    const float limit = (float)radius + 0.5f;
+
+    for (int y = 0; y <= radius * 2; y++) {
+        for (int x = 0; x <= radius * 2; x++) {
+            const float dx = (float)x - centre;
+            const float dy = (float)y - centre;
+            const float dist = sqrtf(dx * dx + dy * dy);
+            if (dist > limit) {
+                continue;
+            }
+            if (dist > limit - 1.0f && ((x + y) & 1) != 0 && radius > 1) {
+                continue;                       /* feathered rim */
+            }
+            const bool shaded = (dy - dx) > (float)radius * 0.6f;
+            paint_put(s, tx + x, ty + y, shaded ? 0xb4c8ec : 0xf2f8ff, 255);
+        }
+    }
+}
+
+/* ------------------------------------------------------------------------
+ * The atlas
  * ---------------------------------------------------------------------- */
 
 #define ATLAS_WIDTH 256
 
-static void put_pixel(SDL_Surface *surface, int x, int y, uint32_t rgb)
+static SpriteDef g_defs[SPRITE_COUNT];
+
+static void define_painted(SpriteId id, int w, int h, PaintFn paint, int arg)
 {
-    if (x < 0 || y < 0 || x >= surface->w || y >= surface->h) {
-        return;
-    }
-    Uint8 *row = (Uint8 *)surface->pixels + (size_t)y * (size_t)surface->pitch;
-    const Uint32 color = SDL_MapRGBA(surface->format,
-                                     (Uint8)(rgb >> 16), (Uint8)(rgb >> 8),
-                                     (Uint8)rgb, 255);
-    memcpy(row + (size_t)x * sizeof color, &color, sizeof color);
+    g_defs[id] = (SpriteDef){ w, h, 0, { { NULL, 0, 0 } }, paint, arg };
 }
 
-static void fill_rect(SDL_Surface *surface, int x, int y, int w, int h,
-                      uint32_t rgb)
+/* Fills the table: the hand-drawn entries, then the painted ranges. */
+static void define_sprites(void)
 {
-    for (int py = y; py < y + h; py++) {
-        for (int px = x; px < x + w; px++) {
-            put_pixel(surface, px, py, rgb);
-        }
+    memset(g_defs, 0, sizeof g_defs);
+    for (size_t i = 0; i < sizeof k_sprite_defs / sizeof k_sprite_defs[0]; i++) {
+        g_defs[i] = k_sprite_defs[i];
     }
+    for (int i = 0; i < GROUND_VARIANTS * 4; i++) {
+        define_painted(SPRITE_TILE_SNOW_0 + i, TILE_SIZE, TILE_SIZE,
+                       paint_snow_top, i);
+        define_painted(SPRITE_TILE_EARTH_0 + i, TILE_SIZE, TILE_SIZE,
+                       paint_earth, i);
+    }
+    for (int i = 0; i < BRICK_VARIANTS * 4; i++) {
+        define_painted(SPRITE_TILE_BRICK_0 + i, TILE_SIZE, TILE_SIZE,
+                       paint_brick, i);
+    }
+    for (int i = 0; i < PRESENT_VARIANTS; i++) {
+        define_painted(SPRITE_TILE_PRESENT_0 + i, TILE_SIZE, TILE_SIZE,
+                       paint_present, i);
+    }
+    for (int i = 0; i < PUFF_SIZES; i++) {
+        define_painted(SPRITE_PUFF_0 + i, 2 * (i + 1) + 1, 2 * (i + 1) + 1,
+                       paint_puff, i);
+    }
+}
+
+/* Whether a sprite is hand-drawn character art that gets the moonlit finish. */
+static bool wants_polish(SpriteId id)
+{
+    return id < SPRITE_TILE_SNOW_0 || (id >= SPRITE_GOAL_TOP &&
+                                       id <= SPRITE_BURST_1);
 }
 
 static bool blit_bitmap(SDL_Surface *surface, const Bitmap *bitmap,
@@ -652,22 +1019,107 @@ static bool blit_bitmap(SDL_Surface *surface, const Bitmap *bitmap,
                         line[col]);
                 return false;
             }
-            put_pixel(surface, dst_x + (int)col, dst_y + row, rgb);
+            paint_put(surface, dst_x + (int)col, dst_y + row, rgb, 255);
         }
     }
     return true;
 }
 
-static SDL_Surface *create_surface(int w, int h)
+/*
+ * The moonlit finish for hand-drawn sprites, applied to the finished pixels
+ * so every pose gets it without being redrawn:
+ *  - "selective outlining": the near-black outline takes a dark shade of the
+ *    colour it borders (a plum line round skin, a deep green round the shirt)
+ *    instead of one flat black, which is what makes old art feel modern;
+ *  - rim light: edges facing the moon (upper right) catch a cool blue-white
+ *    glint, and the top edge a warm one;
+ *  - edges facing away sink toward violet.
+ */
+#define OUTLINE_RGB     0x1b1018
+#define OUTLINE_FALLBACK 0x160f26
+#define OUTLINE_INK     0x140c2e
+#define RIM_MOON        0xcfe4ff
+#define RIM_TOP         0xfff4d8
+#define SHADE_SIDE      0x3a2d6e
+#define SHADE_BOTTOM    0x2a2060
+#define POLISH_MAX      32
+
+typedef struct Texel {
+    uint32_t rgb;
+    int alpha;
+} Texel;
+
+static void polish_sprite(SDL_Surface *s, SDL_Rect r)
 {
-    SDL_Surface *surface = SDL_CreateRGBSurfaceWithFormat(
-        0, w, h, 32, SDL_PIXELFORMAT_RGBA32);
-    if (surface == NULL) {
-        fprintf(stderr, "SDL_CreateRGBSurface failed: %s\n", SDL_GetError());
-        return NULL;
+    Texel copy[POLISH_MAX][POLISH_MAX];
+
+    if (r.w > POLISH_MAX || r.h > POLISH_MAX) {
+        return;
     }
-    SDL_FillRect(surface, NULL, 0);     /* fully transparent */
-    return surface;
+    for (int y = 0; y < r.h; y++) {
+        for (int x = 0; x < r.w; x++) {
+            copy[y][x] = (Texel){ 0, 0 };
+            (void)paint_get(s, r.x + x, r.y + y, &copy[y][x].rgb,
+                            &copy[y][x].alpha);
+        }
+    }
+
+    static const int k_dx[4] = { 0, 1, 0, -1 };    /* up, right, down, left */
+    static const int k_dy[4] = { -1, 0, 1, 0 };
+
+    for (int y = 0; y < r.h; y++) {
+        for (int x = 0; x < r.w; x++) {
+            const Texel t = copy[y][x];
+            if (t.alpha == 0) {
+                continue;
+            }
+            bool edge[4];           /* neighbour is empty or outline */
+            int sum_r = 0;
+            int sum_g = 0;
+            int sum_b = 0;
+            int fills = 0;
+            for (int d = 0; d < 4; d++) {
+                const int nx = x + k_dx[d];
+                const int ny = y + k_dy[d];
+                Texel n = { 0, 0 };
+                if (nx >= 0 && ny >= 0 && nx < r.w && ny < r.h) {
+                    n = copy[ny][nx];
+                }
+                edge[d] = n.alpha == 0 || n.rgb == OUTLINE_RGB;
+                if (n.alpha != 0 && n.rgb != OUTLINE_RGB) {
+                    sum_r += rgb_r(n.rgb);
+                    sum_g += rgb_g(n.rgb);
+                    sum_b += rgb_b(n.rgb);
+                    fills++;
+                }
+            }
+
+            uint32_t rgb = t.rgb;
+            if (t.rgb == OUTLINE_RGB) {
+                rgb = OUTLINE_FALLBACK;
+                if (fills > 0) {
+                    const uint32_t avg = ((uint32_t)(sum_r / fills) << 16) |
+                                         ((uint32_t)(sum_g / fills) << 8) |
+                                         (uint32_t)(sum_b / fills);
+                    rgb = rgb_mix(avg, OUTLINE_INK, 190);
+                }
+            } else {
+                if (edge[1]) {
+                    rgb = rgb_mix(rgb, RIM_MOON, 64);
+                }
+                if (edge[0]) {
+                    rgb = rgb_mix(rgb, RIM_TOP, 34);
+                }
+                if (edge[3] && !edge[1]) {
+                    rgb = rgb_mix(rgb, SHADE_SIDE, 38);
+                }
+                if (edge[2]) {
+                    rgb = rgb_mix(rgb, SHADE_BOTTOM, 44);
+                }
+            }
+            paint_put(s, r.x + x, r.y + y, rgb, t.alpha);
+        }
+    }
 }
 
 /* Places every sprite left-to-right, wrapping rows; returns atlas height. */
@@ -678,7 +1130,7 @@ static int layout_atlas(SDL_Rect rects[SPRITE_COUNT])
     int row_height = 0;
 
     for (int id = 0; id < SPRITE_COUNT; id++) {
-        const SpriteDef *def = &k_sprite_defs[id];
+        const SpriteDef *def = &g_defs[id];
         if (x + def->w > ATLAS_WIDTH) {
             x = 0;
             y += row_height;
@@ -693,13 +1145,18 @@ static int layout_atlas(SDL_Rect rects[SPRITE_COUNT])
 
 static SDL_Surface *build_atlas_surface(SDL_Rect rects[SPRITE_COUNT])
 {
-    SDL_Surface *surface = create_surface(ATLAS_WIDTH, layout_atlas(rects));
+    define_sprites();
+    SDL_Surface *surface = paint_surface(ATLAS_WIDTH, layout_atlas(rects));
     if (surface == NULL) {
         return NULL;
     }
 
     for (int id = 0; id < SPRITE_COUNT; id++) {
-        const SpriteDef *def = &k_sprite_defs[id];
+        const SpriteDef *def = &g_defs[id];
+        if (def->paint != NULL) {
+            def->paint(surface, rects[id].x, rects[id].y, def->arg);
+            continue;
+        }
         if (def->layer_count == 0) {
             fprintf(stderr, "sprite %d has no definition\n", id);
             SDL_FreeSurface(surface);
@@ -713,268 +1170,16 @@ static SDL_Surface *build_atlas_surface(SDL_Rect rects[SPRITE_COUNT])
                 return NULL;
             }
         }
+        if (wants_polish((SpriteId)id)) {
+            polish_sprite(surface, rects[id]);
+        }
     }
     return surface;
 }
 
 /* ------------------------------------------------------------------------
- * Background: a moonlit snowy night, painted once with plain pixel maths.
- * ---------------------------------------------------------------------- */
-
-#define SKY_BAND_HEIGHT 32
-#define SKY_DITHER_ROWS 4
-
-static const uint32_t k_sky_bands[] = {
-    0x090d29, 0x0f1a45, 0x172b63, 0x234680, 0x37629c, 0x5380b4, 0x7aa0c6,
-};
-#define SKY_BAND_COUNT ((int)(sizeof k_sky_bands / sizeof k_sky_bands[0]))
-
-static void paint_sky(SDL_Surface *s)
-{
-    for (int y = 0; y < s->h; y++) {
-        int band = y / SKY_BAND_HEIGHT;
-        const int into_band = y % SKY_BAND_HEIGHT;
-        if (band >= SKY_BAND_COUNT) {
-            band = SKY_BAND_COUNT - 1;
-        }
-        for (int x = 0; x < s->w; x++) {
-            uint32_t rgb = k_sky_bands[band];
-            /* Checkerboard dither where one band melts into the next. */
-            if (band + 1 < SKY_BAND_COUNT &&
-                into_band >= SKY_BAND_HEIGHT - SKY_DITHER_ROWS) {
-                const bool solid_next = (into_band >= SKY_BAND_HEIGHT - 2)
-                    ? ((x + y) & 1) == 0
-                    : (x & 1) == 0 && (y & 1) == 0;
-                if (solid_next) {
-                    rgb = k_sky_bands[band + 1];
-                }
-            }
-            put_pixel(s, x, y, rgb);
-        }
-    }
-}
-
-static void paint_stars(SDL_Surface *s)
-{
-    uint32_t seed = 0x2545f491u;    /* fixed seed: the sky never changes */
-    const int star_count = 56 * s->w / MIN_SCREEN_W;    /* same density */
-    for (int i = 0; i < star_count; i++) {
-        seed = seed * 1664525u + 1013904223u;
-        const int x = (int)((seed >> 8) % (uint32_t)s->w);
-        seed = seed * 1664525u + 1013904223u;
-        const int y = (int)((seed >> 8) % 112u);
-        const uint32_t rgb = (i % 5 == 0) ? 0xfff2b0 : 0xdce8ff;
-        put_pixel(s, x, y, rgb);
-        if (i % 7 == 0) {   /* a few twinkle crosses */
-            put_pixel(s, x - 1, y, rgb & 0x8f9fbf);
-            put_pixel(s, x + 1, y, rgb & 0x8f9fbf);
-            put_pixel(s, x, y - 1, rgb & 0x8f9fbf);
-            put_pixel(s, x, y + 1, rgb & 0x8f9fbf);
-        }
-    }
-}
-
-static void paint_moon(SDL_Surface *s)
-{
-    const int cx = s->w * 206 / MIN_SCREEN_W;   /* upper right, at any width */
-    const int cy = 38;
-    for (int y = -14; y <= 14; y++) {
-        for (int x = -14; x <= 14; x++) {
-            if (x * x + y * y > 13 * 13) {
-                continue;
-            }
-            const bool crater = (x + 4) * (x + 4) + (y - 3) * (y - 3) < 6 ||
-                                (x - 5) * (x - 5) + (y + 4) * (y + 4) < 4;
-            const bool shade = (x + 5) * (x + 5) + (y + 4) * (y + 4) > 15 * 15 / 2;
-            put_pixel(s, cx + x, cy + y,
-                      crater ? 0xd3cfae : (shade ? 0xe6e1bd : 0xf8f4d6));
-        }
-    }
-}
-
-/* Every mountain range carries a small ripple of this period (in x). */
-#define RANGE_RIPPLE_PERIOD 22
-
-/* Pines keep this far from both ends of their strip. */
-#define PINE_EDGE_MARGIN 10
-
-/* Triangle wave in [0, amplitude] with the given period. */
-static int triangle_wave(int x, int period, int amplitude)
-{
-    const int t = ((x % period) + period) % period;
-    const int d = t < period / 2 ? t : period - t;
-    return d * amplitude / (period / 2);
-}
-
-static void paint_mountains(SDL_Surface *s, int base_y, int phase,
-                            int period, int amplitude, int min_height,
-                            uint32_t body, uint32_t snow, int snow_line)
-{
-    for (int x = 0; x < s->w; x++) {
-        const int height = min_height +
-                           triangle_wave(x + phase, period, amplitude) +
-                           triangle_wave(x * 3 + phase, RANGE_RIPPLE_PERIOD, 5);
-        const int top = base_y - height;
-        for (int y = top; y < base_y; y++) {
-            const bool capped = height > snow_line &&
-                                y - top < (height - snow_line) / 2 + 2;
-            put_pixel(s, x, y, capped ? snow : body);
-        }
-    }
-}
-
-static void paint_pine(SDL_Surface *s, int x, int base_y, int tiers)
-{
-    const uint32_t body = 0x0c1838;
-    const uint32_t snow = 0x6f8cc0;
-    const int tier_h = 7;
-
-    fill_rect(s, x - 1, base_y - 3, 3, 3, 0x1d1226);    /* trunk */
-    for (int t = 0; t < tiers; t++) {
-        const int bottom = base_y - 3 - t * (tier_h - 2);
-        const int half_base = 8 - t * 2;
-        for (int row = 0; row < tier_h; row++) {
-            const int half = 1 + row * half_base / tier_h;
-            fill_rect(s, x - half, bottom - tier_h + row, half * 2 + 1, 1,
-                      row == 1 ? snow : body);
-        }
-    }
-}
-
-/*
- * Pines spaced irregularly along the whole width, from a fixed seed. They keep
- * clear of both ends so the strip repeats without cutting one in half.
- */
-static void paint_pines(SDL_Surface *s, int base_y)
-{
-    uint32_t seed = 0x9e3779b9u;
-    int x = PINE_EDGE_MARGIN;
-
-    while (x < s->w - PINE_EDGE_MARGIN) {
-        seed = seed * 1664525u + 1013904223u;
-        paint_pine(s, x, base_y, 2 + (int)((seed >> 16) & 1u));
-        x += 22 + (int)((seed >> 8) % 20u);
-    }
-}
-
-/* Where the ground starts: the mountains and pines stand on this line. */
-#define HORIZON_Y (SCREEN_H - 2 * TILE_SIZE)
-
-/*
- * Below the horizon is the dark of a pit: wherever the floor is missing, the
- * sky shows a drop into the night, not more sky.
- */
-#define ABYSS_RGB 0x070a1c
-
-/*
- * Mountain ranges are sums of triangle waves with periods P and 22, so a strip
- * repeats seamlessly when its width is a multiple of both. These are the
- * smallest such widths for the two ranges below.
- */
-#define FAR_RANGE_PERIOD   96
-#define NEAR_RANGE_PERIOD  64
-#define FAR_STRIP_WIDTH    1056     /* lcm(96, 22) */
-#define NEAR_STRIP_WIDTH    704     /* lcm(64, 22) */
-#define PINE_STRIP_WIDTH   1056
-
-_Static_assert(FAR_STRIP_WIDTH % FAR_RANGE_PERIOD == 0 &&
-               FAR_STRIP_WIDTH % RANGE_RIPPLE_PERIOD == 0,
-               "far mountains must tile seamlessly");
-_Static_assert(NEAR_STRIP_WIDTH % NEAR_RANGE_PERIOD == 0 &&
-               NEAR_STRIP_WIDTH % RANGE_RIPPLE_PERIOD == 0,
-               "near mountains must tile seamlessly");
-
-static SDL_Surface *build_sky_surface(int width)
-{
-    SDL_Surface *s = create_surface(width, SCREEN_H);
-    if (s != NULL) {
-        paint_sky(s);
-        paint_stars(s);
-        paint_moon(s);
-        fill_rect(s, 0, HORIZON_Y, width, SCREEN_H - HORIZON_Y, ABYSS_RGB);
-    }
-    return s;
-}
-
-static SDL_Surface *build_far_mountains(void)
-{
-    SDL_Surface *s = create_surface(FAR_STRIP_WIDTH, SCREEN_H);
-    if (s != NULL) {
-        paint_mountains(s, HORIZON_Y, 30, FAR_RANGE_PERIOD, 40, 28, 0x24396e,
-                        0xcfe0f6, 50);
-    }
-    return s;
-}
-
-static SDL_Surface *build_near_mountains(void)
-{
-    SDL_Surface *s = create_surface(NEAR_STRIP_WIDTH, SCREEN_H);
-    if (s != NULL) {
-        paint_mountains(s, HORIZON_Y, 0, NEAR_RANGE_PERIOD, 22, 14, 0x182752,
-                        0xa9c0e4, 40);
-    }
-    return s;
-}
-
-static SDL_Surface *build_pines(void)
-{
-    SDL_Surface *s = create_surface(PINE_STRIP_WIDTH, SCREEN_H);
-    if (s != NULL) {
-        paint_pines(s, HORIZON_Y);
-    }
-    return s;
-}
-
-/* ------------------------------------------------------------------------
  * Public API
  * ---------------------------------------------------------------------- */
-
-static SDL_Texture *texture_from_surface(SDL_Renderer *renderer,
-                                         SDL_Surface *surface)
-{
-    SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, surface);
-    if (texture == NULL) {
-        fprintf(stderr, "SDL_CreateTextureFromSurface failed: %s\n",
-                SDL_GetError());
-    }
-    SDL_FreeSurface(surface);
-    return texture;
-}
-
-/* Turns a painted strip into a scrolling layer; false if it was not painted. */
-static bool make_layer(ParallaxLayer *layer, SDL_Renderer *renderer,
-                       SDL_Surface *surface, int speed_percent)
-{
-    if (surface == NULL) {
-        return false;
-    }
-    layer->width = surface->w;
-    layer->speed_percent = speed_percent;
-    layer->texture = texture_from_surface(renderer, surface);
-    return layer->texture != NULL;
-}
-
-/* Far mountains drift slowest, the pines nearest the ground fastest. */
-#define FAR_SPEED_PERCENT   12
-#define NEAR_SPEED_PERCENT  25
-#define PINE_SPEED_PERCENT  50
-
-static bool build_background(SpriteSheet *sheet, SDL_Renderer *renderer)
-{
-    SDL_Surface *sky = build_sky_surface(sheet->view_w);
-    if (sky == NULL) {
-        return false;
-    }
-    sheet->sky = texture_from_surface(renderer, sky);
-
-    return sheet->sky != NULL &&
-           make_layer(&sheet->layers[0], renderer, build_far_mountains(),
-                      FAR_SPEED_PERCENT) &&
-           make_layer(&sheet->layers[1], renderer, build_near_mountains(),
-                      NEAR_SPEED_PERCENT) &&
-           make_layer(&sheet->layers[2], renderer, build_pines(),
-                      PINE_SPEED_PERCENT);
-}
 
 bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
 {
@@ -988,9 +1193,11 @@ bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
     if (atlas == NULL) {
         return false;
     }
-    sheet->atlas = texture_from_surface(renderer, atlas);
+    sheet->atlas = paint_texture(renderer, atlas);
 
-    if (sheet->atlas == NULL || !build_background(sheet, renderer)) {
+    if (sheet->atlas == NULL ||
+        !lighting_create(&sheet->lighting, renderer, view_w) ||
+        !backdrop_create(&sheet->backdrop, renderer, view_w)) {
         sprites_destroy(sheet);
         return false;
     }
@@ -1002,13 +1209,7 @@ void sprites_destroy(SpriteSheet *sheet)
     if (sheet->atlas != NULL) {
         SDL_DestroyTexture(sheet->atlas);
     }
-    if (sheet->sky != NULL) {
-        SDL_DestroyTexture(sheet->sky);
-    }
-    for (int i = 0; i < PARALLAX_LAYER_COUNT; i++) {
-        if (sheet->layers[i].texture != NULL) {
-            SDL_DestroyTexture(sheet->layers[i].texture);
-        }
-    }
+    backdrop_destroy(&sheet->backdrop);
+    lighting_destroy(&sheet->lighting);
     memset(sheet, 0, sizeof *sheet);
 }

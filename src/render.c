@@ -4,6 +4,7 @@
 
 #include "config.h"
 #include "debris.h"
+#include "paint.h"
 #include "player.h"
 #include "projectile.h"
 #include "tilemap.h"
@@ -31,6 +32,9 @@ static const Cycle k_punch_duck_walk = { {
     SPRITE_PLAYER_PUNCH_DUCK_WALK_0, SPRITE_PLAYER_PUNCH_DUCK,
     SPRITE_PLAYER_PUNCH_DUCK_WALK_1, SPRITE_PLAYER_PUNCH_DUCK } };
 
+/* Ground this many tiles under the snow is as dark as it gets. */
+#define GROUND_DEPTH_STEPS 3
+
 /* Rounds a world coordinate to the nearest screen pixel. */
 static int to_pixel(float value)
 {
@@ -52,25 +56,91 @@ static void draw_sprite(SDL_Renderer *renderer, const SpriteSheet *sheet,
                      flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 }
 
+static bool is_open(const TileMap *map, int col, int row)
+{
+    return !tile_type_is_solid(tilemap_get(map, col, row));
+}
+
+/* How many ground tiles lie directly above: the deeper, the darker. */
+static int ground_depth(const TileMap *map, int col, int row)
+{
+    int depth = 0;
+    while (depth < GROUND_DEPTH_STEPS &&
+           tilemap_get(map, col, row - depth - 1) == TILE_GROUND) {
+        depth++;
+    }
+    return depth;
+}
+
 static SpriteId tile_sprite(const TileMap *map, int col, int row)
 {
     switch (tilemap_get(map, col, row)) {
-    case TILE_GROUND:
+    case TILE_GROUND: {
+        const int look = tile_variant(col, row, GROUND_VARIANTS) * 4 +
+                         (is_open(map, col - 1, row) ? TILE_EDGE_LEFT : 0) +
+                         (is_open(map, col + 1, row) ? TILE_EDGE_RIGHT : 0);
         /* Snow settles on open-topped ground, not under more ground. */
-        return tilemap_is_snowy(map, col, row) ? SPRITE_TILE_GROUND_TOP
-                                               : SPRITE_TILE_GROUND;
-    case TILE_BRICK:
-        return SPRITE_TILE_BRICK;
+        return (tilemap_is_snowy(map, col, row) ? SPRITE_TILE_SNOW_0
+                                                : SPRITE_TILE_EARTH_0) + look;
+    }
+    case TILE_BRICK: {
+        const bool hangs = row + 1 < map->rows && is_open(map, col, row + 1);
+        return SPRITE_TILE_BRICK_0 + tile_variant(col, row, BRICK_VARIANTS) +
+               (is_open(map, col, row - 1) ? BRICK_SNOWY : 0) +
+               (hangs ? BRICK_ICICLES : 0);
+    }
     case TILE_PRESENT:
-        return SPRITE_TILE_PRESENT;
+        return SPRITE_TILE_PRESENT_0 + tile_variant(col, row, PRESENT_VARIANTS);
     default:
         return SPRITE_COUNT;    /* nothing to draw */
     }
 }
 
+/* Soil darkens, and cools toward blue, the deeper it lies under the snow. */
+static void set_depth_tint(const SpriteSheet *sheet, int depth)
+{
+    static const Uint8 k_tint[GROUND_DEPTH_STEPS + 1][3] = {
+        { 255, 255, 255 }, { 226, 222, 238 }, { 194, 192, 220 },
+        { 164, 164, 202 } };
+    SDL_SetTextureColorMod(sheet->atlas, k_tint[depth][0], k_tint[depth][1],
+                           k_tint[depth][2]);
+}
+
+/*
+ * Tiny glints that wink on snow, ice and ribbons: a few tiles at a time, each
+ * on its own slow beat, as a flash of one pixel and then four.
+ */
+static void draw_glint(SDL_Renderer *renderer, int col, int row, int x, int y,
+                       float time)
+{
+    const uint32_t h = hash2(col, row, 0x611u);
+    if (h % 5u != 0) {
+        return;
+    }
+    const float beat = fmodf(time * 0.45f + (float)((h >> 8) & 255u) / 255.0f,
+                             1.0f);
+    if (beat > 0.10f) {
+        return;
+    }
+    const int gx = x + 2 + (int)((h >> 16) % 12u);
+    const int gy = y + 2;
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_ADD);
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    SDL_RenderDrawPoint(renderer, gx, gy);
+    if (beat < 0.055f) {
+        SDL_SetRenderDrawColor(renderer, 150, 180, 255, 255);
+        SDL_RenderDrawPoint(renderer, gx - 1, gy);
+        SDL_RenderDrawPoint(renderer, gx + 1, gy);
+        SDL_RenderDrawPoint(renderer, gx, gy - 1);
+        SDL_RenderDrawPoint(renderer, gx, gy + 1);
+    }
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+}
+
 /* Draws only the columns that can be on screen. */
 static void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                       const TileMap *map, int origin_x, int view_w)
+                       const TileMap *map, int origin_x, int view_w,
+                       float time)
 {
     int first = (int)floorf((float)(-origin_x) / (float)TILE_SIZE);
     int last = (int)floorf((float)(view_w - origin_x - 1) / (float)TILE_SIZE);
@@ -80,9 +150,22 @@ static void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
     for (int row = 0; row < map->rows; row++) {
         for (int col = first; col <= last; col++) {
             const SpriteId id = tile_sprite(map, col, row);
-            if (id != SPRITE_COUNT) {
-                draw_sprite(renderer, sheet, id, origin_x + col * TILE_SIZE,
-                            row * TILE_SIZE, false);
+            if (id == SPRITE_COUNT) {
+                continue;
+            }
+            const int x = origin_x + col * TILE_SIZE;
+            const int y = row * TILE_SIZE;
+            const bool earth = id >= SPRITE_TILE_EARTH_0 &&
+                               id < SPRITE_TILE_BRICK_0;
+            if (earth) {
+                set_depth_tint(sheet, ground_depth(map, col, row));
+            }
+            draw_sprite(renderer, sheet, id, x, y, false);
+            if (earth) {
+                set_depth_tint(sheet, 0);
+            }
+            if (id < SPRITE_TILE_EARTH_0 || id >= SPRITE_TILE_BRICK_0) {
+                draw_glint(renderer, col, row, x, y, time);
             }
         }
     }
@@ -90,7 +173,7 @@ static void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
 
 /* The candy-cane pole that ends the level, standing on the ground. */
 static void draw_goal(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                      const Game *game, int origin_x)
+                      const Game *game, int origin_x, float time)
 {
     const int x = origin_x + game->goal_col * TILE_SIZE;
     const int top_row = game->goal_row - LEVEL_GOAL_POLE_ROWS;
@@ -101,6 +184,22 @@ static void draw_goal(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_sprite(renderer, sheet, SPRITE_GOAL_POLE, x, row * TILE_SIZE,
                     false);
     }
+
+    /* The flag ripples through its frames, out and back. */
+    static const int k_ripple[4] = { 0, 1, 2, 1 };
+    const int frame = k_ripple[(int)(time * 6.0f) & 3];
+    draw_sprite(renderer, sheet, SPRITE_GOAL_FLAG_0 + frame, x + 10,
+                top_row * TILE_SIZE + 8, false);
+}
+
+/* The star is a beacon: it glows, and the glow breathes. */
+static void draw_goal_glow(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                           const Game *game, int origin_x, float time)
+{
+    const int x = origin_x + game->goal_col * TILE_SIZE + TILE_SIZE / 2;
+    const int y = (game->goal_row - LEVEL_GOAL_POLE_ROWS) * TILE_SIZE + 5;
+    lighting_glow(renderer, &sheet->lighting, GLOW_GOLD, x, y,
+                  (int)(150.0f + 40.0f * sinf(time * 3.2f)));
 }
 
 static void draw_projectiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
@@ -122,25 +221,30 @@ static void draw_projectiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
                                                        : SPRITE_BURST_1;
         }
         draw_sprite(renderer, sheet, id, x, y, false);
+        if (p->state == PROJECTILE_FLYING) {
+            lighting_glow(renderer, &sheet->lighting, GLOW_ICE, x + 4, y + 4,
+                          110);
+        }
     }
 }
 
-static SpriteId debris_sprite(TileType type)
+/* The art a block's pieces are cut from: plain, as it was before it broke. */
+static SpriteId debris_sprite(TileType type, int present_look)
 {
     switch (type) {
     case TILE_PRESENT:
-        return SPRITE_TILE_PRESENT;
+        return SPRITE_TILE_PRESENT_0 + present_look;
     case TILE_BRICK:
-        return SPRITE_TILE_BRICK;
+        return SPRITE_TILE_BRICK_0;
     default:
-        return SPRITE_TILE_GROUND;
+        return SPRITE_TILE_EARTH_0;
     }
 }
 
 /* Each fragment is a slice of the broken block's own art, tumbling in 90
  * degree steps so it stays crisp pixel art. */
 static void draw_debris(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                        const DebrisPool *pool, int origin_x)
+                        const DebrisPool *pool, const Fx *fx, int origin_x)
 {
     const int size = TILE_SIZE / DEBRIS_GRID;
 
@@ -150,7 +254,8 @@ static void draw_debris(SDL_Renderer *renderer, const SpriteSheet *sheet,
             continue;
         }
 
-        const SDL_Rect *tile = &sheet->rects[debris_sprite(d->tile)];
+        const SDL_Rect *tile = &sheet->rects[debris_sprite(
+            d->tile, fx_debris_look(fx, i))];
         const SDL_Rect src = { tile->x + d->piece_col * size,
                                tile->y + d->piece_row * size, size, size };
         const SDL_Rect dst = { origin_x + to_pixel(d->pos.x) - size / 2,
@@ -267,60 +372,269 @@ static void draw_side_walls(SDL_Renderer *renderer, const SpriteSheet *sheet,
     const int right = origin_x + map->cols * TILE_SIZE;
 
     for (int row = 0; row < map->rows; row++) {
-        draw_sprite(renderer, sheet, SPRITE_TILE_BRICK, left,
+        draw_sprite(renderer, sheet, SPRITE_TILE_BRICK_0, left,
                     row * TILE_SIZE, false);
-        draw_sprite(renderer, sheet, SPRITE_TILE_BRICK, right,
+        draw_sprite(renderer, sheet, SPRITE_TILE_BRICK_0, right,
                     row * TILE_SIZE, false);
     }
 }
 
-/* A strip of scenery repeated across the screen, shifted by the camera. */
-static void draw_layer(SDL_Renderer *renderer, const ParallaxLayer *layer,
-                       int camera_px, int view_w)
+/* ---- Shadow ------------------------------------------------------------- */
+
+/* Strongest the blob shadow gets, with Bernie's feet on the ground. */
+#define SHADOW_MAX_ALPHA 120
+#define SHADOW_REACH_PX 88
+
+/*
+ * A flat blob on whatever Bernie would land on, small and faint the higher
+ * he is. It tells where a jump will end, and it ties him to the ground. It is
+ * cropped to the stretch of solid floor, so it never hangs over a pit.
+ */
+static void draw_player_shadow(SDL_Renderer *renderer,
+                               const SpriteSheet *sheet, const Game *game,
+                               int origin_x)
 {
-    int shift = (camera_px * layer->speed_percent / 100) % layer->width;
-    if (shift < 0) {
-        shift += layer->width;
+    const Body *body = &game->player.body;
+    const float feet_x = body->pos.x + body->size.x / 2.0f;
+    const float feet_y = body->pos.y + body->size.y;
+    const int col = (int)floorf(feet_x / (float)TILE_SIZE);
+
+    int row = (int)floorf(feet_y / (float)TILE_SIZE);
+    while (row < game->map.rows && !tilemap_is_solid(&game->map, col, row)) {
+        row++;
     }
-    for (int x = -shift; x < view_w; x += layer->width) {
-        const SDL_Rect dst = { x, 0, layer->width, SCREEN_H };
-        SDL_RenderCopy(renderer, layer->texture, NULL, &dst);
+    const float distance = (float)(row * TILE_SIZE) - feet_y;
+    if (row >= game->map.rows || distance < -1.0f ||
+        distance > (float)SHADOW_REACH_PX) {
+        return;
+    }
+
+    const int size = distance < 10.0f ? 0 : (distance < 34.0f ? 1 : 2);
+    const SDL_Rect *src = &sheet->rects[SPRITE_SHADOW_0 + size];
+    const int alpha = SHADOW_MAX_ALPHA - (int)(distance * 0.9f);
+
+    /* The solid run of floor under him, at most one tile either side. */
+    int lo_col = col;
+    int hi_col = col;
+    while (lo_col > col - 1 && tilemap_is_solid(&game->map, lo_col - 1, row)) {
+        lo_col--;
+    }
+    while (hi_col < col + 1 && tilemap_is_solid(&game->map, hi_col + 1, row)) {
+        hi_col++;
+    }
+    const int lo = origin_x + lo_col * TILE_SIZE;
+    const int hi = origin_x + (hi_col + 1) * TILE_SIZE;
+
+    int x = origin_x + to_pixel(feet_x) - src->w / 2;
+    int left = 0;
+    int width = src->w;
+    if (x < lo) {
+        left = lo - x;
+        width -= left;
+        x = lo;
+    }
+    if (x + width > hi) {
+        width = hi - x;
+    }
+    if (width <= 0) {
+        return;
+    }
+
+    const SDL_Rect part = { src->x + left, src->y, width, src->h };
+    const SDL_Rect dst = { x, row * TILE_SIZE, width, src->h };
+    SDL_SetTextureAlphaMod(sheet->atlas, (Uint8)(alpha < 24 ? 24 : alpha));
+    SDL_RenderCopy(renderer, sheet->atlas, &part, &dst);
+    SDL_SetTextureAlphaMod(sheet->atlas, 255);
+}
+
+/* ---- Effects ------------------------------------------------------------ */
+
+/* The colours a sparkle can take (indexed by Tint). */
+static const uint32_t k_tint_rgb[TINT_COUNT] = {
+    [TINT_SNOW] = 0xf2f8ff, [TINT_GOLD] = 0xffd84a, [TINT_RED] = 0xff5a4a,
+    [TINT_GREEN] = 0x5fe07c, [TINT_ICE] = 0xa6d2ff,
+};
+
+/* Fading in whole steps, not smoothly: four levels is plenty at this size. */
+static int fade_alpha(float progress, int max_alpha)
+{
+    const int steps = (int)((1.0f - progress) * 4.0f);
+    return steps >= 4 ? max_alpha : steps * max_alpha / 4;
+}
+
+static void draw_puff(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                      const Particle *p, int origin_x, int max_sizes,
+                      int max_alpha)
+{
+    const float t = particle_progress(p);
+    const int size = (int)(t * (float)max_sizes);
+    const SpriteId id = SPRITE_PUFF_0 + (size >= max_sizes ? max_sizes - 1
+                                                           : size);
+    const SDL_Rect *src = &sheet->rects[id];
+    const SDL_Rect dst = { origin_x + to_pixel(p->pos.x) - src->w / 2,
+                           to_pixel(p->pos.y) - src->h / 2, src->w, src->h };
+    const int alpha = fade_alpha(t, max_alpha);
+
+    if (alpha > 0) {
+        SDL_SetTextureAlphaMod(sheet->atlas, (Uint8)alpha);
+        SDL_RenderCopy(renderer, sheet->atlas, src, &dst);
     }
 }
 
-static void draw_background(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                            int camera_px)
+static void put_dot(SDL_Renderer *renderer, int x, int y, int w)
 {
-    const int view_w = sheet->view_w;
-    const SDL_Rect sky = { 0, 0, view_w, SCREEN_H };
+    const SDL_Rect dot = { x, y, w, w };
+    SDL_RenderFillRect(renderer, &dot);
+}
 
-    SDL_RenderCopy(renderer, sheet->sky, NULL, &sky);
-    for (int i = 0; i < PARALLAX_LAYER_COUNT; i++) {
-        draw_layer(renderer, &sheet->layers[i], camera_px, view_w);
+static void draw_particles(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                           const Fx *fx, int origin_x)
+{
+    for (int i = 0; i < FX_MAX_PARTICLES; i++) {
+        const Particle *p = &fx->particles[i];
+        if (!p->active) {
+            continue;
+        }
+        const float t = particle_progress(p);
+        const int x = origin_x + to_pixel(p->pos.x);
+        const int y = to_pixel(p->pos.y);
+
+        switch (p->kind) {
+        case PARTICLE_PUFF:
+            draw_puff(renderer, sheet, p, origin_x, 3, 215);
+            break;
+        case PARTICLE_BREATH:
+            draw_puff(renderer, sheet, p, origin_x, 3, 120);
+            break;
+        case PARTICLE_FLECK: {
+            const int alpha = fade_alpha(t, 240);
+            const uint32_t rgb = k_tint_rgb[p->tint];
+            SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb),
+                                   (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb),
+                                   (Uint8)alpha);
+            put_dot(renderer, x, y, t < 0.35f ? 2 : 1);
+            break;
+        }
+        case PARTICLE_SPARKLE: {
+            /* A twinkle: dot, cross, dot, ... it never sits still. */
+            const int phase = ((int)(p->age * 16.0f) + i) % 3;
+            const uint32_t rgb = k_tint_rgb[p->tint];
+            SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_ADD);
+            SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb),
+                                   (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb),
+                                   (Uint8)fade_alpha(t, 255));
+            put_dot(renderer, x, y, 1);
+            if (phase == 1) {
+                put_dot(renderer, x - 1, y, 1);
+                put_dot(renderer, x + 1, y, 1);
+                put_dot(renderer, x, y - 1, 1);
+                put_dot(renderer, x, y + 1, 1);
+            }
+            break;
+        }
+        }
     }
+    SDL_SetTextureAlphaMod(sheet->atlas, 255);
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+}
+
+/* Which layers of falling snow to draw: behind the action, or in front of it. */
+typedef enum SnowPass {
+    SNOW_BEHIND,    /* the far and middle layers */
+    SNOW_IN_FRONT   /* the near layer, big flakes drifting past the camera */
+} SnowPass;
+
+static void draw_snowfall(SDL_Renderer *renderer, const Fx *fx, int camera_px,
+                          SnowPass pass)
+{
+    static const uint32_t k_flake_rgb[FX_FLAKE_LAYERS] = { 0xa9bde6, 0xdde9fb,
+                                                           0xffffff };
+    static const int k_flake_alpha[FX_FLAKE_LAYERS] = { 140, 205, 235 };
+    const int width = fx->view_w;
+
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    for (int i = 0; i < fx->flake_count; i++) {
+        const Flake *f = &fx->flakes[i];
+        const bool near_layer = f->layer == FX_FLAKE_LAYERS - 1;
+        if (near_layer != (pass == SNOW_IN_FRONT)) {
+            continue;
+        }
+        /* The nearer a flake, the more the camera's movement streams it by. */
+        const int shifted = (int)floorf(f->x) -
+                            (int)(fx_flake_parallax(f->layer) *
+                                  (float)camera_px);
+        const int x = ((shifted % width) + width) % width;
+        const uint32_t rgb = k_flake_rgb[f->layer];
+        SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb),
+                               (Uint8)rgb_b(rgb),
+                               (Uint8)k_flake_alpha[f->layer]);
+        put_dot(renderer, x, (int)f->y, near_layer ? 2 : 1);
+    }
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+}
+
+/* A shooting star: a bright head with a tail that fades behind it. */
+static void draw_shooting_star(SDL_Renderer *renderer, const ShootingStar *s)
+{
+    if (!s->active) {
+        return;
+    }
+    const float len = sqrtf(s->vel.x * s->vel.x + s->vel.y * s->vel.y);
+    const float ux = s->vel.x / len;
+    const float uy = s->vel.y / len;
+    const float fade = 1.0f - s->age / 0.75f;
+
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_ADD);
+    for (int i = 0; i < 14; i++) {
+        const float along = (float)i;
+        const int alpha = (int)(255.0f * fade * (1.0f - along / 14.0f));
+        SDL_SetRenderDrawColor(renderer, 230, 240, 255, (Uint8)alpha);
+        put_dot(renderer, to_pixel(s->pos.x - ux * along),
+                to_pixel(s->pos.y - uy * along), 1);
+    }
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 }
 
 void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                 const Game *game, bool debug_overlay)
+                 const Game *game, const Fx *fx, bool debug_overlay)
 {
     const int view_w = sheet->view_w;
     const int camera_px = to_pixel(game->camera.x);
     const int origin_x = -camera_px;
+    const float time = fx->time;
 
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
 
-    draw_background(renderer, sheet, camera_px);
+    backdrop_draw(renderer, &sheet->backdrop, &sheet->lighting, camera_px,
+                  time);
+    /*
+     * The vignette is part of the scenery, so it goes here, under the action.
+     * Its dither is fixed to the screen: drawn over Bernie it would sit on his
+     * face as a grid of dark spots wherever he stands near an edge.
+     */
+    lighting_vignette(renderer, &sheet->lighting);
+    draw_shooting_star(renderer, &fx->shooting_star);
+    draw_snowfall(renderer, fx, camera_px, SNOW_BEHIND);
+
     if (camera_px < 0) {
         draw_side_walls(renderer, sheet, &game->map, origin_x);
     }
     if (game->has_goal) {
-        draw_goal(renderer, sheet, game, origin_x);
+        draw_goal(renderer, sheet, game, origin_x, time);
     }
-    draw_tiles(renderer, sheet, &game->map, origin_x, view_w);
+    draw_tiles(renderer, sheet, &game->map, origin_x, view_w, time);
+    draw_player_shadow(renderer, sheet, game, origin_x);
     draw_projectiles(renderer, sheet, &game->projectiles, origin_x);
     draw_player(renderer, sheet, &game->player, origin_x);
-    draw_debris(renderer, sheet, &game->debris, origin_x);
+    draw_debris(renderer, sheet, &game->debris, fx, origin_x);
+    draw_particles(renderer, sheet, fx, origin_x);
+    if (game->has_goal) {
+        draw_goal_glow(renderer, sheet, game, origin_x, time);
+    }
+
+    draw_snowfall(renderer, fx, camera_px, SNOW_IN_FRONT);
 
     if (debug_overlay) {
         draw_debug(renderer, game, origin_x, view_w);

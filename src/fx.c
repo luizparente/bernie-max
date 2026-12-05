@@ -1,0 +1,380 @@
+#include "fx.h"
+
+#include <math.h>
+#include <string.h>
+
+#include "config.h"
+#include "debris.h"
+#include "tuning.h"
+
+/* ---- Ambient snow -------------------------------------------------------- */
+
+#define FLAKES_PER_256_PX   96      /* density, per 256 px of screen width */
+#define FLAKE_WIND_PX_S     7.0f    /* steady drift, left to right */
+#define FLAKE_SWAY_PX_S     9.0f    /* peak sideways speed of the lazy wobble */
+#define FLAKE_SWAY_RATE     1.1f    /* radians per second */
+
+static const float k_flake_fall[FX_FLAKE_LAYERS] = { 13.0f, 24.0f, 40.0f };
+static const float k_flake_parallax[FX_FLAKE_LAYERS] = { 0.10f, 0.35f, 0.80f };
+
+float fx_flake_parallax(int layer)
+{
+    return k_flake_parallax[layer];
+}
+
+/* Far flakes are the most numerous, near ones the fewest. */
+static int flake_layer_for(int index)
+{
+    const int slot = index % 6;
+    return slot < 3 ? 0 : (slot < 5 ? 1 : 2);
+}
+
+/* ---- Particles ----------------------------------------------------------- */
+
+#define FOOTSTEP_PX             12.0f   /* walked distance per dust puff */
+#define FOOTSTEP_MIN_SPEED      20.0f
+#define LANDING_MIN_SPEED       70.0f   /* gentle hops raise no dust */
+#define BREATH_PERIOD_S         2.6f
+#define BREATH_STILL_SPEED      5.0f
+#define TRAIL_EVERY_TICKS       3
+#define GOAL_SPARKLE_PERIOD_S   0.32f
+#define NEW_DEBRIS_AGE          (1.5f * TICK_DT)
+
+static void emit(Fx *fx, ParticleKind kind, Tint tint, Vec2 pos, Vec2 vel,
+                 float life)
+{
+    Particle *p = &fx->particles[fx->next_particle];
+    fx->next_particle = (fx->next_particle + 1) % FX_MAX_PARTICLES;
+    *p = (Particle){ true, kind, tint, pos, vel, 0.0f, life };
+}
+
+static Vec2 vec2(float x, float y)
+{
+    return (Vec2){ x, y };
+}
+
+float particle_progress(const Particle *particle)
+{
+    const float t = particle->age / particle->life;
+    return t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
+}
+
+int fx_particle_count(const Fx *fx)
+{
+    int count = 0;
+    for (int i = 0; i < FX_MAX_PARTICLES; i++) {
+        count += fx->particles[i].active ? 1 : 0;
+    }
+    return count;
+}
+
+/* A fan of snow dust rolling away from `feet` along the ground. */
+static void emit_dust(Fx *fx, Vec2 feet, int count, float spread, float lift)
+{
+    for (int i = 0; i < count; i++) {
+        const float side = (i % 2 == 0) ? -1.0f : 1.0f;
+        emit(fx, PARTICLE_PUFF, TINT_SNOW,
+             vec2(feet.x + side * rng_float(&fx->rng, 0.0f, 4.0f),
+                  feet.y - rng_float(&fx->rng, 0.5f, 2.0f)),
+             vec2(side * rng_float(&fx->rng, 0.4f, 1.0f) * spread,
+                  -rng_float(&fx->rng, 0.3f, 1.0f) * lift),
+             rng_float(&fx->rng, 0.28f, 0.42f));
+    }
+}
+
+/* A radial burst of `count` pieces at `at`. */
+static void emit_burst(Fx *fx, ParticleKind kind, const Tint *tints,
+                       int tint_count, Vec2 at, int count, float speed,
+                       float life)
+{
+    for (int i = 0; i < count; i++) {
+        const float angle = rng_float(&fx->rng, 0.0f, 6.2831853f);
+        const float v = rng_float(&fx->rng, 0.45f, 1.0f) * speed;
+        emit(fx, kind, tints[i % tint_count],
+             vec2(at.x + rng_float(&fx->rng, -3.0f, 3.0f),
+                  at.y + rng_float(&fx->rng, -3.0f, 3.0f)),
+             vec2(cosf(angle) * v, sinf(angle) * v - speed * 0.35f),
+             life * rng_float(&fx->rng, 0.7f, 1.0f));
+    }
+}
+
+static Vec2 player_feet(const Player *player)
+{
+    return vec2(player->body.pos.x + player->body.size.x / 2.0f,
+                player->body.pos.y + player->body.size.y);
+}
+
+static void observe_player(Fx *fx, const Game *game)
+{
+    const Player *player = &game->player;
+    const Vec2 feet = player_feet(player);
+    const float speed = fabsf(player->body.vel.x);
+
+    if (fx->was_on_ground && !player->on_ground && player->body.vel.y < 0.0f) {
+        emit_dust(fx, feet, 2, 26.0f, 10.0f);               /* take-off */
+    }
+    if (!fx->was_on_ground && player->on_ground &&
+        fx->last_vy > LANDING_MIN_SPEED) {
+        const float hard = fminf(fx->last_vy / 160.0f, 1.0f);
+        emit_dust(fx, feet, 2 + (int)(hard * 4.0f), 30.0f + 20.0f * hard,
+                  14.0f);
+    }
+
+    if (player->on_ground && player->on_snow && speed > FOOTSTEP_MIN_SPEED) {
+        const int step = (int)(player->walk_distance / FOOTSTEP_PX);
+        const int last = (int)(fx->last_walk_distance / FOOTSTEP_PX);
+        if (step != last) {
+            const float behind = player->body.vel.x > 0.0f ? -1.0f : 1.0f;
+            emit(fx, PARTICLE_PUFF, TINT_SNOW,
+                 vec2(feet.x + behind * 4.0f, feet.y - 1.0f),
+                 vec2(behind * rng_float(&fx->rng, 8.0f, 18.0f),
+                      -rng_float(&fx->rng, 4.0f, 10.0f)),
+                 rng_float(&fx->rng, 0.25f, 0.36f));
+        }
+    }
+
+    /* Breath hangs in the cold air whenever he is standing about. */
+    fx->breath_timer += TICK_DT;
+    const bool still = player->on_ground && speed < BREATH_STILL_SPEED &&
+                       !player->snow_active;
+    if (fx->breath_timer >= BREATH_PERIOD_S) {
+        if (still) {
+            const float face = (float)player->facing;
+            const float mouth = player->ducking ? 10.0f : 8.0f;
+            emit(fx, PARTICLE_BREATH, TINT_SNOW,
+                 vec2(player->body.pos.x + player->body.size.x / 2.0f +
+                          face * 8.0f,
+                      player->body.pos.y + mouth),
+                 vec2(face * 9.0f, -7.0f), 1.15f);
+        }
+        fx->breath_timer = rng_float(&fx->rng, 0.0f, 0.6f);
+    }
+
+    if (!player->on_ground) {
+        fx->last_vy = player->body.vel.y;
+    }
+    fx->was_on_ground = player->on_ground;
+    fx->last_walk_distance = player->walk_distance;
+}
+
+static void observe_projectiles(Fx *fx, const Game *game)
+{
+    static const Tint snow_only[1] = { TINT_SNOW };
+
+    for (int i = 0; i < MAX_PROJECTILES; i++) {
+        const Projectile *p = &game->projectiles.items[i];
+        const Vec2 centre = vec2(p->body.pos.x + p->body.size.x / 2.0f,
+                                 p->body.pos.y + p->body.size.y / 2.0f);
+
+        if (p->state == PROJECTILE_FLYING) {
+            if (++fx->trail_ticks[i] % TRAIL_EVERY_TICKS == 0) {
+                emit(fx, PARTICLE_FLECK, TINT_SNOW, centre,
+                     vec2(rng_float(&fx->rng, -6.0f, 6.0f),
+                          rng_float(&fx->rng, -8.0f, 4.0f)),
+                     rng_float(&fx->rng, 0.2f, 0.32f));
+            }
+        } else {
+            fx->trail_ticks[i] = 0;
+        }
+
+        if (fx->last_projectile[i] == PROJECTILE_FLYING &&
+            p->state == PROJECTILE_BURST) {
+            emit_burst(fx, PARTICLE_FLECK, snow_only, 1, centre, 8, 85.0f,
+                       0.55f);
+            emit_dust(fx, vec2(centre.x, centre.y + 3.0f), 2, 24.0f, 12.0f);
+        }
+        fx->last_projectile[i] = p->state;
+    }
+}
+
+int fx_debris_look(const Fx *fx, int index)
+{
+    return fx->debris_look[index];
+}
+
+/*
+ * Every shattered block makes exactly one piece at grid cell (0, 0), so those
+ * pieces, caught in the tick they appear, say where and what just broke.
+ */
+static void observe_debris(Fx *fx, const Game *game)
+{
+    static const Tint present[4] = { TINT_GOLD, TINT_RED, TINT_GREEN,
+                                     TINT_SNOW };
+    static const Tint ice[2] = { TINT_ICE, TINT_SNOW };
+    const float half = (float)TILE_SIZE / 2.0f;
+
+    for (int i = 0; i < MAX_DEBRIS; i++) {
+        const Debris *d = &game->debris.items[i];
+        if (!d->active || d->age > NEW_DEBRIS_AGE) {
+            continue;
+        }
+        /* A piece in its first tick is still inside the block it came from,
+         * which says which wrapping it wore. */
+        fx->debris_look[i] = (uint8_t)tile_variant(
+            (int)floorf(d->pos.x / (float)TILE_SIZE),
+            (int)floorf(d->pos.y / (float)TILE_SIZE), PRESENT_VARIANTS);
+        if (d->piece_col != 0 || d->piece_row != 0) {
+            continue;
+        }
+        const Vec2 centre = vec2(d->pos.x + half - 2.0f, d->pos.y + half - 2.0f);
+        if (d->tile == TILE_PRESENT) {
+            emit_burst(fx, PARTICLE_SPARKLE, present, 4, centre, 11, 95.0f,
+                       0.85f);
+        } else {
+            emit_burst(fx, PARTICLE_SPARKLE, ice, 2, centre, 6, 75.0f, 0.6f);
+        }
+        emit_dust(fx, vec2(centre.x, centre.y + 4.0f), 2, 26.0f, 12.0f);
+    }
+}
+
+/* The goal's star throws off a gold twinkle now and then. */
+static void observe_goal(Fx *fx, const Game *game)
+{
+    if (!game->has_goal) {
+        return;
+    }
+    const float x = game_goal_x(game);
+    if (x < game->camera.x - 32.0f ||
+        x > game->camera.x + (float)game->view_w + 32.0f) {
+        return;
+    }
+    fx->goal_timer += TICK_DT;
+    if (fx->goal_timer >= GOAL_SPARKLE_PERIOD_S) {
+        fx->goal_timer = 0.0f;
+        const float top = (float)((game->goal_row - LEVEL_GOAL_POLE_ROWS) *
+                                  TILE_SIZE);
+        emit(fx, PARTICLE_SPARKLE, TINT_GOLD,
+             vec2(x + rng_float(&fx->rng, -9.0f, 9.0f),
+                  top + rng_float(&fx->rng, 0.0f, 9.0f)),
+             vec2(0.0f, -6.0f), rng_float(&fx->rng, 0.5f, 0.8f));
+    }
+}
+
+/* ---- Sky ----------------------------------------------------------------- */
+
+#define SHOOTING_STAR_LIFE_S    0.75f
+
+static void update_shooting_star(Fx *fx)
+{
+    ShootingStar *s = &fx->shooting_star;
+
+    if (s->active) {
+        s->age += TICK_DT;
+        s->pos.x += s->vel.x * TICK_DT;
+        s->pos.y += s->vel.y * TICK_DT;
+        s->active = s->age < SHOOTING_STAR_LIFE_S;
+    } else if (fx->time >= fx->next_star_time) {
+        s->active = true;
+        s->age = 0.0f;
+        s->pos = vec2(rng_float(&fx->rng, 0.35f, 0.95f) * (float)fx->view_w,
+                      rng_float(&fx->rng, 6.0f, 50.0f));
+        s->vel = vec2(-rng_float(&fx->rng, 150.0f, 210.0f),
+                      rng_float(&fx->rng, 35.0f, 70.0f));
+        fx->next_star_time = fx->time + rng_float(&fx->rng, 9.0f, 24.0f);
+    }
+}
+
+/* ---- Public API ---------------------------------------------------------- */
+
+static void update_flakes(Fx *fx)
+{
+    const float width = (float)fx->view_w;
+
+    for (int i = 0; i < fx->flake_count; i++) {
+        Flake *f = &fx->flakes[i];
+        const float sway = sinf(fx->time * FLAKE_SWAY_RATE + f->phase);
+        f->x += (FLAKE_WIND_PX_S + sway * FLAKE_SWAY_PX_S) * TICK_DT *
+                (0.5f + 0.25f * (float)f->layer);
+        f->y += k_flake_fall[f->layer] * TICK_DT;
+        if (f->y >= (float)SCREEN_H) {
+            f->y -= (float)SCREEN_H;
+            f->x = rng_float(&fx->rng, 0.0f, width);
+        }
+        if (f->x >= width) {
+            f->x -= width;
+        } else if (f->x < 0.0f) {
+            f->x += width;
+        }
+    }
+}
+
+static void update_particles(Fx *fx)
+{
+    for (int i = 0; i < FX_MAX_PARTICLES; i++) {
+        Particle *p = &fx->particles[i];
+        if (!p->active) {
+            continue;
+        }
+        p->age += TICK_DT;
+        if (p->age >= p->life) {
+            p->active = false;
+            continue;
+        }
+        switch (p->kind) {
+        case PARTICLE_PUFF:
+            p->vel.x *= 0.93f;
+            p->vel.y = p->vel.y * 0.93f - 14.0f * TICK_DT;  /* drifts up */
+            break;
+        case PARTICLE_BREATH:
+            p->vel.x *= 0.985f;
+            p->vel.y *= 0.99f;
+            break;
+        case PARTICLE_SPARKLE:
+            p->vel.x *= 0.94f;
+            p->vel.y = p->vel.y * 0.94f + 60.0f * TICK_DT;
+            break;
+        case PARTICLE_FLECK:
+            p->vel.x *= 0.98f;
+            p->vel.y += 260.0f * TICK_DT;
+            break;
+        }
+        p->pos.x += p->vel.x * TICK_DT;
+        p->pos.y += p->vel.y * TICK_DT;
+    }
+}
+
+void fx_init(Fx *fx, int view_w, uint32_t seed)
+{
+    memset(fx, 0, sizeof *fx);
+    fx->view_w = view_w < MIN_SCREEN_W ? MIN_SCREEN_W : view_w;
+    rng_seed(&fx->rng, seed ^ 0xf10c5eedu);
+
+    int count = FLAKES_PER_256_PX * fx->view_w / MIN_SCREEN_W;
+    count = count > FX_MAX_FLAKES ? FX_MAX_FLAKES : count;
+    fx->flake_count = count;
+    for (int i = 0; i < count; i++) {
+        fx->flakes[i] = (Flake){
+            rng_float(&fx->rng, 0.0f, (float)fx->view_w),
+            rng_float(&fx->rng, 0.0f, (float)SCREEN_H),
+            rng_float(&fx->rng, 0.0f, 6.2831853f),
+            flake_layer_for(i) };
+    }
+    fx->next_star_time = rng_float(&fx->rng, 3.0f, 8.0f);
+}
+
+void fx_update(Fx *fx, const Game *game)
+{
+    fx->time += TICK_DT;
+
+    /* A death or a new level is a cut: leave nothing hanging in mid-air. */
+    if (!fx->seen || game->deaths != fx->last_deaths ||
+        game->levels_completed != fx->last_levels) {
+        memset(fx->particles, 0, sizeof fx->particles);
+        memset(fx->last_projectile, 0, sizeof fx->last_projectile);
+        memset(fx->trail_ticks, 0, sizeof fx->trail_ticks);
+        fx->was_on_ground = game->player.on_ground;
+        fx->last_vy = 0.0f;
+        fx->last_walk_distance = game->player.walk_distance;
+        fx->last_deaths = game->deaths;
+        fx->last_levels = game->levels_completed;
+        fx->seen = true;
+    }
+
+    update_flakes(fx);
+    update_shooting_star(fx);
+    update_particles(fx);
+    observe_player(fx, game);
+    observe_projectiles(fx, game);
+    observe_debris(fx, game);
+    observe_goal(fx, game);
+}

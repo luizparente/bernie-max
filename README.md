@@ -161,13 +161,18 @@ src/
   levels.[ch]    the hand-made test room, built to any width
   levelgen.[ch]  random level generator, parameters and physical limits
   rng.[ch]       seeded random numbers (levels, particles)
+  tilestyle.h    which cosmetic variant a tile takes (shared by fx and render)
+  fx.[ch]        visual effects (snow, dust, sparkles); reads a Game, never writes
   camera.[ch]    scrolling camera with a dead zone
   view.[ch]      fits the logical screen to the display (whole-number scale)
   game.[ch]      whole simulation state (level, deaths, goal); game_update(input)
   --- platform (SDL2) ---
   platform.[ch]  window, event loop, keyboard -> buttons
-  sprites.[ch]   ASCII pixel art -> texture atlas, procedural background
-  render.[ch]    draws a Game
+  paint.[ch]     pixel painting helpers: colour mixing, Bayer dithering
+  sprites.[ch]   ASCII pixel art + painted terrain -> texture atlas
+  backdrop.[ch]  sky, stars, aurora, parallax scenery
+  lighting.[ch]  dithered glows and the vignette
+  render.[ch]    draws a Game and its effects
   main.c         fixed-timestep loop
 tests/           unit tests (one suite per module)
 tools/           render_shots.c: headless screenshots; dump_level.c: ASCII levels
@@ -179,13 +184,50 @@ netplay or a different frontend possible later.
 
 ## Art
 
-All art is authored as ASCII bitmaps in `src/sprites.c` (one glyph per palette
+Bernie is authored as ASCII bitmaps in `src/sprites.c` (one glyph per palette
 colour) and packed into an atlas at start-up, so there are no asset files.
-Bernie's frames are composed from shared head / torso / leg layers so every
-pose stays consistent. Walking swings the arms one pixel and leans the torso
-one pixel into each stride; the head dips once per cycle. Ducking and punching
-have their own walking frames. `make shots` writes `build/shots/atlas.bmp` to review
-every sprite.
+His frames are composed from shared head / torso / leg layers so every pose
+stays consistent. Walking swings the arms one pixel and leans the torso one
+pixel into each stride; the head dips once per cycle. Ducking and punching
+have their own walking frames. `make shots` writes `build/shots/atlas.bmp` to
+review every sprite.
+
+### The look: modern, still pixel art
+
+The goal is a modern game that still reads as an 80's arcade one, so the rules
+are strict: every pixel is a square, the scale is a whole number, the palette
+is limited, and nothing is ever smoothed. Soft things (gradients, glows, fog,
+the vignette) are quantised to a few levels and **ordered-dithered** with a
+Bayer matrix, the way 8/16-bit hardware did it (`paint.c`).
+
+- **Characters** get a finish applied to the finished pixels (`polish_sprite`):
+  selective outlining (the outline takes a dark shade of the colour it borders
+  instead of flat black), a cool moon rim-light on edges facing the moon and a
+  warm one on top, and shading toward violet on the far side. Every pose gets
+  it without being redrawn.
+- **Terrain** is painted by code, in variants picked per cell (`tilestyle.h`),
+  so the ground is not a wallpaper: snow caps with drips and rounded drift
+  ends, frozen earth with stones and frost that darkens with depth, ice bricks
+  with snow on top and icicles underneath, and presents in three wrappings.
+  Everything stays inside the tile, so what you see is exactly what collides.
+- **Backdrop** (`backdrop.c`): a dithered sky gradient, a sphere-shaded moon
+  with a halo, twinkling stars, a rippling aurora, drifting clouds, mountain
+  ranges lit on the side facing the moon and hazy at their foot, mist banks, a
+  far forest with a cabin whose window flickers, and near pines. Seven layers
+  scroll at different speeds.
+- **Lighting** (`lighting.c`): dithered additive glows (moon, cabin window,
+  the goal's star, flying snowballs) and a dithered vignette.
+- **Motion and feel** (`fx.c`): three depths of falling snow, dust when Bernie
+  takes off, lands or runs on snow, his breath in the cold air, a snow trail
+  and splash on snowballs, sparkles when a block breaks (gold, red and green
+  for a present, ice-blue for a brick), a rippling goal flag, glints on snow
+  and ice, a blob shadow under Bernie that shows where a jump will end, and a
+  shooting star every so often.
+
+All of it is presentation: `fx` only reads the game state and has its own
+random generator, so it cannot change how the game plays. Tune the look in the
+constants at the top of each file (`backdrop.c` palettes, `lighting.c` glow
+specs, `fx.c` amounts).
 
 ## Suggested next steps
 

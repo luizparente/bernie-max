@@ -1,0 +1,44 @@
+/*
+ * lighting.h - Soft light, kept pixel-art: glows and the screen vignette.
+ *
+ * A glow is a radial falloff quantised to a handful of brightness bands with
+ * ordered dithering where they meet, drawn additively, so a moon or a window
+ * seems to bloom without a single smooth gradient on screen. The vignette
+ * darkens the corners the same way.
+ */
+#ifndef BERNIE_LIGHTING_H
+#define BERNIE_LIGHTING_H
+
+#include <SDL.h>
+#include <stdbool.h>
+
+typedef enum GlowKind {
+    GLOW_MOON,      /* big, cool: the moon's halo */
+    GLOW_WARM,      /* lit windows */
+    GLOW_GOLD,      /* the goal's star */
+    GLOW_ICE,       /* a flying snowball */
+    GLOW_COUNT
+} GlowKind;
+
+typedef struct Lighting {
+    SDL_Texture *glow[GLOW_COUNT];
+    int glow_radius[GLOW_COUNT];
+    SDL_Texture *vignette;
+} Lighting;
+
+/* Builds the textures; `view_w` is the logical screen width. */
+bool lighting_create(Lighting *lighting, SDL_Renderer *renderer, int view_w);
+void lighting_destroy(Lighting *lighting);
+
+/* Adds a glow centred on (x, y); `strength` 0..255. */
+void lighting_glow(SDL_Renderer *renderer, const Lighting *lighting,
+                   GlowKind kind, int x, int y, int strength);
+
+/*
+ * Darkens the screen's corners. Draw it over the backdrop and under the
+ * characters: its dither is fixed to the screen, so on top of a sprite it
+ * would show as spots on whatever walks near an edge.
+ */
+void lighting_vignette(SDL_Renderer *renderer, const Lighting *lighting);
+
+#endif /* BERNIE_LIGHTING_H */

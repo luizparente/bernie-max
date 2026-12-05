@@ -9,6 +9,7 @@
 #include <time.h>
 
 #include "config.h"
+#include "fx.h"
 #include "game.h"
 #include "input.h"
 #include "levelgen.h"
@@ -120,6 +121,8 @@ static uint32_t fresh_seed(void)
 /* Runs until the player quits. */
 static void run(Platform *platform, const SpriteSheet *sheet, Game *game)
 {
+    Fx fx;
+    fx_init(&fx, platform->view.width, game->seed);
     const double ticks_per_second = (double)SDL_GetPerformanceFrequency();
     const double tick_seconds = (double)TICK_DT;
     Uint64 previous = SDL_GetPerformanceCounter();
@@ -148,6 +151,7 @@ static void run(Platform *platform, const SpriteSheet *sheet, Game *game)
         while (accumulator >= tick_seconds) {
             input_update(&input, platform_read_buttons());
             game_update(game, &input);
+            fx_update(&fx, game);
             accumulator -= tick_seconds;
             if (game->seed != announced_seed) {
                 announced_seed = game->seed;
@@ -155,7 +159,7 @@ static void run(Platform *platform, const SpriteSheet *sheet, Game *game)
             }
         }
 
-        render_game(platform->renderer, sheet, game, debug_overlay);
+        render_game(platform->renderer, sheet, game, &fx, debug_overlay);
         SDL_RenderPresent(platform->renderer);
         if (!platform->vsync) {
             SDL_Delay(1);   /* do not spin a core when vsync is unavailable */

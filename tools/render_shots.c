@@ -10,6 +10,7 @@
 #include <sys/stat.h>
 
 #include "config.h"
+#include "fx.h"
 #include "game.h"
 #include "input.h"
 #include "render.h"
@@ -17,9 +18,11 @@
 #include "view.h"
 
 #define SHOT_SCALE 4
+#define SHOT_SEED 3u     /* the level, and the effects, the shots use */
 
 typedef struct Scene {
     Game game;
+    Fx fx;
     Input input;
     int view_w;     /* the screen's logical width, in pixels */
 } Scene;
@@ -28,6 +31,7 @@ static void scene_tick(Scene *scene, uint32_t buttons)
 {
     input_update(&scene->input, buttons);
     game_update(&scene->game, &scene->input);
+    fx_update(&scene->fx, &scene->game);
 }
 
 static void scene_ticks(Scene *scene, uint32_t buttons, int count)
@@ -40,6 +44,7 @@ static void scene_ticks(Scene *scene, uint32_t buttons, int count)
 static bool scene_init(Scene *scene)
 {
     scene->input = (Input){ 0, 0, 0 };
+    fx_init(&scene->fx, scene->view_w, SHOT_SEED);
     if (!game_init_test_room(&scene->game, scene->view_w)) {
         return false;
     }
@@ -52,7 +57,7 @@ static bool save_shot(SDL_Renderer *renderer, SDL_Surface *target,
                       const SpriteSheet *sheet, const Scene *scene, bool debug,
                       const char *dir, const char *name)
 {
-    render_game(renderer, sheet, &scene->game, debug);
+    render_game(renderer, sheet, &scene->game, &scene->fx, debug);
     SDL_RenderPresent(renderer);
 
     SDL_Surface *scaled = SDL_CreateRGBSurfaceWithFormat(
@@ -295,8 +300,6 @@ static bool shoot_wide_scene(const char *dir, int display_w, int display_h,
 
 /* ---- Generated levels ---------------------------------------------------- */
 
-#define SHOT_SEED 3u
-
 static int surface_row(const TileMap *map, int col)
 {
     for (int row = 0; row < map->rows; row++) {
@@ -386,6 +389,7 @@ static bool shoot_level_scenes(const char *dir)
     const LevelParams params = level_params_for_difficulty(0.7f);
     Scene scene = { .view_w = view.width };
     scene.input = (Input){ 0, 0, 0 };
+    fx_init(&scene.fx, view.width, SHOT_SEED);
     bool ok = game_init(&scene.game, view.width, SHOT_SEED, &params);
 
     scene_ticks(&scene, 0, 5);
