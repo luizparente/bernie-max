@@ -1,8 +1,9 @@
 # Bernie Max and the Rescue of Santa Claus
 
 An 80's-arcade-style platformer in C11 + SDL2, with Super Mario Bros / Alex Kidd
-mechanics. This is the **engine milestone**: one flat, non-scrolling test room
-where every core mechanic can be exercised and tuned.
+mechanics. The engine milestone (movement, jumping, punching, breakable
+presents) is done; the **level milestone** adds scrolling, randomly generated
+levels with pits and obstacles.
 
 ## Build & run
 
@@ -13,7 +14,13 @@ make run          # build and play
 make test         # engine unit tests (headless, no display needed)
 make shots        # render reference screenshots to build/shots/*.bmp
 make SAN=1 test   # same, under AddressSanitizer + UBSan
+make dump SEED=7 DIFFICULTY=0.5   # print a generated level as ASCII
 ```
+
+`./build/bernie-max --seed N --difficulty D` plays a given level at a given
+difficulty (0 gentle, 1 demanding, default 0.5). Without `--seed` every run is
+different. Each level's seed is printed when it starts, so a good one can be
+replayed.
 
 ## Controls
 
@@ -34,7 +41,52 @@ width grows to fill the screen: a 16:9 display shows 480x224 game pixels at
 width (centred, floor running to the edges), and the background is painted at
 it. See `view.h`.
 
-## Mechanics in this milestone
+## Levels
+
+Every level is **generated at random** and is exactly `LEVEL_LENGTH_COLS`
+(1700) tiles long, so each play is different but always the same size. A bot
+that never stops running finishes one in about 4.7 minutes; a player who jumps,
+ducks and punches presents along the way should take five to seven.
+
+- Falling into a pit is a death: the **same** level restarts (rebuilt, so
+  broken presents come back) and `deaths` goes up.
+- Touching the candy-cane pole at the end builds a **new** level from a seed
+  derived from the last one.
+- The camera scrolls through a dead zone (`CAMERA_ZONE_*` in `tuning.h`) and the
+  background has three parallax layers over a fixed sky.
+
+A level is a flat run-in, then a hazard and some flat ground to land on, over
+and over, then a run to the goal. The hazards:
+
+| Hazard | What it is |
+| --- | --- |
+| pit | a gap in the floor (only on the base floor) |
+| step | the floor rises or drops by a few tiles |
+| block | a mesa of bricks or breakable presents to jump over or punch |
+| bar | a low bar of bricks: duck and slide under it, or jump on top |
+
+Longer flat stretches may also carry floating bricks and presents to bump.
+
+### Tuning the generator
+
+`levelgen.h` holds `LevelParams`: pacing (flat ground between hazards), the
+weight of each hazard, and its sizes. `level_params_for_difficulty(d)` blends a
+gentle and a demanding set for any `d` from 0 to 1, and every field can be
+edited by hand. The length is never touched by difficulty.
+
+**A parameter can make a level harder but never impossible.** Sizes are clamped
+to limits derived from the jump in `tuning.h` (`level_limit_pit_cols()`,
+`level_limit_climb_rows()`, `level_limit_recovery_cols()`): the widest pit is
+what a full-speed jump clears with some timing to spare, the tallest step or
+block is what the jump height climbs, and there is always enough flat ground
+after a hazard to land and settle. Retune the jump and the limits follow.
+
+The tests check this three ways: structural invariants on many seeds and
+parameter sets (including absurd ones), determinism (same seed, same level), and
+a **bot that plays the real game** (run right, jump at pits and walls, nothing
+else) and must finish every level at every difficulty.
+
+## Mechanics
 
 - **Fixed 60 Hz simulation**, decoupled from the display refresh rate.
 - **Tile collision**: axis-separated AABB sweep (X then Y), flush snapping,
@@ -66,7 +118,7 @@ it. See `view.h`.
   same gravity as everything else (`debris.[ch]`, tuned in `tuning.h`).
 - **Snowballs**: arc forward, bounce along the floor like Mario's fireballs,
   burst on walls/ceilings, two at a time.
-- Falling out of the world respawns Bernie at the start.
+- Falling out of the world is a death (see Levels).
 
 ## Layout
 
@@ -83,16 +135,19 @@ src/
   player.[ch]    Bernie: movement, jump, duck, punch, throw
   projectile.[ch] snowball pool
   debris.[ch]    fragments of broken blocks (visual only)
-  levels.[ch]    level data (the test room, built to any width)
+  levels.[ch]    the hand-made test room, built to any width
+  levelgen.[ch]  random level generator, parameters and physical limits
+  rng.[ch]       seeded random numbers (levels, particles)
+  camera.[ch]    scrolling camera with a dead zone
   view.[ch]      fits the logical screen to the display (whole-number scale)
-  game.[ch]      whole simulation state; game_update(input) per tick
+  game.[ch]      whole simulation state (level, deaths, goal); game_update(input)
   --- platform (SDL2) ---
   platform.[ch]  window, event loop, keyboard -> buttons
   sprites.[ch]   ASCII pixel art -> texture atlas, procedural background
   render.[ch]    draws a Game
   main.c         fixed-timestep loop
 tests/           unit tests (one suite per module)
-tools/           render_shots.c: headless screenshots of scripted scenes
+tools/           render_shots.c: headless screenshots; dump_level.c: ASCII levels
 ```
 
 The simulation never touches SDL: `game_update(&game, &input)` is a pure
@@ -109,6 +164,7 @@ every sprite.
 
 ## Suggested next steps
 
-Scrolling camera and larger levels, enemies and damage/lives (the fist hitbox
-and `rect_overlaps` are ready for it), pits and respawn rules, sound, a bitmap
-font and HUD, gamepad input, a title screen.
+Enemies and damage/lives (the fist hitbox and `rect_overlaps` are ready for
+it), a death animation and a level-complete moment, a bitmap font and HUD
+(level time and deaths are already tracked), sound, gamepad input, a title
+screen, and more hazard types for the generator.

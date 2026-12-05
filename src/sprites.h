@@ -28,6 +28,8 @@ typedef enum SpriteId {
     SPRITE_TILE_GROUND,
     SPRITE_TILE_BRICK,
     SPRITE_TILE_PRESENT,
+    SPRITE_GOAL_TOP,            /* candy-cane pole with a star and a flag */
+    SPRITE_GOAL_POLE,           /* a plain stretch of the pole */
 
     SPRITE_SNOWBALL,
     SPRITE_BURST_0,
@@ -40,16 +42,31 @@ enum {
     SPRITE_PLAYER_SIZE = 24
 };
 
+/*
+ * A strip of scenery that repeats seamlessly. It scrolls at a fraction of the
+ * camera's speed, so the further away a layer is, the slower it moves.
+ */
+typedef struct ParallaxLayer {
+    SDL_Texture *texture;
+    int width;                  /* of one repeat, in pixels */
+    int speed_percent;          /* share of the camera's movement */
+} ParallaxLayer;
+
+enum {
+    PARALLAX_LAYER_COUNT = 3
+};
+
 typedef struct SpriteSheet {
     SDL_Texture *atlas;
-    SDL_Texture *background;    /* full-screen night sky, pre-rendered */
-    int view_w;                 /* logical screen width it was painted for */
+    SDL_Texture *sky;           /* fixed: night sky, stars, moon, the abyss */
+    ParallaxLayer layers[PARALLAX_LAYER_COUNT];     /* far to near */
+    int view_w;                 /* logical screen width the sky was painted for */
     SDL_Rect rects[SPRITE_COUNT];
 } SpriteSheet;
 
 /*
- * Builds all textures. The background is painted `view_w` pixels wide (the
- * logical screen width, at least MIN_SCREEN_W) so it fits without stretching.
+ * Builds all textures. The sky is painted `view_w` pixels wide (the logical
+ * screen width, at least MIN_SCREEN_W) so it fits without stretching.
  * On failure nothing is left allocated.
  */
 bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w);

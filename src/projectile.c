@@ -96,3 +96,15 @@ void projectile_pool_update(ProjectilePool *pool, const TileMap *map)
         }
     }
 }
+
+void projectile_pool_cull(ProjectilePool *pool, float left, float right)
+{
+    for (int i = 0; i < MAX_PROJECTILES; i++) {
+        Projectile *projectile = &pool->items[i];
+        const float x = projectile->body.pos.x;
+        if (projectile->state != PROJECTILE_INACTIVE &&
+            (x + projectile->body.size.x < left || x > right)) {
+            projectile->state = PROJECTILE_INACTIVE;
+        }
+    }
+}

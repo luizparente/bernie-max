@@ -1,0 +1,565 @@
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "config.h"
+#include "game.h"
+#include "input.h"
+#include "levelgen.h"
+#include "test.h"
+#include "tuning.h"
+
+#define ROWS (SCREEN_H / TILE_SIZE)
+#define BASE_ROW (ROWS - 2)
+#define SEED_COUNT 24
+
+/* ---- Reading a generated level ------------------------------------------ */
+
+/* Row of the first ground tile in a column, or -1 for a column with none. */
+static int surface_of(const TileMap *map, int col)
+{
+    for (int row = 0; row < map->rows; row++) {
+        if (tilemap_get(map, col, row) == TILE_GROUND) {
+            return row;
+        }
+    }
+    return -1;
+}
+
+static bool column_is_empty(const TileMap *map, int col)
+{
+    for (int row = 0; row < map->rows; row++) {
+        if (tilemap_get(map, col, row) != TILE_EMPTY) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/*
+ * A plain column is untouched ground with nothing standing within two tiles
+ * above it. Pit columns, blocks and bars are what is not plain.
+ */
+static bool is_plain(const TileMap *map, int col)
+{
+    if (col < 0 || col >= map->cols) {
+        return true;
+    }
+    const int top = surface_of(map, col);
+    return top >= 0 && tilemap_get(map, col, top - 1) == TILE_EMPTY &&
+           tilemap_get(map, col, top - 2) == TILE_EMPTY;
+}
+
+/* A step has no width: it is the column where the ground changes height. */
+static bool is_step(const TileMap *map, int col)
+{
+    if (col <= 0 || col >= map->cols) {
+        return false;
+    }
+    const int before = surface_of(map, col - 1);
+    const int here = surface_of(map, col);
+    return before >= 0 && here >= 0 && before != here;
+}
+
+static bool is_calm(const TileMap *map, int col)
+{
+    return is_plain(map, col) && !is_step(map, col);
+}
+
+/* Number of tiles stacked solidly on the ground in a column. */
+static int stack_height(const TileMap *map, int col)
+{
+    const int top = surface_of(map, col);
+    int height = 0;
+    while (top - 1 - height >= 0 &&
+           tilemap_get(map, col, top - 1 - height) != TILE_EMPTY) {
+        height++;
+    }
+    return height;
+}
+
+/* Where a hazard begins: a pit, block or bar, or the ground changing height. */
+static bool hazard_starts(const TileMap *map, int col)
+{
+    return is_step(map, col) ||
+           (col > 0 && !is_plain(map, col) && is_plain(map, col - 1));
+}
+
+static int count_clusters(const TileMap *map)
+{
+    int clusters = 0;
+    for (int col = 1; col < map->cols; col++) {
+        clusters += hazard_starts(map, col) ? 1 : 0;
+    }
+    return clusters;
+}
+
+static int count_pit_columns(const TileMap *map)
+{
+    int pits = 0;
+    for (int col = 0; col < map->cols; col++) {
+        pits += surface_of(map, col) < 0 ? 1 : 0;
+    }
+    return pits;
+}
+
+/*
+ * Checks everything a level promises, against the sanitised parameters it was
+ * built with. Returns NULL when it holds, otherwise what went wrong.
+ */
+static const char *level_problem(const Level *level, const LevelParams *p)
+{
+    const TileMap *map = &level->map;
+
+    if (map->cols != p->length_cols || map->rows != ROWS) {
+        return "wrong size";
+    }
+
+    /* Start: Bernie stands on flat ground inside the run-in. */
+    const int spawn_col = (int)(level->spawn.x / (float)TILE_SIZE);
+    if (surface_of(map, spawn_col) != BASE_ROW ||
+        fabsf(level->spawn.y - (float)(BASE_ROW * TILE_SIZE)) > 0.01f) {
+        return "spawn is not on the floor";
+    }
+
+    /* Goal: a clear pole on the ground, near the end. */
+    if (level->goal_col != map->cols - 6 ||
+        level->goal_row != surface_of(map, level->goal_col)) {
+        return "goal is misplaced";
+    }
+    for (int row = 0; row < level->goal_row; row++) {
+        if (tilemap_get(map, level->goal_col, row) != TILE_EMPTY) {
+            return "something stands in the goal pole";
+        }
+    }
+
+    int plain_run = 0;
+    int clusters_seen = 0;
+    int pit_run = 0;
+    for (int col = 0; col < map->cols; col++) {
+        const int top = surface_of(map, col);
+
+        /* Pits: bounded width, nothing at all in them. */
+        pit_run = top < 0 ? pit_run + 1 : 0;
+        if (pit_run > level_limit_pit_cols()) {
+            return "pit too wide to jump";
+        }
+        if (top < 0) {
+            if (!column_is_empty(map, col)) {
+                return "pit is not empty";
+            }
+        } else {
+            if (top > BASE_ROW || top < BASE_ROW - p->max_elevation_rows) {
+                return "ground outside the elevation range";
+            }
+            if (top >= 0 && surface_of(map, col - 1) >= 0 && col > 0 &&
+                surface_of(map, col - 1) - top > level_limit_climb_rows()) {
+                return "step too tall to climb";
+            }
+            if (stack_height(map, col) > level_limit_climb_rows()) {
+                return "block too tall to climb";
+            }
+            if (tilemap_get(map, col, map->rows - 1) != TILE_GROUND) {
+                return "ground does not reach the bottom";
+            }
+        }
+
+        /* Pacing: enough flat ground before every hazard. The column a hazard
+         * ends on (a landing, or the far side of a step) belongs to the flat
+         * ground that follows. */
+        if (hazard_starts(map, col)) {
+            const int needed = clusters_seen == 0 ? p->start_cols
+                                                  : p->flat_min_cols;
+            if (plain_run < needed) {
+                return "hazard too soon after the previous one";
+            }
+            clusters_seen++;
+            plain_run = 0;
+        }
+        plain_run = is_plain(map, col) ? plain_run + 1 : 0;
+    }
+    if (plain_run < p->finish_cols) {
+        return "no run-up to the goal";
+    }
+
+    /* Floating bricks keep well clear of every hazard. */
+    for (int col = 0; col < map->cols; col++) {
+        const int top = surface_of(map, col);
+        if (top < 0 || top < 3 || tilemap_get(map, col, top - 3) == TILE_EMPTY) {
+            continue;
+        }
+        for (int d = -5; d <= 5; d++) {
+            if (!is_calm(map, col + d)) {
+                return "floating bricks too close to a hazard";
+            }
+        }
+    }
+    return NULL;
+}
+
+static LevelParams sanitized(LevelParams params)
+{
+    level_params_sanitize(&params);
+    return params;
+}
+
+/* ---- Tests -------------------------------------------------------------- */
+
+static void test_limits_follow_the_jump(void)
+{
+    /* Pinned to the current tuning: revisit them if the jump is retuned. */
+    CHECK(level_limit_pit_cols() == 4);
+    CHECK(level_limit_climb_rows() == 2);
+    CHECK(level_limit_recovery_cols() == 5);
+
+    /* Whatever the tuning, the limits must sit inside what a jump can do. */
+    const float travel = PLAYER_MAX_SPEED * 2.0f * PLAYER_JUMP_APEX_TIME;
+    CHECK((float)(level_limit_pit_cols() * TILE_SIZE) < travel + PLAYER_WIDTH);
+    CHECK((float)(level_limit_climb_rows() * TILE_SIZE) < PLAYER_JUMP_HEIGHT);
+    CHECK((float)(level_limit_recovery_cols() * TILE_SIZE) >= travel);
+}
+
+static void test_every_level_keeps_its_promises(void)
+{
+    const float difficulties[] = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };
+
+    for (size_t d = 0; d < sizeof difficulties / sizeof difficulties[0]; d++) {
+        const LevelParams params = level_params_for_difficulty(difficulties[d]);
+        const LevelParams clean = sanitized(params);
+        for (uint32_t seed = 1; seed <= SEED_COUNT; seed++) {
+            Level level;
+            CHECK(level_generate(&level, &params, seed));
+            const char *problem = level_problem(&level, &clean);
+            if (problem != NULL) {
+                fprintf(stderr, "  seed %u, difficulty %.2f: %s\n",
+                        (unsigned)seed, (double)difficulties[d], problem);
+            }
+            CHECK(problem == NULL);
+            level_free(&level);
+        }
+    }
+}
+
+static void test_same_seed_same_level_other_seed_other_level(void)
+{
+    const LevelParams params = level_params_for_difficulty(0.5f);
+    Level a;
+    Level b;
+    Level c;
+    CHECK(level_generate(&a, &params, 42));
+    CHECK(level_generate(&b, &params, 42));
+    CHECK(level_generate(&c, &params, 43));
+
+    const size_t bytes = (size_t)(a.map.cols * a.map.rows) * sizeof *a.map.tiles;
+    CHECK(memcmp(a.map.tiles, b.map.tiles, bytes) == 0);
+    CHECK(a.goal_col == b.goal_col && a.goal_row == b.goal_row);
+    CHECK(memcmp(a.map.tiles, c.map.tiles, bytes) != 0);
+
+    /* Seed 0 is an ordinary seed. */
+    Level zero;
+    CHECK(level_generate(&zero, &params, 0));
+    CHECK(memcmp(a.map.tiles, zero.map.tiles, bytes) != 0);
+
+    level_free(&a);
+    level_free(&b);
+    level_free(&c);
+    level_free(&zero);
+}
+
+static void test_levels_vary_a_lot(void)
+{
+    /* Over many seeds the layouts really differ: count distinct pit totals. */
+    const LevelParams params = level_params_for_difficulty(0.5f);
+    int distinct = 0;
+    int seen[SEED_COUNT];
+
+    for (uint32_t seed = 1; seed <= SEED_COUNT; seed++) {
+        Level level;
+        CHECK(level_generate(&level, &params, seed));
+        const int pits = count_pit_columns(&level.map);
+        bool fresh = true;
+        for (int i = 0; i < distinct; i++) {
+            fresh = fresh && seen[i] != pits;
+        }
+        if (fresh) {
+            seen[distinct++] = pits;
+        }
+        level_free(&level);
+    }
+    CHECK(distinct >= SEED_COUNT / 2);
+}
+
+static void test_length_never_changes_with_difficulty(void)
+{
+    for (int step = 0; step <= 10; step++) {
+        const LevelParams params = level_params_for_difficulty((float)step / 10.0f);
+        CHECK(params.length_cols == LEVEL_LENGTH_COLS);
+        Level level;
+        CHECK(level_generate(&level, &params, 5));
+        CHECK(level.map.cols == LEVEL_LENGTH_COLS);
+        level_free(&level);
+    }
+    /* Out-of-range difficulty is clamped, not extrapolated. */
+    const LevelParams low = level_params_for_difficulty(-3.0f);
+    const LevelParams zero = level_params_for_difficulty(0.0f);
+    const LevelParams high = level_params_for_difficulty(9.0f);
+    const LevelParams one = level_params_for_difficulty(1.0f);
+    CHECK(memcmp(&low, &zero, sizeof low) == 0);
+    CHECK(memcmp(&high, &one, sizeof high) == 0);
+}
+
+static void test_harder_means_more_demanding(void)
+{
+    long easy_hazards = 0;
+    long hard_hazards = 0;
+    long easy_pits = 0;
+    long hard_pits = 0;
+    const LevelParams easy = level_params_for_difficulty(0.0f);
+    const LevelParams hard = level_params_for_difficulty(1.0f);
+
+    for (uint32_t seed = 1; seed <= SEED_COUNT; seed++) {
+        Level level;
+        CHECK(level_generate(&level, &easy, seed));
+        easy_hazards += count_clusters(&level.map);
+        easy_pits += count_pit_columns(&level.map);
+        level_free(&level);
+        CHECK(level_generate(&level, &hard, seed));
+        hard_hazards += count_clusters(&level.map);
+        hard_pits += count_pit_columns(&level.map);
+        level_free(&level);
+    }
+    CHECK(hard_hazards > easy_hazards + easy_hazards / 5);
+    CHECK(hard_pits > easy_pits);
+    CHECK(easy_hazards > 20 * SEED_COUNT);      /* "many obstacles", even easy */
+}
+
+static void test_hand_edited_parameters_cannot_break_a_level(void)
+{
+    LevelParams crazy;
+    memset(&crazy, 0x7f, sizeof crazy);          /* absurdly large everywhere */
+    LevelParams negative;
+    memset(&negative, 0xff, sizeof negative);    /* -1 everywhere */
+    LevelParams zeros;
+    memset(&zeros, 0, sizeof zeros);
+
+    const LevelParams *cases[] = { &crazy, &negative, &zeros };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        const LevelParams clean = sanitized(*cases[i]);
+        CHECK(clean.pit_max_cols <= level_limit_pit_cols());
+        CHECK(clean.step_max_rows <= level_limit_climb_rows());
+        CHECK(clean.block_max_rows <= level_limit_climb_rows());
+        CHECK(clean.flat_min_cols >= level_limit_recovery_cols());
+        CHECK(clean.flat_max_cols >= clean.flat_min_cols);
+        CHECK(clean.pit_min_cols >= 1 && clean.pit_min_cols <= clean.pit_max_cols);
+        CHECK(clean.bar_min_cols >= 1 && clean.bar_min_cols <= clean.bar_max_cols);
+
+        Level level;
+        CHECK(level_generate(&level, cases[i], 9));
+        const char *problem = level_problem(&level, &clean);
+        if (problem != NULL) {
+            fprintf(stderr, "  case %zu: %s\n", i, problem);
+        }
+        CHECK(problem == NULL);
+        level_free(&level);
+    }
+}
+
+static void test_tweaking_one_knob_does_what_it_says(void)
+{
+    /* Only pits, every one exactly three tiles wide. */
+    LevelParams pits = level_params_for_difficulty(0.5f);
+    pits.step_weight = pits.block_weight = pits.bar_weight = 0;
+    pits.pit_min_cols = pits.pit_max_cols = 3;
+    pits.overhead_percent = 0;
+    Level level;
+    CHECK(level_generate(&level, &pits, 3));
+    CHECK(count_pit_columns(&level.map) > 0);
+    CHECK(count_pit_columns(&level.map) == 3 * count_clusters(&level.map));
+    int run = 0;
+    for (int col = 0; col < level.map.cols; col++) {
+        if (surface_of(&level.map, col) < 0) {
+            run++;
+        } else {
+            CHECK(run == 0 || run == 3);
+            run = 0;
+        }
+    }
+    level_free(&level);
+
+    /* No hazard weights at all: a perfectly flat run, still the full length. */
+    LevelParams flat = level_params_for_difficulty(0.5f);
+    flat.pit_weight = flat.step_weight = flat.block_weight = flat.bar_weight = 0;
+    flat.overhead_percent = 0;
+    CHECK(level_generate(&level, &flat, 3));
+    CHECK(level.map.cols == LEVEL_LENGTH_COLS);
+    CHECK(count_clusters(&level.map) == 0);
+    level_free(&level);
+
+    /* Flat ground: no steps even with step weight, and no overhead at 0%. */
+    LevelParams level_ground = level_params_for_difficulty(0.5f);
+    level_ground.step_max_rows = 0;
+    level_ground.overhead_percent = 0;
+    CHECK(level_generate(&level, &level_ground, 3));
+    for (int col = 0; col < level.map.cols; col++) {
+        const int top = surface_of(&level.map, col);
+        CHECK(top < 0 || top == BASE_ROW);
+    }
+    level_free(&level);
+}
+
+static void test_next_seed_chains_without_repeating(void)
+{
+    uint32_t seed = 1;
+    uint32_t seen[64];
+    for (int i = 0; i < 64; i++) {
+        seen[i] = seed;
+        seed = level_next_seed(seed);
+        for (int j = 0; j < i; j++) {
+            CHECK(seen[j] != seed);
+        }
+    }
+    CHECK(level_next_seed(7) == level_next_seed(7));
+}
+
+/* ---- A bot that plays the real game ------------------------------------- */
+
+typedef struct BotRun {
+    bool completed;
+    int ticks;
+    int deaths;
+    const char *why;
+} BotRun;
+
+static bool solid_at(const TileMap *map, float x, int row)
+{
+    return tilemap_is_solid(map, (int)floorf(x / (float)TILE_SIZE), row);
+}
+
+/* The deepest step down the generator makes. */
+#define MAX_DROP_ROWS 3
+
+/* True when there is any ground in a column within `depth` rows below `row`. */
+static bool ground_below(const TileMap *map, float x, int row, int depth)
+{
+    for (int r = row; r <= row + depth; r++) {
+        if (solid_at(map, x, r)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/*
+ * The simplest sensible player: run right, jump when the ground gives out
+ * under the front foot (a pit; a mere drop is walked off, as anyone would) or
+ * something blocks the way at body height, hold the button while rising and
+ * let go on the way down. It never ducks or punches: jumping must be enough
+ * for every level.
+ */
+static uint32_t bot_buttons(const Game *game)
+{
+    const Player *player = &game->player;
+    const TileMap *map = &game->map;
+    uint32_t buttons = BUTTON_RIGHT;
+
+    if (!player->on_ground) {
+        return player->body.vel.y < 0.0f ? buttons | BUTTON_JUMP : buttons;
+    }
+
+    const float right = player->body.pos.x + player->body.size.x;
+    const float feet = player->body.pos.y + player->body.size.y;
+    const int feet_row = (int)floorf((feet + 0.5f) / (float)TILE_SIZE);
+
+    const bool ground_gone = !ground_below(map, right - 6.0f, feet_row,
+                                           MAX_DROP_ROWS);
+    const bool blocked = solid_at(map, right + 10.0f, feet_row - 1) ||
+                         solid_at(map, right + 10.0f, feet_row - 2);
+    return ground_gone || blocked ? buttons | BUTTON_JUMP : buttons;
+}
+
+#define BOT_PATIENCE_TICKS (8 * TICKS_PER_SECOND)       /* without progress */
+#define BOT_MAX_TICKS (20 * 60 * TICKS_PER_SECOND)      /* twenty minutes */
+
+static BotRun bot_play(uint32_t seed, float difficulty)
+{
+    const LevelParams params = level_params_for_difficulty(difficulty);
+    BotRun run = { false, 0, 0, "ran out of time" };
+    Game game;
+
+    if (!game_init(&game, 480, seed, &params)) {
+        run.why = "could not start";
+        return run;
+    }
+
+    Input input = { 0, 0, 0 };
+    float best_x = 0.0f;
+    int best_tick = 0;
+    while (run.ticks < BOT_MAX_TICKS) {
+        input_update(&input, bot_buttons(&game));
+        game_update(&game, &input);
+        run.ticks++;
+
+        if (game.deaths > 0) {
+            run.deaths = game.deaths;
+            run.why = "fell into a pit";
+            break;
+        }
+        if (game.levels_completed > 0) {
+            run.completed = true;
+            run.why = "finished";
+            break;
+        }
+        if (game.player.body.pos.x > best_x + 1.0f) {
+            best_x = game.player.body.pos.x;
+            best_tick = run.ticks;
+        } else if (run.ticks - best_tick > BOT_PATIENCE_TICKS) {
+            run.why = "got stuck";
+            break;
+        }
+    }
+    game_free(&game);
+    return run;
+}
+
+static void test_a_simple_bot_finishes_every_level(void)
+{
+    const float difficulties[] = { 0.0f, 0.5f, 1.0f };
+    const int bot_seeds = 12;
+
+    for (size_t d = 0; d < sizeof difficulties / sizeof difficulties[0]; d++) {
+        int shortest = 1 << 30;
+        int longest = 0;
+        long total = 0;
+        for (int i = 1; i <= bot_seeds; i++) {
+            const BotRun run = bot_play((uint32_t)i * 7919u, difficulties[d]);
+            if (!run.completed) {
+                fprintf(stderr, "  bot, seed %u, difficulty %.1f: %s after "
+                        "%d ticks\n", (unsigned)i * 7919u,
+                        (double)difficulties[d], run.why, run.ticks);
+            }
+            CHECK(run.completed);
+            shortest = run.ticks < shortest ? run.ticks : shortest;
+            longest = run.ticks > longest ? run.ticks : longest;
+            total += run.ticks;
+        }
+        printf("  bot at difficulty %.1f: %.1f to %.1f min (average %.1f)\n",
+               (double)difficulties[d],
+               (double)shortest / (double)(TICKS_PER_SECOND * 60),
+               (double)longest / (double)(TICKS_PER_SECOND * 60),
+               (double)total / (double)(bot_seeds * TICKS_PER_SECOND * 60));
+    }
+}
+
+void test_levelgen(void)
+{
+    test_limits_follow_the_jump();
+    test_every_level_keeps_its_promises();
+    test_same_seed_same_level_other_seed_other_level();
+    test_levels_vary_a_lot();
+    test_length_never_changes_with_difficulty();
+    test_harder_means_more_demanding();
+    test_hand_edited_parameters_cannot_break_a_level();
+    test_tweaking_one_knob_does_what_it_says();
+    test_next_seed_chains_without_repeating();
+    test_a_simple_bot_finishes_every_level();
+}

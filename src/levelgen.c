@@ -1,0 +1,384 @@
+#include "levelgen.h"
+
+#include <math.h>
+#include <string.h>
+
+#include "config.h"
+#include "mathutil.h"
+#include "rng.h"
+#include "tuning.h"
+
+/* ---- Layout constants --------------------------------------------------- */
+
+#define LEVEL_ROWS          (SCREEN_H / TILE_SIZE)
+#define BASE_SURFACE_ROW    (LEVEL_ROWS - 2)    /* first ground row at rest */
+#define MAX_ELEVATION_ROWS  3       /* keeps hazards and the pole on screen */
+#define MIN_LENGTH_COLS     48
+#define MAX_LENGTH_COLS     8192
+#define MIN_START_COLS      6
+#define MIN_FINISH_COLS     8
+#define MAX_FLAT_COLS       64
+#define MAX_WEIGHT          1000
+#define MAX_BLOCK_COLS      8
+#define MAX_BAR_COLS        8
+#define SPAWN_COL           3
+#define GOAL_FROM_END_COLS  6       /* the pole stands this far from the end */
+
+/* Floating bricks sit 3 tiles above the ground: a standing Bernie walks under
+ * them and a jump reaches them. They stay this many tiles clear of both ends
+ * of a flat stretch, so no jump that starts or lands at a hazard can bump
+ * one. */
+#define OVERHEAD_ROWS_ABOVE 3
+#define OVERHEAD_MARGIN     6
+#define OVERHEAD_MIN_COLS   2
+#define OVERHEAD_MAX_COLS   5
+#define OVERHEAD_PRESENT_PERCENT 50
+
+/* A bar leaves exactly one tile of headroom: enough to duck under, too low to
+ * walk under. */
+#define BAR_ROWS_ABOVE      2
+
+/* ---- Limits from the physics of the jump -------------------------------- */
+
+/* Adding a hair before floor/ceil keeps float noise from costing a tile. */
+#define TILE_ROUNDING_SLACK 0.01f
+
+/* A full-height jump from flat ground to flat ground keeps Bernie airborne this
+ * long, covering this much ground at top speed. */
+#define JUMP_AIR_TIME   (2.0f * PLAYER_JUMP_APEX_TIME)
+#define JUMP_TRAVEL_PX  (PLAYER_MAX_SPEED * JUMP_AIR_TIME)
+
+/* He can take off with his body hanging this far over the lip (the floor holds
+ * him while any of him is on it), but a pit sized to that exact limit would
+ * demand pixel-perfect timing. This much of it is kept in reserve. */
+#define PIT_TIMING_RESERVE_PX 18.0f
+
+/* Only this share of the jump height counts when judging what he can climb. */
+#define CLIMB_SAFETY 0.8f
+
+int level_limit_pit_cols(void)
+{
+    const float reach = JUMP_TRAVEL_PX + PLAYER_WIDTH - PIT_TIMING_RESERVE_PX;
+    return (int)floorf(reach / (float)TILE_SIZE + TILE_ROUNDING_SLACK);
+}
+
+int level_limit_climb_rows(void)
+{
+    const float height = PLAYER_JUMP_HEIGHT * CLIMB_SAFETY;
+    return (int)floorf(height / (float)TILE_SIZE + TILE_ROUNDING_SLACK);
+}
+
+int level_limit_recovery_cols(void)
+{
+    return (int)ceilf(JUMP_TRAVEL_PX / (float)TILE_SIZE - TILE_ROUNDING_SLACK);
+}
+
+/* ---- Parameters --------------------------------------------------------- */
+
+static int clamp_int(int value, int low, int high)
+{
+    return value < low ? low : (value > high ? high : value);
+}
+
+static int lerp_int(int from, int to, float t)
+{
+    return from + (int)lroundf((float)(to - from) * t);
+}
+
+LevelParams level_params_for_difficulty(float difficulty)
+{
+    const float t = clampf(difficulty, 0.0f, 1.0f);
+
+    /* Each pair is { gentle, demanding }. */
+    const LevelParams params = {
+        .length_cols           = LEVEL_LENGTH_COLS,
+        .start_cols            = 10,
+        .finish_cols           = 12,
+        .flat_min_cols         = lerp_int(9, 5, t),
+        .flat_max_cols         = lerp_int(18, 11, t),
+        .pit_weight            = lerp_int(3, 5, t),
+        .step_weight           = 3,
+        .block_weight          = lerp_int(3, 4, t),
+        .bar_weight            = lerp_int(2, 3, t),
+        .pit_min_cols          = lerp_int(1, 2, t),
+        .pit_max_cols          = lerp_int(2, 4, t),
+        .step_max_rows         = lerp_int(1, 2, t),
+        .max_elevation_rows    = lerp_int(2, 3, t),
+        .block_max_rows        = lerp_int(1, 2, t),
+        .block_max_cols        = lerp_int(2, 3, t),
+        .block_present_percent = lerp_int(60, 25, t),
+        .bar_min_cols          = lerp_int(2, 3, t),
+        .bar_max_cols          = lerp_int(3, 4, t),
+        .overhead_percent      = lerp_int(70, 40, t),
+    };
+    return params;
+}
+
+void level_params_sanitize(LevelParams *p)
+{
+    p->length_cols = clamp_int(p->length_cols, MIN_LENGTH_COLS,
+                               MAX_LENGTH_COLS);
+    p->start_cols = clamp_int(p->start_cols, MIN_START_COLS,
+                              p->length_cols / 4);
+    p->finish_cols = clamp_int(p->finish_cols, MIN_FINISH_COLS,
+                               p->length_cols / 4);
+
+    p->flat_min_cols = clamp_int(p->flat_min_cols, level_limit_recovery_cols(),
+                                 MAX_FLAT_COLS);
+    p->flat_max_cols = clamp_int(p->flat_max_cols, p->flat_min_cols,
+                                 MAX_FLAT_COLS);
+
+    p->pit_weight = clamp_int(p->pit_weight, 0, MAX_WEIGHT);
+    p->step_weight = clamp_int(p->step_weight, 0, MAX_WEIGHT);
+    p->block_weight = clamp_int(p->block_weight, 0, MAX_WEIGHT);
+    p->bar_weight = clamp_int(p->bar_weight, 0, MAX_WEIGHT);
+
+    p->pit_max_cols = clamp_int(p->pit_max_cols, 1, level_limit_pit_cols());
+    p->pit_min_cols = clamp_int(p->pit_min_cols, 1, p->pit_max_cols);
+    p->step_max_rows = clamp_int(p->step_max_rows, 0, level_limit_climb_rows());
+    p->max_elevation_rows = clamp_int(p->max_elevation_rows, 0,
+                                      MAX_ELEVATION_ROWS);
+    p->block_max_rows = clamp_int(p->block_max_rows, 1,
+                                  level_limit_climb_rows());
+    p->block_max_cols = clamp_int(p->block_max_cols, 1, MAX_BLOCK_COLS);
+    p->block_present_percent = clamp_int(p->block_present_percent, 0, 100);
+    p->bar_max_cols = clamp_int(p->bar_max_cols, 1, MAX_BAR_COLS);
+    p->bar_min_cols = clamp_int(p->bar_min_cols, 1, p->bar_max_cols);
+    p->overhead_percent = clamp_int(p->overhead_percent, 0, 100);
+}
+
+/* ---- Building ----------------------------------------------------------- */
+
+typedef enum HazardKind {
+    HAZARD_PIT,
+    HAZARD_STEP,
+    HAZARD_BLOCK,
+    HAZARD_BAR,
+    HAZARD_KIND_COUNT,
+    HAZARD_NONE = HAZARD_KIND_COUNT
+} HazardKind;
+
+typedef struct Hazard {
+    HazardKind kind;
+    int cols;           /* columns it occupies (0 for a step) */
+    int rows;           /* block height */
+    int delta;          /* step: change in elevation, up positive */
+    TileType tile;      /* block material */
+} Hazard;
+
+typedef struct Builder {
+    TileMap *map;
+    const LevelParams *params;
+    Rng rng;
+    int col;            /* next column to fill */
+    int elevation;      /* ground height above the base floor, in tiles */
+} Builder;
+
+static int surface_row(const Builder *b)
+{
+    return BASE_SURFACE_ROW - b->elevation;
+}
+
+static void put_ground_column(Builder *b, int col)
+{
+    for (int row = surface_row(b); row < LEVEL_ROWS; row++) {
+        tilemap_set(b->map, col, row, TILE_GROUND);
+    }
+}
+
+/* Floating bricks, with at least one present among them to bump open. */
+static void place_overhead(Builder *b, int first_col, int count)
+{
+    const int row = surface_row(b) - OVERHEAD_ROWS_ABOVE;
+    bool has_present = false;
+
+    for (int i = 0; i < count; i++) {
+        const bool present = rng_percent(&b->rng, OVERHEAD_PRESENT_PERCENT) ||
+                             (i == count - 1 && !has_present);
+        tilemap_set(b->map, first_col + i, row,
+                    present ? TILE_PRESENT : TILE_BRICK);
+        has_present = has_present || present;
+    }
+}
+
+static int min_int(int a, int b)
+{
+    return a < b ? a : b;
+}
+
+static void emit_flat(Builder *b, int count, bool allow_overhead)
+{
+    const int first = b->col;
+
+    for (int i = 0; i < count; i++) {
+        put_ground_column(b, first + i);
+    }
+    if (allow_overhead && count >= 2 * OVERHEAD_MARGIN + OVERHEAD_MIN_COLS &&
+        rng_percent(&b->rng, b->params->overhead_percent)) {
+        const int most = count - 2 * OVERHEAD_MARGIN;
+        const int n = rng_range(&b->rng, OVERHEAD_MIN_COLS,
+                                min_int(most, OVERHEAD_MAX_COLS));
+        place_overhead(b, first + rng_range(&b->rng, OVERHEAD_MARGIN,
+                                            count - OVERHEAD_MARGIN - n), n);
+    }
+    b->col += count;
+}
+
+/* How far a step up or down may go from the current elevation. */
+static int step_up_limit(const Builder *b)
+{
+    return min_int(b->params->step_max_rows,
+                   b->params->max_elevation_rows - b->elevation);
+}
+
+static int step_down_limit(const Builder *b)
+{
+    return b->params->step_max_rows > 0 ? b->elevation : 0;
+}
+
+static int hazard_weight(const Builder *b, HazardKind kind)
+{
+    const LevelParams *p = b->params;
+
+    switch (kind) {
+    case HAZARD_PIT:
+        /* Only on the base floor: that is where the pit's dark backdrop is. */
+        return b->elevation == 0 ? p->pit_weight : 0;
+    case HAZARD_STEP:
+        return step_up_limit(b) > 0 || step_down_limit(b) > 0 ? p->step_weight
+                                                              : 0;
+    case HAZARD_BLOCK:
+        return p->block_weight;
+    case HAZARD_BAR:
+        return p->bar_weight;
+    default:
+        return 0;
+    }
+}
+
+static HazardKind pick_hazard_kind(Builder *b)
+{
+    int total = 0;
+    for (int kind = 0; kind < HAZARD_KIND_COUNT; kind++) {
+        total += hazard_weight(b, (HazardKind)kind);
+    }
+    if (total == 0) {
+        return HAZARD_NONE;
+    }
+
+    int roll = rng_range(&b->rng, 0, total - 1);
+    for (int kind = 0; kind < HAZARD_KIND_COUNT; kind++) {
+        roll -= hazard_weight(b, (HazardKind)kind);
+        if (roll < 0) {
+            return (HazardKind)kind;
+        }
+    }
+    return HAZARD_NONE;     /* unreachable: roll < total */
+}
+
+static Hazard plan_hazard(Builder *b)
+{
+    const LevelParams *p = b->params;
+    Hazard h = { pick_hazard_kind(b), 0, 0, 0, TILE_EMPTY };
+
+    switch (h.kind) {
+    case HAZARD_PIT:
+        h.cols = rng_range(&b->rng, p->pit_min_cols, p->pit_max_cols);
+        break;
+    case HAZARD_STEP: {
+        const int up = step_up_limit(b);
+        const int down = step_down_limit(b);
+        const bool go_up = up > 0 && (down == 0 || rng_percent(&b->rng, 50));
+        h.delta = go_up ? rng_range(&b->rng, 1, up)
+                        : -rng_range(&b->rng, 1, down);
+        break;
+    }
+    case HAZARD_BLOCK:
+        h.cols = rng_range(&b->rng, 1, p->block_max_cols);
+        h.rows = rng_range(&b->rng, 1, p->block_max_rows);
+        h.tile = rng_percent(&b->rng, p->block_present_percent) ? TILE_PRESENT
+                                                                : TILE_BRICK;
+        break;
+    case HAZARD_BAR:
+        h.cols = rng_range(&b->rng, p->bar_min_cols, p->bar_max_cols);
+        h.tile = TILE_BRICK;
+        break;
+    default:
+        break;
+    }
+    return h;
+}
+
+static void emit_hazard(Builder *b, const Hazard *h)
+{
+    switch (h->kind) {
+    case HAZARD_PIT:
+        break;                              /* the floor simply stops */
+    case HAZARD_STEP:
+        b->elevation += h->delta;           /* the floor changes from here on */
+        break;
+    case HAZARD_BLOCK:
+    case HAZARD_BAR:
+        for (int i = 0; i < h->cols; i++) {
+            put_ground_column(b, b->col + i);
+            const int rows = h->kind == HAZARD_BLOCK ? h->rows : 1;
+            const int top = h->kind == HAZARD_BLOCK
+                ? surface_row(b) - h->rows
+                : surface_row(b) - BAR_ROWS_ABOVE;
+            for (int r = 0; r < rows; r++) {
+                tilemap_set(b->map, b->col + i, top + r, h->tile);
+            }
+        }
+        break;
+    default:
+        break;
+    }
+    b->col += h->cols;
+}
+
+bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
+{
+    memset(level, 0, sizeof *level);
+
+    LevelParams p = *params;
+    level_params_sanitize(&p);
+    if (!tilemap_init(&level->map, p.length_cols, LEVEL_ROWS)) {
+        return false;
+    }
+
+    Builder b = { .map = &level->map, .params = &p };
+    rng_seed(&b.rng, seed);
+
+    emit_flat(&b, p.start_cols, false);
+
+    /* Hazard, then flat ground; repeat while one more of each still fits
+     * ahead of the finish run. */
+    const int limit = p.length_cols - p.finish_cols;
+    for (;;) {
+        const Hazard h = plan_hazard(&b);
+        if (h.kind == HAZARD_NONE ||
+            b.col + h.cols + p.flat_min_cols > limit) {
+            break;
+        }
+        emit_hazard(&b, &h);
+        const int wanted = rng_range(&b.rng, p.flat_min_cols, p.flat_max_cols);
+        emit_flat(&b, min_int(wanted, limit - b.col), true);
+    }
+    emit_flat(&b, p.length_cols - b.col, false);
+
+    level->spawn = (Vec2){ ((float)SPAWN_COL + 0.5f) * (float)TILE_SIZE,
+                           (float)(BASE_SURFACE_ROW * TILE_SIZE) };
+    level->goal_col = p.length_cols - GOAL_FROM_END_COLS;
+    level->goal_row = surface_row(&b);
+    return true;
+}
+
+void level_free(Level *level)
+{
+    tilemap_free(&level->map);
+}
+
+uint32_t level_next_seed(uint32_t seed)
+{
+    return rng_hash(seed ^ 0xA5A5A5A5u);
+}

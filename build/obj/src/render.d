@@ -24,8 +24,9 @@ build/obj/src/render.o: src/render.c src/render.h /usr/include/SDL2/SDL.h \
  /usr/include/SDL2/SDL_shape.h /usr/include/SDL2/SDL_system.h \
  /usr/include/SDL2/SDL_timer.h /usr/include/SDL2/SDL_version.h \
  /usr/include/SDL2/SDL_locale.h /usr/include/SDL2/SDL_misc.h src/game.h \
- src/debris.h src/geometry.h src/tilemap.h src/tuning.h src/input.h \
- src/player.h src/physics.h src/projectile.h src/sprites.h src/config.h
+ src/camera.h src/debris.h src/geometry.h src/rng.h src/tilemap.h \
+ src/tuning.h src/input.h src/levelgen.h src/player.h src/physics.h \
+ src/projectile.h src/sprites.h src/config.h
 src/render.h:
 /usr/include/SDL2/SDL.h:
 /usr/include/SDL2/SDL_main.h:
@@ -79,11 +80,14 @@ src/render.h:
 /usr/include/SDL2/SDL_locale.h:
 /usr/include/SDL2/SDL_misc.h:
 src/game.h:
+src/camera.h:
 src/debris.h:
 src/geometry.h:
+src/rng.h:
 src/tilemap.h:
 src/tuning.h:
 src/input.h:
+src/levelgen.h:
 src/player.h:
 src/physics.h:
 src/projectile.h:

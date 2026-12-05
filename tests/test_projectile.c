@@ -100,10 +100,29 @@ static void test_pool_capacity(void)
     tilemap_free(&map);
 }
 
+static void test_cull_removes_only_far_projectiles(void)
+{
+    TileMap map;
+    make_room(&map);
+    ProjectilePool pool;
+    projectile_pool_clear(&pool);
+
+    CHECK(projectile_spawn(&pool, &map, (Vec2){ 4.0f, 8.0f }, FACING_RIGHT));
+    CHECK(projectile_spawn(&pool, &map, (Vec2){ 100.0f, 8.0f }, FACING_RIGHT));
+    CHECK(projectile_spawn(&pool, &map, (Vec2){ 250.0f, 8.0f }, FACING_RIGHT));
+
+    projectile_pool_cull(&pool, 50.0f, 200.0f);
+    CHECK(pool.items[0].state == PROJECTILE_INACTIVE);      /* left of the span */
+    CHECK(pool.items[1].state != PROJECTILE_INACTIVE);      /* inside */
+    CHECK(pool.items[2].state == PROJECTILE_INACTIVE);      /* right of it */
+    tilemap_free(&map);
+}
+
 void test_projectile(void)
 {
     test_bounces_on_floor();
     test_bursts_on_wall_then_frees_slot();
     test_spawn_inside_wall_bursts();
     test_pool_capacity();
+    test_cull_removes_only_far_projectiles();
 }

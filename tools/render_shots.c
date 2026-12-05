@@ -21,7 +21,7 @@
 typedef struct Scene {
     Game game;
     Input input;
-    int cols;       /* room width in tiles: the screen's logical width / 16 */
+    int view_w;     /* the screen's logical width, in pixels */
 } Scene;
 
 static void scene_tick(Scene *scene, uint32_t buttons)
@@ -40,7 +40,7 @@ static void scene_ticks(Scene *scene, uint32_t buttons, int count)
 static bool scene_init(Scene *scene)
 {
     scene->input = (Input){ 0, 0, 0 };
-    if (!game_init(&scene->game, scene->cols)) {
+    if (!game_init_test_room(&scene->game, scene->view_w)) {
         return false;
     }
     scene_ticks(scene, 0, 5);
@@ -140,7 +140,7 @@ static bool shoot_standard_scenes(const Canvas *canvas, const char *dir)
     SDL_Renderer *renderer = canvas->renderer;
     SDL_Surface *target = canvas->target;
     const SpriteSheet sheet = canvas->sheet;
-    Scene scene = { .cols = canvas->target->w / TILE_SIZE };
+    Scene scene = { .view_w = canvas->target->w };
     bool ok = save_atlas(renderer, target, &sheet, dir);
 
     /* 1. Standing at the spawn point. */
@@ -268,11 +268,129 @@ static bool shoot_wide_scene(const char *dir, int display_w, int display_h,
         return false;
     }
 
-    Scene scene = { .cols = view.width / TILE_SIZE };
+    Scene scene = { .view_w = view.width };
     bool ok = scene_init(&scene);
     ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene,
                          debug, dir, name);
     if (ok) {
+        game_free(&scene.game);
+    }
+    canvas_destroy(&canvas);
+    return ok;
+}
+
+/* ---- Generated levels ---------------------------------------------------- */
+
+#define SHOT_SEED 3u
+
+static int surface_row(const TileMap *map, int col)
+{
+    for (int row = 0; row < map->rows; row++) {
+        if (tilemap_get(map, col, row) == TILE_GROUND) {
+            return row;
+        }
+    }
+    return -1;
+}
+
+/* A bar leaves one tile clear above the ground, with bricks over that. */
+static bool is_bar_column(const TileMap *map, int col)
+{
+    const int top = surface_row(map, col);
+    return top >= 2 && tilemap_get(map, col, top - 1) == TILE_EMPTY &&
+           tilemap_get(map, col, top - 2) == TILE_BRICK;
+}
+
+static bool is_block_column(const TileMap *map, int col)
+{
+    const int top = surface_row(map, col);
+    return top >= 1 && tilemap_get(map, col, top - 1) != TILE_EMPTY;
+}
+
+static bool is_pit_column(const TileMap *map, int col)
+{
+    return surface_row(map, col) < 0;
+}
+
+static bool is_step_up(const TileMap *map, int col)
+{
+    return col > 0 && surface_row(map, col) >= 0 &&
+           surface_row(map, col - 1) > surface_row(map, col);
+}
+
+typedef bool (*ColumnTest)(const TileMap *map, int col);
+
+/* First column at or after `from` that passes `test`; -1 if there is none. */
+static int find_column(const TileMap *map, int from, ColumnTest test)
+{
+    for (int col = from; col < map->cols; col++) {
+        if (test(map, col)) {
+            return col;
+        }
+    }
+    return -1;
+}
+
+/* Stands Bernie `back` tiles before `col`, on the ground, and lets the camera
+ * settle. */
+static void stand_before(Scene *scene, int col, int back)
+{
+    const TileMap *map = &scene->game.map;
+    const int at = col - back;
+    const int row = surface_row(map, at);
+
+    scene->game.player.body.pos = (Vec2){
+        (float)(at * TILE_SIZE),
+        (float)(row * TILE_SIZE) - scene->game.player.body.size.y };
+    scene_ticks(scene, 0, 4);
+}
+
+static bool shoot_level_scene(Canvas *canvas, Scene *scene, const char *dir,
+                              const char *name, ColumnTest test, int back,
+                              bool debug)
+{
+    const int col = find_column(&scene->game.map, 40, test);
+    if (col < 0) {
+        fprintf(stderr, "no column found for %s\n", name);
+        return false;
+    }
+    stand_before(scene, col, back);
+    return save_shot(canvas->renderer, canvas->target, &canvas->sheet, scene,
+                     debug, dir, name);
+}
+
+/* The real game at 1920x1080: the start, then each kind of hazard, then the
+ * goal. */
+static bool shoot_level_scenes(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+
+    const LevelParams params = level_params_for_difficulty(0.7f);
+    Scene scene = { .view_w = view.width };
+    scene.input = (Input){ 0, 0, 0 };
+    bool ok = game_init(&scene.game, view.width, SHOT_SEED, &params);
+
+    scene_ticks(&scene, 0, 5);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene,
+                         false, dir, "20_level_start");
+    ok = ok && shoot_level_scene(&canvas, &scene, dir, "21_level_pit",
+                                 is_pit_column, 8, false);
+    ok = ok && shoot_level_scene(&canvas, &scene, dir, "22_level_bar",
+                                 is_bar_column, 8, false);
+    ok = ok && shoot_level_scene(&canvas, &scene, dir, "23_level_block",
+                                 is_block_column, 8, false);
+    ok = ok && shoot_level_scene(&canvas, &scene, dir, "24_level_step",
+                                 is_step_up, 8, false);
+
+    stand_before(&scene, scene.game.goal_col, 10);
+    scene_ticks(&scene, BUTTON_RIGHT, 20);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene,
+                         false, dir, "25_level_goal");
+    if (ok || scene.game.map.tiles != NULL) {
         game_free(&scene.game);
     }
     canvas_destroy(&canvas);
@@ -298,6 +416,7 @@ int main(int argc, char **argv)
     }
     ok = ok && shoot_wide_scene(dir, 1366, 768, "15_wide_1366x768_debug", true);
     ok = ok && shoot_wide_scene(dir, 1920, 1080, "16_wide_1920x1080", false);
+    ok = ok && shoot_level_scenes(dir);
 
     SDL_Quit();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

@@ -4,6 +4,7 @@
 #   make run        build and play
 #   make test       build and run the engine unit tests (no display needed)
 #   make shots      render reference screenshots to build/shots/ (no display)
+#   make dump       print a generated level as ASCII (SEED=n DIFFICULTY=0..1)
 #   make SAN=1 ...  build with AddressSanitizer + UndefinedBehaviorSanitizer
 #   make clean
 
@@ -27,8 +28,9 @@ SDL_CFLAGS := $(shell $(PKG_CONFIG) --cflags sdl2)
 SDL_LIBS   := $(shell $(PKG_CONFIG) --libs sdl2)
 
 # Engine: pure C, no SDL. Everything the unit tests link against.
-ENGINE_SRC := src/input.c src/tilemap.c src/physics.c src/projectile.c \
-              src/debris.c src/player.c src/levels.c src/game.c src/view.c
+ENGINE_SRC := src/rng.c src/input.c src/tilemap.c src/physics.c src/projectile.c \
+              src/debris.c src/player.c src/levels.c src/levelgen.c src/camera.c \
+              src/game.c src/view.c
 # Platform layer: window, input sampling, sprites, drawing.
 PLATFORM_SRC := src/platform.c src/sprites.c src/render.c
 
@@ -39,14 +41,18 @@ KEYMAP_SRC := src/keymap.c
 APP_SRC   := src/main.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 TEST_SRC  := $(wildcard tests/*.c) $(KEYMAP_SRC) $(ENGINE_SRC)
 SHOTS_SRC := tools/render_shots.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
+DUMP_SRC  := tools/dump_level.c $(ENGINE_SRC)
 
 obj = $(patsubst %.c,$(BUILD)/obj/%.o,$(1))
 
 APP_BIN   := $(BUILD)/bernie-max
 TEST_BIN  := $(BUILD)/run-tests
 SHOTS_BIN := $(BUILD)/render-shots
+DUMP_BIN  := $(BUILD)/dump-level
+SEED       ?= 1
+DIFFICULTY ?= 0.5
 
-.PHONY: all run test shots clean
+.PHONY: all run test shots dump clean
 all: $(APP_BIN)
 
 run: $(APP_BIN)
@@ -57,6 +63,12 @@ test: $(TEST_BIN)
 
 shots: $(SHOTS_BIN)
 	SDL_VIDEODRIVER=dummy ./$(SHOTS_BIN) $(BUILD)/shots
+
+dump: $(DUMP_BIN)
+	./$(DUMP_BIN) $(SEED) $(DIFFICULTY)
+
+$(DUMP_BIN): $(call obj,$(DUMP_SRC))
+	$(CC) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
 $(APP_BIN): $(call obj,$(APP_SRC))
 	$(CC) $(LDFLAGS) $^ -o $@ $(SDL_LIBS) $(LDLIBS)

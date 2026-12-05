@@ -44,4 +44,11 @@ int projectile_pool_flying_count(const ProjectilePool *pool);
 /* Advances every active projectile by one tick. */
 void projectile_pool_update(ProjectilePool *pool, const TileMap *map);
 
+/*
+ * Removes every snowball lying wholly outside the world span [left, right].
+ * In a scrolling level a ball can roll on far out of sight; this stops it
+ * from holding one of the player's throws for good.
+ */
+void projectile_pool_cull(ProjectilePool *pool, float left, float right);
+
 #endif /* BERNIE_PROJECTILE_H */

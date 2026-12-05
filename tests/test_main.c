@@ -15,6 +15,7 @@ int g_test_failures;
 
 int main(void)
 {
+    RUN_SUITE(test_rng);
     RUN_SUITE(test_input);
     RUN_SUITE(test_tilemap);
     RUN_SUITE(test_physics);
@@ -23,6 +24,9 @@ int main(void)
     RUN_SUITE(test_view);
     RUN_SUITE(test_keymap);
     RUN_SUITE(test_levels);
+    RUN_SUITE(test_camera);
+    RUN_SUITE(test_levelgen);
+    RUN_SUITE(test_game);
     RUN_SUITE(test_player);
 
     printf("\n%d checks, %d failed\n", g_test_checks, g_test_failures);

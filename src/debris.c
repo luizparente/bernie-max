@@ -7,27 +7,9 @@
 
 #define RNG_SEED 0x2545F491u
 
-/* xorshift32: tiny, fast and plenty good for particle jitter. */
-static uint32_t next_random(DebrisPool *pool)
-{
-    uint32_t x = pool->rng_state;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
-    pool->rng_state = x;
-    return x;
-}
-
-/* Uniform value in [low, high). */
-static float random_between(DebrisPool *pool, float low, float high)
-{
-    const float unit = (float)(next_random(pool) >> 8) / 16777216.0f;
-    return low + (high - low) * unit;
-}
-
 void debris_pool_clear(DebrisPool *pool)
 {
-    *pool = (DebrisPool){ .rng_state = RNG_SEED };   /* all slots inactive */
+    *pool = (DebrisPool){ .rng = { RNG_SEED } };    /* all slots inactive */
 }
 
 static Debris *find_free_slot(DebrisPool *pool)
@@ -65,10 +47,10 @@ int debris_burst_tile(DebrisPool *pool, int col, int row, TileType type)
             d->pos.y = (float)row * tile + tile / 2.0f + off_y;
             /* Pieces fan outward; the upper ones are thrown highest. */
             d->vel.x = off_x * DEBRIS_SPREAD +
-                       random_between(pool, -DEBRIS_JITTER_X, DEBRIS_JITTER_X);
+                       rng_float(&pool->rng, -DEBRIS_JITTER_X, DEBRIS_JITTER_X);
             d->vel.y = -DEBRIS_POP_SPEED + off_y * DEBRIS_POP_SLOPE +
-                       random_between(pool, -DEBRIS_JITTER_Y, DEBRIS_JITTER_Y);
-            d->spin = random_between(pool, DEBRIS_SPIN_MIN, DEBRIS_SPIN_MAX) *
+                       rng_float(&pool->rng, -DEBRIS_JITTER_Y, DEBRIS_JITTER_Y);
+            d->spin = rng_float(&pool->rng, DEBRIS_SPIN_MIN, DEBRIS_SPIN_MAX) *
                       (off_x < 0.0f ? -1.0f : 1.0f);
             d->age = 0.0f;
             created++;

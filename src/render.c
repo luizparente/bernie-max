@@ -23,9 +23,10 @@ static int to_pixel(float value)
 }
 
 /*
- * The world is as wide as the map, which may be a few pixels narrower than
- * the screen; `origin_x` is the screen x of the map's left edge, so the world
- * sits centred. Everything below draws in world coordinates plus origin_x.
+ * The camera scrolls the world sideways: `origin_x` is the screen x of the
+ * map's left edge, i.e. minus the camera's whole-pixel position (positive when
+ * a map narrower than the screen sits centred). Everything below draws in world
+ * coordinates plus origin_x.
  */
 static void draw_sprite(SDL_Renderer *renderer, const SpriteSheet *sheet,
                         SpriteId id, int x, int y, bool flip)
@@ -53,17 +54,38 @@ static SpriteId tile_sprite(const TileMap *map, int col, int row)
     }
 }
 
+/* Draws only the columns that can be on screen. */
 static void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                       const TileMap *map, int origin_x)
+                       const TileMap *map, int origin_x, int view_w)
 {
+    int first = (int)floorf((float)(-origin_x) / (float)TILE_SIZE);
+    int last = (int)floorf((float)(view_w - origin_x - 1) / (float)TILE_SIZE);
+    first = first < 0 ? 0 : first;
+    last = last >= map->cols ? map->cols - 1 : last;
+
     for (int row = 0; row < map->rows; row++) {
-        for (int col = 0; col < map->cols; col++) {
+        for (int col = first; col <= last; col++) {
             const SpriteId id = tile_sprite(map, col, row);
             if (id != SPRITE_COUNT) {
                 draw_sprite(renderer, sheet, id, origin_x + col * TILE_SIZE,
                             row * TILE_SIZE, false);
             }
         }
+    }
+}
+
+/* The candy-cane pole that ends the level, standing on the ground. */
+static void draw_goal(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                      const Game *game, int origin_x)
+{
+    const int x = origin_x + game->goal_col * TILE_SIZE;
+    const int top_row = game->goal_row - LEVEL_GOAL_POLE_ROWS;
+
+    draw_sprite(renderer, sheet, SPRITE_GOAL_TOP, x, top_row * TILE_SIZE,
+                false);
+    for (int row = top_row + 1; row < game->goal_row; row++) {
+        draw_sprite(renderer, sheet, SPRITE_GOAL_POLE, x, row * TILE_SIZE,
+                    false);
     }
 }
 
@@ -181,8 +203,10 @@ static void draw_debug(SDL_Renderer *renderer, const Game *game,
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 28);
     for (int col = 1; col < game->map.cols; col++) {
-        SDL_RenderDrawLine(renderer, origin_x + col * TILE_SIZE, 0,
-                           origin_x + col * TILE_SIZE, SCREEN_H);
+        const int x = origin_x + col * TILE_SIZE;
+        if (x >= 0 && x < view_w) {
+            SDL_RenderDrawLine(renderer, x, 0, x, SCREEN_H);
+        }
     }
     for (int row = 1; row < game->map.rows; row++) {
         SDL_RenderDrawLine(renderer, 0, row * TILE_SIZE, view_w,
@@ -224,22 +248,50 @@ static void draw_side_walls(SDL_Renderer *renderer, const SpriteSheet *sheet,
     }
 }
 
+/* A strip of scenery repeated across the screen, shifted by the camera. */
+static void draw_layer(SDL_Renderer *renderer, const ParallaxLayer *layer,
+                       int camera_px, int view_w)
+{
+    int shift = (camera_px * layer->speed_percent / 100) % layer->width;
+    if (shift < 0) {
+        shift += layer->width;
+    }
+    for (int x = -shift; x < view_w; x += layer->width) {
+        const SDL_Rect dst = { x, 0, layer->width, SCREEN_H };
+        SDL_RenderCopy(renderer, layer->texture, NULL, &dst);
+    }
+}
+
+static void draw_background(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                            int camera_px)
+{
+    const int view_w = sheet->view_w;
+    const SDL_Rect sky = { 0, 0, view_w, SCREEN_H };
+
+    SDL_RenderCopy(renderer, sheet->sky, NULL, &sky);
+    for (int i = 0; i < PARALLAX_LAYER_COUNT; i++) {
+        draw_layer(renderer, &sheet->layers[i], camera_px, view_w);
+    }
+}
+
 void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
                  const Game *game, bool debug_overlay)
 {
     const int view_w = sheet->view_w;
-    const int slack = view_w - game->map.cols * TILE_SIZE;
-    const int origin_x = slack > 0 ? slack / 2 : 0;
+    const int camera_px = to_pixel(game->camera.x);
+    const int origin_x = -camera_px;
 
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
 
-    const SDL_Rect background = { 0, 0, view_w, SCREEN_H };
-    SDL_RenderCopy(renderer, sheet->background, NULL, &background);
-    if (slack > 0) {
+    draw_background(renderer, sheet, camera_px);
+    if (camera_px < 0) {
         draw_side_walls(renderer, sheet, &game->map, origin_x);
     }
-    draw_tiles(renderer, sheet, &game->map, origin_x);
+    if (game->has_goal) {
+        draw_goal(renderer, sheet, game, origin_x);
+    }
+    draw_tiles(renderer, sheet, &game->map, origin_x, view_w);
     draw_projectiles(renderer, sheet, &game->projectiles, origin_x);
     draw_player(renderer, sheet, &game->player, origin_x);
     draw_debris(renderer, sheet, &game->debris, origin_x);

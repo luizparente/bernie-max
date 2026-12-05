@@ -1,0 +1,75 @@
+/*
+ * dump_level.c - Prints a generated level as ASCII, for reviewing the generator.
+ *
+ *   make dump SEED=7 DIFFICULTY=0.5
+ *
+ * Legend: '.' empty  '#' ground  'B' brick  'X' present  'P' start  'F' goal.
+ * The level is cut into chunks of --width columns so it fits a terminal.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "config.h"
+#include "levelgen.h"
+
+#define DEFAULT_WIDTH 120
+
+static char glyph(TileType type)
+{
+    switch (type) {
+    case TILE_GROUND:
+        return '#';
+    case TILE_BRICK:
+        return 'B';
+    case TILE_PRESENT:
+        return 'X';
+    default:
+        return '.';
+    }
+}
+
+static void print_chunk(const Level *level, int first, int last)
+{
+    const int spawn_col = (int)(level->spawn.x / (float)TILE_SIZE);
+    const int spawn_row = (int)(level->spawn.y / (float)TILE_SIZE) - 1;
+
+    printf("columns %d-%d\n", first, last - 1);
+    for (int row = 0; row < level->map.rows; row++) {
+        for (int col = first; col < last; col++) {
+            char ch = glyph(tilemap_get(&level->map, col, row));
+            if (col == spawn_col && row == spawn_row) {
+                ch = 'P';
+            } else if (col == level->goal_col && row < level->goal_row &&
+                       row >= level->goal_row - LEVEL_GOAL_POLE_ROWS) {
+                ch = 'F';
+            }
+            putchar(ch);
+        }
+        putchar('\n');
+    }
+    putchar('\n');
+}
+
+int main(int argc, char **argv)
+{
+    const unsigned long seed = argc > 1 ? strtoul(argv[1], NULL, 0) : 1ul;
+    const float difficulty = argc > 2 ? strtof(argv[2], NULL) : 0.5f;
+    const int width = argc > 3 ? atoi(argv[3]) : DEFAULT_WIDTH;
+
+    const LevelParams params = level_params_for_difficulty(difficulty);
+    Level level;
+    if (width <= 0 || !level_generate(&level, &params, (uint32_t)seed)) {
+        fprintf(stderr, "could not generate the level\n");
+        return EXIT_FAILURE;
+    }
+
+    printf("seed %lu, difficulty %.2f, %d columns\n\n", seed,
+           (double)difficulty, level.map.cols);
+    for (int first = 0; first < level.map.cols; first += width) {
+        const int last = first + width < level.map.cols ? first + width
+                                                        : level.map.cols;
+        print_chunk(&level, first, last);
+    }
+    level_free(&level);
+    return EXIT_SUCCESS;
+}

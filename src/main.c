@@ -1,24 +1,43 @@
 /*
  * main.c - Entry point and fixed-timestep game loop.
  */
+#include <errno.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "config.h"
 #include "game.h"
 #include "input.h"
+#include "levelgen.h"
 #include "platform.h"
 #include "render.h"
+#include "rng.h"
 #include "sprites.h"
 
 /* A long stall (window drag, breakpoint) must not trigger a catch-up storm. */
 #define MAX_FRAME_SECONDS 0.25
 
+/* Difficulty of the generated levels, from 0 (gentle) to 1 (demanding). */
+#define DEFAULT_DIFFICULTY 0.5f
+
+typedef struct Options {
+    bool show_help;
+    bool have_seed;
+    uint32_t seed;
+    float difficulty;
+} Options;
+
 static void print_usage(const char *program)
 {
     printf("%s\n\n"
-           "usage: %s [--help]\n\n"
+           "usage: %s [--seed N] [--difficulty D] [--help]\n\n"
+           "Every level is generated at random, so each play is different.\n"
+           "  --seed N         play the level built from seed N (each level's\n"
+           "                   seed is printed as it starts, to replay it)\n"
+           "  --difficulty D   from 0 (gentle) to 1 (demanding), default %.1f\n"
            "The game always runs fullscreen.\n\n"
            "controls:\n"
            "  Left/Right or A/D    move\n"
@@ -28,21 +47,70 @@ static void print_usage(const char *program)
            "  C or K               throw a snowball (two at a time)\n"
            "  F1                   show hitboxes\n"
            "  Esc                  quit\n",
-           GAME_TITLE, program);
+           GAME_TITLE, program, (double)DEFAULT_DIFFICULTY);
+}
+
+static bool parse_seed(const char *text, uint32_t *seed)
+{
+    char *end;
+    errno = 0;
+    const unsigned long long value = strtoull(text, &end, 0);
+    if (end == text || *end != '\0' || errno != 0 || value > UINT32_MAX) {
+        return false;
+    }
+    *seed = (uint32_t)value;
+    return true;
+}
+
+static bool parse_difficulty(const char *text, float *difficulty)
+{
+    char *end;
+    errno = 0;
+    const float value = strtof(text, &end);
+    if (end == text || *end != '\0' || errno != 0 || !(value >= 0.0f) ||
+        value > 1.0f) {
+        return false;
+    }
+    *difficulty = value;
+    return true;
 }
 
 /* Returns false (after printing why) if the command line is invalid. */
-static bool parse_args(int argc, char **argv, bool *show_help)
+static bool parse_args(int argc, char **argv, Options *options)
 {
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
-            *show_help = true;
+        const char *arg = argv[i];
+        const bool has_value = i + 1 < argc;
+
+        if (strcmp(arg, "--help") == 0 || strcmp(arg, "-h") == 0) {
+            options->show_help = true;
+        } else if (strcmp(arg, "--seed") == 0 && has_value) {
+            if (!parse_seed(argv[++i], &options->seed)) {
+                fprintf(stderr, "invalid seed: %s\n", argv[i]);
+                return false;
+            }
+            options->have_seed = true;
+        } else if (strcmp(arg, "--difficulty") == 0 && has_value) {
+            if (!parse_difficulty(argv[++i], &options->difficulty)) {
+                fprintf(stderr, "difficulty must be from 0 to 1: %s\n",
+                        argv[i]);
+                return false;
+            }
         } else {
-            fprintf(stderr, "unknown argument: %s\n", argv[i]);
+            fprintf(stderr, "unknown or incomplete argument: %s\n", arg);
             return false;
         }
     }
     return true;
+}
+
+/* A seed that differs from run to run: the clock, mixed with the CPU timer. */
+static uint32_t fresh_seed(void)
+{
+    const uint64_t clock = (uint64_t)time(NULL);
+    const uint64_t timer = (uint64_t)SDL_GetPerformanceCounter();
+    return rng_hash((uint32_t)(clock ^ (clock >> 32)) ^
+                    rng_hash((uint32_t)(timer ^ (timer >> 32))));
 }
 
 /* Runs until the player quits. */
@@ -55,6 +123,9 @@ static void run(Platform *platform, const SpriteSheet *sheet, Game *game)
     Input input = { 0, 0, 0 };
     bool debug_overlay = false;
     bool running = true;
+    uint32_t announced_seed = game->seed;
+
+    printf("level seed: %u\n", (unsigned)game->seed);
 
     while (running) {
         const Uint64 now = SDL_GetPerformanceCounter();
@@ -74,6 +145,10 @@ static void run(Platform *platform, const SpriteSheet *sheet, Game *game)
             input_update(&input, platform_read_buttons());
             game_update(game, &input);
             accumulator -= tick_seconds;
+            if (game->seed != announced_seed) {
+                announced_seed = game->seed;
+                printf("level seed: %u\n", (unsigned)announced_seed);
+            }
         }
 
         render_game(platform->renderer, sheet, game, debug_overlay);
@@ -86,15 +161,18 @@ static void run(Platform *platform, const SpriteSheet *sheet, Game *game)
 
 int main(int argc, char **argv)
 {
-    bool show_help = false;
+    Options options = { .difficulty = DEFAULT_DIFFICULTY };
 
-    if (!parse_args(argc, argv, &show_help)) {
+    if (!parse_args(argc, argv, &options)) {
         print_usage(argv[0]);
         return EXIT_FAILURE;
     }
-    if (show_help) {
+    if (options.show_help) {
         print_usage(argv[0]);
         return EXIT_SUCCESS;
+    }
+    if (!options.have_seed) {
+        options.seed = fresh_seed();
     }
 
     int status = EXIT_FAILURE;
@@ -106,12 +184,14 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     if (sprites_create(&sheet, platform.renderer, platform.view.width)) {
-        if (game_init(&game, platform.view.width / TILE_SIZE)) {
+        const LevelParams params =
+            level_params_for_difficulty(options.difficulty);
+        if (game_init(&game, platform.view.width, options.seed, &params)) {
             run(&platform, &sheet, &game);
             game_free(&game);
             status = EXIT_SUCCESS;
         } else {
-            fprintf(stderr, "failed to load the level\n");
+            fprintf(stderr, "failed to build the level\n");
         }
         sprites_destroy(&sheet);
     }

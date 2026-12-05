@@ -34,6 +34,7 @@ extern int g_test_failures;
     } while (0)
 
 /* Suites, one per test_*.c file. */
+void test_rng(void);
 void test_input(void);
 void test_tilemap(void);
 void test_physics(void);
@@ -42,6 +43,9 @@ void test_debris(void);
 void test_view(void);
 void test_keymap(void);
 void test_levels(void);
+void test_camera(void);
+void test_levelgen(void);
+void test_game(void);
 void test_player(void);
 
 #endif /* BERNIE_TEST_H */

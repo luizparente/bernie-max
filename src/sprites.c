@@ -290,6 +290,45 @@ BITMAP(k_tile_present,
     "rRRRRRRYyRRrrrrr",
     "rrrrrrrrrrrrrrrr");
 
+/* ---- Goal pole (16x16 tiles) -------------------------------------------- */
+/* A candy-cane pole: two-tile stripes that run diagonally round it. */
+BITMAP(k_goal_pole,
+    "......KRRK......",
+    "......KRWK......",
+    "......KWWK......",
+    "......KWRK......",
+    "......KRRK......",
+    "......KRWK......",
+    "......KWWK......",
+    "......KWRK......",
+    "......KRRK......",
+    "......KRWK......",
+    "......KWWK......",
+    "......KWRK......",
+    "......KRRK......",
+    "......KRWK......",
+    "......KWWK......",
+    "......KWRK......");
+
+/* The top: a gold star above the pole and a holly-green flag on it. */
+BITMAP(k_goal_top,
+    ".......KK.......",
+    "......KYYK......",
+    ".....KYYYYK.....",
+    "..KKKYYWYYKKK...",
+    "..KYYYYYYYYYYK..",
+    "...KYYYYYYYYK...",
+    "....KyYYYYyK....",
+    ".....KYKKYK.....",
+    "......KKKRRKKKK.",
+    "......KRRKGGGGKK",
+    "......KRWKGGGGGK",
+    "......KWWKGGGGKK",
+    "......KWRKGGKK..",
+    "......KRRKKK....",
+    "......KRWK......",
+    "......KWWK......");
+
 /* ---- Snowball and its burst (8x8) -------------------------------------- */
 BITMAP(k_snowball,
     "..cccc..",
@@ -406,6 +445,8 @@ static const SpriteDef k_sprite_defs[SPRITE_COUNT] = {
     [SPRITE_TILE_GROUND]     = { TILE_SIZE, TILE_SIZE, 1, { { &k_tile_ground, 0, 0 } } },
     [SPRITE_TILE_BRICK]      = { TILE_SIZE, TILE_SIZE, 1, { { &k_tile_brick, 0, 0 } } },
     [SPRITE_TILE_PRESENT]    = { TILE_SIZE, TILE_SIZE, 1, { { &k_tile_present, 0, 0 } } },
+    [SPRITE_GOAL_TOP]        = { TILE_SIZE, TILE_SIZE, 1, { { &k_goal_top, 0, 0 } } },
+    [SPRITE_GOAL_POLE]       = { TILE_SIZE, TILE_SIZE, 1, { { &k_goal_pole, 0, 0 } } },
 
     [SPRITE_SNOWBALL] = { 8, 8, 1, { { &k_snowball, 0, 0 } } },
     [SPRITE_BURST_0]  = { 8, 8, 1, { { &k_burst_0, 0, 0 } } },
@@ -602,6 +643,12 @@ static void paint_moon(SDL_Surface *s)
     }
 }
 
+/* Every mountain range carries a small ripple of this period (in x). */
+#define RANGE_RIPPLE_PERIOD 22
+
+/* Pines keep this far from both ends of their strip. */
+#define PINE_EDGE_MARGIN 10
+
 /* Triangle wave in [0, amplitude] with the given period. */
 static int triangle_wave(int x, int period, int amplitude)
 {
@@ -617,7 +664,7 @@ static void paint_mountains(SDL_Surface *s, int base_y, int phase,
     for (int x = 0; x < s->w; x++) {
         const int height = min_height +
                            triangle_wave(x + phase, period, amplitude) +
-                           triangle_wave(x * 3 + phase, 22, 5);
+                           triangle_wave(x * 3 + phase, RANGE_RIPPLE_PERIOD, 5);
         const int top = base_y - height;
         for (int y = top; y < base_y; y++) {
             const bool capped = height > snow_line &&
@@ -645,34 +692,87 @@ static void paint_pine(SDL_Surface *s, int x, int base_y, int tiers)
     }
 }
 
-/* Pines spaced irregularly along the whole width, from a fixed seed. */
+/*
+ * Pines spaced irregularly along the whole width, from a fixed seed. They keep
+ * clear of both ends so the strip repeats without cutting one in half.
+ */
 static void paint_pines(SDL_Surface *s, int base_y)
 {
     uint32_t seed = 0x9e3779b9u;
-    int x = 14;
+    int x = PINE_EDGE_MARGIN;
 
-    while (x < s->w) {
+    while (x < s->w - PINE_EDGE_MARGIN) {
         seed = seed * 1664525u + 1013904223u;
         paint_pine(s, x, base_y, 2 + (int)((seed >> 16) & 1u));
         x += 22 + (int)((seed >> 8) % 20u);
     }
 }
 
-static SDL_Surface *build_background_surface(int width)
+/* Where the ground starts: the mountains and pines stand on this line. */
+#define HORIZON_Y (SCREEN_H - 2 * TILE_SIZE)
+
+/*
+ * Below the horizon is the dark of a pit: wherever the floor is missing, the
+ * sky shows a drop into the night, not more sky.
+ */
+#define ABYSS_RGB 0x070a1c
+
+/*
+ * Mountain ranges are sums of triangle waves with periods P and 22, so a strip
+ * repeats seamlessly when its width is a multiple of both. These are the
+ * smallest such widths for the two ranges below.
+ */
+#define FAR_RANGE_PERIOD   96
+#define NEAR_RANGE_PERIOD  64
+#define FAR_STRIP_WIDTH    1056     /* lcm(96, 22) */
+#define NEAR_STRIP_WIDTH    704     /* lcm(64, 22) */
+#define PINE_STRIP_WIDTH   1056
+
+_Static_assert(FAR_STRIP_WIDTH % FAR_RANGE_PERIOD == 0 &&
+               FAR_STRIP_WIDTH % RANGE_RIPPLE_PERIOD == 0,
+               "far mountains must tile seamlessly");
+_Static_assert(NEAR_STRIP_WIDTH % NEAR_RANGE_PERIOD == 0 &&
+               NEAR_STRIP_WIDTH % RANGE_RIPPLE_PERIOD == 0,
+               "near mountains must tile seamlessly");
+
+static SDL_Surface *build_sky_surface(int width)
 {
     SDL_Surface *s = create_surface(width, SCREEN_H);
-    if (s == NULL) {
-        return NULL;
+    if (s != NULL) {
+        paint_sky(s);
+        paint_stars(s);
+        paint_moon(s);
+        fill_rect(s, 0, HORIZON_Y, width, SCREEN_H - HORIZON_Y, ABYSS_RGB);
     }
-    const int horizon = SCREEN_H - 2 * TILE_SIZE;   /* where the ground starts */
+    return s;
+}
 
-    paint_sky(s);
-    paint_stars(s);
-    paint_moon(s);
-    paint_mountains(s, horizon, 30, 96, 40, 28, 0x24396e, 0xcfe0f6, 50);
-    paint_mountains(s, horizon, 0, 64, 22, 14, 0x182752, 0xa9c0e4, 40);
+static SDL_Surface *build_far_mountains(void)
+{
+    SDL_Surface *s = create_surface(FAR_STRIP_WIDTH, SCREEN_H);
+    if (s != NULL) {
+        paint_mountains(s, HORIZON_Y, 30, FAR_RANGE_PERIOD, 40, 28, 0x24396e,
+                        0xcfe0f6, 50);
+    }
+    return s;
+}
 
-    paint_pines(s, horizon);
+static SDL_Surface *build_near_mountains(void)
+{
+    SDL_Surface *s = create_surface(NEAR_STRIP_WIDTH, SCREEN_H);
+    if (s != NULL) {
+        paint_mountains(s, HORIZON_Y, 0, NEAR_RANGE_PERIOD, 22, 14, 0x182752,
+                        0xa9c0e4, 40);
+    }
+    return s;
+}
+
+static SDL_Surface *build_pines(void)
+{
+    SDL_Surface *s = create_surface(PINE_STRIP_WIDTH, SCREEN_H);
+    if (s != NULL) {
+        paint_pines(s, HORIZON_Y);
+    }
     return s;
 }
 
@@ -692,6 +792,41 @@ static SDL_Texture *texture_from_surface(SDL_Renderer *renderer,
     return texture;
 }
 
+/* Turns a painted strip into a scrolling layer; false if it was not painted. */
+static bool make_layer(ParallaxLayer *layer, SDL_Renderer *renderer,
+                       SDL_Surface *surface, int speed_percent)
+{
+    if (surface == NULL) {
+        return false;
+    }
+    layer->width = surface->w;
+    layer->speed_percent = speed_percent;
+    layer->texture = texture_from_surface(renderer, surface);
+    return layer->texture != NULL;
+}
+
+/* Far mountains drift slowest, the pines nearest the ground fastest. */
+#define FAR_SPEED_PERCENT   12
+#define NEAR_SPEED_PERCENT  25
+#define PINE_SPEED_PERCENT  50
+
+static bool build_background(SpriteSheet *sheet, SDL_Renderer *renderer)
+{
+    SDL_Surface *sky = build_sky_surface(sheet->view_w);
+    if (sky == NULL) {
+        return false;
+    }
+    sheet->sky = texture_from_surface(renderer, sky);
+
+    return sheet->sky != NULL &&
+           make_layer(&sheet->layers[0], renderer, build_far_mountains(),
+                      FAR_SPEED_PERCENT) &&
+           make_layer(&sheet->layers[1], renderer, build_near_mountains(),
+                      NEAR_SPEED_PERCENT) &&
+           make_layer(&sheet->layers[2], renderer, build_pines(),
+                      PINE_SPEED_PERCENT);
+}
+
 bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
 {
     memset(sheet, 0, sizeof *sheet);
@@ -706,12 +841,7 @@ bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
     }
     sheet->atlas = texture_from_surface(renderer, atlas);
 
-    SDL_Surface *background = build_background_surface(view_w);
-    if (background != NULL) {
-        sheet->background = texture_from_surface(renderer, background);
-    }
-
-    if (sheet->atlas == NULL || sheet->background == NULL) {
+    if (sheet->atlas == NULL || !build_background(sheet, renderer)) {
         sprites_destroy(sheet);
         return false;
     }
@@ -723,8 +853,13 @@ void sprites_destroy(SpriteSheet *sheet)
     if (sheet->atlas != NULL) {
         SDL_DestroyTexture(sheet->atlas);
     }
-    if (sheet->background != NULL) {
-        SDL_DestroyTexture(sheet->background);
+    if (sheet->sky != NULL) {
+        SDL_DestroyTexture(sheet->sky);
+    }
+    for (int i = 0; i < PARALLAX_LAYER_COUNT; i++) {
+        if (sheet->layers[i].texture != NULL) {
+            SDL_DestroyTexture(sheet->layers[i].texture);
+        }
     }
     memset(sheet, 0, sizeof *sheet);
 }

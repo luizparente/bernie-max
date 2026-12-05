@@ -1,0 +1,101 @@
+/*
+ * levelgen.h - Random level generator.
+ *
+ * A level is a pure function of a seed and a LevelParams: the same pair always
+ * builds the same level, a different seed builds a different one, and every
+ * level has exactly `length_cols` columns, whatever the parameters.
+ *
+ * Shape: a flat run-in, then an endless alternation of one hazard and a stretch
+ * of flat ground to land and recover on, and finally a flat run to the goal
+ * pole. Hazards are
+ *   pit    a gap in the floor; falling in is death
+ *   step   the floor rises or drops by a few tiles
+ *   block  a mesa of bricks or breakable presents to jump over (or punch)
+ *   bar    a low bar of bricks: duck and slide under it, or jump on top
+ * and longer flat stretches may carry floating bricks and presents to bump.
+ *
+ * Every size is limited by what Bernie's jump can do (see the limits below,
+ * which are derived from tuning.h), so no parameter setting can produce a
+ * level that cannot be finished. Parameters only decide how demanding it is.
+ */
+#ifndef BERNIE_LEVELGEN_H
+#define BERNIE_LEVELGEN_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "geometry.h"
+#include "tilemap.h"
+
+/* Height of the goal pole above the ground, in tiles. */
+#define LEVEL_GOAL_POLE_ROWS 5
+
+typedef struct LevelParams {
+    /* Layout. */
+    int length_cols;            /* total width in tiles; same at any difficulty */
+    int start_cols;             /* flat run-in at the start */
+    int finish_cols;            /* flat run-up before the goal */
+
+    /* Pacing: flat ground after every hazard, in tiles. */
+    int flat_min_cols;
+    int flat_max_cols;
+
+    /* How often each hazard is picked, relative to the others (0 = never). */
+    int pit_weight;
+    int step_weight;
+    int block_weight;
+    int bar_weight;
+
+    /* Hazard sizes. */
+    int pit_min_cols;
+    int pit_max_cols;
+    int step_max_rows;          /* biggest rise; 0 gives perfectly flat ground */
+    int max_elevation_rows;     /* how high above the base floor it may climb */
+    int block_max_rows;
+    int block_max_cols;
+    int block_present_percent;  /* share of blocks that are breakable presents */
+    int bar_min_cols;
+    int bar_max_cols;
+
+    /* Chance that a long flat stretch carries floating bricks and presents. */
+    int overhead_percent;
+} LevelParams;
+
+/*
+ * The parameters for a difficulty from 0 (gentle) to 1 (demanding); values
+ * outside the range are clamped. Only the demands change: the length is always
+ * LEVEL_LENGTH_COLS.
+ */
+LevelParams level_params_for_difficulty(float difficulty);
+
+/*
+ * Forces every field into its legal range: the physical limits below, sane
+ * bounds on the layout, and min <= max. level_generate() does this itself, so
+ * hand-edited parameters can never break a level; call it directly to see what
+ * a set of parameters really means.
+ */
+void level_params_sanitize(LevelParams *params);
+
+/* What Bernie's jump allows, derived from tuning.h. All in tiles. */
+int level_limit_pit_cols(void);         /* widest pit he can clear */
+int level_limit_climb_rows(void);       /* tallest step or block he can jump onto */
+int level_limit_recovery_cols(void);    /* flat needed to land and steady himself */
+
+typedef struct Level {
+    TileMap map;
+    Vec2 spawn;                 /* where Bernie's feet start */
+    int goal_col;               /* column of the goal pole */
+    int goal_row;               /* first ground row under it */
+} Level;
+
+/*
+ * Builds the level for `seed` into `level` (sanitising a copy of `params`
+ * first). Returns false only when memory runs out; `level` then owns nothing.
+ */
+bool level_generate(Level *level, const LevelParams *params, uint32_t seed);
+void level_free(Level *level);
+
+/* The seed of the level that follows the one built from `seed`. */
+uint32_t level_next_seed(uint32_t seed);
+
+#endif /* BERNIE_LEVELGEN_H */

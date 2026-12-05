@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 #include "geometry.h"
+#include "rng.h"
 #include "tilemap.h"
 #include "tuning.h"
 
@@ -30,7 +31,7 @@ typedef struct Debris {
 
 typedef struct DebrisPool {
     Debris items[MAX_DEBRIS];
-    uint32_t rng_state;
+    Rng rng;
 } DebrisPool;
 
 /* Empties the pool and reseeds its generator. */

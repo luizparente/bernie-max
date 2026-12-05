@@ -1,7 +1,8 @@
 build/obj/tools/render_shots.o: tools/render_shots.c src/config.h \
- src/game.h src/debris.h src/geometry.h src/tilemap.h src/tuning.h \
- src/input.h src/player.h src/physics.h src/projectile.h src/input.h \
- src/render.h /usr/include/SDL2/SDL.h /usr/include/SDL2/SDL_main.h \
+ src/game.h src/camera.h src/debris.h src/geometry.h src/rng.h \
+ src/tilemap.h src/tuning.h src/input.h src/levelgen.h src/player.h \
+ src/physics.h src/projectile.h src/input.h src/render.h \
+ /usr/include/SDL2/SDL.h /usr/include/SDL2/SDL_main.h \
  /usr/include/SDL2/SDL_stdinc.h /usr/include/SDL2/SDL_config.h \
  /usr/include/SDL2/SDL_platform.h /usr/include/SDL2/begin_code.h \
  /usr/include/SDL2/close_code.h /usr/include/SDL2/SDL_config_unix.h \
@@ -30,11 +31,14 @@ build/obj/tools/render_shots.o: tools/render_shots.c src/config.h \
  src/view.h
 src/config.h:
 src/game.h:
+src/camera.h:
 src/debris.h:
 src/geometry.h:
+src/rng.h:
 src/tilemap.h:
 src/tuning.h:
 src/input.h:
+src/levelgen.h:
 src/player.h:
 src/physics.h:
 src/projectile.h:

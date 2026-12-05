@@ -70,6 +70,23 @@
 #define DEBRIS_SPIN_MAX          12.0f
 #define DEBRIS_LIFETIME           1.6f  /* long enough to fall off the screen */
 
+/* ---- Camera ------------------------------------------------------------- */
+/*
+ * Bernie moves freely inside a dead zone, measured from the left edge of the
+ * view as a fraction of its width; the camera only moves when he leaves it.
+ * The zone sits left of centre so more of the way ahead is visible.
+ */
+#define CAMERA_ZONE_LEFT          0.30f
+#define CAMERA_ZONE_RIGHT         0.45f
+
+/* ---- Levels ------------------------------------------------------------- */
+/*
+ * Every generated level is exactly this long, whatever the difficulty. At the
+ * typical pace of a player who is jumping, ducking and stopping to punch
+ * presents (well under the top speed) this is five to seven minutes.
+ */
+#define LEVEL_LENGTH_COLS      1700
+
 /* ---- Animation ---------------------------------------------------------- */
 #define PLAYER_WALK_STRIDE_PX     6.0f  /* distance walked per animation step */
 
