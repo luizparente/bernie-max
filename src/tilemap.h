@@ -19,6 +19,13 @@ typedef enum TileType {
     TILE_TYPE_COUNT
 } TileType;
 
+/* One cell of the map and what it held. */
+typedef struct TileCell {
+    int col;
+    int row;
+    TileType type;
+} TileCell;
+
 typedef struct TileMap {
     int cols;
     int rows;
@@ -54,9 +61,13 @@ bool tilemap_is_solid(const TileMap *map, int col, int row);
 /* True when `rect` overlaps any solid cell. Touching edges do not count. */
 bool tilemap_rect_is_blocked(const TileMap *map, Rect rect);
 
-/* Turns every breakable cell overlapped by `rect` into empty space.
- * Returns how many were destroyed. */
-int tilemap_break_in_rect(TileMap *map, Rect rect);
+/*
+ * Turns every breakable cell overlapped by `rect` into empty space and returns
+ * how many were destroyed. The first `capacity` of them are written to
+ * `broken` (which may be NULL when the caller does not need them).
+ */
+int tilemap_break_in_rect(TileMap *map, Rect rect, TileCell *broken,
+                          int capacity);
 
 /* Map height in pixels (used to detect falling out of the world). */
 float tilemap_pixel_height(const TileMap *map);

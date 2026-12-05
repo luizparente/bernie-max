@@ -171,7 +171,32 @@ bool player_fist_rect(const Player *player, Rect *out)
     return true;
 }
 
-static void try_punch(Player *player, const Input *input, TileMap *map)
+/* Most tiles one hit can break: a fist or a head touches at most four. */
+#define MAX_BROKEN_PER_HIT 4
+
+/* Destroys breakable tiles under `area` and sprays their fragments. */
+static void break_tiles(TileMap *map, Rect area, DebrisPool *debris)
+{
+    TileCell broken[MAX_BROKEN_PER_HIT];
+    const int count = tilemap_break_in_rect(map, area, broken,
+                                            MAX_BROKEN_PER_HIT);
+    for (int i = 0; i < count && i < MAX_BROKEN_PER_HIT; i++) {
+        debris_burst_tile(debris, broken[i].col, broken[i].row,
+                          broken[i].type);
+    }
+}
+
+/* Cracks open whatever breakable block Bernie just hit with his head. */
+static void bump_head(const Player *player, TileMap *map, DebrisPool *debris)
+{
+    const Body *body = &player->body;
+    const Rect above = { body->pos.x, body->pos.y - PLAYER_HEAD_BUMP_REACH,
+                         body->size.x, PLAYER_HEAD_BUMP_REACH };
+    break_tiles(map, above, debris);
+}
+
+static void try_punch(Player *player, const Input *input, TileMap *map,
+                      DebrisPool *debris)
 {
     if (input_was_pressed(input, BUTTON_PUNCH) && !is_busy(player)) {
         player->punch_timer = PLAYER_PUNCH_DURATION;
@@ -179,7 +204,7 @@ static void try_punch(Player *player, const Input *input, TileMap *map)
 
     Rect fist;
     if (player_fist_rect(player, &fist)) {
-        tilemap_break_in_rect(map, fist);
+        break_tiles(map, fist, debris);
     }
 }
 
@@ -208,7 +233,7 @@ static void try_throw(Player *player, const Input *input, const TileMap *map,
 /* ---- Public API --------------------------------------------------------- */
 
 void player_update(Player *player, const Input *input, TileMap *map,
-                   ProjectilePool *projectiles)
+                   ProjectilePool *projectiles, DebrisPool *debris)
 {
     const int dir = input_axis_x(input);
 
@@ -222,6 +247,9 @@ void player_update(Player *player, const Input *input, TileMap *map,
     /* Landing is detected by the downward push gravity applies every tick. */
     const Contacts contacts = physics_move(map, &player->body, TICK_DT);
     player->on_ground = contacts.bottom;
+    if (contacts.top) {
+        bump_head(player, map, debris);
+    }
     if (!contacts.bottom) {
         kick_gravity(player, TICK_DT / 2.0f);   /* grounded: velocity stays 0 */
     }
@@ -232,7 +260,7 @@ void player_update(Player *player, const Input *input, TileMap *map,
         player->walk_distance = 0.0f;
     }
 
-    try_punch(player, input, map);
+    try_punch(player, input, map, debris);
     try_throw(player, input, map, projectiles);
 }
 

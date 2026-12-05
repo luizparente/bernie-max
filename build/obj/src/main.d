@@ -1,6 +1,6 @@
-build/obj/src/main.o: src/main.c src/config.h src/game.h src/geometry.h \
- src/input.h src/player.h src/physics.h src/tilemap.h src/projectile.h \
- src/tuning.h src/platform.h /usr/include/SDL2/SDL.h \
+build/obj/src/main.o: src/main.c src/config.h src/game.h src/debris.h \
+ src/geometry.h src/tilemap.h src/tuning.h src/input.h src/player.h \
+ src/physics.h src/projectile.h src/platform.h /usr/include/SDL2/SDL.h \
  /usr/include/SDL2/SDL_main.h /usr/include/SDL2/SDL_stdinc.h \
  /usr/include/SDL2/SDL_config.h /usr/include/SDL2/SDL_platform.h \
  /usr/include/SDL2/begin_code.h /usr/include/SDL2/close_code.h \
@@ -29,13 +29,14 @@ build/obj/src/main.o: src/main.c src/config.h src/game.h src/geometry.h \
  src/sprites.h
 src/config.h:
 src/game.h:
+src/debris.h:
 src/geometry.h:
+src/tilemap.h:
+src/tuning.h:
 src/input.h:
 src/player.h:
 src/physics.h:
-src/tilemap.h:
 src/projectile.h:
-src/tuning.h:
 src/platform.h:
 /usr/include/SDL2/SDL.h:
 /usr/include/SDL2/SDL_main.h:

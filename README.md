@@ -51,6 +51,11 @@ The game always runs fullscreen (integer-scaled, centred, black borders).
 - **Punch**: a short-lived fist hitbox in front of Bernie; feet are planted on
   the ground. A standing fist hits floor-level blocks, so reaching higher ones
   needs a jump. Destroys present blocks.
+- **Head bumps**: jumping into a present from underneath breaks it (bricks and
+  ground stay solid, and the jump is cut short as usual).
+- **Shattering**: a broken present bursts into 16 fragments cut from its own
+  art. They pop up and outward, tumble in quarter turns and fall under the
+  same gravity as everything else (`debris.[ch]`, tuned in `tuning.h`).
 - **Snowballs**: arc forward, bounce along the floor like Mario's fireballs,
   burst on walls/ceilings, two at a time.
 - Falling out of the world respawns Bernie at the start.
@@ -69,6 +74,7 @@ src/
   physics.[ch]   Body + physics_move() tile collision
   player.[ch]    Bernie: movement, jump, duck, punch, throw
   projectile.[ch] snowball pool
+  debris.[ch]    fragments of broken blocks (visual only)
   levels.[ch]    level data (the test room)
   game.[ch]      whole simulation state; game_update(input) per tick
   --- platform (SDL2) ---

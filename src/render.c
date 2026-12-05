@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "config.h"
+#include "debris.h"
 #include "player.h"
 #include "projectile.h"
 #include "tilemap.h"
@@ -79,6 +80,42 @@ static void draw_projectiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
                                                        : SPRITE_BURST_1;
         }
         draw_sprite(renderer, sheet, id, x, y, false);
+    }
+}
+
+static SpriteId debris_sprite(TileType type)
+{
+    switch (type) {
+    case TILE_PRESENT:
+        return SPRITE_TILE_PRESENT;
+    case TILE_BRICK:
+        return SPRITE_TILE_BRICK;
+    default:
+        return SPRITE_TILE_GROUND;
+    }
+}
+
+/* Each fragment is a slice of the broken block's own art, tumbling in 90
+ * degree steps so it stays crisp pixel art. */
+static void draw_debris(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                        const DebrisPool *pool)
+{
+    const int size = TILE_SIZE / DEBRIS_GRID;
+
+    for (int i = 0; i < MAX_DEBRIS; i++) {
+        const Debris *d = &pool->items[i];
+        if (!d->active) {
+            continue;
+        }
+
+        const SDL_Rect *tile = &sheet->rects[debris_sprite(d->tile)];
+        const SDL_Rect src = { tile->x + d->piece_col * size,
+                               tile->y + d->piece_row * size, size, size };
+        const SDL_Rect dst = { to_pixel(d->pos.x) - size / 2,
+                               to_pixel(d->pos.y) - size / 2, size, size };
+        SDL_RenderCopyEx(renderer, sheet->atlas, &src, &dst,
+                         90.0 * (double)debris_quarter_turns(d), NULL,
+                         SDL_FLIP_NONE);
     }
 }
 
@@ -169,6 +206,7 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_tiles(renderer, sheet, &game->map);
     draw_projectiles(renderer, sheet, &game->projectiles);
     draw_player(renderer, sheet, &game->player);
+    draw_debris(renderer, sheet, &game->debris);
 
     if (debug_overlay) {
         draw_debug(renderer, game);

@@ -82,14 +82,24 @@ static void test_breaking(void)
     tilemap_set(&map, 3, 0, TILE_BRICK);
 
     /* Hits only the first present; bricks are never destroyed. */
-    CHECK(tilemap_break_in_rect(&map, (Rect){ 18, 4, 8, 8 }) == 1);
+    CHECK(tilemap_break_in_rect(&map, (Rect){ 18, 4, 8, 8 }, NULL, 0) == 1);
     CHECK(tilemap_get(&map, 1, 0) == TILE_EMPTY);
     CHECK(tilemap_get(&map, 2, 0) == TILE_PRESENT);
-    CHECK(tilemap_break_in_rect(&map, (Rect){ 48, 4, 8, 8 }) == 0);
+    CHECK(tilemap_break_in_rect(&map, (Rect){ 48, 4, 8, 8 }, NULL, 0) == 0);
     CHECK(tilemap_get(&map, 3, 0) == TILE_BRICK);
     /* A rect spanning two cells breaks both. */
     tilemap_set(&map, 1, 0, TILE_PRESENT);
-    CHECK(tilemap_break_in_rect(&map, (Rect){ 28, 4, 8, 8 }) == 2);
+    TileCell cells[4];
+    CHECK(tilemap_break_in_rect(&map, (Rect){ 28, 4, 8, 8 }, cells, 4) == 2);
+    CHECK(cells[0].col == 1 && cells[0].row == 0);
+    CHECK(cells[0].type == TILE_PRESENT);
+    CHECK(cells[1].col == 2);
+
+    /* A small buffer still destroys everything and reports the full count. */
+    tilemap_set(&map, 1, 0, TILE_PRESENT);
+    tilemap_set(&map, 2, 0, TILE_PRESENT);
+    CHECK(tilemap_break_in_rect(&map, (Rect){ 28, 4, 8, 8 }, cells, 1) == 2);
+    CHECK(tilemap_get(&map, 2, 0) == TILE_EMPTY);
 
     tilemap_free(&map);
 }

@@ -182,6 +182,27 @@ int main(int argc, char **argv)
                              "09_left_on_platform");
         game_free(&scene.game);
 
+        /* 8. Bumping the floating present from underneath: the shatter. */
+        ok = ok && scene_init(&scene);
+        scene.game.player.body.pos.x = 11.0f * TILE_SIZE + 2.0f;
+        scene_ticks(&scene, 0, 3);
+        for (int i = 0; i < 60 &&
+             debris_pool_active_count(&scene.game.debris) == 0; i++) {
+            scene_tick(&scene, BUTTON_JUMP);
+        }
+        ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                             "10_bump_a");
+        scene_ticks(&scene, BUTTON_JUMP, 5);
+        ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                             "11_bump_b");
+        scene_ticks(&scene, 0, 8);
+        ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                             "12_bump_c");
+        scene_ticks(&scene, 0, 14);
+        ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                             "13_bump_d");
+        game_free(&scene.game);
+
         sprites_destroy(&sheet);
         status = ok ? EXIT_SUCCESS : EXIT_FAILURE;
     }

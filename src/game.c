@@ -12,6 +12,7 @@ bool game_init(Game *game)
     }
     player_init(&game->player, game->spawn);
     projectile_pool_clear(&game->projectiles);
+    debris_pool_clear(&game->debris);
     return true;
 }
 
@@ -22,8 +23,10 @@ void game_free(Game *game)
 
 void game_update(Game *game, const Input *input)
 {
-    player_update(&game->player, input, &game->map, &game->projectiles);
+    player_update(&game->player, input, &game->map, &game->projectiles,
+                  &game->debris);
     projectile_pool_update(&game->projectiles, &game->map);
+    debris_pool_update(&game->debris);
 
     if (game->player.body.pos.y >
         tilemap_pixel_height(&game->map) + RESPAWN_MARGIN_PX) {

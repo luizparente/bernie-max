@@ -19,6 +19,7 @@ int main(void)
     RUN_SUITE(test_tilemap);
     RUN_SUITE(test_physics);
     RUN_SUITE(test_projectile);
+    RUN_SUITE(test_debris);
     RUN_SUITE(test_player);
 
     printf("\n%d checks, %d failed\n", g_test_checks, g_test_failures);

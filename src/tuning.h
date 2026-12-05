@@ -55,6 +55,19 @@
 #define PLAYER_HAND_TOP_STAND    14.0f  /* top of a thrown ball above the feet */
 #define PLAYER_HAND_TOP_DUCK     10.0f
 
+/* ---- Breaking blocks ---------------------------------------------------- */
+#define PLAYER_HEAD_BUMP_REACH    1.0f  /* px above the head that count as a hit */
+#define MAX_DEBRIS              128
+#define DEBRIS_GRID               4     /* a block shatters into GRID^2 pieces */
+#define DEBRIS_SPREAD            14.0f  /* sideways px/s per px from block centre */
+#define DEBRIS_POP_SPEED        230.0f  /* initial upward speed */
+#define DEBRIS_POP_SLOPE          8.0f  /* extra lift per px above block centre */
+#define DEBRIS_JITTER_X          25.0f  /* random +/- sideways px/s */
+#define DEBRIS_JITTER_Y          30.0f  /* random +/- vertical px/s */
+#define DEBRIS_SPIN_MIN           4.0f  /* tumble speed, quarter turns/s */
+#define DEBRIS_SPIN_MAX          12.0f
+#define DEBRIS_LIFETIME           1.6f  /* long enough to fall off the screen */
+
 /* ---- Animation ---------------------------------------------------------- */
 #define PLAYER_WALK_STRIDE_PX     6.0f  /* distance walked per animation step */
 

@@ -11,6 +11,7 @@
  *   - a ledge at columns 0-3 (row 8, top y = 128) he can walk off
  *   - a low bar (row 10, columns 8-9) leaving a one-tile gap above the floor
  *   - a stack of two presents at column 12 (rows 10-11)
+ *   - a floating present at column 14 (row 8) to bump from underneath
  */
 static const char *const k_world[] = {
     "................",
@@ -21,7 +22,7 @@ static const char *const k_world[] = {
     "................",
     "................",
     "................",
-    "BBBB............",
+    "BBBB..........X.",
     "................",
     "........BB..X...",
     ".P..........X...",
@@ -35,6 +36,7 @@ typedef struct Fixture {
     Vec2 spawn;
     Player player;
     ProjectilePool projectiles;
+    DebrisPool debris;
     Input input;
 } Fixture;
 
@@ -43,6 +45,7 @@ static void fixture_init(Fixture *fx)
     CHECK(tilemap_load_ascii(&fx->map, k_world, WORLD_ROWS, &fx->spawn));
     player_init(&fx->player, fx->spawn);
     projectile_pool_clear(&fx->projectiles);
+    debris_pool_clear(&fx->debris);
     fx->input = (Input){ 0, 0, 0 };
 }
 
@@ -54,8 +57,10 @@ static void fixture_free(Fixture *fx)
 static void tick(Fixture *fx, uint32_t buttons)
 {
     input_update(&fx->input, buttons);
-    player_update(&fx->player, &fx->input, &fx->map, &fx->projectiles);
+    player_update(&fx->player, &fx->input, &fx->map, &fx->projectiles,
+                  &fx->debris);
     projectile_pool_update(&fx->projectiles, &fx->map);
+    debris_pool_update(&fx->debris);
 }
 
 static void ticks(Fixture *fx, uint32_t buttons, int count)
@@ -177,6 +182,78 @@ static void test_variable_jump_height(void)
     /* A tap is a short hop, clearly lower than a full jump. */
     CHECK(tap > 4.0f);
     CHECK(tap < full * 0.5f);
+}
+
+/* Jumps from `column` (starting at its left edge + 2 px) and returns after 40
+ * ticks of holding jump. */
+static void jump_under_column(Fixture *fx, int column)
+{
+    fx->player.body.pos.x = (float)(column * TILE_SIZE) + 2.0f;
+    settle(fx);
+    ticks(fx, BUTTON_JUMP, 40);
+}
+
+static void test_head_bump_breaks_present(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    CHECK(tilemap_get(&fx.map, 14, 8) == TILE_PRESENT);
+
+    jump_under_column(&fx, 14);
+
+    CHECK(tilemap_get(&fx.map, 14, 8) == TILE_EMPTY);
+    CHECK(debris_pool_active_count(&fx.debris) > 0);
+    CHECK(fx.player.body.vel.y >= 0.0f);    /* bonked, so no longer rising */
+    fixture_free(&fx);
+}
+
+static void test_head_bump_creates_all_pieces_and_stops_the_jump(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    fx.player.body.pos.x = 14.0f * TILE_SIZE + 2.0f;
+    settle(&fx);
+
+    int pieces = 0;
+    float lowest_head = 1000.0f;
+    for (int i = 0; i < 40; i++) {
+        tick(&fx, BUTTON_JUMP);
+        const int active = debris_pool_active_count(&fx.debris);
+        pieces = active > pieces ? active : pieces;
+        lowest_head = fx.player.body.pos.y < lowest_head
+                          ? fx.player.body.pos.y : lowest_head;
+    }
+    CHECK(pieces == DEBRIS_GRID * DEBRIS_GRID);
+    /* The head stopped flush under the block (bottom edge y = 144). */
+    CHECK_NEAR(lowest_head, 9.0f * TILE_SIZE, 0.01f);
+    fixture_free(&fx);
+}
+
+static void test_head_bump_spares_bricks(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+
+    jump_under_column(&fx, 1);      /* the ledge above the spawn is brick */
+
+    CHECK(tilemap_get(&fx.map, 1, 8) == TILE_BRICK);
+    CHECK(debris_pool_active_count(&fx.debris) == 0);
+    fixture_free(&fx);
+}
+
+static void test_punch_also_shatters_presents(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    fx.player.body.pos.x = 12.0f * TILE_SIZE - PLAYER_WIDTH;
+    settle(&fx);
+
+    tick(&fx, BUTTON_PUNCH);
+    ticks(&fx, 0, 15);
+
+    CHECK(tilemap_get(&fx.map, 12, 11) == TILE_EMPTY);
+    CHECK(debris_pool_active_count(&fx.debris) >= DEBRIS_GRID * DEBRIS_GRID);
+    fixture_free(&fx);
 }
 
 /* Gravity is one constant: the rise and the fall take equal time (parabola). */
@@ -583,6 +660,10 @@ void test_player(void)
     test_wall_blocks_walking();
     test_variable_jump_height();
     test_jump_is_a_symmetric_parabola();
+    test_head_bump_breaks_present();
+    test_head_bump_creates_all_pieces_and_stops_the_jump();
+    test_head_bump_spares_bricks();
+    test_punch_also_shatters_presents();
     test_air_control();
     test_jump_needs_a_fresh_press();
     test_jump_buffer();

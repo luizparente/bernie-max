@@ -10,6 +10,7 @@
 #define BERNIE_PLAYER_H
 
 #include "geometry.h"
+#include "debris.h"
 #include "input.h"
 #include "physics.h"
 #include "projectile.h"
@@ -45,11 +46,12 @@ typedef struct Player {
 void player_init(Player *player, Vec2 feet);
 
 /*
- * Advances one tick. Punching may destroy tiles in `map`; throwing adds
- * snowballs to `projectiles`.
+ * Advances one tick. Punching, or bumping a head against a ceiling, may
+ * destroy breakable tiles in `map` (their fragments go to `debris`);
+ * throwing adds snowballs to `projectiles`.
  */
 void player_update(Player *player, const Input *input, TileMap *map,
-                   ProjectilePool *projectiles);
+                   ProjectilePool *projectiles, DebrisPool *debris);
 
 PlayerPose player_pose(const Player *player);
 

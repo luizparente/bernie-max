@@ -180,23 +180,29 @@ bool tilemap_rect_is_blocked(const TileMap *map, Rect rect)
     return false;
 }
 
-int tilemap_break_in_rect(TileMap *map, Rect rect)
+int tilemap_break_in_rect(TileMap *map, Rect rect, TileCell *broken,
+                          int capacity)
 {
     const int col_lo = tile_first_overlapped(rect.x);
     const int col_hi = tile_last_overlapped(rect.x + rect.w);
     const int row_lo = tile_first_overlapped(rect.y);
     const int row_hi = tile_last_overlapped(rect.y + rect.h);
-    int broken = 0;
+    int count = 0;
 
     for (int row = row_lo; row <= row_hi; row++) {
         for (int col = col_lo; col <= col_hi; col++) {
-            if (tile_type_is_breakable(tilemap_get(map, col, row))) {
-                tilemap_set(map, col, row, TILE_EMPTY);
-                broken++;
+            const TileType type = tilemap_get(map, col, row);
+            if (!tile_type_is_breakable(type)) {
+                continue;
             }
+            if (broken != NULL && count < capacity) {
+                broken[count] = (TileCell){ col, row, type };
+            }
+            tilemap_set(map, col, row, TILE_EMPTY);
+            count++;
         }
     }
-    return broken;
+    return count;
 }
 
 float tilemap_pixel_height(const TileMap *map)

@@ -8,6 +8,7 @@
 
 #include <stdbool.h>
 
+#include "debris.h"
 #include "geometry.h"
 #include "input.h"
 #include "player.h"
@@ -19,6 +20,7 @@ typedef struct Game {
     Vec2 spawn;                 /* where Bernie's feet start and respawn */
     Player player;
     ProjectilePool projectiles;
+    DebrisPool debris;
 } Game;
 
 /* Loads the test room and places Bernie. Returns false on failure. */
