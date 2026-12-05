@@ -26,7 +26,8 @@ build/obj/tools/render_shots.o: tools/render_shots.c src/config.h \
  /usr/include/SDL2/SDL_render.h /usr/include/SDL2/SDL_shape.h \
  /usr/include/SDL2/SDL_system.h /usr/include/SDL2/SDL_timer.h \
  /usr/include/SDL2/SDL_version.h /usr/include/SDL2/SDL_locale.h \
- /usr/include/SDL2/SDL_misc.h src/game.h src/sprites.h src/sprites.h
+ /usr/include/SDL2/SDL_misc.h src/game.h src/sprites.h src/sprites.h \
+ src/view.h
 src/config.h:
 src/game.h:
 src/debris.h:
@@ -93,3 +94,4 @@ src/render.h:
 src/game.h:
 src/sprites.h:
 src/sprites.h:
+src/view.h:

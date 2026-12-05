@@ -5,9 +5,9 @@
 /* How far below the map Bernie may fall before he is put back at the start. */
 #define RESPAWN_MARGIN_PX 64.0f
 
-bool game_init(Game *game)
+bool game_init(Game *game, int cols)
 {
-    if (!levels_load_test_room(&game->map, &game->spawn)) {
+    if (!levels_load_test_room(&game->map, &game->spawn, cols)) {
         return false;
     }
     player_init(&game->player, game->spawn);

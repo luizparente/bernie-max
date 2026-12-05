@@ -23,8 +23,11 @@ typedef struct Game {
     DebrisPool debris;
 } Game;
 
-/* Loads the test room and places Bernie. Returns false on failure. */
-bool game_init(Game *game);
+/*
+ * Loads the test room, `cols` tiles wide (see levels.h), and places Bernie.
+ * Returns false on failure.
+ */
+bool game_init(Game *game, int cols);
 void game_free(Game *game);
 
 /* Advances the simulation by one fixed tick. */

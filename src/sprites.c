@@ -535,7 +535,8 @@ static void paint_sky(SDL_Surface *s)
 static void paint_stars(SDL_Surface *s)
 {
     uint32_t seed = 0x2545f491u;    /* fixed seed: the sky never changes */
-    for (int i = 0; i < 56; i++) {
+    const int star_count = 56 * s->w / MIN_SCREEN_W;    /* same density */
+    for (int i = 0; i < star_count; i++) {
         seed = seed * 1664525u + 1013904223u;
         const int x = (int)((seed >> 8) % (uint32_t)s->w);
         seed = seed * 1664525u + 1013904223u;
@@ -553,7 +554,7 @@ static void paint_stars(SDL_Surface *s)
 
 static void paint_moon(SDL_Surface *s)
 {
-    const int cx = 206;
+    const int cx = s->w * 206 / MIN_SCREEN_W;   /* upper right, at any width */
     const int cy = 38;
     for (int y = -14; y <= 14; y++) {
         for (int x = -14; x <= 14; x++) {
@@ -612,9 +613,22 @@ static void paint_pine(SDL_Surface *s, int x, int base_y, int tiers)
     }
 }
 
-static SDL_Surface *build_background_surface(void)
+/* Pines spaced irregularly along the whole width, from a fixed seed. */
+static void paint_pines(SDL_Surface *s, int base_y)
 {
-    SDL_Surface *s = create_surface(SCREEN_W, SCREEN_H);
+    uint32_t seed = 0x9e3779b9u;
+    int x = 14;
+
+    while (x < s->w) {
+        seed = seed * 1664525u + 1013904223u;
+        paint_pine(s, x, base_y, 2 + (int)((seed >> 16) & 1u));
+        x += 22 + (int)((seed >> 8) % 20u);
+    }
+}
+
+static SDL_Surface *build_background_surface(int width)
+{
+    SDL_Surface *s = create_surface(width, SCREEN_H);
     if (s == NULL) {
         return NULL;
     }
@@ -626,13 +640,7 @@ static SDL_Surface *build_background_surface(void)
     paint_mountains(s, horizon, 30, 96, 40, 28, 0x24396e, 0xcfe0f6, 50);
     paint_mountains(s, horizon, 0, 64, 22, 14, 0x182752, 0xa9c0e4, 40);
 
-    static const struct { int x; int tiers; } pines[] = {
-        { 14, 3 }, { 40, 2 }, { 76, 3 }, { 118, 2 }, { 150, 3 },
-        { 186, 2 }, { 222, 3 }, { 246, 2 },
-    };
-    for (size_t i = 0; i < sizeof pines / sizeof pines[0]; i++) {
-        paint_pine(s, pines[i].x, horizon, pines[i].tiers);
-    }
+    paint_pines(s, horizon);
     return s;
 }
 
@@ -652,9 +660,13 @@ static SDL_Texture *texture_from_surface(SDL_Renderer *renderer,
     return texture;
 }
 
-bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer)
+bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
 {
     memset(sheet, 0, sizeof *sheet);
+    if (view_w < MIN_SCREEN_W) {
+        return false;
+    }
+    sheet->view_w = view_w;
 
     SDL_Surface *atlas = build_atlas_surface(sheet->rects);
     if (atlas == NULL) {
@@ -662,7 +674,7 @@ bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer)
     }
     sheet->atlas = texture_from_surface(renderer, atlas);
 
-    SDL_Surface *background = build_background_surface();
+    SDL_Surface *background = build_background_surface(view_w);
     if (background != NULL) {
         sheet->background = texture_from_surface(renderer, background);
     }

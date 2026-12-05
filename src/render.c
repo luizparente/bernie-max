@@ -22,6 +22,11 @@ static int to_pixel(float value)
     return (int)floorf(value + 0.5f);
 }
 
+/*
+ * The world is as wide as the map, which may be a few pixels narrower than
+ * the screen; `origin_x` is the screen x of the map's left edge, so the world
+ * sits centred. Everything below draws in world coordinates plus origin_x.
+ */
 static void draw_sprite(SDL_Renderer *renderer, const SpriteSheet *sheet,
                         SpriteId id, int x, int y, bool flip)
 {
@@ -49,13 +54,13 @@ static SpriteId tile_sprite(const TileMap *map, int col, int row)
 }
 
 static void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                       const TileMap *map)
+                       const TileMap *map, int origin_x)
 {
     for (int row = 0; row < map->rows; row++) {
         for (int col = 0; col < map->cols; col++) {
             const SpriteId id = tile_sprite(map, col, row);
             if (id != SPRITE_COUNT) {
-                draw_sprite(renderer, sheet, id, col * TILE_SIZE,
+                draw_sprite(renderer, sheet, id, origin_x + col * TILE_SIZE,
                             row * TILE_SIZE, false);
             }
         }
@@ -63,7 +68,7 @@ static void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
 }
 
 static void draw_projectiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                             const ProjectilePool *pool)
+                             const ProjectilePool *pool, int origin_x)
 {
     for (int i = 0; i < MAX_PROJECTILES; i++) {
         const Projectile *p = &pool->items[i];
@@ -72,7 +77,8 @@ static void draw_projectiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
         }
 
         /* The 8px art is centred on the 6px hitbox. */
-        const int x = to_pixel(p->body.pos.x + p->body.size.x / 2.0f) - 4;
+        const int x = origin_x +
+                      to_pixel(p->body.pos.x + p->body.size.x / 2.0f) - 4;
         const int y = to_pixel(p->body.pos.y + p->body.size.y / 2.0f) - 4;
         SpriteId id = SPRITE_SNOWBALL;
         if (p->state == PROJECTILE_BURST) {
@@ -98,7 +104,7 @@ static SpriteId debris_sprite(TileType type)
 /* Each fragment is a slice of the broken block's own art, tumbling in 90
  * degree steps so it stays crisp pixel art. */
 static void draw_debris(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                        const DebrisPool *pool)
+                        const DebrisPool *pool, int origin_x)
 {
     const int size = TILE_SIZE / DEBRIS_GRID;
 
@@ -111,7 +117,7 @@ static void draw_debris(SDL_Renderer *renderer, const SpriteSheet *sheet,
         const SDL_Rect *tile = &sheet->rects[debris_sprite(d->tile)];
         const SDL_Rect src = { tile->x + d->piece_col * size,
                                tile->y + d->piece_row * size, size, size };
-        const SDL_Rect dst = { to_pixel(d->pos.x) - size / 2,
+        const SDL_Rect dst = { origin_x + to_pixel(d->pos.x) - size / 2,
                                to_pixel(d->pos.y) - size / 2, size, size };
         SDL_RenderCopyEx(renderer, sheet->atlas, &src, &dst,
                          90.0 * (double)debris_quarter_turns(d), NULL,
@@ -147,10 +153,10 @@ static SpriteId player_sprite(const Player *player)
 }
 
 static void draw_player(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                        const Player *player)
+                        const Player *player, int origin_x)
 {
     const Body *body = &player->body;
-    const int x = to_pixel(body->pos.x + body->size.x / 2.0f) -
+    const int x = origin_x + to_pixel(body->pos.x + body->size.x / 2.0f) -
                   SPRITE_PLAYER_SIZE / 2;
     const int y = to_pixel(body->pos.y + body->size.y) - SPRITE_PLAYER_SIZE;
 
@@ -160,57 +166,85 @@ static void draw_player(SDL_Renderer *renderer, const SpriteSheet *sheet,
 
 /* ---- Debug overlay ------------------------------------------------------ */
 
-static void outline_rect(SDL_Renderer *renderer, Rect rect, Uint8 r, Uint8 g,
-                         Uint8 b)
+static void outline_rect(SDL_Renderer *renderer, Rect rect, int origin_x,
+                         Uint8 r, Uint8 g, Uint8 b)
 {
-    const SDL_Rect box = { to_pixel(rect.x), to_pixel(rect.y),
+    const SDL_Rect box = { origin_x + to_pixel(rect.x), to_pixel(rect.y),
                            to_pixel(rect.w), to_pixel(rect.h) };
     SDL_SetRenderDrawColor(renderer, r, g, b, 255);
     SDL_RenderDrawRect(renderer, &box);
 }
 
-static void draw_debug(SDL_Renderer *renderer, const Game *game)
+static void draw_debug(SDL_Renderer *renderer, const Game *game,
+                       int origin_x, int view_w)
 {
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 28);
     for (int col = 1; col < game->map.cols; col++) {
-        SDL_RenderDrawLine(renderer, col * TILE_SIZE, 0, col * TILE_SIZE,
-                           SCREEN_H);
+        SDL_RenderDrawLine(renderer, origin_x + col * TILE_SIZE, 0,
+                           origin_x + col * TILE_SIZE, SCREEN_H);
     }
     for (int row = 1; row < game->map.rows; row++) {
-        SDL_RenderDrawLine(renderer, 0, row * TILE_SIZE, SCREEN_W,
+        SDL_RenderDrawLine(renderer, 0, row * TILE_SIZE, view_w,
                            row * TILE_SIZE);
     }
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 
-    outline_rect(renderer, body_rect(&game->player.body), 0, 255, 0);
+    outline_rect(renderer, body_rect(&game->player.body), origin_x, 0, 255, 0);
 
     Rect fist;
     if (player_fist_rect(&game->player, &fist)) {
-        outline_rect(renderer, fist, 255, 40, 40);
+        outline_rect(renderer, fist, origin_x, 255, 40, 40);
     }
 
     for (int i = 0; i < MAX_PROJECTILES; i++) {
         const Projectile *p = &game->projectiles.items[i];
         if (p->state == PROJECTILE_FLYING) {
-            outline_rect(renderer, body_rect(&p->body), 255, 230, 0);
+            outline_rect(renderer, body_rect(&p->body), origin_x, 255, 230, 0);
         }
+    }
+}
+
+/*
+ * The engine treats everything beyond the map's left and right edges as solid
+ * wall. When the map is a few pixels narrower than the screen, draw that wall
+ * so the world visibly ends where Bernie stops.
+ */
+static void draw_side_walls(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                            const TileMap *map, int origin_x)
+{
+    const int left = origin_x - TILE_SIZE;
+    const int right = origin_x + map->cols * TILE_SIZE;
+
+    for (int row = 0; row < map->rows; row++) {
+        draw_sprite(renderer, sheet, SPRITE_TILE_BRICK, left,
+                    row * TILE_SIZE, false);
+        draw_sprite(renderer, sheet, SPRITE_TILE_BRICK, right,
+                    row * TILE_SIZE, false);
     }
 }
 
 void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
                  const Game *game, bool debug_overlay)
 {
+    const int view_w = sheet->view_w;
+    const int slack = view_w - game->map.cols * TILE_SIZE;
+    const int origin_x = slack > 0 ? slack / 2 : 0;
+
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
 
-    SDL_RenderCopy(renderer, sheet->background, NULL, NULL);
-    draw_tiles(renderer, sheet, &game->map);
-    draw_projectiles(renderer, sheet, &game->projectiles);
-    draw_player(renderer, sheet, &game->player);
-    draw_debris(renderer, sheet, &game->debris);
+    const SDL_Rect background = { 0, 0, view_w, SCREEN_H };
+    SDL_RenderCopy(renderer, sheet->background, NULL, &background);
+    if (slack > 0) {
+        draw_side_walls(renderer, sheet, &game->map, origin_x);
+    }
+    draw_tiles(renderer, sheet, &game->map, origin_x);
+    draw_projectiles(renderer, sheet, &game->projectiles, origin_x);
+    draw_player(renderer, sheet, &game->player, origin_x);
+    draw_debris(renderer, sheet, &game->debris, origin_x);
 
     if (debug_overlay) {
-        draw_debug(renderer, game);
+        draw_debug(renderer, game, origin_x, view_w);
     }
 }

@@ -27,7 +27,12 @@ make SAN=1 test   # same, under AddressSanitizer + UBSan
 | Hitbox / grid overlay | F1 |
 | Quit | Esc |
 
-The game always runs fullscreen (integer-scaled, centred, black borders).
+The game always runs fullscreen. The picture is scaled by a whole number (every
+game pixel is an exact square, nothing is stretched or blurred) and the logical
+width grows to fill the screen: a 16:9 display shows 480x224 game pixels at
+1080p instead of black bars beside a 256x224 box. The room is built to that
+width (centred, floor running to the edges), and the background is painted at
+it. See `view.h`.
 
 ## Mechanics in this milestone
 
@@ -78,7 +83,8 @@ src/
   player.[ch]    Bernie: movement, jump, duck, punch, throw
   projectile.[ch] snowball pool
   debris.[ch]    fragments of broken blocks (visual only)
-  levels.[ch]    level data (the test room)
+  levels.[ch]    level data (the test room, built to any width)
+  view.[ch]      fits the logical screen to the display (whole-number scale)
   game.[ch]      whole simulation state; game_update(input) per tick
   --- platform (SDL2) ---
   platform.[ch]  window, event loop, keyboard -> buttons

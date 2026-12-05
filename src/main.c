@@ -105,8 +105,8 @@ int main(int argc, char **argv)
     if (!platform_init(&platform)) {
         return EXIT_FAILURE;
     }
-    if (sprites_create(&sheet, platform.renderer)) {
-        if (game_init(&game)) {
+    if (sprites_create(&sheet, platform.renderer, platform.view.width)) {
+        if (game_init(&game, platform.view.width / TILE_SIZE)) {
             run(&platform, &sheet, &game);
             game_free(&game);
             status = EXIT_SUCCESS;

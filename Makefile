@@ -28,7 +28,7 @@ SDL_LIBS   := $(shell $(PKG_CONFIG) --libs sdl2)
 
 # Engine: pure C, no SDL. Everything the unit tests link against.
 ENGINE_SRC := src/input.c src/tilemap.c src/physics.c src/projectile.c \
-              src/debris.c src/player.c src/levels.c src/game.c
+              src/debris.c src/player.c src/levels.c src/game.c src/view.c
 # Platform layer: window, input sampling, sprites, drawing.
 PLATFORM_SRC := src/platform.c src/sprites.c src/render.c
 

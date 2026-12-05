@@ -43,11 +43,16 @@ enum {
 typedef struct SpriteSheet {
     SDL_Texture *atlas;
     SDL_Texture *background;    /* full-screen night sky, pre-rendered */
+    int view_w;                 /* logical screen width it was painted for */
     SDL_Rect rects[SPRITE_COUNT];
 } SpriteSheet;
 
-/* Builds all textures. On failure nothing is left allocated. */
-bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer);
+/*
+ * Builds all textures. The background is painted `view_w` pixels wide (the
+ * logical screen width, at least MIN_SCREEN_W) so it fits without stretching.
+ * On failure nothing is left allocated.
+ */
+bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w);
 void sprites_destroy(SpriteSheet *sheet);
 
 #endif /* BERNIE_SPRITES_H */

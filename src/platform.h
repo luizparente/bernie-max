@@ -11,10 +11,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "view.h"
+
 typedef struct Platform {
     SDL_Window *window;
     SDL_Renderer *renderer;
     bool vsync;     /* presenting blocks until the next display refresh */
+    ViewSize view;  /* whole-number scale and logical width fitted to the display */
 } Platform;
 
 /* One-shot requests collected while draining the OS event queue. */
@@ -25,8 +28,9 @@ typedef struct PlatformEvents {
 
 /*
  * Opens the game fullscreen at the desktop resolution (the game always runs
- * fullscreen). The picture is drawn at the logical resolution and scaled by
- * whole factors, centred with black borders, so pixels stay crisp.
+ * fullscreen). The logical screen is SCREEN_H tall and `view.width` wide: the
+ * width is chosen so that, at a whole-number scale, it fills the display's
+ * full width. Pixels stay square and crisp; nothing is stretched.
  */
 bool platform_init(Platform *platform);
 void platform_shutdown(Platform *platform);

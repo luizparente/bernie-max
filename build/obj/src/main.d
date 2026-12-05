@@ -25,8 +25,8 @@ build/obj/src/main.o: src/main.c src/config.h src/game.h src/debris.h \
  /usr/include/SDL2/SDL_power.h /usr/include/SDL2/SDL_render.h \
  /usr/include/SDL2/SDL_shape.h /usr/include/SDL2/SDL_system.h \
  /usr/include/SDL2/SDL_timer.h /usr/include/SDL2/SDL_version.h \
- /usr/include/SDL2/SDL_locale.h /usr/include/SDL2/SDL_misc.h src/render.h \
- src/sprites.h
+ /usr/include/SDL2/SDL_locale.h /usr/include/SDL2/SDL_misc.h src/view.h \
+ src/render.h src/sprites.h
 src/config.h:
 src/game.h:
 src/debris.h:
@@ -89,5 +89,6 @@ src/platform.h:
 /usr/include/SDL2/SDL_version.h:
 /usr/include/SDL2/SDL_locale.h:
 /usr/include/SDL2/SDL_misc.h:
+src/view.h:
 src/render.h:
 src/sprites.h:
