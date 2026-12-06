@@ -506,9 +506,21 @@ mirrored for the other step. `bernie_anim.c` picks the frame every tick:
   snow.
 - **Scarf**: a seven-link chain pulled through the air (Verlet integration), so
   it streams behind a run, sags when he stops and swings round when he turns.
-  It is drawn as square pixels, pixel-snapped.
+  It is drawn as square pixels, pixel-snapped. It ends in a frayed fringe, and
+  the same gusty wind that blows the snowmen's scarves (`fx_wind`, at
+  `BERNIE_WIND_SHARE` of its strength) stirs it even when he stands still.
+- **Cowlick**: a small curl of hair on his crown, drawn over the head from a
+  spring in `bernie_anim` (`bernie_tuft`): it streams back from his speed and the
+  wind, flattens as he rises, stands up as he falls, is pressed by each footfall
+  and slapped flat by a landing, then bounces back. Not shown while he is tucked
+  in a somersault.
+- **Cold**: left standing for `SHIVER_AFTER_S` (7 s) he shivers in short bursts
+  (a 1px shake of him and his scarf, `shake_x`), and any movement stops it.
+- **Details**: a shadow under his fringe, and a faint knit pattern on the
+  sweater, painted into every frame (`sprites.c`); the moonlit finish (coloured
+  outlines, rim light) already applied to all of it.
 
-`make shots` writes `40_motion_*.bmp` strips (idle, run, jump, skid, stop)
+`make shots` writes `100_bernie_sheet.bmp` (every frame, enlarged) and `40_motion_*.bmp` strips (idle, run, jump, skid, stop)
 sampled over time, which is the quickest way to judge a change to the motion.
 
 All of it is presentation: `fx` and `bernie_anim` only read the game state and has its own

@@ -837,6 +837,8 @@ void fx_update(Fx *fx, const Game *game)
         fx->seen = true;
     }
 
+    fx->bernie.wind = fx_wind(fx, 1000) * BERNIE_WIND_SHARE;
+    fx->bernie.ripple = BERNIE_BREEZE_RIPPLE;
     bernie_anim_update(&fx->bernie, &game->player);
     update_snowman_scarves(fx, game);
     update_flakes(fx);

@@ -33,6 +33,24 @@
 #define TAP_BURST_S           1.5f
 #define TAP_BEAT_S            0.30f
 
+#define SHIVER_AFTER_S        7.0f   /* standing about this long in the cold... */
+#define SHIVER_CYCLE_S        9.0f   /* ...he shivers, again and again, */
+#define SHIVER_BURST_S        0.70f  /* for this long each time */
+#define SHIVER_BEAT_TICKS       3    /* and the shake flips this often */
+
+/* ---- The cowlick: a spring on the crown ---------------------------------- */
+
+#define TUFT_TRAIL_PER_SPEED  0.034f /* px of lean per px/s: it streams out behind */
+#define TUFT_WIND_PX          9.0f   /* px of lean per px/tick^2 of wind */
+#define TUFT_LEAN_MAX         3.0f
+#define TUFT_STIFFNESS        0.20f  /* the spring pulling the lean to its target */
+#define TUFT_KEEP             0.80f  /* share of the lean's speed kept each tick */
+#define TUFT_LIFT_STIFFNESS   0.24f
+#define TUFT_LIFT_KEEP        0.76f
+#define TUFT_FALL_SPEED       170.0f /* falling this fast it stands right up */
+#define TUFT_STEP_KICK       -0.45f  /* each footfall presses it down a little */
+#define TUFT_LAND_KICK       -1.30f  /* a landing slaps it flat, then it bounces back */
+
 /* ---- Scarf: a short chain, dragged through the air ---------------------- */
 
 #define SCARF_FLUTTER         0.10f   /* px/tick^2 of ripple at full speed */
@@ -342,7 +360,7 @@ static Vec2 neck_position(const BernieAnim *anim, const Player *player)
     const float side_x = cx + side.x * anim->neck_side;
     const float back_x = cx + back.x;
     const float b = anim->climb_blend;
-    return (Vec2){ side_x + (back_x - side_x) * b,
+    return (Vec2){ side_x + (back_x - side_x) * b + (float)anim->shake_x,
                    feet - (side.y + (back.y - side.y) * b) };
 }
 
@@ -355,7 +373,8 @@ static void update_scarf(BernieAnim *anim, const Player *player)
 {
     const float speed = sqrtf(player->body.vel.x * player->body.vel.x +
                               player->body.vel.y * player->body.vel.y);
-    const float flutter = SCARF_FLUTTER * fminf(speed / PLAYER_MAX_SPEED, 1.5f);
+    const float flutter = SCARF_FLUTTER * fminf(speed / PLAYER_MAX_SPEED, 1.5f) +
+                          anim->ripple;
 
     /* The tie point first: everything else hangs from it. */
     const float target = (float)player->facing;
@@ -382,7 +401,80 @@ static void update_scarf(BernieAnim *anim, const Player *player)
     }
     anim->climb_seen = player->climb_distance;
 
-    scarf_step(anim->scarf, SCARF_NODES, anim->neck, flutter, anim->time, sway);
+    scarf_step(anim->scarf, SCARF_NODES, anim->neck, flutter, anim->time,
+               sway + anim->wind);
+}
+
+static bool is_tucked(PlayerFrame frame)
+{
+    return frame >= PF_SOMERSAULT_0 && frame < PF_SOMERSAULT_0 + PF_SOMERSAULT_FRAMES;
+}
+
+static bool is_footfall(PlayerFrame frame)
+{
+    return frame == PF_WALK_3 || frame == PF_WALK_7;
+}
+
+/* One tick of the cowlick: it streams back from his speed and the wind, flattens
+ * when he rises, stands up when he falls, and is slapped by a landing. */
+static void update_tuft(BernieAnim *anim, const Player *player, bool landed)
+{
+    float lean_target = -player->body.vel.x * TUFT_TRAIL_PER_SPEED +
+                        anim->wind * TUFT_WIND_PX;
+    lean_target = fmaxf(-TUFT_LEAN_MAX, fminf(TUFT_LEAN_MAX, lean_target));
+    anim->tuft_lean_vel = anim->tuft_lean_vel * TUFT_KEEP +
+                          (lean_target - anim->tuft_lean) * TUFT_STIFFNESS;
+    anim->tuft_lean += anim->tuft_lean_vel;
+
+    float lift_target = 0.0f;
+    if (!player->on_ground) {
+        const float vy = player->body.vel.y;
+        lift_target = vy > 0.0f ? fminf(vy / TUFT_FALL_SPEED, 1.0f)
+                                : fmaxf(vy / TUFT_FALL_SPEED, -1.0f);
+    }
+    if (landed) {
+        anim->tuft_lift_vel += TUFT_LAND_KICK;
+    }
+    if (is_footfall(anim->frame) && !is_footfall(anim->tuft_frame)) {
+        anim->tuft_lift_vel += TUFT_STEP_KICK;
+    }
+    anim->tuft_frame = anim->frame;
+    anim->tuft_lift_vel = anim->tuft_lift_vel * TUFT_LIFT_KEEP +
+                          (lift_target - anim->tuft_lift) * TUFT_LIFT_STIFFNESS;
+    anim->tuft_lift += anim->tuft_lift_vel;
+    anim->tuft_lift = fmaxf(-1.5f, fminf(1.5f, anim->tuft_lift));
+}
+
+Tuft bernie_tuft(const BernieAnim *anim)
+{
+    Tuft tuft = { 0, { 0, 0, 0, 0 } };
+    if (is_tucked(anim->frame)) {
+        return tuft;
+    }
+    int rows = 2 + (int)floorf(anim->tuft_lift + 0.5f);
+    rows = rows < 2 ? 2 : (rows > TUFT_MAX_ROWS ? TUFT_MAX_ROWS : rows);
+    tuft.rows = rows;
+    const float lean = fmaxf(-TUFT_LEAN_MAX, fminf(TUFT_LEAN_MAX, anim->tuft_lean));
+    for (int i = 1; i < rows; i++) {
+        /* The tip swings furthest; the base is rooted. */
+        const float share = (float)i / (float)(rows - 1);
+        tuft.dx[i] = (int)floorf(lean * share * share + 0.5f);
+    }
+    return tuft;
+}
+
+/* The shiver of someone left standing in the cold. */
+static void update_shiver(BernieAnim *anim)
+{
+    anim->shake_x = 0;
+    if (anim->idle_time < SHIVER_AFTER_S) {
+        return;
+    }
+    const float t = fmodf(anim->idle_time - SHIVER_AFTER_S, SHIVER_CYCLE_S);
+    if (t < SHIVER_BURST_S) {
+        const int beat = (int)(t / (TICK_DT * (float)SHIVER_BEAT_TICKS));
+        anim->shake_x = (beat & 1) ? 1 : -1;
+    }
 }
 
 /* ---- Public API --------------------------------------------------------- */
@@ -455,7 +547,9 @@ void bernie_anim_update(BernieAnim *anim, const Player *player)
     const PlayerFrame before = anim->frame;
     const bool was_walking = before >= PF_WALK_0 && before <= PF_WALK_7;
 
+    const bool airborne = !anim->was_on_ground;
     update_memory(anim, player);
+    const bool landed = airborne && player->on_ground && anim->last_vy > LAND_MIN_SPEED;
 
     if (was_walking && player_pose(player) == PLAYER_POSE_IDLE &&
         anim->settle_ticks == 0 && !is_passing(anim->walk_index)) {
@@ -466,5 +560,7 @@ void bernie_anim_update(BernieAnim *anim, const Player *player)
     }
 
     anim->frame = choose_frame(anim, player);
+    update_shiver(anim);
     update_scarf(anim, player);
+    update_tuft(anim, player, landed);
 }

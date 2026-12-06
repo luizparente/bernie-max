@@ -575,6 +575,109 @@ static void test_the_scarf_hangs_down_his_back_on_a_ladder_and_sways(void)
     game_free(&rig.game);
 }
 
+/* ---- The cowlick, the breeze and the shiver ---------------------------- */
+
+static void test_the_cowlick_streams_back_from_a_run(void)
+{
+    Rig rig;
+    rig_init(&rig, 21);
+    rig_step(&rig, 0, 30);
+    const Tuft at_rest = bernie_tuft(&rig.anim);
+    CHECK(at_rest.rows >= 2 && at_rest.rows <= TUFT_MAX_ROWS);
+    CHECK(at_rest.dx[0] == 0 && at_rest.dx[1] == 0);
+
+    rig_step(&rig, BUTTON_RIGHT, 40);                   /* running right */
+    Tuft t = bernie_tuft(&rig.anim);
+    CHECK(t.dx[t.rows - 1] < 0);                        /* the tip trails behind */
+    CHECK(t.dx[0] == 0);                                /* rooted at the crown */
+
+    rig_step(&rig, BUTTON_LEFT, 90);                    /* now running left */
+    t = bernie_tuft(&rig.anim);
+    CHECK(t.dx[t.rows - 1] > 0);
+    game_free(&rig.game);
+}
+
+static void test_the_cowlick_stands_up_falling_and_is_slapped_by_a_landing(void)
+{
+    Rig rig;
+    rig_init(&rig, 22);
+    rig_step(&rig, 0, 30);
+    const int rows_at_rest = bernie_tuft(&rig.anim).rows;
+    int most = rows_at_rest;
+    int fewest = rows_at_rest;
+    rig_step(&rig, BUTTON_JUMP, 1);
+    for (int i = 0; i < 150; i++) {
+        rig_step(&rig, 0, 1);
+        const int rows = bernie_tuft(&rig.anim).rows;
+        most = rows > most ? rows : most;
+        fewest = rows < fewest ? rows : fewest;
+    }
+    CHECK(most > rows_at_rest || fewest < rows_at_rest);     /* it moved with the jump */
+    CHECK(most <= TUFT_MAX_ROWS && fewest >= 2);
+    rig_step(&rig, 0, 120);                                  /* and settles again */
+    CHECK(bernie_tuft(&rig.anim).rows == rows_at_rest);
+    game_free(&rig.game);
+}
+
+static void test_no_cowlick_while_he_is_tucked_in_a_somersault(void)
+{
+    BernieAnim anim;
+    bernie_anim_init(&anim, 1);
+    anim.frame = PF_SOMERSAULT_3;
+    CHECK(bernie_tuft(&anim).rows == 0);
+    anim.frame = PF_IDLE_0;
+    CHECK(bernie_tuft(&anim).rows >= 2);
+}
+
+static void test_the_wind_stirs_the_scarf_and_the_cowlick_at_rest(void)
+{
+    Rig calm, windy;
+    rig_init(&calm, 23);
+    rig_init(&windy, 23);
+    rig_step(&calm, 0, 120);
+    for (int i = 0; i < 120; i++) {
+        windy.anim.wind = 0.05f;
+        windy.anim.ripple = 0.02f;
+        rig_step(&windy, 0, 1);
+    }
+    const float calm_x = calm.anim.scarf[SCARF_NODES - 1].pos.x - calm.anim.scarf[0].pos.x;
+    const float windy_x = windy.anim.scarf[SCARF_NODES - 1].pos.x - windy.anim.scarf[0].pos.x;
+    CHECK(windy_x > calm_x + 1.0f);                         /* blown toward +x */
+    CHECK(bernie_tuft(&windy.anim).dx[bernie_tuft(&windy.anim).rows - 1] >= 0);
+    for (int i = 0; i < SCARF_NODES; i++) {
+        CHECK(isfinite(windy.anim.scarf[i].pos.x) && isfinite(windy.anim.scarf[i].pos.y));
+    }
+    game_free(&calm.game);
+    game_free(&windy.game);
+}
+
+static void test_a_long_wait_in_the_cold_brings_a_shiver_that_never_moves_him(void)
+{
+    Rig rig;
+    rig_init(&rig, 24);
+    const Vec2 spot = rig.game.player.body.pos;
+    int shaken = 0;
+    bool left = false, right = false;
+    for (int t = 0; t < 60 * 6; t++) {                      /* too soon for it */
+        rig_step(&rig, 0, 1);
+        CHECK(rig.anim.shake_x == 0);
+    }
+    for (int t = 0; t < 60 * 20; t++) {
+        rig_step(&rig, 0, 1);
+        const int dx = rig.anim.shake_x;
+        CHECK(dx >= -1 && dx <= 1);
+        shaken += dx != 0 ? 1 : 0;
+        left = left || dx < 0;
+        right = right || dx > 0;
+    }
+    CHECK(shaken > 30 && shaken < 60 * 20 / 2);             /* bursts, not all the time */
+    CHECK(left && right);
+    CHECK(rig.game.player.body.pos.x == spot.x);            /* presentation only */
+    rig_step(&rig, BUTTON_RIGHT, 5);                        /* moving stops it at once */
+    CHECK(rig.anim.shake_x == 0);
+    game_free(&rig.game);
+}
+
 void test_bernie_anim(void)
 {
     test_the_scarf_hangs_down_his_back_on_a_ladder_and_sways();
@@ -598,4 +701,9 @@ void test_bernie_anim(void)
     test_animation_never_changes_the_game();
     test_the_same_game_animates_the_same_way();
     test_every_frame_is_a_valid_id();
+    test_the_cowlick_streams_back_from_a_run();
+    test_the_cowlick_stands_up_falling_and_is_slapped_by_a_landing();
+    test_no_cowlick_while_he_is_tucked_in_a_somersault();
+    test_the_wind_stirs_the_scarf_and_the_cowlick_at_rest();
+    test_a_long_wait_in_the_cold_brings_a_shiver_that_never_moves_him();
 }

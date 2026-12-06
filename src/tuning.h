@@ -215,6 +215,10 @@
 #define SNOWMAN_WIND_GUST          0.075f /* ...rising and falling by this much */
 #define SNOWMAN_FLUTTER            0.030f /* ripple at a still moment: wind is never still */
 
+/* The same wind, much gentler, stirs Bernie's scarf and the cowlick on his crown. */
+#define BERNIE_WIND_SHARE          0.40f  /* of the snowmen's wind */
+#define BERNIE_BREEZE_RIPPLE       0.016f /* his scarf's ripple at a still moment */
+
 /*
  * Each snowman has a wake distance of its own, picked at random when it is made
  * between SNOWMAN_WAKE_MIN_SHARE of SNOWMAN_WAKE_RANGE and all of it, in shares

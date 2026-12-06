@@ -48,7 +48,35 @@ typedef struct BernieAnim {
     float climb_blend;              /* 0..1: how far the scarf is tied at his back,
                                      * for a ladder, rather than at his neck */
     ScarfNode scarf[SCARF_NODES];
+
+    /* Set from outside (fx.c) each tick; both 0 in a still, windless world. */
+    float wind;                     /* px/tick^2 the air pushes the scarf and hair, +x */
+    float ripple;                   /* extra flutter of the scarf in the breeze */
+
+    /* The cowlick on the crown: a spring that leans away from his motion. */
+    float tuft_lean;                /* px, world x, + is to the right */
+    float tuft_lean_vel;
+    float tuft_lift;                /* -1 flattened .. +1 standing tall */
+    float tuft_lift_vel;
+    PlayerFrame tuft_frame;         /* the frame it saw last, to feel the steps */
+
+    /* Cold: after standing about he shivers now and then. */
+    int shake_x;                    /* px to draw him (and his scarf) to one side */
 } BernieAnim;
+
+/*
+ * The cowlick as rows of hair going up from the crown: row 0 is the base, on the
+ * top of the head, and `dx[i]` is how far row i is shifted sideways in world
+ * pixels (+ right) by the lean. `rows` is how tall it stands, 2 to
+ * TUFT_MAX_ROWS. None (rows 0) while he is tucked in a somersault.
+ */
+enum { TUFT_MAX_ROWS = 4 };
+typedef struct Tuft {
+    int rows;
+    int dx[TUFT_MAX_ROWS];
+} Tuft;
+
+Tuft bernie_tuft(const BernieAnim *anim);
 
 /* How a candy cane in his hand is shown in a frame. */
 typedef enum HeldCane {

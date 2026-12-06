@@ -883,6 +883,32 @@ static bool shoot_climb_sheet(const char *dir)
     return ok;
 }
 
+/* Every frame of Bernie, ten to a row on the night-blue of the scene, with the
+ * ground line under his feet, for a close look at the drawing. */
+static bool shoot_bernie_sheet(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    SDL_Renderer *r = canvas.renderer;
+    SDL_SetRenderDrawColor(r, 52, 62, 98, 255);
+    SDL_RenderClear(r);
+    for (int i = 0; i < PF_COUNT; i++) {
+        const int col = i % 12;
+        const int row = i / 12;
+        const SDL_Rect from = canvas.sheet.rects[i];
+        const SDL_Rect to = { 4 + col * 28, 4 + row * 28, from.w, from.h };
+        SDL_SetRenderDrawColor(r, 232, 240, 255, 255);
+        SDL_RenderDrawLine(r, to.x - 2, to.y + 24, to.x + 25, to.y + 24);
+        SDL_RenderCopy(r, canvas.sheet.atlas, &from, &to);
+    }
+    const bool ok = save_canvas(&canvas, dir, "100_bernie_sheet");
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 /*
  * Bernie climbing, close up: a strip of crops around him, one every few ticks
  * of a climb, in the real scene (ladder, scarf and all). Each crop is 40x44
@@ -1405,6 +1431,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_ladder_scenes(dir);
     ok = ok && shoot_climb_sheet(dir);
     ok = ok && shoot_climb_zoom(dir);
+    ok = ok && shoot_bernie_sheet(dir);
     ok = ok && shoot_snowmen(dir);
     ok = ok && shoot_terrace_levels(dir);
     ok = ok && shoot_tree_scenes(dir);

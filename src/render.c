@@ -944,6 +944,29 @@ static void draw_scarf_chain(SDL_Renderer *renderer, const ScarfNode *nodes,
         const SDL_Rect shade = { x + 1, y + 1, 1, 1 };    /* away from the moon */
         SDL_RenderFillRect(renderer, &shade);
     }
+
+    /* Frayed fringe at the end: three short threads fanned out along the last
+     * link's direction, in the colour of the stripe it would have been. */
+    if (count >= 3) {
+        const float dx = nodes[count - 1].pos.x - nodes[count - 2].pos.x;
+        const float dy = nodes[count - 1].pos.y - nodes[count - 2].pos.y;
+        const float len = sqrtf(dx * dx + dy * dy);
+        if (len > 0.001f) {
+            const float ux = dx / len;
+            const float uy = dy / len;
+            const int colour = count % 2;
+            for (int k = -1; k <= 1; k++) {
+                const float fx = nodes[count - 1].pos.x + ux * 2.4f - uy * (float)k * 1.1f;
+                const float fy = nodes[count - 1].pos.y + uy * 2.4f + ux * (float)k * 1.1f;
+                const uint32_t c = k == 0 ? stripe[colour] : stripe_shade[colour];
+                SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(c), (Uint8)rgb_g(c),
+                                       (Uint8)rgb_b(c), 255);
+                const SDL_Rect thread = { origin_x + to_pixel(fx) - 1 + (ux > 0.5f ? 1 : 0),
+                                          to_pixel(fy) - 1 + (uy > 0.5f ? 1 : 0), 1, 1 };
+                SDL_RenderFillRect(renderer, &thread);
+            }
+        }
+    }
 }
 
 /* The red-and-white scarf: a chain of 2px links, outlined, tail behind him. */
@@ -956,13 +979,53 @@ static void draw_scarf(SDL_Renderer *renderer, const BernieAnim *anim,
                      k_stripe_shade);
 }
 
+/*
+ * The cowlick: a small curl of hair standing up from the crown, two pixels wide
+ * for its first two rows and one above, rows shifted by the spring in the
+ * animation, a lit tip, a dark brown line round it.
+ */
+static void draw_tuft(SDL_Renderer *renderer, const BernieAnim *anim, bool flip,
+                      int cell_x, int cell_y)
+{
+    int head_x, head_y;
+    const Tuft tuft = bernie_tuft(anim);
+    if (tuft.rows == 0 || !sprite_head_crown((SpriteId)anim->frame, &head_x, &head_y)) {
+        return;
+    }
+    /* The root: the head's top row, columns 6 and 7, just ahead of the middle. */
+    const int root_col = head_x + 6;
+    int px[TUFT_MAX_ROWS] = { 0 };
+    int py[TUFT_MAX_ROWS] = { 0 };
+    for (int i = 0; i < tuft.rows; i++) {
+        /* dx counts in world pixels; a flipped sprite is drawn mirrored. */
+        const int col = flip ? SPRITE_PLAYER_SIZE - 1 - (root_col + 1) : root_col;
+        px[i] = cell_x + col + tuft.dx[i];
+        py[i] = cell_y + head_y - i;
+    }
+    SDL_SetRenderDrawColor(renderer, 0x3a, 0x23, 0x14, 255);
+    for (int i = 1; i < tuft.rows; i++) {
+        const SDL_Rect ring = { px[i] - 1, py[i], (i < 2 ? 2 : 1) + 2, 1 };
+        SDL_RenderFillRect(renderer, &ring);
+    }
+    const SDL_Rect cap = { px[tuft.rows - 1], py[tuft.rows - 1] - 1,
+                           tuft.rows < 3 ? 2 : 1, 1 };
+    SDL_RenderFillRect(renderer, &cap);
+    for (int i = 0; i < tuft.rows; i++) {
+        const bool tip = i == tuft.rows - 1;
+        SDL_SetRenderDrawColor(renderer, tip ? 0xc4 : 0x8a, tip ? 0x8a : 0x5a,
+                               tip ? 0x4a : 0x2b, 255);
+        const SDL_Rect fill = { px[i], py[i], i < 2 ? 2 : 1, 1 };
+        SDL_RenderFillRect(renderer, &fill);
+    }
+}
+
 static void draw_player(SDL_Renderer *renderer, const SpriteSheet *sheet,
                         const Player *player, const BernieAnim *anim,
                         int origin_x)
 {
     const Body *body = &player->body;
     const int x = origin_x + to_pixel(body->pos.x + body->size.x / 2.0f) -
-                  SPRITE_PLAYER_SIZE / 2;
+                  SPRITE_PLAYER_SIZE / 2 + anim->shake_x;
     const int y = to_pixel(body->pos.y + body->size.y) - SPRITE_PLAYER_SIZE;
 
     /* From behind on a ladder he is never mirrored, and the scarf's tail hangs
@@ -971,8 +1034,9 @@ static void draw_player(SDL_Renderer *renderer, const SpriteSheet *sheet,
     if (!climbing) {
         draw_scarf(renderer, anim, origin_x, SCARF_NODES);
     }
-    draw_sprite(renderer, sheet, (SpriteId)anim->frame, x, y,
-                !climbing && player->facing == FACING_LEFT);
+    const bool flip = !climbing && player->facing == FACING_LEFT;
+    draw_sprite(renderer, sheet, (SpriteId)anim->frame, x, y, flip);
+    draw_tuft(renderer, anim, flip, x, y);
     if (climbing) {
         draw_scarf(renderer, anim, origin_x, CLIMB_SCARF_NODES);
     }

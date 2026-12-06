@@ -163,6 +163,11 @@ SpriteId sprite_snowman_head(int face);                 /* a SnowmanFace */
 SpriteId sprite_snowman_ball(int size);
 int snowman_ball_diameter(int size);                    /* px, for a ball size */
 
+/* Where the top of Bernie's head is in a frame: the cell's column and row of the
+ * head's top-left corner (the head is 14 wide). False for a frame with no head
+ * to speak of (the tucked-up somersault). */
+bool sprite_head_crown(SpriteId id, int *x, int *y);
+
 typedef enum PenguinFrame {
     PENGUIN_STAND,
     PENGUIN_STEP_A,         /* a waddle: leaning one way, a foot up */

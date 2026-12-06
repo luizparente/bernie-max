@@ -58,6 +58,7 @@ static const PaletteEntry k_palette[] = {
     { 'p', 0xf4a79c },  /* blush */
     { 'o', 0x7a2a3a },  /* inside of an open mouth */
     { 'm', 0x4db562 },  /* shirt highlight */
+    { 'q', 0x389a4c },  /* a stitch in the knit: a touch lighter than the shirt */
     { 'U', 0xb39f6c },  /* the far leg's khaki, a touch darker */
     { 'F', 0x2f2b38 },  /* the far boot */
     { 'f', 0x1a1720 },  /* the far sole */
@@ -102,8 +103,8 @@ BITMAP(k_head,
     ".KHHjjHHHHHHK.",
     "KHHjHHHHHHHHHK",
     "KHHHHhHHHHHhHK",
-    "KHHHSSSSShhhSK",
-    "KHHSSSSSSSSSSK",
+    "KHHHssSSShhhSK",
+    "KHHsSSSSSSSSSK",
     "KHsSSSSSSSSSSK",
     "KHssSSSSSSSSsK",
     ".KHHSSSSSSpSK.",
@@ -131,7 +132,7 @@ BITMAP(k_mouth_grit,  "..", "KK");
 BITMAP(k_torso_idle,
     ".KRRWRRWRRK.",
     "KnNNNNNNNNmK",
-    "KNNNnNNNNNNK",
+    "KNqNnNqNNqNK",
     "KSSnLLYLnSSK",
     "KSSTTTTTTSSK",
     ".KKtTTTTtKK.");
@@ -144,7 +145,7 @@ BITMAP(k_torso_idle,
 BITMAP(k_torso_swing_a,
     ".KRRWRRWRRK.",
     "KnNNNNNNNNmK",
-    "KSSNNNnNNNNK",
+    "KSSNqNnNNqNK",
     "KSSnLLYLnNNK",
     "KKKTTTTTTSSK",
     "...tTTTTtSSK",
@@ -153,7 +154,7 @@ BITMAP(k_torso_swing_a,
 BITMAP(k_torso_swing_b,
     ".KRRWRRWRRK.",
     "KnNNNNNNNNmK",
-    "KNNNnNNNNSSK",
+    "KNqNnNNqNSSK",
     "KNNnLLYLnSSK",
     "KSSTTTTTTKKK",
     "KSStTTTTt...",
@@ -162,7 +163,7 @@ BITMAP(k_torso_swing_b,
 BITMAP(k_torso_jump,
     ".KRRWRRWRRK.",
     "KSKNNNNNNKSK",
-    "KSKNNNNNNKSK",
+    "KSKNqNNqNKSK",
     ".KnLLYLLLnK.",
     ".KTTTTTTTTK.",
     ".KttTTTTttK.");
@@ -171,7 +172,7 @@ BITMAP(k_torso_jump,
 BITMAP(k_torso_up,
     ".KRRWRRWRRK.",
     "KSKNNNNNNNNK",
-    "KSKNNNNNNNNK",
+    "KSKNqNNNqNNK",
     ".KnLLYLLLnK.",
     ".KTTTTTTTTK.",
     ".KttTTTTttK.");
@@ -184,7 +185,7 @@ BITMAP(k_torso_up,
 BITMAP(k_torso_punch,
     ".KRRWRRWRRK.",
     "KNNNNNNNNNmK",
-    "KNNNNNNNNNNK",
+    "KNqNNNqNNqNK",
     ".KnLLYLLLnK.",
     ".KTTTTTTTTK.",
     ".KttTTTTttK.");
@@ -2403,6 +2404,22 @@ SpriteId sprite_tree(int size, int look)
 }
 
 static SpriteDef g_defs[SPRITE_COUNT];
+
+bool sprite_head_crown(SpriteId id, int *x, int *y)
+{
+    if (id < 0 || id >= SPRITE_COUNT) {
+        return false;
+    }
+    const SpriteDef *def = &g_defs[id];
+    for (int i = 0; i < def->layer_count; i++) {
+        if (def->layers[i].bitmap == &k_head || def->layers[i].bitmap == &k_head_back) {
+            *x = def->layers[i].x;
+            *y = def->layers[i].y;
+            return true;
+        }
+    }
+    return false;
+}
 
 static void define_painted(SpriteId id, int w, int h, PaintFn paint, int arg)
 {
