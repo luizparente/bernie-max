@@ -64,6 +64,13 @@ typedef struct LevelParams {
 
     /* Chance that a long flat stretch carries floating bricks and presents. */
     int overhead_percent;
+
+    /*
+     * Chance that a flat, clear stretch long enough for one grows a terrace: a
+     * snowy ledge hung TERRACE_ROWS_ABOVE tiles over the path with a wooden
+     * ladder up to it, and sometimes a second ledge above that.
+     */
+    int terrace_percent;
 } LevelParams;
 
 /*

@@ -110,7 +110,8 @@ static bool spot_is_good(const TileMap *map, int col, int *surface)
             return false;
         }
         for (int up = 1; up <= ENEMY_AIR_ROWS; up++) {
-            if (tilemap_get(map, col + dc, row - up) != TILE_EMPTY) {
+            if (row - up < 0 ||             /* the screen top is a ceiling */
+                tilemap_get(map, col + dc, row - up) != TILE_EMPTY) {
                 return false;
             }
         }

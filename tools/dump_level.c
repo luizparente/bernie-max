@@ -23,6 +23,8 @@ static char glyph(TileType type)
         return 'B';
     case TILE_PRESENT:
         return 'X';
+    case TILE_LADDER:
+        return 'H';
     default:
         return '.';
     }

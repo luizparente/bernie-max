@@ -1,5 +1,6 @@
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "config.h"
 #include "player.h"
@@ -2130,8 +2131,368 @@ static void test_a_shove_cuts_a_snow_throw_short(void)
     fixture_free(&fx);
 }
 
+/* ---- Ladders -------------------------------------------------------------- */
+
+/*
+ * A ledge five tiles over the floor (rows 7-8, columns 5-12) with a ladder
+ * beside it in column 4, rows 6-11: its top tile stands one above the ledge.
+ */
+static const char *const k_ladder_world[] = {
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "....H...........",
+    "....H########...",
+    "....H########...",
+    "....H...........",
+    "....H...........",
+    ".P..H...........",
+    "################",
+    "################",
+};
+#define LADDER_ROWS ((int)(sizeof k_ladder_world / sizeof k_ladder_world[0]))
+#define LEDGE_TOP_Y (7.0f * TILE_SIZE)
+
+static void ladder_fixture(Fixture *fx)
+{
+    fixture_init(fx);
+    tilemap_free(&fx->map);
+    CHECK(tilemap_load_ascii(&fx->map, k_ladder_world, LADDER_ROWS, &fx->spawn));
+    player_init(&fx->player, fx->spawn);
+    fx->player.body.pos.x = 4.0f * TILE_SIZE + 2.0f;     /* at the foot of it */
+    settle(fx);
+}
+
+static void test_up_grabs_a_ladder_and_climbs_it(void)
+{
+    Fixture fx;
+    ladder_fixture(&fx);
+    CHECK(fx.player.on_ground && !fx.player.climbing);
+
+    /* The Up key also jumps; on a ladder it must only climb. */
+    ticks(&fx, BUTTON_UP | BUTTON_JUMP, 1);
+    CHECK(fx.player.climbing);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_CLIMB);
+    const float start = feet(&fx);
+    ticks(&fx, BUTTON_UP | BUTTON_JUMP, 30);
+    CHECK(fx.player.climbing);
+    CHECK_NEAR(start - feet(&fx), PLAYER_CLIMB_SPEED * 0.5f, 3.0);
+    CHECK_NEAR(fx.player.body.pos.x + fx.player.body.size.x / 2.0f,
+               4.5f * TILE_SIZE, 0.01);             /* drawn onto the middle */
+    CHECK(fx.player.climb_distance > 20.0f);
+    CHECK(player_climb_step(&fx.player) == 0 || player_climb_step(&fx.player) == 1);
+
+    /* All the way up he stops at the ledge's height, and stays there. */
+    ticks(&fx, BUTTON_UP, 200);
+    CHECK(fx.player.climbing);
+    CHECK_NEAR(feet(&fx), LEDGE_TOP_Y, 0.001);
+    ticks(&fx, BUTTON_UP, 20);
+    CHECK_NEAR(feet(&fx), LEDGE_TOP_Y, 0.001);
+    fixture_free(&fx);
+}
+
+static void test_a_ladder_holds_him_without_gravity(void)
+{
+    Fixture fx;
+    ladder_fixture(&fx);
+    ticks(&fx, BUTTON_UP, 40);
+    const float held = feet(&fx);
+    ticks(&fx, 0, 60);                                  /* hands off the keys */
+    CHECK(fx.player.climbing);
+    CHECK_NEAR(feet(&fx), held, 0.001);
+    CHECK(player_pose(&fx.player) == PLAYER_POSE_CLIMB);
+    fixture_free(&fx);
+}
+
+static void test_he_steps_off_the_top_onto_the_ledge(void)
+{
+    Fixture fx;
+    ladder_fixture(&fx);
+    ticks(&fx, BUTTON_UP, 200);
+    CHECK_NEAR(feet(&fx), LEDGE_TOP_Y, 0.001);
+
+    ticks(&fx, BUTTON_RIGHT, 60);
+    CHECK(!fx.player.climbing);
+    CHECK(fx.player.on_ground);
+    CHECK_NEAR(feet(&fx), LEDGE_TOP_Y, 0.001);          /* up on the ledge */
+    CHECK(fx.player.body.pos.x > 5.0f * TILE_SIZE);
+    fixture_free(&fx);
+}
+
+static void test_a_sideways_press_part_way_up_does_not_step_off(void)
+{
+    Fixture fx;
+    ladder_fixture(&fx);
+    ticks(&fx, BUTTON_UP, 60);
+    CHECK(feet(&fx) > LEDGE_TOP_Y + 20.0f);
+    ticks(&fx, BUTTON_RIGHT, 10);
+    CHECK(fx.player.climbing);
+    CHECK(fx.player.facing == FACING_RIGHT);
+    fixture_free(&fx);
+}
+
+static void test_down_climbs_back_and_lets_go_on_the_ground(void)
+{
+    Fixture fx;
+    ladder_fixture(&fx);
+    ticks(&fx, BUTTON_UP, 80);
+    const float top = feet(&fx);
+    ticks(&fx, BUTTON_DOWN, 20);
+    CHECK(fx.player.climbing);
+    CHECK(feet(&fx) > top);
+    ticks(&fx, BUTTON_DOWN, 200);
+    CHECK(!fx.player.climbing);
+    CHECK(fx.player.on_ground);
+    CHECK_NEAR(feet(&fx), 12.0 * TILE_SIZE, 0.001);
+    /* Still holding Down on the floor he only ducks: no grabbing it again. */
+    ticks(&fx, BUTTON_DOWN, 10);
+    CHECK(!fx.player.climbing);
+    fixture_free(&fx);
+}
+
+static void test_a_jump_key_leaves_the_ladder(void)
+{
+    Fixture fx;
+    ladder_fixture(&fx);
+    ticks(&fx, BUTTON_UP, 60);
+    const float at = feet(&fx);
+    ticks(&fx, 0, 2);
+    tick(&fx, BUTTON_JUMP | BUTTON_LEFT);
+    CHECK(!fx.player.climbing);
+    CHECK(fx.player.body.vel.y < 0.0f);
+    CHECK(fx.player.body.vel.x < 0.0f);
+    ticks(&fx, BUTTON_LEFT, 10);
+    CHECK(feet(&fx) < at);
+    ticks(&fx, 0, 120);
+    CHECK(fx.player.on_ground);                         /* and down he comes */
+    fixture_free(&fx);
+}
+
+static void test_a_ladder_is_only_grabbed_on_purpose(void)
+{
+    Fixture fx;
+    ladder_fixture(&fx);
+    ticks(&fx, BUTTON_RIGHT, 6);                        /* walks into it */
+    ticks(&fx, BUTTON_LEFT, 20);
+    ticks(&fx, BUTTON_JUMP, 3);                         /* jumps past it */
+    ticks(&fx, 0, 80);
+    CHECK(!fx.player.climbing);
+    fixture_free(&fx);
+}
+
+static void test_he_cannot_fight_from_a_ladder(void)
+{
+    Fixture fx;
+    ladder_fixture(&fx);
+    ticks(&fx, BUTTON_UP, 40);
+    ticks(&fx, BUTTON_PUNCH, 10);
+    CHECK(fx.player.climbing);
+    CHECK(fx.player.punch_timer == 0.0f);
+    ticks(&fx, BUTTON_SNOW, 20);
+    CHECK(fx.player.climbing);
+    CHECK(!fx.player.snow_active);
+    CHECK(flying_of_kind(&fx, PROJECTILE_SNOWBALL) == 0);
+    fixture_free(&fx);
+}
+
+static void test_a_shove_knocks_him_off_the_ladder(void)
+{
+    Fixture fx;
+    ladder_fixture(&fx);
+    ticks(&fx, BUTTON_UP, 60);
+    CHECK(player_bump(&fx.player, 1));
+    CHECK(!fx.player.climbing);
+    ticks(&fx, 0, 120);
+    CHECK(fx.player.on_ground);
+    CHECK_NEAR(feet(&fx), 12.0 * TILE_SIZE, 0.001);
+    fixture_free(&fx);
+}
+
+static void test_walking_off_the_ledge_toward_the_ladder_can_grab_it(void)
+{
+    Fixture fx;
+    ladder_fixture(&fx);
+    ticks(&fx, BUTTON_UP, 200);
+    ticks(&fx, BUTTON_RIGHT, 60);                       /* up on the ledge */
+    CHECK(fx.player.on_ground && !fx.player.climbing);
+    ticks(&fx, BUTTON_LEFT, 41);                        /* back to its edge */
+    CHECK(fx.player.on_ground);
+    /* Down to start the way back: he lowers himself onto the rungs. */
+    bool grabbed = false;
+    for (int i = 0; i < 90 && !grabbed; i++) {
+        tick(&fx, BUTTON_LEFT | BUTTON_DOWN);
+        grabbed = fx.player.climbing;
+    }
+    CHECK(grabbed);
+    ticks(&fx, BUTTON_DOWN, 250);
+    CHECK(fx.player.on_ground);
+    CHECK_NEAR(feet(&fx), 12.0 * TILE_SIZE, 0.001);
+    fixture_free(&fx);
+}
+
+/* The second level: a row of stones TERRACE_STEP_ROWS higher over the widest gap
+ * the generator leaves must be a jump he can make from the end of the first. */
+static void test_he_can_jump_from_one_platform_up_to_the_next(void)
+{
+    static const char *const k_rows[] = {
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "................................",
+        "............BBBBBB..............",   /* row 5: the second level */
+        "................................",
+        ".....BBBBBB.....................",   /* row 7: the first */
+        "................................",
+        "................................",
+        "................................",
+        ".P..............................",
+        "################################",
+        "################################",
+    };
+    for (int gap = TERRACE_STEP_GAP_MIN; gap <= TERRACE_STEP_GAP_MAX; gap++) {
+        /* The upper row starts `gap` columns after the first one's end (col 10). */
+        char upper[33];
+        memset(upper, '.', 32);
+        upper[32] = '\0';
+        for (int c = 11 + gap; c < 11 + gap + 6; c++) {
+            upper[c] = 'B';
+        }
+        const char *rows[14];
+        for (int r = 0; r < 14; r++) {
+            rows[r] = k_rows[r];
+        }
+        rows[5] = upper;
+
+        Fixture fx;
+        fixture_init(&fx);
+        tilemap_free(&fx.map);
+        CHECK(tilemap_load_ascii(&fx.map, rows, 14, &fx.spawn));
+        player_init(&fx.player, fx.spawn);
+        fx.player.body.pos = (Vec2){ 6.0f * TILE_SIZE, 7.0f * TILE_SIZE -
+                                     fx.player.body.size.y };
+        settle(&fx);
+        CHECK(fx.player.on_ground && feet(&fx) == 7.0f * TILE_SIZE);
+
+        /* Runs to the end of the first row and jumps from its very last pixels. */
+        bool jumped = false;
+        for (int i = 0; i < 240; i++) {
+            const float edge = 11.0f * TILE_SIZE;
+            const bool go = !jumped && fx.player.body.pos.x + fx.player.body.size.x >=
+                                           edge - 4.0f;
+            jumped = jumped || go;
+            tick(&fx, i < 90 ? (BUTTON_RIGHT | (jumped ? BUTTON_JUMP : 0)) : 0);
+        }
+        CHECK(fx.player.on_ground);
+        CHECK_NEAR(feet(&fx), 5.0 * TILE_SIZE, 0.001);          /* up on the second level */
+        CHECK(fx.player.body.pos.x > (float)((11 + gap) * TILE_SIZE) - 12.0f);
+        fixture_free(&fx);
+    }
+}
+
+/*
+ * Holding Up and the way to the platform all the way up (the keys really held
+ * together: Up is also a jump key) climbs and steps off in one smooth motion:
+ * the climbing pose ends exactly once and he does not grab the ladder again
+ * while he is still over it, with Up still down.
+ */
+static void climb_out_holding(Fixture *fx, int dir)
+{
+    const uint32_t keys = BUTTON_UP | BUTTON_JUMP |
+                          (dir > 0 ? BUTTON_RIGHT : BUTTON_LEFT);
+    int pose_changes = 0;
+    int since_leaving = -1;
+    bool was_climbing = false;
+    for (int i = 0; i < 400 && since_leaving < 20; i++) {
+        tick(fx, keys);
+        const bool now = fx->player.climbing;
+        pose_changes += now != was_climbing ? 1 : 0;
+        if (since_leaving >= 0) {
+            since_leaving++;
+            CHECK(!now);                                /* never back on it */
+            /* Straight out, not into the side of the platform: no lost speed. */
+            if (since_leaving <= 8) {
+                CHECK(fabsf(fx->player.body.vel.x) >= PLAYER_CLIMB_MOUNT_SPEED - 1.0f);
+            }
+        } else if (was_climbing && !now) {
+            since_leaving = 0;
+        }
+        was_climbing = now;
+    }
+    CHECK(since_leaving >= 0);
+    CHECK(pose_changes == 2);                           /* on once, off once */
+    CHECK(!fx->player.climbing);
+    CHECK(fx->player.on_ground);
+    CHECK_NEAR(feet(fx), LEDGE_TOP_Y, 0.001);           /* up on the platform */
+}
+
+static void test_up_and_the_way_out_climb_out_without_flicker(void)
+{
+    Fixture fx;
+    ladder_fixture(&fx);                                /* ladder on the left */
+    climb_out_holding(&fx, 1);
+    CHECK(fx.player.body.pos.x > 5.0f * TILE_SIZE + 4.0f);   /* and on his way along it */
+    fixture_free(&fx);
+
+    /* The same with the ladder on the right of the platform. */
+    static const char *const k_mirror[] = {
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "...........H....",
+        "...########H....",
+        "...########H....",
+        "...........H....",
+        "...........H....",
+        "..P........H....",
+        "################",
+        "################",
+    };
+    fixture_init(&fx);
+    tilemap_free(&fx.map);
+    CHECK(tilemap_load_ascii(&fx.map, k_mirror, 14, &fx.spawn));
+    player_init(&fx.player, fx.spawn);
+    fx.player.body.pos.x = 11.0f * TILE_SIZE + 2.0f;
+    settle(&fx);
+    climb_out_holding(&fx, -1);
+    CHECK(fx.player.body.pos.x < 10.0f * TILE_SIZE);
+    fixture_free(&fx);
+}
+
+static void test_the_lock_after_stepping_off_lifts_so_he_can_grab_again(void)
+{
+    Fixture fx;
+    ladder_fixture(&fx);
+    ticks(&fx, BUTTON_UP, 200);
+    tick(&fx, BUTTON_UP | BUTTON_RIGHT);                /* steps off, Up held */
+    CHECK(!fx.player.climbing);
+    CHECK(fx.player.climb_lock);                        /* Up still down, still over it */
+    ticks(&fx, 0, 1);                                   /* hands off: free again */
+    CHECK(!fx.player.climb_lock);
+    fixture_free(&fx);
+}
+
 void test_player(void)
 {
+    test_up_and_the_way_out_climb_out_without_flicker();
+    test_the_lock_after_stepping_off_lifts_so_he_can_grab_again();
+    test_he_can_jump_from_one_platform_up_to_the_next();
+    test_up_grabs_a_ladder_and_climbs_it();
+    test_a_ladder_holds_him_without_gravity();
+    test_he_steps_off_the_top_onto_the_ledge();
+    test_a_sideways_press_part_way_up_does_not_step_off();
+    test_down_climbs_back_and_lets_go_on_the_ground();
+    test_a_jump_key_leaves_the_ladder();
+    test_a_ladder_is_only_grabbed_on_purpose();
+    test_he_cannot_fight_from_a_ladder();
+    test_a_shove_knocks_him_off_the_ladder();
+    test_walking_off_the_ledge_toward_the_ladder_can_grab_it();
     test_a_punch_throws_a_penguin_in_reach();
     test_a_second_punch_on_a_dazed_penguin_sends_it_off_for_good();
     test_a_sword_reaches_a_penguin_and_it_counts_as_a_hit();

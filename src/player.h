@@ -38,7 +38,8 @@ typedef enum PlayerPose {
     PLAYER_POSE_SNOW_SWING,
     PLAYER_POSE_SNOW_THROW, /* the ball has left his hand: follow-through */
     PLAYER_POSE_CANE_WIND,  /* the same cycle with a candy cane in hand: the */
-    PLAYER_POSE_CANE_SWING  /* bend, grab and follow-through poses are shared */
+    PLAYER_POSE_CANE_SWING, /* bend, grab and follow-through poses are shared */
+    PLAYER_POSE_CLIMB       /* hanging on a ladder (two frames: see player_climb_step) */
 } PlayerPose;
 
 typedef struct Player {
@@ -66,6 +67,11 @@ typedef struct Player {
     float walk_distance;        /* pixels walked on the ground, drives the walk cycle */
     float stagger_timer;        /* seconds he reels from a shove: no steering */
     float invulnerable_timer;   /* seconds before another penguin can shove him */
+    bool climbing;              /* hanging on a ladder: no gravity, no punching */
+    int ladder_col;             /* ...the column of the ladder he is on */
+    bool climb_lock;            /* just off one: not grabbed again until he is clear
+                                 * of it or Up and Down are let go */
+    float climb_distance;       /* pixels climbed, up or down: drives the hands */
 } Player;
 
 /* Places Bernie standing with his feet at `feet` (bottom-centre of the box). */
@@ -79,6 +85,14 @@ void player_init(Player *player, Vec2 feet);
  * instead, and ducking there takes it as a sword. A punch, a sword swing or a
  * somersault landing that reaches a penguin in `enemies` (NULL for none)
  * throws it out of the screen; with a sword that counts as a hit.
+ *
+ * Ladders: Up (BUTTON_UP) with a ladder at his middle grabs it (Down does too,
+ * from the top of one with nothing under his feet). On it gravity stops: Up
+ * and Down climb, he is drawn onto the ladder's middle, and he cannot punch or
+ * throw. Reaching the top he can step off toward a ledge with a sideways press
+ * (a little hop carries him onto it), anywhere a jump (Space, Z, not the Up
+ * key) leaves the ladder, and climbing down onto the ground lets go. A shove
+ * knocks him off.
  */
 void player_update(Player *player, const Input *input, TileMap *map,
                    CaneField *canes, EnemyField *enemies,
@@ -98,6 +112,10 @@ PlayerPose player_pose(const Player *player);
 
 /* Step of the 4-frame walk cycle (0..3). */
 int player_walk_step(const Player *player);
+
+/* Where he is in the four-frame climbing cycle (0..3), a step every few pixels
+ * climbed, up or down. */
+int player_climb_step(const Player *player);
 
 /*
  * Writes the area just under his feet and returns true while a somersault is

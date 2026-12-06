@@ -29,6 +29,7 @@ replayed.
 | Move | Left / Right, A / D |
 | Duck (in front of a candy cane: take it as a sword) | Down, S |
 | Jump (hold = higher); press again in the air for a somersault | Z, Space, Up, W |
+| Climb a ladder: Up grabs it and climbs, Down goes down. Jump off with Z or Space | Up, W / Down, S |
 | Punch forward (breaks presents) | X, J, Ctrl, Alt (either side) |
 | Scoop and throw snow (hold; snowy ground only). In front of a candy cane: grab it and throw it instead. With a cane in hand: throw it (press) | Shift (either side) |
 | Hitbox / grid overlay | F1 |
@@ -267,6 +268,71 @@ Bayer matrix, the way 8/16-bit hardware did it (`paint.c`).
   for a present, ice-blue for a brick), a rippling goal flag, glints on snow
   and ice, a blob shadow under Bernie that shows where a jump will end, and a
   shooting star every so often.
+
+### Terraces and ladders
+
+Besides the path along the ground, levels have platforms of stone bricks and
+presents hung in the air, with wooden ladders up to them. `carve_terraces` in
+`levelgen.c` adds them after the whole path is laid out, from a random stream of
+its own, so the ground, hazards and bricks are exactly what they would be without
+them (a level promises only what the bot test proves: the path alone can be
+finished).
+
+- **Where:** over flat, clear stretches (open air for 5 tiles above the ground),
+  two tiles in from each end so nothing hangs over a pit or a step, never within
+  8 tiles of the start or the goal. `LevelParams.terrace_percent` is the chance a
+  stretch gets one (about 30%; 0 turns them off).
+- **First level:** a row of stones 4 to 10 wide, one tile thick, its top 5 tiles
+  above the path (a jump is 3, so it needs the ladder). Presents sit among the
+  stones (about one in five), the same breakable blocks as the floating ones: a
+  head bump from below breaks one away. The stone beside the ladder is always a
+  brick, so he can step off onto something that will not vanish.
+- **Second level:** more than half of the time, a shorter row of stones (3 to 6)
+  stands a little further along on the side away from the ladder, 2 tiles higher
+  (`TERRACE_STEP_ROWS`) with 1 or 2 tiles of air between: Bernie runs off the end
+  of the first level and jumps up to it. The stone he lands on is a brick too.
+  Tests prove every platform has a way up (a ladder, or a jump up from one that
+  has a ladder), and a player test makes the widest jump.
+- **Ladders** are 20 px wide (a tile and 2 px each side, drawn over what stands
+  beside them), and rise one tile above the platform they serve.
+- **Scenery:** canes, pines and penguins stay on the snowy ground path, and none
+  stands in a ladder's column.
+- **Climbing** (`update_climb` in `player.c`, `PLAYER_CLIMB_*` in `tuning.h`):
+  **Up** or **W** with a ladder at his middle grabs it (they still jump when
+  there is no ladder; on one, the Up key only climbs). He is drawn to the middle
+  of the rungs, **Up** and **Down** climb (down is quicker), and with no key held
+  he hangs there, with no gravity. He stops at the platform's height; a press
+  toward the stones steps off: he is lifted the last pixels to their height, then
+  hops a little with his sideways speed carried straight on, so he never runs
+  into their side. Holding Up and the direction together climbs and steps off in
+  one motion; the ladder is not grabbed again until he is clear of it or lets go
+  of Up and Down. **Z** or **Space** jumps
+  off at any height (a bit lower than a normal jump). Climbing down to the ground
+  lets go. A penguin's shove knocks him off. To come back down, walk off the
+  platform's edge toward the ladder holding **Down**, and he lowers himself onto
+  the rungs. He cannot punch, throw or scoop on a ladder, and a cane in his hand
+  is not drawn there (both hands are on the rungs).
+- **Bernie on a ladder** is seen from behind, never mirrored, in a four-frame
+  cycle (`PF_CLIMB_0..3`): the left hand reaches high while the right foot steps
+  up and the right hand is low, both pass, then the right hand and the left foot,
+  as someone climbing does; a step every 6 px climbed, up or down. The back of his
+  head has its own hair (highlight, strands, ears, nape), the shirt shoulder
+  blades, and the boot soles show on the foot that is up. His arms are out in
+  front of him, so they are drawn under his body and head: only the elbows and
+  sleeves at his shoulders and a sliver of fist show, one hand reaching up beside
+  his head while the other hangs lower, and they swap each step.
+- **His scarf** is the same live chain as ever, tied in a knot just right of his
+  spine and hanging down his back over the drawing (the first 5 of its 7 links).
+  Climbing swings the tail from side to side in time with his hands, hanging still
+  it settles, and getting on or off a ladder the tie point slides between his neck
+  and his back over a few ticks rather than jumping.
+- **Look:** wooden rails with light and shaded edges, rungs every 8 px (two to a tile), snow
+  settled on some rungs in three patterns, and rails that end in snow-capped
+  tips.
+
+`make shots` writes `86_ladder_scene`, `87`-`92` (the climb and stepping onto the
+stones), `93`-`95_two_levels_*` and `96_climb_sheet` (the four frames) and `97_climb_zoom` (a close-up strip of a
+climb in the real scene, scarf included).
 
 ### Pine trees
 

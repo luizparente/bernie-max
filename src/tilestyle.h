@@ -15,7 +15,12 @@
 enum {
     GROUND_VARIANTS = 4,
     BRICK_VARIANTS = 2,
-    PRESENT_VARIANTS = 3        /* red, green and blue wrapping */
+    PRESENT_VARIANTS = 3,       /* red, green and blue wrapping */
+    LADDER_VARIANTS = 3,        /* snow on the rungs, in three patterns */
+    LADDER_SPRITE_W = 20,       /* a ladder is drawn wider than its 16 px tile... */
+    LADDER_OVERHANG = 2,        /* ...by this much on each side */
+    LADDER_RUNG_GAP = 8,        /* rows from one rung to the next (two to a tile) */
+    LADDER_RUNG_ROW = 5         /* ...the row of a tile where the first rung starts */
 };
 
 /* The colour of present variant `variant`'s box: what its glow and smoke take. */

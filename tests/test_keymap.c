@@ -76,8 +76,9 @@ static void test_other_bindings_unchanged(void)
     CHECK(buttons_for(SDL_SCANCODE_S) == (uint32_t)BUTTON_DOWN);
     CHECK(buttons_for(SDL_SCANCODE_Z) == (uint32_t)BUTTON_JUMP);
     CHECK(buttons_for(SDL_SCANCODE_SPACE) == (uint32_t)BUTTON_JUMP);
-    CHECK(buttons_for(SDL_SCANCODE_UP) == (uint32_t)BUTTON_JUMP);
-    CHECK(buttons_for(SDL_SCANCODE_W) == (uint32_t)BUTTON_JUMP);
+    /* Up and W jump as ever, and also climb a ladder if one is there. */
+    CHECK(buttons_for(SDL_SCANCODE_UP) == (uint32_t)(BUTTON_JUMP | BUTTON_UP));
+    CHECK(buttons_for(SDL_SCANCODE_W) == (uint32_t)(BUTTON_JUMP | BUTTON_UP));
     CHECK(buttons_for(SDL_SCANCODE_C) == 0u);       /* the old throw keys */
     CHECK(buttons_for(SDL_SCANCODE_K) == 0u);
 }

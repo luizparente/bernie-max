@@ -831,6 +831,212 @@ static bool shoot_tree_scenes(const char *dir)
     return ok;
 }
 
+/* Where in `map` the lowest tile of the first ladder at or after `from` is. */
+static bool find_ladder_base(const TileMap *map, int from, int *col, int *row)
+{
+    for (int c = from; c < map->cols; c++) {
+        for (int r = map->rows - 1; r >= 0; r--) {
+            if (tilemap_get(map, c, r) == TILE_LADDER &&
+                tilemap_get(map, c, r + 1) != TILE_LADDER) {
+                *col = c;
+                *row = r;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/* The four frames of the climb, each on a stretch of ladder, then the ladder
+ * stretches on their own: the look of the rungs, the rail tops, the snow. */
+static bool shoot_climb_sheet(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    SDL_Renderer *r = canvas.renderer;
+    SDL_SetRenderDrawColor(r, 52, 62, 98, 255);
+    SDL_RenderClear(r);
+    for (int i = 0; i < 4; i++) {
+        const int x = 12 + i * 34;
+        for (int row = 0; row < 5; row++) {
+            const SpriteId id = row == 0 ? SPRITE_TILE_LADDER_TOP
+                                         : SPRITE_TILE_LADDER_0 + (i + row) % LADDER_VARIANTS;
+            const SDL_Rect from = canvas.sheet.rects[id];
+            const SDL_Rect to = { x, 8 + row * TILE_SIZE, from.w, from.h };
+            SDL_RenderCopy(r, canvas.sheet.atlas, &from, &to);
+        }
+        const SDL_Rect from = canvas.sheet.rects[PF_CLIMB_0 + i];
+        const SDL_Rect to = { x + LADDER_SPRITE_W / 2 - SPRITE_PLAYER_SIZE / 2, 28 + (i % 2), from.w, from.h };
+        SDL_RenderCopy(r, canvas.sheet.atlas, &from, &to);
+    }
+    /* The same four, not on a ladder, for a clear look at the drawing. */
+    for (int i = 0; i < 4; i++) {
+        const SDL_Rect from = canvas.sheet.rects[PF_CLIMB_0 + i];
+        const SDL_Rect to = { 12 + i * 34, 110, from.w, from.h };
+        SDL_RenderCopy(r, canvas.sheet.atlas, &from, &to);
+    }
+    const bool ok = save_canvas(&canvas, dir, "96_climb_sheet");
+    canvas_destroy(&canvas);
+    return ok;
+}
+
+/*
+ * Bernie climbing, close up: a strip of crops around him, one every few ticks
+ * of a climb, in the real scene (ladder, scarf and all). Each crop is 40x44
+ * game pixels, shown 6 times larger.
+ */
+static bool shoot_climb_zoom(const char *dir)
+{
+    enum { CROP_W = 40, CROP_H = 44, ZOOM = 6, FRAMES = 8, EVERY = 5 };
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    const LevelParams params = level_params_for_difficulty(0.3f);
+    Scene scene = { .view_w = view.width };
+    scene.input = (Input){ 0, 0, 0 };
+    fx_init(&scene.fx, view.width, 3u);
+    bool ok = game_init(&scene.game, view.width, 3u, &params);
+    Game *game = &scene.game;
+    int col = 0;
+    int row = 0;
+    ok = ok && find_ladder_base(&game->map, 12, &col, &row);
+    SDL_Surface *strip = SDL_CreateRGBSurfaceWithFormat(
+        0, CROP_W * ZOOM * FRAMES, CROP_H * ZOOM, 32, SDL_PIXELFORMAT_RGBA32);
+    if (ok && strip != NULL) {
+        enemies_clear(&game->enemies);
+        game->player.body.pos = (Vec2){ (float)(col * TILE_SIZE + 2),
+            (float)((row + 1) * TILE_SIZE) - game->player.body.size.y - 40.0f };
+        scene_ticks(&scene, 0, 4);
+        for (int i = 0; i < FRAMES; i++) {
+            scene_ticks(&scene, BUTTON_UP | BUTTON_JUMP, EVERY);
+            render_game(canvas.renderer, &canvas.sheet, game, &scene.fx, false);
+            SDL_RenderPresent(canvas.renderer);
+            const Player *pl = &game->player;
+            const int cx = (int)floorf(pl->body.pos.x + pl->body.size.x / 2.0f -
+                                       game->camera.x);
+            const int fy = (int)floorf(pl->body.pos.y + pl->body.size.y);
+            SDL_Rect from = { cx - CROP_W / 2, fy - CROP_H + 6, CROP_W, CROP_H };
+            SDL_Rect to = { i * CROP_W * ZOOM, 0, CROP_W * ZOOM, CROP_H * ZOOM };
+            SDL_BlitScaled(canvas.target, &from, strip, &to);
+        }
+        char path[512];
+        snprintf(path, sizeof path, "%s/97_climb_zoom.bmp", dir);
+        ok = SDL_SaveBMP(strip, path) == 0;
+        printf(ok ? "wrote %s\n" : "could not write %s\n", path);
+    }
+    SDL_FreeSurface(strip);
+    game_free(&scene.game);
+    canvas_destroy(&canvas);
+    return ok;
+}
+
+/* Terraces: a ledge over the path, a wooden ladder up to it, and the climb. */
+static bool shoot_ladder_scenes(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    const LevelParams params = level_params_for_difficulty(0.3f);
+    Scene scene = { .view_w = view.width };
+    scene.input = (Input){ 0, 0, 0 };
+    fx_init(&scene.fx, view.width, 3u);
+    bool ok = game_init(&scene.game, view.width, 3u, &params);
+    Game *game = &scene.game;
+    int col = 0;
+    int row = 0;
+    ok = ok && find_ladder_base(&game->map, 12, &col, &row);
+    if (ok) {
+        enemies_clear(&game->enemies);
+        /* Bernie below the ladder, then up it a step at a time. */
+        game->player.body.pos = (Vec2){ (float)((col - 3) * TILE_SIZE),
+                                        (float)((row + 1) * TILE_SIZE) -
+                                        game->player.body.size.y };
+        scene_ticks(&scene, 0, 30);
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene,
+                             false, dir, "86_ladder_scene");
+        game->player.body.pos.x = (float)(col * TILE_SIZE + 2);
+        scene_ticks(&scene, BUTTON_UP | BUTTON_JUMP, 4);
+        static const int k_ticks[5] = { 14, 30, 30, 40, 40 };
+        static const char *const k_names[5] = { "87_climb_a", "88_climb_b",
+            "89_climb_c", "90_climb_d", "91_climb_top" };
+        for (int i = 0; i < 5; i++) {
+            scene_ticks(&scene, BUTTON_UP | BUTTON_JUMP, k_ticks[i]);
+            ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                                 &scene, i == 0 ? true : false, dir, k_names[i]);
+        }
+        scene_ticks(&scene, BUTTON_RIGHT, 40);
+        scene_ticks(&scene, BUTTON_LEFT, 40);
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                             &scene, false, dir, "92_on_the_ledge");
+    }
+    game_free(&scene.game);
+    canvas_destroy(&canvas);
+    return ok;
+}
+
+/* The first stones of a second level: a row of them 7 or more tiles over the
+ * path. Gives the column of the first one found and its row. */
+static bool find_second_tier(const TileMap *map, int *col, int *row)
+{
+    for (int c = 12; c < map->cols; c++) {
+        int ground = map->rows - 1;
+        while (ground > 0 && tilemap_get(map, c, ground - 1) == TILE_GROUND) {
+            ground--;
+        }
+        for (int r = 0; r <= ground - 7; r++) {
+            const TileType t = tilemap_get(map, c, r);
+            if (t == TILE_BRICK || t == TILE_PRESENT) {
+                *col = c;
+                *row = r;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/* Two levels of stones, over a few seeds. */
+static bool shoot_terrace_levels(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    bool ok = true;
+    static const char *const k_names[3] = { "93_two_levels_a", "94_two_levels_b",
+                                            "95_two_levels_c" };
+    int shot = 0;
+    for (uint32_t seed = 1; seed < 80 && shot < 3 && ok; seed++) {
+        const LevelParams params = level_params_for_difficulty(0.3f);
+        Scene scene = { .view_w = view.width };
+        scene.input = (Input){ 0, 0, 0 };
+        fx_init(&scene.fx, view.width, seed);
+        ok = game_init(&scene.game, view.width, seed, &params);
+        int col = 0;
+        int row = 0;
+        if (ok && find_second_tier(&scene.game.map, &col, &row)) {
+            enemies_clear(&scene.game.enemies);
+            scene.game.player.body.pos = (Vec2){ (float)((col - 12) * TILE_SIZE),
+                                                 (float)TILE_SIZE };
+            scene_ticks(&scene, 0, 120);
+            ok = save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene,
+                           false, dir, k_names[shot]);
+            shot++;
+        }
+        game_free(&scene.game);
+    }
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 /* Floating presents: the hover, the glow and smoke, the dip under a weight. */
 static bool shoot_floating_presents(const char *dir)
 {
@@ -1050,6 +1256,10 @@ int main(int argc, char **argv)
     ok = ok && shoot_level_scenes(dir);
     ok = ok && shoot_penguin_scenes(dir);
     ok = ok && shoot_floating_presents(dir);
+    ok = ok && shoot_ladder_scenes(dir);
+    ok = ok && shoot_climb_sheet(dir);
+    ok = ok && shoot_climb_zoom(dir);
+    ok = ok && shoot_terrace_levels(dir);
     ok = ok && shoot_tree_scenes(dir);
 
     SDL_Quit();

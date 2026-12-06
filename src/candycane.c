@@ -56,7 +56,8 @@ static bool spot_is_good(const TileMap *map, int col, int *surface)
     }
     for (int dc = -1; dc <= 1; dc++) {
         for (int up = 1; up <= CANE_AIR_ROWS; up++) {
-            if (tilemap_get(map, col + dc, row - up) != TILE_EMPTY) {
+            if (row - up < 0 ||             /* the screen top is a ceiling */
+                tilemap_get(map, col + dc, row - up) != TILE_EMPTY) {
                 return false;
             }
         }

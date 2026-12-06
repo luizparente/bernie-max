@@ -42,6 +42,9 @@
 #define SCARF_ITERATIONS      4
 #define NECK_SIDE_RATE        0.28f   /* how fast the scarf swings round */
 #define SCARF_RESET_DISTANCE  40.0f   /* farther than this: he was teleported */
+#define CLIMB_NECK_X          1.0f    /* the knot's place on his back, px right of the spine */
+#define CLIMB_BLEND_RATE      0.30f   /* how fast the tie point moves to or from his back */
+#define CLIMB_SWAY            0.20f   /* px/tick^2 the tail is swung by each hand and foot */
 
 /* ---- Frame choice ------------------------------------------------------- */
 
@@ -127,6 +130,11 @@ static int somersault_step(const BernieAnim *anim)
     return step % PF_SOMERSAULT_FRAMES;
 }
 
+static bool is_climb_frame(PlayerFrame frame)
+{
+    return frame >= PF_CLIMB_0 && frame <= PF_CLIMB_3;
+}
+
 static PlayerFrame choose_frame(BernieAnim *anim, const Player *player)
 {
     switch (player_pose(player)) {
@@ -180,6 +188,8 @@ static PlayerFrame choose_frame(BernieAnim *anim, const Player *player)
         return PF_CANE_WIND;
     case PLAYER_POSE_CANE_SWING:
         return PF_CANE_SWING;
+    case PLAYER_POSE_CLIMB:
+        return PF_CLIMB_0 + player_climb_step(player);
     }
     return PF_IDLE_0;
 }
@@ -217,6 +227,12 @@ static Vec2 neck_offset(PlayerFrame frame)
     case PF_PUNCH_DUCK_WALK_0:
     case PF_PUNCH_DUCK_WALK_1:
         return (Vec2){ -4.5f, 5.5f };
+    case PF_CLIMB_0:
+    case PF_CLIMB_2:
+        return (Vec2){ CLIMB_NECK_X, 10.0f };
+    case PF_CLIMB_1:
+    case PF_CLIMB_3:
+        return (Vec2){ CLIMB_NECK_X, 9.0f };
     case PF_SNOW_BEND:
         return (Vec2){ -3.5f, 10.5f };
     case PF_SNOW_SCOOP:
@@ -239,7 +255,8 @@ HeldCane bernie_held_cane(PlayerFrame frame, bool sword, Vec2 *grip)
     const bool tucked = frame >= PF_SOMERSAULT_0 &&
                         frame < PF_SOMERSAULT_0 + PF_SOMERSAULT_FRAMES;
     const bool snow = frame >= PF_SNOW_BEND && frame <= PF_SNOW_THROW;
-    if (!sword || tucked || snow) {
+    const bool climbing = frame >= PF_CLIMB_0 && frame <= PF_CLIMB_3;
+    if (!sword || tucked || snow || climbing) {      /* both hands are on the ladder */
         return HELD_NONE;
     }
 
@@ -318,9 +335,19 @@ static Vec2 neck_position(const BernieAnim *anim, const Player *player)
     const float cx = round_px(player->body.pos.x + player->body.size.x / 2.0f);
     const float feet = round_px(player->body.pos.y + player->body.size.y);
 
-    /* neck_side swings from +1 (facing right) to -1, so the tie point crosses
-     * over his back over a few ticks instead of jumping when he turns. */
-    return (Vec2){ cx + off.x * anim->neck_side, feet - off.y };
+    /* On a ladder his back is to us and the knot is just right of his spine,
+     * whichever way he last faced; getting on and off it the tie point slides
+     * between there and his neck over a few ticks instead of jumping. neck_side
+     * swings from +1 (facing right) to -1, so the tie point crosses over his
+     * back over a few ticks instead of jumping when he turns, too. */
+    const bool climbing = is_climb_frame(anim->frame);
+    const Vec2 side = climbing ? (Vec2){ -4.5f, 10.5f } : off;
+    const Vec2 back = climbing ? off : (Vec2){ CLIMB_NECK_X, off.y };
+    const float side_x = cx + side.x * anim->neck_side;
+    const float back_x = cx + back.x;
+    const float b = anim->climb_blend;
+    return (Vec2){ side_x + (back_x - side_x) * b,
+                   feet - (side.y + (back.y - side.y) * b) };
 }
 
 static void hang_scarf(BernieAnim *anim)
@@ -341,6 +368,8 @@ static void update_scarf(BernieAnim *anim, const Player *player)
     /* The tie point first: everything else hangs from it. */
     const float target = (float)player->facing;
     anim->neck_side += (target - anim->neck_side) * NECK_SIDE_RATE;
+    anim->climb_blend += ((is_climb_frame(anim->frame) ? 1.0f : 0.0f) -
+                          anim->climb_blend) * CLIMB_BLEND_RATE;
     anim->neck = neck_position(anim, player);
 
     const float dx = anim->neck.x - anim->scarf[0].pos.x;
@@ -351,6 +380,16 @@ static void update_scarf(BernieAnim *anim, const Player *player)
         hang_scarf(anim);
     }
 
+    /* Climbing swings the tail from side to side, in time with the hands: once
+     * round the four-frame cycle is one swing each way. */
+    float sway = 0.0f;
+    if (is_climb_frame(anim->frame)) {
+        const float moved = fminf(fabsf(player->climb_distance - anim->climb_seen), 1.0f);
+        sway = CLIMB_SWAY * moved *
+               sinf(player->climb_distance / (PLAYER_CLIMB_STEP_PX * 4.0f) * 6.2831853f);
+    }
+    anim->climb_seen = player->climb_distance;
+
     anim->scarf[0].prev = anim->scarf[0].pos;
     anim->scarf[0].pos = anim->neck;
     for (int i = 1; i < SCARF_NODES; i++) {
@@ -358,7 +397,7 @@ static void update_scarf(BernieAnim *anim, const Player *player)
         const Vec2 v = { (n->pos.x - n->prev.x) * SCARF_DRAG,
                          (n->pos.y - n->prev.y) * SCARF_DRAG };
         n->prev = n->pos;
-        n->pos.x += v.x;
+        n->pos.x += v.x + sway * (float)i / (float)SCARF_NODES;
         n->pos.y += v.y + SCARF_SAG +
                     flutter * sinf(anim->time * 19.0f + (float)i * 0.9f);
     }

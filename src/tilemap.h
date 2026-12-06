@@ -16,6 +16,7 @@ typedef enum TileType {
     TILE_GROUND,    /* solid terrain */
     TILE_BRICK,     /* solid, cannot be destroyed */
     TILE_PRESENT,   /* solid, destroyed by Bernie's punch */
+    TILE_LADDER,    /* not solid: Bernie climbs it (see player.h) */
     TILE_TYPE_COUNT
 } TileType;
 
@@ -38,7 +39,8 @@ void tilemap_free(TileMap *map);
 
 /*
  * Builds a map from ASCII rows (all of equal length):
- *   '.' empty   '#' ground   'B' brick   'X' present   'P' player spawn
+ *   '.' empty   '#' ground   'B' brick   'X' present   'H' ladder
+ *   'P' player spawn
  * When `spawn` is non-NULL a 'P' is required; it receives the bottom-centre
  * of that cell, i.e. where Bernie's feet go. Returns false on malformed input
  * (the map is left freed).

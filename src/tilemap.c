@@ -21,6 +21,7 @@ static const TileProps k_tile_props[TILE_TYPE_COUNT] = {
     [TILE_GROUND]  = { true,  false },
     [TILE_BRICK]   = { true,  false },
     [TILE_PRESENT] = { true,  true  },
+    [TILE_LADDER]  = { false, false },
 };
 
 int tile_first_overlapped(float lo)
@@ -84,6 +85,9 @@ static bool tile_from_char(char ch, TileType *type)
         return true;
     case 'X':
         *type = TILE_PRESENT;
+        return true;
+    case 'H':
+        *type = TILE_LADDER;
         return true;
     default:
         return false;

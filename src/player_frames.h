@@ -68,6 +68,14 @@ typedef enum PlayerFrame {
     PF_CANE_WIND,
     PF_CANE_SWING,
 
+    /* Climbing a ladder, seen from behind: the left hand reaches and the right
+     * foot steps (0), passing (1), the right hand and the left foot (2),
+     * passing (3). Never mirrored. */
+    PF_CLIMB_0,
+    PF_CLIMB_1,
+    PF_CLIMB_2,
+    PF_CLIMB_3,
+
     /*
      * The mid-air somersault: one tucked-up Bernie, turned an eighth of a turn
      * further each frame (clockwise when he faces right).

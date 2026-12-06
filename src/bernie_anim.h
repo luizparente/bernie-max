@@ -21,7 +21,8 @@
 #include "rng.h"
 
 enum {
-    SCARF_NODES = 7     /* a chain from the neck to the tip of the scarf */
+    SCARF_NODES = 7,    /* a chain from the neck to the tip of the scarf */
+    CLIMB_SCARF_NODES = 5   /* ...of which the tail down his back on a ladder shows this many */
 };
 
 typedef struct ScarfNode {
@@ -47,6 +48,9 @@ typedef struct BernieAnim {
     float spin_time;                /* seconds into a somersault, 0 = none */
     float neck_side;                /* -1..1: which side the scarf hangs on */
     bool ready;                     /* the scarf has been placed */
+    float climb_seen;               /* climb_distance last tick: is he moving? */
+    float climb_blend;              /* 0..1: how far the scarf is tied at his back,
+                                     * for a ladder, rather than at his neck */
     ScarfNode scarf[SCARF_NODES];
 } BernieAnim;
 

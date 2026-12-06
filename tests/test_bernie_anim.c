@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "bernie_anim.h"
+#include "config.h"
 #include "fx.h"
 #include "game.h"
 #include "input.h"
@@ -465,8 +466,118 @@ static void test_every_frame_is_a_valid_id(void)
     game_free(&rig.game);
 }
 
+/* The first ladder in the level, as the tile of its foot. */
+static bool rig_find_ladder(const Rig *rig, int *col, int *row)
+{
+    const TileMap *map = &rig->game.map;
+    for (int c = 0; c < map->cols; c++) {
+        for (int r = map->rows - 1; r >= 0; r--) {
+            if (tilemap_get(map, c, r) == TILE_LADDER &&
+                tilemap_get(map, c, r + 1) != TILE_LADDER) {
+                *col = c;
+                *row = r;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static void test_climbing_alternates_the_climbing_frames(void)
+{
+    Rig rig;
+    rig_init(&rig, 3);
+    int col = 0;
+    int row = 0;
+    CHECK(rig_find_ladder(&rig, &col, &row));
+    rig.game.player.body.pos = (Vec2){ (float)(col * TILE_SIZE + 2),
+        (float)((row + 1) * TILE_SIZE) - rig.game.player.body.size.y };
+    rig_step(&rig, 0, 5);
+
+    bool seen[4] = { false, false, false, false };
+    PlayerFrame last = PF_IDLE_0;
+    int changes = 0;
+    for (int i = 0; i < 60; i++) {
+        rig_step(&rig, BUTTON_UP, 1);
+        const PlayerFrame f = rig.anim.frame;
+        CHECK(f >= PF_CLIMB_0 && f <= PF_CLIMB_3);
+        if (f >= PF_CLIMB_0 && f <= PF_CLIMB_3) {
+            seen[f - PF_CLIMB_0] = true;
+            /* One step at a time: each frame follows the one before it. */
+            CHECK(i == 0 || f == last || f == PF_CLIMB_0 + (last - PF_CLIMB_0 + 1) % 4);
+        }
+        changes += i > 0 && f != last ? 1 : 0;
+        last = f;
+    }
+    CHECK(seen[0] && seen[1] && seen[2] && seen[3]);
+    CHECK(changes >= 3 && changes <= 12);               /* a hand at a time */
+
+    /* Hanging still holds the pose; no pedalling while he is not moving. */
+    rig_step(&rig, 0, 5);
+    const PlayerFrame held = rig.anim.frame;
+    rig_step(&rig, 0, 30);
+    CHECK(rig.anim.frame == held);
+
+    /* Both hands are busy: a cane in his grip is not drawn. */
+    Vec2 grip;
+    CHECK(bernie_held_cane(PF_CLIMB_0, true, &grip) == HELD_NONE);
+    CHECK(bernie_held_cane(PF_CLIMB_1, true, &grip) == HELD_NONE);
+    CHECK(bernie_held_cane(PF_CLIMB_2, true, &grip) == HELD_NONE);
+    CHECK(bernie_held_cane(PF_CLIMB_3, true, &grip) == HELD_NONE);
+    game_free(&rig.game);
+}
+
+static void test_the_scarf_hangs_down_his_back_on_a_ladder_and_sways(void)
+{
+    Rig rig;
+    rig_init(&rig, 3);
+    int col = 0;
+    int row = 0;
+    CHECK(rig_find_ladder(&rig, &col, &row));
+    rig.game.player.body.pos = (Vec2){ (float)(col * TILE_SIZE + 2),
+        (float)((row + 1) * TILE_SIZE) - rig.game.player.body.size.y };
+    rig_step(&rig, 0, 5);
+
+    float lowest_x = 1e9f;
+    float highest_x = -1e9f;
+    /* Getting on, the knot slides from his neck to his back, not in one jump. */
+    float neck_x = rig.anim.neck.x;
+    for (int i = 0; i < 20; i++) {
+        rig_step(&rig, BUTTON_UP, 1);
+        CHECK(fabsf(rig.anim.neck.x - neck_x) <= 3.0f);
+        neck_x = rig.anim.neck.x;
+    }
+    /* settled into the climb */
+    for (int i = 0; i < 90; i++) {
+        rig_step(&rig, BUTTON_UP, 1);
+        const Player *p = &rig.game.player;
+        const float middle = p->body.pos.x + p->body.size.x / 2.0f;
+        const BernieAnim *a = &rig.anim;
+        CHECK(a->frame >= PF_CLIMB_0 && a->frame <= PF_CLIMB_3);
+        /* Tied at his back, just right of the spine, whichever way he faces. */
+        CHECK(fabsf(a->neck.x - middle) <= 2.0f);
+        /* The tail hangs below the knot and stays on his back. */
+        const ScarfNode *tail = &a->scarf[CLIMB_SCARF_NODES - 1];
+        CHECK(tail->pos.y > a->neck.y + 4.0f);
+        CHECK(fabsf(tail->pos.x - a->neck.x) < 7.0f);
+        lowest_x = fminf(lowest_x, tail->pos.x - a->neck.x);
+        highest_x = fmaxf(highest_x, tail->pos.x - a->neck.x);
+    }
+    CHECK(highest_x - lowest_x >= 1.5f);                /* it swings as he climbs */
+
+    /* Hanging still, it settles: no swinging forever. */
+    rig_step(&rig, 0, 200);
+    const BernieAnim *a = &rig.anim;
+    const float rest = a->scarf[CLIMB_SCARF_NODES - 1].pos.x - a->neck.x;
+    rig_step(&rig, 0, 10);
+    CHECK(fabsf((a->scarf[CLIMB_SCARF_NODES - 1].pos.x - a->neck.x) - rest) < 0.5f);
+    game_free(&rig.game);
+}
+
 void test_bernie_anim(void)
 {
+    test_the_scarf_hangs_down_his_back_on_a_ladder_and_sways();
+    test_climbing_alternates_the_climbing_frames();
     test_standing_idles_breathes_and_blinks();
     test_a_long_wait_taps_a_foot_then_stops();
     test_walk_frame_follows_distance();

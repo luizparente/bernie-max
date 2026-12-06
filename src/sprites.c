@@ -188,6 +188,88 @@ BITMAP(k_torso_punch,
     ".KTTTTTTTTK.",
     ".KttTTTTttK.");
 
+/* ---- Bernie: climbing, seen from behind ---------------------------------- */
+/*
+ * On a ladder his back is to us: the back of the head (14 wide, like the front
+ * one), a torso with the scarf knotted and its tail down the back, and arms and
+ * legs that move one at a time, the hand and the foot of opposite sides
+ * together: the left hand reaches up while the right foot steps up, then they
+ * pass, then the right hand and the left foot. Arms are 4 wide and hang on the
+ * outside of the body; the hands are on the rails.
+ */
+BITMAP(k_head_back,
+    "....KKKKKK....",
+    "..KKjjjjHHKK..",
+    ".KjjjjHHHHHhK.",
+    "KjjjHHHhHHHHhK",
+    "KjjHHHhHHHHHhK",
+    "KHHHHhHHHhHHhK",
+    "KSHHhHHHHhHHSK",
+    "KSHhHHHHHhHhSK",
+    "KHhHHHHHHhhhhK",
+    ".KhhHHHhhhhhK.",
+    "..KKhhhhhhKK..",
+    "....KsSSsK....");
+
+/* The shirt from behind: the scarf wound round the neck (its tail is drawn
+ * over it, see draw_player) tied in a knot a little right of his spine,
+ * shoulder blades, the belt without its buckle, the seat of his trousers. */
+BITMAP(k_torso_back,
+    ".KRRWRRWRRK.",
+    "KnNNNNRRNNmK",
+    "KnNnNNNNnNNK",
+    ".KnLLLLLLnK.",
+    ".KTTTTttTTK.",
+    ".KttTTTTTtK.");
+
+/* The left foot raised to a rung, the right down; and the other way round. The
+ * raised boot shows its sole, as it would from behind. */
+BITMAP(k_legs_climb_l_up,
+    ".KTTTKKTTTK.",
+    "KTTTTKKTTTK.",
+    "KBBBBKKTTtK.",
+    "KbbbbKKTTtK.",
+    ".KKKK.KuBBK.",
+    "......KbbbbK");
+
+BITMAP(k_legs_climb_r_up,
+    ".KTTTKKTTTK.",
+    ".KTTTKKTTTTK",
+    ".KtTTKKBBBBK",
+    ".KtTTKKbbbbK",
+    ".KBBuK.KKKK.",
+    "KbbbbK......");
+
+/* Both feet on the rung they have reached, passing. */
+BITMAP(k_legs_climb_pass,
+    ".KTTTKKTTTK.",
+    ".KTTTKKTTTK.",
+    ".KtTTKKTTtK.",
+    ".KtTTKKTTtK.",
+    "KBuBBKKBBBBK",
+    "KbbbbKKbbbbK");
+
+/*
+ * Arms. They are out in front of him, reaching for the rungs, so from behind
+ * his body hides most of them (they are drawn first, under the torso and the
+ * head): only the elbow and sleeve at the shoulder, and a sliver of fist beside
+ * the head, stick out. 5 wide: the hand and forearm a column further out than
+ * the sleeve, as if reaching for the rail. The left arm is drawn here, the right
+ * is its mirror. By how high the hand reaches.
+ */
+BITMAP(k_arm_climb_l_high,
+    ".KK..", "KSSK.", "KSsK.", "KSsK.", "KSsK.", "KSsK.", ".KNnK", ".KNNK", ".KNNK", ".KNnK", ".KKKK");
+BITMAP(k_arm_climb_r_high,
+    "..KK.", ".KSSK", ".KsSK", ".KsSK", ".KsSK", ".KsSK", "KnNK.", "KNNK.", "KNNK.", "KnNK.", "KKKK.");
+BITMAP(k_arm_climb_l_mid,
+    ".KK..", "KSSK.", "KSsK.", "KSsK.", ".KNnK", ".KNNK", ".KNnK", ".KKKK");
+BITMAP(k_arm_climb_r_mid,
+    "..KK.", ".KSSK", ".KsSK", ".KsSK", "KnNK.", "KNNK.", "KnNK.", "KKKK.");
+BITMAP(k_arm_climb_l_low,
+    ".KNnK", ".KNNK", ".KNnK", "KSsK.", "KSsK.", "KSSK.", ".KK..");
+BITMAP(k_arm_climb_r_low,
+    "KnNK.", "KNNK.", "KnNK.", ".KsSK", ".KsSK", ".KSSK", "..KK.");
+
 /* ---- Bernie: arms ------------------------------------------------------- */
 /*
  * Uppercut arm, 5 wide and 10 tall, placed at row 2 so its sleeve ends right
@@ -659,6 +741,16 @@ typedef struct SpriteDef {
         HEAD(hx, hy, eye, mouth),                                            \
         { &(arm), (ax), (ay), false } }, NULL, 0 }
 
+/* Climbing, from behind: legs, the two arms (out in front of him, so under his
+ * body), the torso, then the back of the head (over everything). */
+#define CLIMB(legs, ty, hy, arm_l, ly, arm_r, ry)                            \
+    { PLAYER_CELL, PLAYER_CELL, 5, {                                         \
+        { &(legs), BODY_X, 18, false },                                      \
+        { &(arm_l), 2, (ly), false },                                        \
+        { &(arm_r), 17, (ry), false },                                       \
+        { &k_torso_back, BODY_X, (ty), false },                              \
+        { &k_head_back, 5, (hy), false } }, NULL, 0 }
+
 /* A crouched figure: one body bitmap, then the head. */
 #define DUCKED(body, eye, mouth)                                             \
     { PLAYER_CELL, PLAYER_CELL, 4, {                                         \
@@ -729,6 +821,17 @@ static const SpriteDef k_sprite_defs[] = {
     [PF_UPPERCUT] = FRAME_ARM(k_legs_jump, BODY_X, 18, k_torso_up, BODY_X, 12,
                               HEAD_X, 3, k_eye_squint, k_mouth_grit,
                               k_arm_up, 8, 2),
+
+    /* Climbing, from behind. The arms' tops: high 4, mid 7 (their sleeves end on
+     * row 14), low 11 (the sleeve, then the arm hangs down toward the rung below). */
+    [PF_CLIMB_0] = CLIMB(k_legs_climb_r_up, 12, 0,
+                         k_arm_climb_l_high, 4, k_arm_climb_r_low, 11),
+    [PF_CLIMB_1] = CLIMB(k_legs_climb_pass, 13, 1,
+                         k_arm_climb_l_mid, 7, k_arm_climb_r_mid, 7),
+    [PF_CLIMB_2] = CLIMB(k_legs_climb_l_up, 12, 0,
+                         k_arm_climb_l_low, 11, k_arm_climb_r_high, 4),
+    [PF_CLIMB_3] = CLIMB(k_legs_climb_pass, 13, 1,
+                         k_arm_climb_l_mid, 7, k_arm_climb_r_mid, 7),
 
     /* Ducking: a 16px-tall box, so everything sits in the bottom 16 rows. */
     [PF_DUCK] = DUCKED(k_duck_body, k_eye_open, k_mouth_smile),
@@ -1120,6 +1223,81 @@ static void paint_present(SDL_Surface *s, int tx, int ty, int arg)
     }
     paint_put(s, tx + 2, ty + 2, 0xffffff, 255);    /* a point of shine */
     paint_put(s, tx + 3, ty + 2, w->light, 255);
+}
+
+/* ---- Ladders -------------------------------------------------------------- */
+/*
+ * A wooden ladder. Its tile is 16 px but the ladder is LADDER_SPRITE_W wide,
+ * wider than the tile by LADDER_OVERHANG each side (it is drawn that far out;
+ * the rails stand beside what is next to it, and Bernie's hands fit on them):
+ * two rails with a light edge, a shaded side and a dark outline, and rungs every
+ * LADDER_RUNG_GAP rows (two to a tile), so the rungs line up from one tile to the
+ * next. The look
+ * (0..LADDER_VARIANTS-1) puts snow on a different third of the rungs and rails;
+ * the top tile (arg LADDER_VARIANTS) has the rails end three rows down, capped
+ * with snow.
+ */
+static void paint_ladder(SDL_Surface *s, int tx, int ty, int arg)
+{
+    static const uint32_t k_out = 0x2e1c17, k_lit = 0xc08a45, k_mid = 0x8a5a2b,
+                          k_dark = 0x5f3b21, k_rung_lit = 0xd9a45a,
+                          k_rung = 0x9a6a37, k_rung_dark = 0x6b4426,
+                          k_snow = 0xf4f9ff, k_snow_shade = 0xb4cdee;
+    static const int k_rails[2] = { 0, LADDER_SPRITE_W - 4 };
+    const bool top = arg == LADDER_VARIANTS;
+    const int look = top ? 0 : arg;
+    const int first = top ? 3 : 0;
+
+    for (int r = 0; r < 2; r++) {
+        const int x0 = k_rails[r];
+        for (int y = first; y < TILE_SIZE; y++) {
+            const bool grain = hash2(x0, y + 5 * look, 0x1add3u) % 6u == 0u;
+            paint_put(s, tx + x0, ty + y, k_out, 255);
+            paint_put(s, tx + x0 + 1, ty + y, grain ? k_mid : k_lit, 255);
+            paint_put(s, tx + x0 + 2, ty + y, grain ? k_dark : k_mid, 255);
+            paint_put(s, tx + x0 + 3, ty + y, k_out, 255);
+        }
+        if (top) {                              /* the rail tips, rounded, in snow */
+            paint_put(s, tx + x0, ty + first, 0, 0);
+            paint_put(s, tx + x0 + 3, ty + first, 0, 0);
+            paint_put(s, tx + x0 + 1, ty + first - 1, k_out, 255);
+            paint_put(s, tx + x0 + 2, ty + first - 1, k_out, 255);
+            paint_put(s, tx + x0 + 1, ty + first, k_snow, 255);
+            paint_put(s, tx + x0 + 2, ty + first, k_snow_shade, 255);
+            paint_put(s, tx + x0 + 1, ty + first + 1, k_snow, 255);
+            paint_put(s, tx + x0 + 2, ty + first + 1, k_snow, 255);
+            paint_put(s, tx + x0, ty + first + 1, k_snow, 255);
+            paint_put(s, tx + x0 + 3, ty + first + 1, k_snow_shade, 255);
+        }
+    }
+    const int inner_first = k_rails[0] + 4;
+    const int inner_last = k_rails[1] - 1;
+    for (int y = first + (top ? 1 : 0); y < TILE_SIZE; y++) {
+        /* A rung is three rows: lit, body, shaded underside. */
+        const int in_rung = y % LADDER_RUNG_GAP - LADDER_RUNG_ROW;
+        if (in_rung == 0 || in_rung == 1) {
+            for (int x = inner_first; x <= inner_last; x++) {
+                paint_put(s, tx + x, ty + y, in_rung == 0 ? k_rung_lit : k_rung, 255);
+                if (in_rung == 1 && y + 1 < TILE_SIZE) {
+                    paint_put(s, tx + x, ty + y + 1, k_rung_dark, 255);
+                }
+            }
+        }
+    }
+    /* Snow settled on some of the rungs, and a little on the rails. */
+    for (int rung = 0; rung < TILE_SIZE / LADDER_RUNG_GAP; rung++) {
+        const int y = rung * LADDER_RUNG_GAP + LADDER_RUNG_ROW - 1;   /* above this rung */
+        const uint32_t h = hash2(look, rung + (top ? 9 : 0), 0x5a0eu);
+        if (y >= first + (top ? 2 : 0) && h % 3u == (uint32_t)look % 3u) {
+            const int x = inner_first + 1 + (int)((h >> 4) % 6u);
+            paint_put(s, tx + x, ty + y, k_snow, 255);
+            paint_put(s, tx + x + 1, ty + y, k_snow, 255);
+            paint_put(s, tx + x + 2, ty + y, k_snow_shade, 255);
+        }
+        if (y >= first + 2 && (h >> 9) % 4u == 0u) {
+            paint_put(s, tx + k_rails[(h >> 12) & 1u] + 1, ty + y + 2, k_snow, 255);
+        }
+    }
 }
 
 /* ---- Small effects ------------------------------------------------------- */
@@ -1992,6 +2170,10 @@ static void define_sprites(void)
     for (int i = 0; i < PRESENT_VARIANTS; i++) {
         define_painted(SPRITE_TILE_PRESENT_0 + i, TILE_SIZE, TILE_SIZE,
                        paint_present, i);
+    }
+    for (int i = 0; i <= LADDER_VARIANTS; i++) {
+        define_painted(SPRITE_TILE_LADDER_0 + i, LADDER_SPRITE_W, TILE_SIZE,
+                       paint_ladder, i);
     }
     for (int i = 0; i < PUFF_SIZES; i++) {
         define_painted(SPRITE_PUFF_0 + i, 2 * (i + 1) + 1, 2 * (i + 1) + 1,

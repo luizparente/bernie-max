@@ -48,7 +48,12 @@ typedef enum SpriteId {
     SPRITE_TILE_BRICK_0 = SPRITE_TILE_EARTH_0 + GROUND_VARIANTS * 4,
     SPRITE_TILE_PRESENT_0 = SPRITE_TILE_BRICK_0 + BRICK_VARIANTS * 4,
 
-    SPRITE_GOAL_TOP = SPRITE_TILE_PRESENT_0 + PRESENT_VARIANTS,
+    /* A wooden ladder: LADDER_VARIANTS stretches of it, then its top (the tile
+     * whose rails end, with snow on the tips). */
+    SPRITE_TILE_LADDER_0 = SPRITE_TILE_PRESENT_0 + PRESENT_VARIANTS,
+    SPRITE_TILE_LADDER_TOP = SPRITE_TILE_LADDER_0 + LADDER_VARIANTS,
+
+    SPRITE_GOAL_TOP,
                                 /* a star above the pole; the flag is below */
     SPRITE_GOAL_POLE,           /* a plain stretch of the pole */
     SPRITE_GOAL_FLAG_0,         /* three frames of the flag waving */

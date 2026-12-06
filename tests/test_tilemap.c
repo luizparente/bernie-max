@@ -9,6 +9,7 @@ static void test_loading(void)
         ".P.X",
         "#B##",
     };
+    static const char *const with_ladder[] = { ".H.", "PH.", "###" };
     TileMap map;
     Vec2 spawn = { 0.0f, 0.0f };
 
@@ -22,6 +23,15 @@ static void test_loading(void)
     CHECK_NEAR(spawn.y, 2.0 * TILE_SIZE, 0.001);
     tilemap_free(&map);
     CHECK(map.tiles == NULL);
+
+    /* A ladder is a tile of its own: there to climb, not to stand against. */
+    CHECK(tilemap_load_ascii(&map, with_ladder, 3, &spawn));
+    CHECK(tilemap_get(&map, 1, 0) == TILE_LADDER);
+    CHECK(tilemap_get(&map, 1, 1) == TILE_LADDER);
+    CHECK(!tile_type_is_solid(TILE_LADDER));
+    CHECK(!tile_type_is_breakable(TILE_LADDER));
+    CHECK(!tilemap_is_solid(&map, 1, 0));
+    tilemap_free(&map);
 }
 
 static void test_rejects_bad_input(void)

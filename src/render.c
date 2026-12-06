@@ -72,6 +72,11 @@ static SpriteId tile_sprite(const TileMap *map, int col, int row)
     }
     case TILE_PRESENT:
         return SPRITE_TILE_PRESENT_0 + tile_variant(col, row, PRESENT_VARIANTS);
+    case TILE_LADDER:
+        /* The highest tile of a ladder has the rails end, capped with snow. */
+        return tilemap_get(map, col, row - 1) != TILE_LADDER
+            ? SPRITE_TILE_LADDER_TOP
+            : SPRITE_TILE_LADDER_0 + tile_variant(col, row, LADDER_VARIANTS);
     default:
         return SPRITE_COUNT;    /* nothing to draw */
     }
@@ -149,6 +154,11 @@ static void draw_present_glows(SDL_Renderer *renderer, const SpriteSheet *sheet,
     }
 }
 
+static bool is_ladder_sprite(SpriteId id)
+{
+    return id >= SPRITE_TILE_LADDER_0 && id <= SPRITE_TILE_LADDER_TOP;
+}
+
 /* Draws only the columns that can be on screen. */
 static void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
                        const Fx *fx, const TileMap *map, int origin_x,
@@ -162,7 +172,7 @@ static void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
     for (int row = 0; row < map->rows; row++) {
         for (int col = first; col <= last; col++) {
             const SpriteId id = tile_sprite(map, col, row);
-            if (id == SPRITE_COUNT) {
+            if (id == SPRITE_COUNT || is_ladder_sprite(id)) {
                 continue;
             }
             const int x = origin_x + col * TILE_SIZE;
@@ -181,6 +191,19 @@ static void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
             }
             if (id < SPRITE_TILE_EARTH_0 || id >= SPRITE_TILE_BRICK_0) {
                 draw_glint(renderer, col, row, x, y, time);
+            }
+        }
+    }
+
+    /* Ladders last: they are wider than their tiles and stand against the
+     * stones beside them, so a neighbouring tile must not paint over them. */
+    for (int row = 0; row < map->rows; row++) {
+        for (int col = first - 1; col <= last + 1; col++) {
+            const SpriteId id = tile_sprite(map, col, row);
+            if (is_ladder_sprite(id)) {
+                draw_sprite(renderer, sheet, id,
+                            origin_x + col * TILE_SIZE - LADDER_OVERHANG,
+                            row * TILE_SIZE, false);
             }
         }
     }
@@ -591,7 +614,7 @@ static void draw_held_cane(SDL_Renderer *renderer, const SpriteSheet *sheet,
 
 /* The red-and-white scarf: a chain of 2px links, outlined, tail behind him. */
 static void draw_scarf(SDL_Renderer *renderer, const BernieAnim *anim,
-                       int origin_x)
+                       int origin_x, int nodes)
 {
     static const uint32_t k_outline = 0x2a1022;
     static const uint32_t k_stripe[2] = { 0xf4eef4, 0xe0352b };
@@ -601,12 +624,12 @@ static void draw_scarf(SDL_Renderer *renderer, const BernieAnim *anim,
     SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(k_outline),
                            (Uint8)rgb_g(k_outline), (Uint8)rgb_b(k_outline),
                            255);
-    for (int i = 1; i < SCARF_NODES; i++) {
+    for (int i = 1; i < nodes; i++) {
         const SDL_Rect box = { origin_x + to_pixel(anim->scarf[i].pos.x) - 2,
                                to_pixel(anim->scarf[i].pos.y) - 2, 4, 4 };
         SDL_RenderFillRect(renderer, &box);
     }
-    for (int i = SCARF_NODES - 1; i >= 1; i--) {
+    for (int i = nodes - 1; i >= 1; i--) {
         const int x = origin_x + to_pixel(anim->scarf[i].pos.x) - 1;
         const int y = to_pixel(anim->scarf[i].pos.y) - 1;
         const int colour = i % 2;
@@ -632,9 +655,17 @@ static void draw_player(SDL_Renderer *renderer, const SpriteSheet *sheet,
                   SPRITE_PLAYER_SIZE / 2;
     const int y = to_pixel(body->pos.y + body->size.y) - SPRITE_PLAYER_SIZE;
 
-    draw_scarf(renderer, anim, origin_x);
+    /* From behind on a ladder he is never mirrored, and the scarf's tail hangs
+     * down his back, in front of the drawing and a little shorter. */
+    const bool climbing = anim->frame >= PF_CLIMB_0 && anim->frame <= PF_CLIMB_3;
+    if (!climbing) {
+        draw_scarf(renderer, anim, origin_x, SCARF_NODES);
+    }
     draw_sprite(renderer, sheet, (SpriteId)anim->frame, x, y,
-                player->facing == FACING_LEFT);
+                !climbing && player->facing == FACING_LEFT);
+    if (climbing) {
+        draw_scarf(renderer, anim, origin_x, CLIMB_SCARF_NODES);
+    }
 }
 
 /* ---- Debug overlay ------------------------------------------------------ */

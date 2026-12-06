@@ -1,5 +1,6 @@
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "config.h"
@@ -15,15 +16,27 @@
 
 /* ---- Reading a generated level ------------------------------------------ */
 
-/* Row of the first ground tile in a column, or -1 for a column with none. */
+/*
+ * Row of the ground the path runs on in a column, or -1 for a column with none:
+ * the ground that reaches the bottom of the map. (The ledges of the terraces
+ * hang in the air above it, with open space beneath, and do not count.)
+ */
 static int surface_of(const TileMap *map, int col)
 {
-    for (int row = 0; row < map->rows; row++) {
-        if (tilemap_get(map, col, row) == TILE_GROUND) {
-            return row;
-        }
+    int row = map->rows - 1;
+    if (tilemap_get(map, col, row) != TILE_GROUND) {
+        return -1;
     }
-    return -1;
+    while (row > 0 && tilemap_get(map, col, row - 1) == TILE_GROUND) {
+        row--;
+    }
+    return row;
+}
+
+/* Nothing solid there (open air, or the rungs of a ladder). */
+static bool is_open(const TileMap *map, int col, int row)
+{
+    return !tile_type_is_solid(tilemap_get(map, col, row));
 }
 
 static bool column_is_empty(const TileMap *map, int col)
@@ -46,8 +59,7 @@ static bool is_plain(const TileMap *map, int col)
         return true;
     }
     const int top = surface_of(map, col);
-    return top >= 0 && tilemap_get(map, col, top - 1) == TILE_EMPTY &&
-           tilemap_get(map, col, top - 2) == TILE_EMPTY;
+    return top >= 0 && is_open(map, col, top - 1) && is_open(map, col, top - 2);
 }
 
 /* A step has no width: it is the column where the ground changes height. */
@@ -72,7 +84,7 @@ static int stack_height(const TileMap *map, int col)
     const int top = surface_of(map, col);
     int height = 0;
     while (top - 1 - height >= 0 &&
-           tilemap_get(map, col, top - 1 - height) != TILE_EMPTY) {
+           !is_open(map, col, top - 1 - height)) {
         height++;
     }
     return height;
@@ -185,7 +197,7 @@ static const char *level_problem(const Level *level, const LevelParams *p)
     /* Floating bricks keep well clear of every hazard. */
     for (int col = 0; col < map->cols; col++) {
         const int top = surface_of(map, col);
-        if (top < 0 || top < 3 || tilemap_get(map, col, top - 3) == TILE_EMPTY) {
+        if (top < 0 || top < 3 || is_open(map, col, top - 3)) {
             continue;
         }
         for (int d = -5; d <= 5; d++) {
@@ -421,6 +433,264 @@ static void test_next_seed_chains_without_repeating(void)
     CHECK(level_next_seed(7) == level_next_seed(7));
 }
 
+/* ---- Terraces ------------------------------------------------------------- */
+
+/* The ladders of a level: each run of ladder tiles in a column. */
+typedef struct LadderRun {
+    int col;
+    int top;        /* its highest tile */
+    int bottom;     /* its lowest tile */
+} LadderRun;
+
+static int ladder_runs(const TileMap *map, LadderRun *runs, int max)
+{
+    int count = 0;
+    for (int col = 0; col < map->cols; col++) {
+        for (int row = 0; row < map->rows; row++) {
+            if (tilemap_get(map, col, row) != TILE_LADDER) {
+                continue;
+            }
+            int bottom = row;
+            while (tilemap_get(map, col, bottom + 1) == TILE_LADDER) {
+                bottom++;
+            }
+            if (count < max) {
+                runs[count] = (LadderRun){ col, row, bottom };
+            }
+            count++;
+            row = bottom;
+        }
+    }
+    return count;
+}
+
+/* A stone or a present hanging above the path, not one of the floating ones
+ * at the usual height, which are three tiles up. */
+static bool is_ledge_tile(const TileMap *map, int col, int row)
+{
+    const TileType type = tilemap_get(map, col, row);
+    const int top = surface_of(map, col);
+    return (type == TILE_BRICK || type == TILE_PRESENT) && top >= 0 &&
+           top - row >= 5;
+}
+
+/* A row of stones and presents in the air: where it is and how long. */
+typedef struct Platform {
+    int row;
+    int first;
+    int last;
+} Platform;
+
+static int platforms_of(const TileMap *map, Platform *out, int max)
+{
+    int count = 0;
+    for (int row = 0; row < map->rows; row++) {
+        for (int col = 0; col < map->cols; col++) {
+            if (!is_ledge_tile(map, col, row)) {
+                continue;
+            }
+            int last = col;
+            while (is_ledge_tile(map, last + 1, row)) {
+                last++;
+            }
+            if (count < max) {
+                out[count] = (Platform){ row, col, last };
+            }
+            count++;
+            col = last;
+        }
+    }
+    return count;
+}
+
+/* What the terraces of a level promise; NULL when it all holds. */
+static const char *terraces_problem(const Level *level)
+{
+    const TileMap *map = &level->map;
+    static LadderRun runs[512];
+    static Platform platforms[512];
+    const int count = ladder_runs(map, runs, 512);
+    const int total = platforms_of(map, platforms, 512);
+    if (count > 512 || total > 512) {
+        return "implausibly many terraces";
+    }
+    for (int i = 0; i < count; i++) {
+        const LadderRun *run = &runs[i];
+        /* It stands on something... */
+        if (!tilemap_is_solid(map, run->col, run->bottom + 1)) {
+            return "ladder hangs in the air";
+        }
+        /* ...and leads to a row of stones: the one beside its top tile's foot is
+         * a brick (not a present he could break away), with open air over it. */
+        const int ledge_row = run->top + 1;
+        const bool on_left = tilemap_get(map, run->col - 1, ledge_row) == TILE_BRICK;
+        const bool on_right = tilemap_get(map, run->col + 1, ledge_row) == TILE_BRICK;
+        if (!on_left && !on_right) {
+            return "ladder leads nowhere";
+        }
+        const int beside = on_right ? run->col + 1 : run->col - 1;
+        for (int up = 1; up <= 2 && ledge_row - up >= 0; up++) {
+            if (tilemap_get(map, beside, ledge_row - up) != TILE_EMPTY) {
+                return "platform has no headroom";
+            }
+        }
+        if (tilemap_get(map, run->col, run->top - 1) != TILE_EMPTY) {
+            return "ladder runs into something above";
+        }
+        if (run->bottom - run->top < 3) {
+            return "ladder too short";
+        }
+    }
+    /* Every platform can be reached: by a ladder at one end, or by a jump up
+     * from a platform that has one. */
+    for (int i = 0; i < total; i++) {
+        const Platform *pl = &platforms[i];
+        bool by_ladder = false;
+        for (int r = 0; r < count && !by_ladder; r++) {
+            by_ladder = runs[r].top + 1 == pl->row &&
+                        (runs[r].col == pl->first - 1 || runs[r].col == pl->last + 1);
+        }
+        if (by_ladder) {
+            continue;
+        }
+        bool by_jump = false;
+        for (int k = 0; k < total && !by_jump; k++) {
+            const Platform *low = &platforms[k];
+            if (low->row != pl->row + TERRACE_STEP_ROWS) {
+                continue;
+            }
+            const int gap_right = pl->first - low->last - 1;      /* it is to the right */
+            const int gap_left = low->first - pl->last - 1;       /* or to the left */
+            const int gap = gap_right >= 0 ? gap_right : gap_left;
+            if (gap < TERRACE_STEP_GAP_MIN || gap > TERRACE_STEP_GAP_MAX) {
+                continue;
+            }
+            /* The stone he lands on is a brick, and the ladder one is a ladder's. */
+            const int land = gap_right >= 0 ? pl->first : pl->last;
+            by_jump = tilemap_get(map, land, pl->row) == TILE_BRICK;
+        }
+        if (!by_jump) {
+            return "platform with no way up";
+        }
+    }
+    return NULL;
+}
+
+static void test_terraces_keep_their_promises(void)
+{
+    int terraced = 0;
+    int two_levels = 0;
+    int presents = 0;
+    int stones = 0;
+    for (uint32_t seed = 1; seed <= 60; seed++) {
+        const LevelParams params = level_params_for_difficulty((float)(seed % 5) / 4.0f);
+        Level level;
+        CHECK(level_generate(&level, &params, seed));
+        const char *problem = terraces_problem(&level);
+        if (problem != NULL) {
+            fprintf(stderr, "  seed %u: %s\n", (unsigned)seed, problem);
+        }
+        CHECK(problem == NULL);
+
+        static Platform platforms[512];
+        const int total = platforms_of(&level.map, platforms, 512);
+        terraced += total > 0 ? 1 : 0;
+        for (int i = 0; i < total && i < 512; i++) {
+            const int top = surface_of(&level.map, platforms[i].first);
+            two_levels += top - platforms[i].row > TERRACE_ROWS_ABOVE ? 1 : 0;
+            for (int c = platforms[i].first; c <= platforms[i].last; c++) {
+                const bool present = tilemap_get(&level.map, c, platforms[i].row) ==
+                                     TILE_PRESENT;
+                presents += present ? 1 : 0;
+                stones += present ? 0 : 1;
+            }
+        }
+        level_free(&level);
+    }
+    CHECK(terraced >= 50);              /* nearly every level has a few */
+    CHECK(two_levels >= 20);            /* and many have a second level */
+    CHECK(stones > 0 && presents > 0);  /* of both kinds of block */
+    CHECK(presents * 2 < stones);       /* mostly stone */
+}
+
+static void test_terraces_leave_the_path_alone(void)
+{
+    LevelParams bare = level_params_for_difficulty(0.5f);
+    bare.terrace_percent = 0;
+    const LevelParams full = level_params_for_difficulty(0.5f);
+    for (uint32_t seed = 1; seed <= 12; seed++) {
+        Level a;
+        Level b;
+        CHECK(level_generate(&a, &bare, seed));
+        CHECK(level_generate(&b, &full, seed));
+        CHECK(ladder_runs(&a.map, NULL, 0) == 0);
+        /* Everything the plain level has is still there, unmoved; terraces
+         * only add stones, presents and ladders to what was open air. */
+        for (int col = 0; col < a.map.cols; col++) {
+            for (int row = 0; row < a.map.rows; row++) {
+                const TileType was = tilemap_get(&a.map, col, row);
+                const TileType now = tilemap_get(&b.map, col, row);
+                CHECK(was == now || (was == TILE_EMPTY &&
+                                     (now == TILE_BRICK || now == TILE_PRESENT ||
+                                      now == TILE_LADDER)));
+            }
+        }
+        level_free(&a);
+        level_free(&b);
+    }
+}
+
+static void test_terraces_are_off_when_asked(void)
+{
+    LevelParams none = level_params_for_difficulty(0.3f);
+    none.terrace_percent = 0;
+    LevelParams always = level_params_for_difficulty(0.3f);
+    always.terrace_percent = 100;
+    int none_ladders = 0;
+    int always_ladders = 0;
+    for (uint32_t seed = 1; seed <= 10; seed++) {
+        Level level;
+        CHECK(level_generate(&level, &none, seed));
+        none_ladders += ladder_runs(&level.map, NULL, 0);
+        level_free(&level);
+        CHECK(level_generate(&level, &always, seed));
+        always_ladders += ladder_runs(&level.map, NULL, 0);
+        CHECK(terraces_problem(&level) == NULL);
+        level_free(&level);
+    }
+    CHECK(none_ladders == 0);
+    CHECK(always_ladders > 30);
+}
+
+static void test_scenery_stays_on_the_path_and_off_the_ladders(void)
+{
+    for (uint32_t seed = 1; seed <= 40; seed++) {
+        const LevelParams params = level_params_for_difficulty(0.2f);
+        Level level;
+        CHECK(level_generate(&level, &params, seed));
+        const TileMap *map = &level.map;
+        for (int i = 0; i < MAX_CANES; i++) {
+            const Cane *cane = &level.canes.items[i];
+            if (cane->active) {
+                const int col = (int)(cane->base.x / (float)TILE_SIZE);
+                const int row = (int)(cane->base.y / (float)TILE_SIZE);
+                CHECK(surface_of(map, col) == row);     /* on the ground, not a ledge */
+                CHECK(tilemap_get(map, col, row - 1) == TILE_EMPTY);
+            }
+        }
+        for (int i = 0; i < MAX_TREES; i++) {
+            const Tree *tree = &level.trees.items[i];
+            if (tree->active) {
+                const int col = (int)(tree->base.x / (float)TILE_SIZE);
+                const int row = (int)(tree->base.y / (float)TILE_SIZE);
+                CHECK(surface_of(map, col) == row);
+                CHECK(tilemap_get(map, col, row - 1) != TILE_LADDER);
+            }
+        }
+        level_free(&level);
+    }
+}
+
 /* ---- A bot that plays the real game ------------------------------------- */
 
 typedef struct BotRun {
@@ -565,5 +835,9 @@ void test_levelgen(void)
     test_hand_edited_parameters_cannot_break_a_level();
     test_tweaking_one_knob_does_what_it_says();
     test_next_seed_chains_without_repeating();
+    test_terraces_keep_their_promises();
+    test_terraces_leave_the_path_alone();
+    test_terraces_are_off_when_asked();
+    test_scenery_stays_on_the_path_and_off_the_ladders();
     test_a_simple_bot_finishes_every_level();
 }

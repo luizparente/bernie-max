@@ -165,6 +165,39 @@
 #define DEBRIS_SPIN_MAX          12.0f
 #define DEBRIS_LIFETIME           1.6f  /* long enough to fall off the screen */
 
+/*
+ * ---- Ladders and upper levels -----------------------------------------------
+ * Over the flat stretches of the path hang terraces made of stone bricks and
+ * presents (the same blocks as the floating ones). The first level is a row of
+ * them about 5 tiles over the ground, out of reach of a jump, with a wooden
+ * ladder beside one end. Sometimes a second level of stones stands further
+ * along, a little higher, and Bernie jumps up to it from the end of the first.
+ * Up (or W) on a ladder grabs it; he climbs with Up and Down, steps off at the
+ * top toward the platform, and jumps off with Space or Z. While he hangs there
+ * he cannot punch or throw.
+ */
+#define PLAYER_CLIMB_SPEED        58.0f /* px/s up a ladder */
+#define PLAYER_CLIMB_DOWN_SPEED   80.0f /* ...and down */
+#define PLAYER_CLIMB_SNAP         140.0f/* px/s he is drawn onto the ladder's middle */
+#define PLAYER_CLIMB_STEP_PX       6.0f /* climbed per frame of the climbing cycle */
+#define PLAYER_CLIMB_MOUNT_REACH   4.0f /* near the top by this much, a sideways press steps off */
+#define PLAYER_CLIMB_MOUNT_HOP    70.0f /* the little hop that carries him onto the platform */
+#define PLAYER_CLIMB_MOUNT_SPEED  80.0f
+#define PLAYER_CLIMB_JUMP_SCALE    0.8f /* a jump off a ladder, as a share of a full one */
+#define TERRACE_ROWS_ABOVE         5    /* a platform's top is this many tiles over the ground */
+#define TERRACE_MIN_COLS           4
+#define TERRACE_MAX_COLS          10
+#define TERRACE_PRESENT_PERCENT   22    /* share of a platform's stones that are presents */
+#define TERRACE_MARGIN_COLS        2    /* clear of the ends of its flat stretch */
+#define TERRACE_EDGE_COLS          8    /* none this close to the start or the goal */
+#define TERRACE_SECOND_PERCENT    55    /* a second level, where there is room for it */
+#define TERRACE_STEP_ROWS          2    /* ...this many tiles higher: a jump up (see levelgen.h) */
+#define TERRACE_STEP_GAP_MIN       1    /* ...with this much air between the two levels */
+#define TERRACE_STEP_GAP_MAX       2
+#define TERRACE_UPPER_MIN_COLS     3
+#define TERRACE_UPPER_MAX_COLS     6
+#define TERRACE_UPPER_PRESENT_PERCENT 35
+
 /* ---- Camera ------------------------------------------------------------- */
 /*
  * Bernie moves freely inside a dead zone, measured from the left edge of the
