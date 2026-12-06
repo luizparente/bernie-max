@@ -88,8 +88,15 @@ typedef struct PresentDip {
     float calm;         /* 0..1: how much the hover is held still by the load */
 } PresentDip;
 
+/* One snowman's scarf, blowing in the wind (the same chain as Bernie's). */
+typedef struct SnowmanScarf {
+    bool ready;                         /* hung from its tie point yet */
+    ScarfNode nodes[SNOWMAN_SCARF_NODES];
+} SnowmanScarf;
+
 typedef struct Fx {
     BernieAnim bernie;                  /* his frame and his scarf */
+    SnowmanScarf snow_scarves[MAX_SNOWMEN];   /* by snowman index */
     float time;                         /* seconds since the effects began */
     int view_w;
     Rng rng;
@@ -151,6 +158,13 @@ float fx_support_lift(const Fx *fx, const TileMap *map, Rect body);
 
 /* The present variant (see tilestyle.h) debris piece `index` came from. */
 int fx_debris_look(const Fx *fx, int index);
+
+/*
+ * The wind at snowman `index` now, in px/tick^2 blowing toward +x: a steady
+ * breeze that gusts and dies down, each snowman in its own phase. It pushes the
+ * scarves; nothing else uses it.
+ */
+float fx_wind(const Fx *fx, int index);
 
 /* How far through its life a particle is, 0 (new) to 1 (about to vanish). */
 float particle_progress(const Particle *particle);

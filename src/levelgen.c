@@ -395,7 +395,32 @@ static void put_ladder(TileMap *map, int col, int top_row, int bottom_row)
  * Bernie jumps. The whole thing is placed at a random spot and mirrored at
  * random, so the ladder can be on either side.
  */
-static void build_terrace(TileMap *map, Rng *rng, int first, int last,
+/* Rows a snowman needs above the stones it stands on, to fit under the top. */
+static int snowman_rows(void)
+{
+    return (snowman_height() + TILE_SIZE - 1) / TILE_SIZE;
+}
+
+/*
+ * A snowman on the stone at (col, row), the top of a platform: the stone is
+ * made a brick (a present could be broken from under it), and the snowman
+ * faces, wears its twigs and ties its scarf by chance, from a stream of its
+ * own so the terraces never depend on it.
+ */
+static void put_snowman(TileMap *map, Rng *srng, SnowmanField *snowmen, int col,
+                        int row)
+{
+    tilemap_set(map, col, row, TILE_BRICK);
+    const Vec2 base = { ((float)col + 0.5f) * (float)TILE_SIZE,
+                        (float)(row * TILE_SIZE) + 1.0f };   /* sunk into the snow */
+    const bool mirrored = rng_percent(srng, 50);
+    const int look = rng_range(srng, 0, SNOWMAN_LOOKS - 1);
+    const int colour = rng_range(srng, 0, SNOWMAN_SCARF_COLOURS - 1);
+    (void)snowmen_add(snowmen, base, mirrored, look, colour);
+}
+
+static void build_terrace(TileMap *map, Rng *rng, Rng *srng,
+                          SnowmanField *snowmen, int first, int last,
                           int surface)
 {
     const int room = last - first + 1;
@@ -407,7 +432,7 @@ static void build_terrace(TileMap *map, Rng *rng, int first, int last,
     int gap = 0;
     int upper = 0;
     /* A second level, if the stone row, the gap and it all fit with the ladder. */
-    if (upper_row >= 2 && rng_percent(rng, TERRACE_SECOND_PERCENT)) {
+    if (upper_row >= snowman_rows() && rng_percent(rng, TERRACE_SECOND_PERCENT)) {
         gap = rng_range(rng, TERRACE_STEP_GAP_MIN, TERRACE_STEP_GAP_MAX);
         upper = rng_range(rng, TERRACE_UPPER_MIN_COLS, TERRACE_UPPER_MAX_COLS);
         count = rng_range(rng, TERRACE_MIN_COLS, TERRACE_MAX_COLS - 3);
@@ -440,9 +465,17 @@ static void build_terrace(TileMap *map, Rng *rng, int first, int last,
         upper_land = upper_near;
         put_stones(map, rng, upper_first, upper, upper_row, upper_land, -1,
                    TERRACE_UPPER_PRESENT_PERCENT);
+        /* One stands on the upper stones too, not at either end (where he
+         * lands, or where it would stand half in the air). */
+        put_snowman(map, srng, snowmen,
+                    rng_range(srng, upper_first + 1, upper_first + upper - 2),
+                    upper_row);
     }
     put_stones(map, rng, stones_first, count, top, stones_near_ladder,
                stones_far_end, TERRACE_PRESENT_PERCENT);
+    /* And on the first level, between the ladder's end and the jump's end. */
+    put_snowman(map, srng, snowmen,
+                rng_range(srng, stones_first + 1, stones_first + count - 2), top);
 }
 
 /*
@@ -458,6 +491,8 @@ static void carve_terraces(Level *level, const LevelParams *p, uint32_t seed)
     TileMap *map = &level->map;
     Rng rng;
     rng_seed(&rng, rng_hash(seed ^ 0x7E44ACE5u));
+    Rng snow_rng;
+    rng_seed(&snow_rng, rng_hash(seed ^ 0x5A0B7A11u));
     const int needed = TERRACE_ROWS_ABOVE;             /* clear rows */
     const int last_col = level->goal_col - TERRACE_EDGE_COLS;
     int col = SPAWN_COL + TERRACE_EDGE_COLS;
@@ -476,8 +511,10 @@ static void carve_terraces(Level *level, const LevelParams *p, uint32_t seed)
         const int first = col + TERRACE_MARGIN_COLS;
         const int last = end - TERRACE_MARGIN_COLS;
         if (last - first + 1 >= TERRACE_MIN_COLS + 1 &&
+            surface - TERRACE_ROWS_ABOVE >= snowman_rows() &&
             rng_percent(&rng, p->terrace_percent)) {
-            build_terrace(map, &rng, first, last, surface);
+            build_terrace(map, &rng, &snow_rng, &level->snowmen, first, last,
+                          surface);
         }
         col = end + 1;
     }

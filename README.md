@@ -293,6 +293,17 @@ finished).
   of the first level and jumps up to it. The stone he lands on is a brick too.
   Tests prove every platform has a way up (a ladder, or a jump up from one that
   has a ladder), and a player test makes the widest jump.
+- **Snowmen** (`snowman.[ch]`): one stands on top of every platform, first and
+  second level alike, on a stone that is always a brick and never the ladder's
+  or the landing one. Two snowballs (the bottom one the biggest), a top hat, two
+  coal eyes with a glint, rosy cheek, carrot nose, coal smile and buttons, forked
+  twig arms ("gravetos") and a red-banded top hat with a gold buckle, shaded like
+  the moon is lighting them; 35% taller than the biggest penguin
+  (`SNOWMAN_SCALE`), hat included. A second level needs 3 clear rows to the top. Each is random from a stream of its own: which
+  way it faces, one of 3 twig shapes, and a scarf of one solid colour out of 8
+  (never Bernie's red and white). The scarf is the same Verlet chain as his
+  (`scarf.[ch]`, shared) and blows in a gusty wind (`fx_wind`, each snowman in its
+  own phase). They are scenery: drawn behind Bernie, no collision.
 - **Ladders** are 20 px wide (a tile and 2 px each side, drawn over what stands
   beside them), and rise one tile above the platform they serve.
 - **Scenery:** canes, pines and penguins stay on the snowy ground path, and none

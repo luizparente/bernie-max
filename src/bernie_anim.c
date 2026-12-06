@@ -35,11 +35,7 @@
 
 /* ---- Scarf: a short chain, dragged through the air ---------------------- */
 
-#define SCARF_SPACING         1.9f
-#define SCARF_DRAG            0.835f  /* share of speed kept each tick */
-#define SCARF_SAG             0.075f  /* px/tick^2 pulling it down */
 #define SCARF_FLUTTER         0.10f   /* px/tick^2 of ripple at full speed */
-#define SCARF_ITERATIONS      4
 #define NECK_SIDE_RATE        0.28f   /* how fast the scarf swings round */
 #define SCARF_RESET_DISTANCE  40.0f   /* farther than this: he was teleported */
 #define CLIMB_NECK_X          1.0f    /* the knot's place on his back, px right of the spine */
@@ -352,11 +348,7 @@ static Vec2 neck_position(const BernieAnim *anim, const Player *player)
 
 static void hang_scarf(BernieAnim *anim)
 {
-    for (int i = 0; i < SCARF_NODES; i++) {
-        const Vec2 p = { anim->neck.x, anim->neck.y + (float)i * SCARF_SPACING };
-        anim->scarf[i].pos = p;
-        anim->scarf[i].prev = p;
-    }
+    scarf_hang(anim->scarf, SCARF_NODES, anim->neck);
 }
 
 static void update_scarf(BernieAnim *anim, const Player *player)
@@ -390,37 +382,7 @@ static void update_scarf(BernieAnim *anim, const Player *player)
     }
     anim->climb_seen = player->climb_distance;
 
-    anim->scarf[0].prev = anim->scarf[0].pos;
-    anim->scarf[0].pos = anim->neck;
-    for (int i = 1; i < SCARF_NODES; i++) {
-        ScarfNode *n = &anim->scarf[i];
-        const Vec2 v = { (n->pos.x - n->prev.x) * SCARF_DRAG,
-                         (n->pos.y - n->prev.y) * SCARF_DRAG };
-        n->prev = n->pos;
-        n->pos.x += v.x + sway * (float)i / (float)SCARF_NODES;
-        n->pos.y += v.y + SCARF_SAG +
-                    flutter * sinf(anim->time * 19.0f + (float)i * 0.9f);
-    }
-    for (int pass = 0; pass < SCARF_ITERATIONS; pass++) {
-        for (int i = 1; i < SCARF_NODES; i++) {
-            ScarfNode *a = &anim->scarf[i - 1];
-            ScarfNode *b = &anim->scarf[i];
-            const float sx = b->pos.x - a->pos.x;
-            const float sy = b->pos.y - a->pos.y;
-            const float len = sqrtf(sx * sx + sy * sy);
-            if (len < 0.0001f) {
-                continue;
-            }
-            const float pull = (len - SCARF_SPACING) / len;
-            /* The first link is pinned at the neck; the rest share the error. */
-            const float wa = i == 1 ? 0.0f : 0.5f;
-            const float wb = i == 1 ? 1.0f : 0.5f;
-            a->pos.x += sx * pull * wa;
-            a->pos.y += sy * pull * wa;
-            b->pos.x -= sx * pull * wb;
-            b->pos.y -= sy * pull * wb;
-        }
-    }
+    scarf_step(anim->scarf, SCARF_NODES, anim->neck, flutter, anim->time, sway);
 }
 
 /* ---- Public API --------------------------------------------------------- */

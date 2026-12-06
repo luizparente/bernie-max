@@ -50,6 +50,7 @@ static bool load_generated_level(Game *game)
     game->canes = level.canes;
     game->enemies = level.enemies;
     game->trees = level.trees;
+    game->snowmen = level.snowmen;
     game->spawn = level.spawn;
     game->goal_col = level.goal_col;
     game->goal_row = level.goal_row;

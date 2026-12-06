@@ -669,6 +669,34 @@ void fx_init(Fx *fx, int view_w, uint32_t seed)
     bernie_anim_init(&fx->bernie, seed);
 }
 
+float fx_wind(const Fx *fx, int index)
+{
+    const float phase = (float)index * 2.399f;      /* each in a phase of its own */
+    return SNOWMAN_WIND_MEAN +
+           SNOWMAN_WIND_GUST * (0.6f * sinf(fx->time * 1.1f + phase) +
+                                0.4f * sinf(fx->time * 2.9f + phase * 1.7f));
+}
+
+/* Blows every snowman's scarf on one tick. */
+static void update_snowman_scarves(Fx *fx, const Game *game)
+{
+    for (int i = 0; i < MAX_SNOWMEN; i++) {
+        const Snowman *snowman = &game->snowmen.items[i];
+        SnowmanScarf *scarf = &fx->snow_scarves[i];
+        if (!snowman->active) {
+            scarf->ready = false;
+            continue;
+        }
+        const Vec2 neck = snowman_neck(snowman);
+        if (!scarf->ready) {
+            scarf_hang(scarf->nodes, SNOWMAN_SCARF_NODES, neck);
+            scarf->ready = true;
+        }
+        scarf_step(scarf->nodes, SNOWMAN_SCARF_NODES, neck, SNOWMAN_FLUTTER,
+                   fx->time + (float)i, fx_wind(fx, i));
+    }
+}
+
 void fx_update(Fx *fx, const Game *game)
 {
     fx->time += TICK_DT;
@@ -680,6 +708,7 @@ void fx_update(Fx *fx, const Game *game)
         memset(fx->last_projectile, 0, sizeof fx->last_projectile);
         memset(fx->trail_ticks, 0, sizeof fx->trail_ticks);
         memset(fx->dips, 0, sizeof fx->dips);
+        memset(fx->snow_scarves, 0, sizeof fx->snow_scarves);
         for (int i = 0; i < MAX_CANES; i++) {
             fx->cane_standing[i] = game->canes.items[i].active;
         }
@@ -695,6 +724,7 @@ void fx_update(Fx *fx, const Game *game)
     }
 
     bernie_anim_update(&fx->bernie, &game->player);
+    update_snowman_scarves(fx, game);
     update_flakes(fx);
     update_shooting_star(fx);
     update_particles(fx);

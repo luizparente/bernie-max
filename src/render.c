@@ -336,6 +336,77 @@ static void draw_trees(SDL_Renderer *renderer, const SpriteSheet *sheet,
     }
 }
 
+static void draw_scarf_chain(SDL_Renderer *renderer, const ScarfNode *nodes,
+                             int count, int origin_x, uint32_t outline,
+                             const uint32_t stripe[2],
+                             const uint32_t stripe_shade[2]);
+
+/* A horizontal run of pixels in one colour. */
+static void fill_row(SDL_Renderer *renderer, int x, int y, int w, uint32_t rgb)
+{
+    SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb),
+                           (Uint8)rgb_b(rgb), 255);
+    const SDL_Rect run = { x, y, w, 1 };
+    SDL_RenderFillRect(renderer, &run);
+}
+
+/*
+ * Snowmen on their platforms: the picture, then the scarf in its colour: a band
+ * round the neck and a tail that blows in the wind (see fx_wind). Behind Bernie,
+ * who walks past them. The sprite's snow line is SNOWMAN_PAD_BELOW rows above
+ * its bottom, level with the base.
+ */
+static void draw_snowmen(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                         const Fx *fx, const SnowmanField *snowmen, int origin_x,
+                         int view_w)
+{
+    for (int i = 0; i < MAX_SNOWMEN; i++) {
+        const Snowman *snowman = &snowmen->items[i];
+        if (!snowman->active) {
+            continue;
+        }
+        const SpriteId id = sprite_snowman(snowman->look);
+        const SDL_Rect *src = &sheet->rects[id];
+        const int x = origin_x + to_pixel(snowman->base.x) - src->w / 2;
+        if (x > view_w || x + src->w < 0) {
+            continue;
+        }
+        draw_sprite(renderer, sheet, id, x,
+                    to_pixel(snowman->base.y) - (src->h - SNOWMAN_PAD_BELOW),
+                    snowman->mirrored);
+
+        /* One solid colour, shaded a step for the links and the band's underside. */
+        const uint32_t rgb = snowman_scarf_rgb(snowman->scarf_colour);
+        const uint32_t shade = rgb_mix(rgb, 0x000000, 70);
+        const uint32_t outline = rgb_mix(rgb, 0x000000, 150);
+        const uint32_t stripe[2] = { rgb, rgb };
+        const uint32_t stripe_shade[2] = { shade, shade };
+
+        /* The wrap round the neck: three rows with rounded ends, a lit top and a
+         * shaded underside, and a knot at the back where the tail is tied. */
+        const Vec2 neck = snowman_neck(snowman);
+        const int half = snowman_head_diameter() / 2 - 1;
+        const int centre = origin_x + to_pixel(snowman->base.x);
+        const int top = to_pixel(neck.y) - 1;
+        const uint32_t lit = rgb_mix(rgb, 0xffffff, 70);
+        const uint32_t rows[3] = { lit, rgb, shade };
+        fill_row(renderer, centre - half + 1, top - 1, 2 * half - 2, outline);
+        for (int row = 0; row < 3; row++) {
+            fill_row(renderer, centre - half - 1, top + row, 2 * half + 2, outline);
+            fill_row(renderer, centre - half, top + row, 2 * half, rows[row]);
+        }
+        fill_row(renderer, centre - half + 1, top + 3, 2 * half - 2, outline);
+        const int knot = origin_x + to_pixel(neck.x) - 1;
+        fill_row(renderer, knot - 1, top - 1, 4, outline);
+        fill_row(renderer, knot, top, 2, shade);
+        fill_row(renderer, knot, top + 1, 2, shade);
+
+        draw_scarf_chain(renderer, fx->snow_scarves[i].nodes,
+                         SNOWMAN_SCARF_NODES, origin_x, outline, stripe,
+                         stripe_shade);
+    }
+}
+
 /* The candy-cane pole that ends the level, standing on the ground. */
 static void draw_goal(SDL_Renderer *renderer, const SpriteSheet *sheet,
                       const Game *game, int origin_x, float time)
@@ -612,38 +683,49 @@ static void draw_held_cane(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_sprite(renderer, sheet, k_look[held].id, origin_x + x, y, left);
 }
 
+/*
+ * A scarf's chain as 2px links, outlined, the first `count` of `nodes`; the
+ * links take the colours of `stripe` in turn, each with a shaded corner away
+ * from the moon.
+ */
+static void draw_scarf_chain(SDL_Renderer *renderer, const ScarfNode *nodes,
+                             int count, int origin_x, uint32_t outline,
+                             const uint32_t stripe[2],
+                             const uint32_t stripe_shade[2])
+{
+    /* Outlines first, so a link never paints over its neighbour's colour. */
+    SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(outline),
+                           (Uint8)rgb_g(outline), (Uint8)rgb_b(outline), 255);
+    for (int i = 1; i < count; i++) {
+        const SDL_Rect box = { origin_x + to_pixel(nodes[i].pos.x) - 2,
+                               to_pixel(nodes[i].pos.y) - 2, 4, 4 };
+        SDL_RenderFillRect(renderer, &box);
+    }
+    for (int i = count - 1; i >= 1; i--) {
+        const int x = origin_x + to_pixel(nodes[i].pos.x) - 1;
+        const int y = to_pixel(nodes[i].pos.y) - 1;
+        const int colour = i % 2;
+        SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(stripe[colour]),
+                               (Uint8)rgb_g(stripe[colour]),
+                               (Uint8)rgb_b(stripe[colour]), 255);
+        const SDL_Rect fill = { x, y, 2, 2 };
+        SDL_RenderFillRect(renderer, &fill);
+        SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(stripe_shade[colour]),
+                               (Uint8)rgb_g(stripe_shade[colour]),
+                               (Uint8)rgb_b(stripe_shade[colour]), 255);
+        const SDL_Rect shade = { x + 1, y + 1, 1, 1 };    /* away from the moon */
+        SDL_RenderFillRect(renderer, &shade);
+    }
+}
+
 /* The red-and-white scarf: a chain of 2px links, outlined, tail behind him. */
 static void draw_scarf(SDL_Renderer *renderer, const BernieAnim *anim,
                        int origin_x, int nodes)
 {
-    static const uint32_t k_outline = 0x2a1022;
     static const uint32_t k_stripe[2] = { 0xf4eef4, 0xe0352b };
     static const uint32_t k_stripe_shade[2] = { 0xb9bfe0, 0xa5232c };
-
-    /* Outlines first, so a link never paints over its neighbour's colour. */
-    SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(k_outline),
-                           (Uint8)rgb_g(k_outline), (Uint8)rgb_b(k_outline),
-                           255);
-    for (int i = 1; i < nodes; i++) {
-        const SDL_Rect box = { origin_x + to_pixel(anim->scarf[i].pos.x) - 2,
-                               to_pixel(anim->scarf[i].pos.y) - 2, 4, 4 };
-        SDL_RenderFillRect(renderer, &box);
-    }
-    for (int i = nodes - 1; i >= 1; i--) {
-        const int x = origin_x + to_pixel(anim->scarf[i].pos.x) - 1;
-        const int y = to_pixel(anim->scarf[i].pos.y) - 1;
-        const int colour = i % 2;
-        SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(k_stripe[colour]),
-                               (Uint8)rgb_g(k_stripe[colour]),
-                               (Uint8)rgb_b(k_stripe[colour]), 255);
-        const SDL_Rect fill = { x, y, 2, 2 };
-        SDL_RenderFillRect(renderer, &fill);
-        SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(k_stripe_shade[colour]),
-                               (Uint8)rgb_g(k_stripe_shade[colour]),
-                               (Uint8)rgb_b(k_stripe_shade[colour]), 255);
-        const SDL_Rect shade = { x + 1, y + 1, 1, 1 };    /* away from the moon */
-        SDL_RenderFillRect(renderer, &shade);
-    }
+    draw_scarf_chain(renderer, anim->scarf, nodes, origin_x, 0x2a1022, k_stripe,
+                     k_stripe_shade);
 }
 
 static void draw_player(SDL_Renderer *renderer, const SpriteSheet *sheet,
@@ -1096,6 +1178,7 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_present_glows(renderer, sheet, fx, &game->map, origin_x, view_w);
     draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, false);
     draw_tiles(renderer, sheet, fx, &game->map, origin_x, view_w, time);
+    draw_snowmen(renderer, sheet, fx, &game->snowmen, origin_x, view_w);
     draw_player_shadow(renderer, sheet, game, origin_x);
     draw_enemies(renderer, sheet, game, fx, origin_x, view_w);
     draw_projectiles(renderer, sheet, &game->projectiles, origin_x);

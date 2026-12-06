@@ -82,6 +82,11 @@ typedef enum SpriteId {
     SPRITE_TREE_0,
     SPRITE_TREE_LAST = SPRITE_TREE_0 + TREE_SIZES * TREE_LOOKS - 1,
 
+    /* Snowmen without their scarves (those are drawn on top, in the colour and
+     * the wind of each): SNOWMAN_LOOKS twig-arm shapes, facing right. */
+    SPRITE_SNOWMAN_0,
+    SPRITE_SNOWMAN_LAST = SPRITE_SNOWMAN_0 + SNOWMAN_LOOKS - 1,
+
     SPRITE_SHADOW_0,            /* a blob shadow: large, medium, small */
     SPRITE_PUFF_0 = SPRITE_SHADOW_0 + SHADOW_SIZES,    /* dust balls, small to large */
 
@@ -123,6 +128,17 @@ enum { TREE_PAD_X = 3, TREE_PAD_TOP = 1, TREE_PAD_BELOW = 2 };
 
 /* The sprite for a tree of size step `size` and snow pattern `look`. */
 SpriteId sprite_tree(int size, int look);
+
+/*
+ * A snowman sprite is its height (SNOWMAN_SCALE times the biggest penguin's) tall, plus
+ * SNOWMAN_PAD_BELOW rows under the snow, and the bottom ball's width plus
+ * SNOWMAN_PAD_X columns each side for the twig arms. To place one, the middle
+ * column is the snowman's, and the snow line is SNOWMAN_PAD_BELOW rows above the
+ * sprite's bottom.
+ */
+enum { SNOWMAN_PAD_X = 12, SNOWMAN_PAD_BELOW = 1 };
+
+SpriteId sprite_snowman(int look);
 
 typedef enum PenguinFrame {
     PENGUIN_STAND,

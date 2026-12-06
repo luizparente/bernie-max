@@ -19,16 +19,12 @@
 #include "player.h"
 #include "player_frames.h"
 #include "rng.h"
+#include "scarf.h"
 
 enum {
     SCARF_NODES = 7,    /* a chain from the neck to the tip of the scarf */
     CLIMB_SCARF_NODES = 5   /* ...of which the tail down his back on a ladder shows this many */
 };
-
-typedef struct ScarfNode {
-    Vec2 pos;           /* world pixels */
-    Vec2 prev;          /* last tick's position (Verlet integration) */
-} ScarfNode;
 
 typedef struct BernieAnim {
     PlayerFrame frame;              /* what to draw right now */

@@ -198,6 +198,23 @@
 #define TERRACE_UPPER_MAX_COLS     6
 #define TERRACE_UPPER_PRESENT_PERCENT 35
 
+/*
+ * ---- Snowmen ------------------------------------------------------------------
+ * One stands on top of every terrace platform: two snowballs, the bottom one
+ * the biggest, a top hat, two stones for eyes, a carrot nose, twig arms and a
+ * scarf of one random solid colour that blows in the wind like Bernie's. Their
+ * height (hat included) is SNOWMAN_SCALE times the biggest penguin's.
+ */
+#define SNOWMAN_LOOKS              3    /* twig arm shapes */
+#define SNOWMAN_SCARF_COLOURS      8
+#define SNOWMAN_SCALE              1.35f /* times the biggest penguin's height */
+#define SNOWMAN_BODY_SHARE         0.50f /* the bottom ball's diameter, of the height... */
+#define SNOWMAN_HEAD_SHARE         0.36f /* ...and the head's */
+#define SNOWMAN_SCARF_NODES        7    /* links in its scarf */
+#define SNOWMAN_WIND_MEAN          0.050f /* px/tick^2 blowing toward +x, on average... */
+#define SNOWMAN_WIND_GUST          0.075f /* ...rising and falling by this much */
+#define SNOWMAN_FLUTTER            0.030f /* ripple at a still moment: wind is never still */
+
 /* ---- Camera ------------------------------------------------------------- */
 /*
  * Bernie moves freely inside a dead zone, measured from the left edge of the
@@ -250,6 +267,7 @@
  * behind others, picked at random for each tree.
  */
 #define MAX_TREES                400
+#define MAX_SNOWMEN              256   /* one stands on every terrace platform */
 #define TREE_SIZES                 8    /* random heights, shortest to tallest... */
 #define TREE_MIN_HEIGHT           36.0f /* ...from about 1.6 times Bernie... */
 #define TREE_MAX_HEIGHT           72.0f /* ...to over three times him */

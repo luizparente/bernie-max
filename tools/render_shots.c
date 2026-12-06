@@ -935,6 +935,90 @@ static bool shoot_climb_zoom(const char *dir)
     return ok;
 }
 
+/*
+ * Snowmen: first the size comparison (the three twig looks beside Bernie and
+ * the biggest penguin, as the pictures are), then one in the real scene across
+ * a few moments to show the scarf in the wind.
+ */
+static bool shoot_snowmen(const char *dir)
+{
+    enum { CROP_W = 56, CROP_H = 52, ZOOM = 6, FRAMES = 6, EVERY = 45 };
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    SDL_Renderer *r = canvas.renderer;
+    bool ok = true;
+
+    SDL_SetRenderDrawColor(r, 52, 62, 98, 255);
+    SDL_RenderClear(r);
+    const int base = 60;
+    int x = 6;
+    const SDL_Rect bernie = canvas.sheet.rects[PF_IDLE_0];
+    const SDL_Rect to_b = { x, base - bernie.h, bernie.w, bernie.h };
+    SDL_RenderCopy(r, canvas.sheet.atlas, &bernie, &to_b);
+    x += bernie.w + 4;
+    const SpriteId penguin = sprite_penguin(ENEMY_SIZES - 1, PENGUIN_STAND);
+    const SDL_Rect pg = canvas.sheet.rects[penguin];
+    const SDL_Rect to_p = { x, base - (pg.h - 1), pg.w, pg.h };
+    SDL_RenderCopy(r, canvas.sheet.atlas, &pg, &to_p);
+    x += pg.w + 8;
+    for (int look = 0; look < SNOWMAN_LOOKS; look++) {
+        const SDL_Rect from = canvas.sheet.rects[sprite_snowman(look)];
+        const SDL_Rect to = { x, base - (from.h - SNOWMAN_PAD_BELOW), from.w, from.h };
+        SDL_RenderCopy(r, canvas.sheet.atlas, &from, &to);
+        x += from.w;
+    }
+    SDL_SetRenderDrawColor(r, 235, 240, 255, 255);              /* the snow line */
+    SDL_RenderDrawLine(r, 0, base, view.width, base);
+    ok = ok && save_canvas(&canvas, dir, "98_snowman_sheet");
+
+    /* In the level: crops around the first snowman, one every 0.75 s. */
+    const LevelParams params = level_params_for_difficulty(0.3f);
+    Scene scene = { .view_w = view.width };
+    scene.input = (Input){ 0, 0, 0 };
+    fx_init(&scene.fx, view.width, 3u);
+    ok = ok && game_init(&scene.game, view.width, 3u, &params);
+    Game *game = &scene.game;
+    const Snowman *first = NULL;
+    for (int i = 0; i < MAX_SNOWMEN && first == NULL; i++) {
+        first = game->snowmen.items[i].active ? &game->snowmen.items[i] : NULL;
+    }
+    SDL_Surface *strip = SDL_CreateRGBSurfaceWithFormat(
+        0, CROP_W * ZOOM * 3, CROP_H * ZOOM * 2, 32, SDL_PIXELFORMAT_RGBA32);
+    if (ok && first != NULL && strip != NULL) {
+        enemies_clear(&game->enemies);
+        const int col = (int)(first->base.x / (float)TILE_SIZE);
+        int ground = game->map.rows - 1;
+        while (ground > 0 && tilemap_get(&game->map, col, ground - 1) == TILE_GROUND) {
+            ground--;
+        }
+        game->player.body.pos = (Vec2){ first->base.x - game->player.body.size.x / 2.0f,
+            (float)(ground * TILE_SIZE) - game->player.body.size.y };
+        scene_ticks(&scene, 0, 30);
+        for (int i = 0; i < FRAMES; i++) {
+            scene_ticks(&scene, 0, EVERY);
+            render_game(canvas.renderer, &canvas.sheet, game, &scene.fx, false);
+            SDL_RenderPresent(canvas.renderer);
+            const int sx = (int)floorf(first->base.x - game->camera.x);
+            SDL_Rect from = { sx - CROP_W / 2, (int)first->base.y - CROP_H + 10,
+                              CROP_W, CROP_H };
+            SDL_Rect to = { (i % 3) * CROP_W * ZOOM, (i / 3) * CROP_H * ZOOM,
+                            CROP_W * ZOOM, CROP_H * ZOOM };
+            SDL_BlitScaled(canvas.target, &from, strip, &to);
+        }
+        char path[512];
+        snprintf(path, sizeof path, "%s/99_snowman_wind.bmp", dir);
+        ok = SDL_SaveBMP(strip, path) == 0;
+        printf(ok ? "wrote %s\n" : "could not write %s\n", path);
+    }
+    SDL_FreeSurface(strip);
+    game_free(&scene.game);
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 /* Terraces: a ledge over the path, a wooden ladder up to it, and the climb. */
 static bool shoot_ladder_scenes(const char *dir)
 {
@@ -1259,6 +1343,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_ladder_scenes(dir);
     ok = ok && shoot_climb_sheet(dir);
     ok = ok && shoot_climb_zoom(dir);
+    ok = ok && shoot_snowmen(dir);
     ok = ok && shoot_terrace_levels(dir);
     ok = ok && shoot_tree_scenes(dir);
 

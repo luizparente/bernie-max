@@ -29,6 +29,7 @@
 #include "candycane.h"
 #include "enemy.h"
 #include "geometry.h"
+#include "snowman.h"
 #include "tilemap.h"
 #include "tree.h"
 
@@ -98,6 +99,7 @@ typedef struct Level {
     CaneField canes;            /* candy canes planted in the snow */
     TreeField trees;            /* pine trees standing on the ground */
     EnemyField enemies;         /* evil penguins on the flat ground */
+    SnowmanField snowmen;       /* one on top of every terrace platform */
     Vec2 spawn;                 /* where Bernie's feet start */
     int goal_col;               /* column of the goal pole */
     int goal_row;               /* first ground row under it */

@@ -29,6 +29,7 @@ typedef struct Game {
     CaneField canes;            /* candy canes still standing in the snow */
     EnemyField enemies;         /* the evil penguins, walking or thrown */
     TreeField trees;            /* scenery: pines Bernie walks past, never into */
+    SnowmanField snowmen;       /* scenery: one on top of every terrace platform */
     Vec2 spawn;                 /* where Bernie's feet start and respawn */
     bool has_goal;              /* false in the test room */
     int goal_col;

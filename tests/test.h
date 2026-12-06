@@ -50,6 +50,7 @@ void test_fx(void);
 void test_candycane(void);
 void test_enemy(void);
 void test_tree(void);
+void test_snowman(void);
 void test_bernie_anim(void);
 void test_player(void);
 
