@@ -35,8 +35,10 @@ static void test_every_sound_renders_audibly_and_never_clips(void)
         const int peak = peak_of(&sample);
         CHECK(peak > 8000);             /* loud enough to hear (even the mild ones)... */
         CHECK(peak < 32767);            /* ...but never a clipped wave */
-        CHECK(sample.data[sample.length - 1] == 0);     /* ends without a click */
-        CHECK(sample.data[0] == 0);                     /* ...and starts without one */
+        if (!synth_is_loop((SoundId)id)) {
+            CHECK(sample.data[sample.length - 1] == 0); /* ends without a click */
+            CHECK(sample.data[0] == 0);                 /* ...and starts without one */
+        }
         sample_free(&sample);
         CHECK(sample.data == NULL && sample.length == 0);
     }
@@ -106,6 +108,51 @@ static void test_each_sound_has_the_character_it_is_meant_to(void)
     sample_free(&awake);
 }
 
+/* The golden boomerang's three sounds: what each is meant to do. */
+static void test_the_boomerang_sounds(void)
+{
+    CHECK(!synth_is_loop(SOUND_BOOMERANG_THROW));
+    CHECK(!synth_is_loop(SOUND_BOOMERANG_CATCH));
+    CHECK(synth_is_loop(SOUND_BOOMERANG_WHIRR));
+    CHECK(!synth_is_loop(SOUND_JUMP));
+    CHECK(!synth_is_loop(SOUND_COUNT));
+
+    Sample throw_sound;
+    CHECK(synth_render(SOUND_BOOMERANG_THROW, &throw_sound));
+    /* A charge that builds for 0.2 s, then the snap: the loudest stretch is
+     * the instants around it, and the wind-up is quiet at its start. */
+    const int snap = SYNTH_RATE / 5;
+    CHECK(level_between(&throw_sound, 0, SYNTH_RATE / 20) <
+          level_between(&throw_sound, snap - SYNTH_RATE / 20, snap));
+    CHECK(level_between(&throw_sound, snap, snap + SYNTH_RATE / 20) >
+          level_between(&throw_sound, snap + SYNTH_RATE / 2,
+                        snap + SYNTH_RATE / 2 + SYNTH_RATE / 20));
+    /* It trails off into the spin, still audible well after the snap. */
+    CHECK(level_between(&throw_sound, SYNTH_RATE / 2, SYNTH_RATE * 6 / 10) > 0.005);
+    sample_free(&throw_sound);
+
+    Sample whirr;
+    CHECK(synth_render(SOUND_BOOMERANG_WHIRR, &whirr));
+    /* A loop: where it wraps the wave carries on as it does anywhere else. */
+    int biggest_step = 0;
+    for (int i = 1; i < whirr.length; i++) {
+        const int step = abs(whirr.data[i] - whirr.data[i - 1]);
+        biggest_step = step > biggest_step ? step : biggest_step;
+    }
+    CHECK(abs(whirr.data[0] - whirr.data[whirr.length - 1]) <= biggest_step);
+    /* It chops: 7.5 passes a second, so loud and quiet halves of a cycle differ. */
+    const int cycle = SYNTH_RATE * 2 / 15;
+    double loudest = 0.0;
+    double quietest = 1.0;
+    for (int from = 0; from + cycle / 8 <= cycle; from += cycle / 8) {
+        const double level = level_between(&whirr, from, from + cycle / 8);
+        loudest = level > loudest ? level : loudest;
+        quietest = level < quietest ? level : quietest;
+    }
+    CHECK(loudest > 1.5 * quietest);
+    sample_free(&whirr);
+}
+
 static void test_unknown_sounds_are_refused(void)
 {
     Sample sample;
@@ -122,5 +169,6 @@ void test_synth(void)
     test_rendering_is_the_same_every_time();
     test_sounds_differ_from_each_other();
     test_each_sound_has_the_character_it_is_meant_to();
+    test_the_boomerang_sounds();
     test_unknown_sounds_are_refused();
 }

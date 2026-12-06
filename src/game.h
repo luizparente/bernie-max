@@ -13,6 +13,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "boomerang.h"
 #include "camera.h"
 #include "candycane.h"
 #include "debris.h"
@@ -27,6 +28,7 @@
 typedef struct Game {
     TileMap map;
     CaneField canes;            /* candy canes still standing in the snow */
+    BoomerangPickup boomerang_item; /* the golden boomerang, until he takes it */
     EnemyField enemies;         /* the evil penguins, walking or thrown */
     TreeField trees;            /* scenery: pines Bernie walks past, never into */
     SnowmanField snowmen;       /* scenery: one on top of every terrace platform */

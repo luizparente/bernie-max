@@ -23,6 +23,13 @@
  *   enemy hit       a penguin is struck the first time: it tumbles and comes back
  *   enemy banish    ...and struck again while dazed: it is sent off for good
  *   hurt            Bernie is shoved by a penguin or hit by a snowman's ball
+ *   boomerang throw the throw cycle begins (the charge rises for the wind-up,
+ *                   the snap lands as it leaves his hand)
+ *   boomerang catch it lands in his hand
+ *   boomerang whirr (a loop, not an event: Sfx.loop) its spin, for as long as
+ *                   it is in the air: louder near him and on screen, higher in
+ *                   pitch while it flies towards him and lower going away
+ *   (taking the boomerang off the snow is the pickup chime)
  */
 #ifndef BERNIE_SFX_H
 #define BERNIE_SFX_H
@@ -46,7 +53,19 @@ typedef struct SoundEvent {
     float pitch;    /* playback speed: 1 as rendered, a little more is higher */
 } SoundEvent;
 
+/* A sound that runs for as long as something lasts, set afresh every tick. */
+typedef struct SoundLoop {
+    SoundId sound;
+    float gain;     /* 0 is silent: nothing is sounding */
+    float pan;
+    float pitch;
+} SoundLoop;
+
 typedef struct Sfx {
+    SoundLoop loop;                     /* what is sounding on and on, this tick */
+    bool was_boom_active;               /* the throw cycle was running */
+    bool boom_standing;                 /* the boomerang stood in the snow */
+    float boom_distance;                /* how far it was from him last tick, or -1 */
     Rng rng;                            /* the small pitch variations */
     bool was_jumping;                   /* what the last tick showed... */
     bool was_punching;

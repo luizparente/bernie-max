@@ -356,6 +356,117 @@ static void test_throwing_a_cane_uses_the_cane_frames(void)
     game_free(&rig.game);
 }
 
+/* The boomerang throw: coil, wind-up, snap, follow-through, catch, in order. */
+static void test_throwing_the_boomerang_uses_its_own_frames(void)
+{
+    Rig rig;
+    rig_init(&rig, 16);
+    rig_step(&rig, 0, 10);
+    rig.game.player.has_boomerang = true;
+
+    /* In his hand it is carried, whatever he is doing on the ground. */
+    Vec2 grip;
+    CHECK(bernie_held_boomerang(PF_IDLE_0, &grip) == HELD_BOOM_CARRY);
+    CHECK(grip.y > 0.0f && grip.y < PLAYER_HEIGHT);
+    CHECK(bernie_held_boomerang(PF_BOOM_COIL, &grip) == HELD_BOOM_COIL);
+    CHECK(bernie_held_boomerang(PF_BOOM_WIND, &grip) == HELD_BOOM_CHARGE);
+    CHECK(bernie_held_boomerang(PF_BOOM_SNAP, &grip) == HELD_BOOM_NONE);    /* let go */
+    CHECK(bernie_held_boomerang(PF_BOOM_FOLLOW, &grip) == HELD_BOOM_NONE);
+    CHECK(bernie_held_boomerang(PF_BOOM_CATCH, &grip) == HELD_BOOM_CARRY);
+    CHECK(bernie_held_boomerang(PF_SOMERSAULT_0, &grip) == HELD_BOOM_NONE);
+    CHECK(bernie_held_boomerang(PF_PUNCH, &grip) == HELD_BOOM_NONE);
+    CHECK(bernie_held_boomerang(PF_SNOW_BEND, &grip) == HELD_BOOM_NONE);
+
+    PlayerFrame seen[64];
+    int count = 0;
+    rig_step(&rig, BUTTON_SNOW, 1);
+    for (int i = 0; i < 40 && count < 64; i++) {
+        rig_step(&rig, 0, 1);
+        const PlayerFrame f = rig.anim.frame;
+        if (count == 0 || seen[count - 1] != f) {
+            seen[count++] = f;
+        }
+    }
+    /* The throw's frames come in order: coil, wind, snap, follow. */
+    static const PlayerFrame k_order[4] = {
+        PF_BOOM_COIL, PF_BOOM_WIND, PF_BOOM_SNAP, PF_BOOM_FOLLOW
+    };
+    int next = 0;
+    for (int i = 0; i < count; i++) {
+        if (next < 4 && seen[i] == k_order[next]) {
+            next++;
+        }
+    }
+    CHECK(next == 4);
+
+    /* And at the end, when it lands in his hand, he catches it. */
+    bool caught = false;
+    for (int i = 0; i < 160 && !caught; i++) {
+        rig_step(&rig, 0, 1);
+        caught = rig.anim.frame == PF_BOOM_CATCH;
+    }
+    CHECK(caught);
+    game_free(&rig.game);
+}
+
+/* The same throws in mid-air use frames with the legs of a jump. */
+static void test_throwing_in_mid_air_uses_the_air_frames(void)
+{
+    Vec2 grip;
+    CHECK(bernie_held_boomerang(PF_BOOM_AIR_WIND, &grip) == HELD_BOOM_CHARGE);
+    CHECK(bernie_held_boomerang(PF_BOOM_AIR_SNAP, &grip) == HELD_BOOM_NONE);
+    CHECK(bernie_held_boomerang(PF_BOOM_AIR_FOLLOW, &grip) == HELD_BOOM_NONE);
+    CHECK(bernie_held_cane(PF_CANE_AIR_WIND, true, &grip) == HELD_BACK);
+    CHECK(bernie_held_cane(PF_CANE_AIR_SWING, true, &grip) == HELD_SWING);
+    CHECK(bernie_held_cane(PF_THROW_AIR, true, &grip) == HELD_NONE);
+
+    /* The boomerang. */
+    Rig rig;
+    rig_init(&rig, 16);
+    rig_step(&rig, 0, 10);
+    rig.game.player.has_boomerang = true;
+    rig_step(&rig, BUTTON_JUMP, 8);
+    CHECK(!rig.game.player.on_ground);
+    bool wind = false, snap = false, follow = false, ground_frame = false;
+    rig_step(&rig, BUTTON_JUMP | BUTTON_SNOW, 1);
+    for (int i = 0; i < 30 && !rig.game.player.on_ground; i++) {
+        const PlayerFrame f = rig.anim.frame;
+        wind = wind || f == PF_BOOM_AIR_WIND;
+        snap = snap || f == PF_BOOM_AIR_SNAP;
+        follow = follow || f == PF_BOOM_AIR_FOLLOW;
+        ground_frame = ground_frame || f == PF_BOOM_COIL || f == PF_BOOM_WIND ||
+                       f == PF_BOOM_SNAP || f == PF_BOOM_FOLLOW;
+        rig_step(&rig, BUTTON_JUMP, 1);
+    }
+    CHECK(wind && snap);
+    CHECK(!ground_frame);               /* never the standing ones in the air */
+    (void)follow;
+    game_free(&rig.game);
+
+    /* A cane. */
+    rig_init(&rig, 16);
+    rig_step(&rig, 0, 10);
+    rig.game.player.sword_hits = PLAYER_SWORD_HITS;
+    rig_step(&rig, BUTTON_JUMP, 8);
+    CHECK(!rig.game.player.on_ground);
+    bool cane_wind = false, cane_swing = false, thrown = false, ground_cane = false;
+    rig_step(&rig, BUTTON_JUMP | BUTTON_SNOW, 1);
+    for (int i = 0; i < 30 && !rig.game.player.on_ground; i++) {
+        const PlayerFrame f = rig.anim.frame;
+        cane_wind = cane_wind || f == PF_CANE_AIR_WIND;
+        cane_swing = cane_swing || f == PF_CANE_AIR_SWING;
+        thrown = thrown || f == PF_THROW_AIR;
+        ground_cane = ground_cane || f == PF_CANE_WIND || f == PF_CANE_SWING ||
+                      f == PF_SNOW_THROW;
+        rig_step(&rig, BUTTON_JUMP, 1);
+    }
+    CHECK(cane_wind);
+    CHECK(!ground_cane);
+    (void)cane_swing;
+    (void)thrown;
+    game_free(&rig.game);
+}
+
 static void test_ducking_uses_the_duck_frames(void)
 {
     Rig rig;
@@ -694,6 +805,8 @@ void test_bernie_anim(void)
     test_a_cane_in_hand_is_drawn_where_the_hand_is();
     test_a_sword_strike_is_a_snap_back_then_a_fast_cut();
     test_throwing_a_cane_uses_the_cane_frames();
+    test_throwing_the_boomerang_uses_its_own_frames();
+    test_throwing_in_mid_air_uses_the_air_frames();
     test_ducking_uses_the_duck_frames();
     test_the_scarf_trails_behind_a_run();
     test_the_scarf_hangs_when_he_stands();

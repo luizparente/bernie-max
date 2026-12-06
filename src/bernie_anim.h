@@ -88,6 +88,25 @@ typedef enum HeldCane {
 } HeldCane;
 
 /*
+ * How the golden boomerang in his hand is shown in a frame: resting in the
+ * hand, held in the arm swinging back for the throw (coil), or spinning up in
+ * the fist cocked behind his head (charge). Not at all in the frames after the
+ * release, and not while he is tucked, climbing, punching or scooping snow.
+ */
+typedef enum HeldBoomerang {
+    HELD_BOOM_NONE,
+    HELD_BOOM_CARRY,
+    HELD_BOOM_COIL,
+    HELD_BOOM_CHARGE
+} HeldBoomerang;
+
+/*
+ * Where the middle of the boomerang is in `frame`, as an offset from the middle
+ * of his feet (x toward the way he faces, y up).
+ */
+HeldBoomerang bernie_held_boomerang(PlayerFrame frame, Vec2 *grip);
+
+/*
  * Where the sword is `seconds` into a strike (a punch with a sword in hand):
  * snapped back and up, cut forward and down in a blink, held out through the
  * follow-through, then brought back to rest. Presentation only; the hit itself

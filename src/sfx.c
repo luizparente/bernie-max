@@ -3,6 +3,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "boomerang.h"
 #include "config.h"
 #include "mathutil.h"
 #include "snowman.h"
@@ -27,6 +28,16 @@
 /* Taking something is a bright chime and hardly varies, so it reads as one cue. */
 #define SFX_PICKUP_PITCH_SPREAD 0.02f
 
+/* The boomerang's spin is heard at this share of full gain, and a little
+ * quieter again when it is far from him (its farthest turn is one range away). */
+#define SFX_WHIRR_GAIN 0.75f
+#define SFX_WHIRR_FAR_DIP 0.35f
+
+/* Doppler: how much higher or lower the spin is heard at the boomerang's top
+ * speed (about 280 px/s) coming straight at him or going straight away. */
+#define SFX_WHIRR_DOPPLER 0.10f
+#define SFX_WHIRR_TOP_SPEED 280.0f
+
 /* A shattered block's first piece is seen once, in the tick it appears. */
 #define SFX_NEW_DEBRIS_AGE (1.5f * TICK_DT)
 
@@ -37,7 +48,8 @@ static float player_x(const Game *game)
 
 void sfx_init(Sfx *sfx, uint32_t seed)
 {
-    *sfx = (Sfx){ .rng = { 0 } };
+    *sfx = (Sfx){ .rng = { 0 }, .boom_distance = -1.0f };
+    sfx->loop = (SoundLoop){ SOUND_BOOMERANG_WHIRR, 0.0f, 0.0f, 1.0f };
     rng_seed(&sfx->rng, seed);
     memset(sfx->enemy_state, -1, sizeof sfx->enemy_state);
     for (int i = 0; i < MAX_SNOWMEN; i++) {
@@ -69,6 +81,47 @@ static void emit(Sfx *sfx, const Game *game, SoundId sound, float x,
     if (event->gain > 0.0f) {
         sfx->count++;
     }
+}
+
+/*
+ * The golden boomerang: the throw sounds as the cycle starts (its charge is
+ * the wind-up), the catch as it lands; in between its spin is a loop that
+ * follows it: panned and attenuated like any sound at its place, dipping a
+ * little when it is far off, and bent in pitch by whether it is coming or going.
+ */
+static void observe_boomerang(Sfx *sfx, const Game *game)
+{
+    const Player *player = &game->player;
+    const Boomerang *boom = &player->boomerang;
+
+    if (player->boom_active && !sfx->was_boom_active) {
+        emit(sfx, game, SOUND_BOOMERANG_THROW, player_x(game), SFX_THROW_PITCH_SPREAD);
+    }
+    sfx->was_boom_active = player->boom_active;
+
+    if (boom->events & BOOMERANG_EVENT_CAUGHT) {
+        emit(sfx, game, SOUND_BOOMERANG_CATCH, boom->pos.x, SFX_THROW_PITCH_SPREAD);
+    }
+
+    if (!boom->flying) {
+        sfx->loop.gain = 0.0f;
+        sfx->loop.pitch = 1.0f;
+        sfx->boom_distance = -1.0f;
+        return;
+    }
+    const float dx = boom->pos.x - player_x(game);
+    const float dy = boom->pos.y - (player->body.pos.y + player->body.size.y / 2.0f);
+    const float distance = sqrtf(dx * dx + dy * dy);
+    const float speed = sfx->boom_distance < 0.0f
+        ? 0.0f : (distance - sfx->boom_distance) / TICK_DT;     /* + going away */
+    sfx->boom_distance = distance;
+
+    float gain;
+    sfx_place(game, boom->pos.x, &gain, &sfx->loop.pan);
+    const float far = clampf(distance / BOOMERANG_RANGE, 0.0f, 1.0f);
+    sfx->loop.gain = gain * SFX_WHIRR_GAIN * (1.0f - SFX_WHIRR_FAR_DIP * far);
+    sfx->loop.pitch = 1.0f - clampf(speed / SFX_WHIRR_TOP_SPEED, -1.0f, 1.0f) *
+                                 SFX_WHIRR_DOPPLER;
 }
 
 static void observe_player(Sfx *sfx, const Game *game)
@@ -131,6 +184,11 @@ static void observe_pickups(Sfx *sfx, const Game *game)
         }
         sfx->cane_standing[i] = cane->active;
     }
+    const BoomerangPickup *item = &game->boomerang_item;
+    if (sfx->boom_standing && !item->active) {
+        emit(sfx, game, SOUND_PICKUP, item->base.x, SFX_PICKUP_PITCH_SPREAD);
+    }
+    sfx->boom_standing = item->active;
 }
 
 /*
@@ -242,6 +300,9 @@ static void follow_level(Sfx *sfx, const Game *game)
     for (int i = 0; i < MAX_CANES; i++) {
         sfx->cane_standing[i] = game->canes.items[i].active;
     }
+    sfx->boom_standing = game->boomerang_item.active;
+    sfx->was_boom_active = game->player.boom_active;
+    sfx->boom_distance = -1.0f;
     for (int i = 0; i < MAX_ENEMIES; i++) {
         sfx->enemy_state[i] = enemy_state_of(&game->enemies.items[i]);
     }
@@ -260,6 +321,7 @@ void sfx_update(Sfx *sfx, const Game *game)
     follow_level(sfx, game);
     observe_pickups(sfx, game);
     observe_player(sfx, game);
+    observe_boomerang(sfx, game);
     observe_debris(sfx, game);
     observe_enemies(sfx, game);
     observe_balls(sfx, game, &game->projectiles, 0);

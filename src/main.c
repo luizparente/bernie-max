@@ -52,6 +52,15 @@ static void print_usage(const char *program)
            "                       (he cannot walk or jump meanwhile; keep it down\n"
            "                       until the ball leaves his hand, or the throw\n"
            "                       is aborted)\n"
+           "  Down in front of the golden boomerang (once per level, in the first\n"
+           "                       half) picks it up; Shift then throws it: it flies\n"
+           "                       out, curves back and returns to his hand wherever\n"
+           "                       he is, knocking down penguins and breaking presents\n"
+           "  Down in front of any item stuck in the ground (a candy cane, the\n"
+           "                       boomerang) takes it; with a full hand it swaps: what\n"
+           "                       he holds is stuck back where the other stood.\n"
+           "                       A held cane or the boomerang may be thrown in\n"
+           "                       mid-air too\n"
            "  F1                   show hitboxes\n"
            "  Esc                  quit\n",
            GAME_TITLE, program, (double)DEFAULT_DIFFICULTY);
@@ -161,6 +170,7 @@ static void run(Platform *platform, const SpriteSheet *sheet, Game *game,
             for (int i = 0; i < sfx.count; i++) {
                 audio_play(audio, &sfx.events[i]);
             }
+            audio_set_loop(audio, &sfx.loop);
             accumulator -= tick_seconds;
             if (game->seed != announced_seed) {
                 announced_seed = game->seed;

@@ -68,6 +68,30 @@ typedef enum PlayerFrame {
     PF_CANE_WIND,
     PF_CANE_SWING,
 
+    /*
+     * Throwing the golden boomerang, in order: crouching into it with the arm
+     * swinging back (coil), the whole body wound up, the arm cocked right back
+     * and up (wind), the lunge as the arm snaps through (snap), the follow-
+     * through with the arm out low and long, and the hand held out to catch it.
+     * The boomerang in his hand is drawn over the frames that have it (see
+     * bernie_held_boomerang).
+     */
+    PF_BOOM_COIL,
+    PF_BOOM_WIND,
+    PF_BOOM_SNAP,
+    PF_BOOM_FOLLOW,
+    PF_BOOM_CATCH,
+
+    /* The same throws in mid-air, with the legs of a jump: a cane's wind-up and
+     * swing and the follow-through that both share, and the boomerang's wind-up
+     * (there is no crouch to coil into in the air), snap and follow-through. */
+    PF_CANE_AIR_WIND,
+    PF_CANE_AIR_SWING,
+    PF_THROW_AIR,
+    PF_BOOM_AIR_WIND,
+    PF_BOOM_AIR_SNAP,
+    PF_BOOM_AIR_FOLLOW,
+
     /* Climbing a ladder, seen from behind: the left hand reaches and the right
      * foot steps (0), passing (1), the right hand and the left foot (2),
      * passing (3). Never mirrored. */

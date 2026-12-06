@@ -28,7 +28,8 @@ enum {
     FX_MAX_FLAKES = 192,
     FX_MAX_PARTICLES = 160,
     FX_MAX_DIPS = 12,       /* floating presents bearing a weight at once */
-    FX_FLAKE_LAYERS = 3     /* far, middle, near: slower and fainter when far */
+    FX_FLAKE_LAYERS = 3,    /* far, middle, near: slower and fainter when far */
+    FX_BOOM_TRAIL = 9       /* where the boomerang was, tick by tick, for its streak */
 };
 
 typedef struct Flake {
@@ -125,6 +126,13 @@ typedef struct Fx {
     PresentDip dips[FX_MAX_DIPS];
     uint8_t debris_look[MAX_DEBRIS];    /* wrapping a shattered present wore */
     int trail_ticks[2 * MAX_PROJECTILES];
+
+    /* The golden boomerang. */
+    Vec2 boom_trail[FX_BOOM_TRAIL];     /* its middle each of the last ticks, newest first */
+    int boom_trail_len;
+    int boom_ticks;                     /* ticks it has been in the air */
+    bool boom_item_standing;            /* it was stuck in the snow last tick */
+    bool boom_was_throwing;             /* ...and he was in the throw */
 } Fx;
 
 /* Starts the effects for a screen `view_w` pixels wide, from `seed`. */
@@ -165,6 +173,12 @@ int fx_debris_look(const Fx *fx, int index);
  * scarves; nothing else uses it.
  */
 float fx_wind(const Fx *fx, int index);
+
+/*
+ * Where the golden boomerang's streak is: its middle `age` ticks ago (0 is now),
+ * for age from 0 while there is a trail; false past its end.
+ */
+bool fx_boomerang_trail(const Fx *fx, int age, Vec2 *at);
 
 /* How far through its life a particle is, 0 (new) to 1 (about to vanish). */
 float particle_progress(const Particle *particle);

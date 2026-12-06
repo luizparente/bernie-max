@@ -22,6 +22,8 @@ typedef struct Cane {
     Vec2 base;          /* where it meets the snow: x is its middle */
     bool hook_left;     /* which way the crook turns (looks only) */
     float tilt;         /* degrees it leans from upright, + toward +x (looks only) */
+    int hits_left;      /* a cane put back by hand keeps the wear it had as a sword:
+                         * the hits it has left; 0 for a fresh one (all of them) */
 } Cane;
 
 typedef struct CaneField {
@@ -41,11 +43,29 @@ void canes_clear(CaneField *canes);
 int canes_place(CaneField *canes, const TileMap *map, uint32_t seed,
                 int first_col, int last_col);
 
+/*
+ * Whether `col` is a good place to stand something in the snow: flat snowy
+ * ground three tiles wide with open air three tiles high above it (no blocks,
+ * bars or floating bricks). Gives the surface row. The boomerang uses the same.
+ */
+bool cane_spot_is_good(const TileMap *map, int col, int *surface_row);
+
 /* Plants one upright cane by hand (tests, the test room). False when full. */
 bool canes_add(CaneField *canes, Vec2 base, bool hook_left);
 
 /* The same, leaning `tilt` degrees (clamped to CANE_MAX_TILT_DEGREES). */
 bool canes_add_tilted(CaneField *canes, Vec2 base, bool hook_left, float tilt);
+
+/*
+ * Sticks a cane back in the snow: leaning `tilt` degrees (clamped), carrying the
+ * `hits_left` of a sword (0: a fresh one). It goes in the first free slot other
+ * than `avoid` (a slot just emptied, so that whoever watches the slots sees
+ * one cane taken and another planted, not one unchanged), or in `avoid` itself
+ * if that is the only free one; pass -1 to avoid none. Returns the slot, or -1
+ * when the field is full.
+ */
+int canes_plant(CaneField *canes, Vec2 base, bool hook_left, float tilt,
+                int hits_left, int avoid);
 
 /*
  * The box a cane takes up, for standing in front of it: straight up from where

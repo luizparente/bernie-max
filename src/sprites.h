@@ -21,6 +21,12 @@ enum {
     SLASH_FIRST_DEGREES = -150, /* ...from raised behind him (-90 is straight up) */
     SLASH_STEP_DEGREES = 15,    /* ...to swung down in front (+60), y pointing down */
     SLASH_SIZE = 40,            /* square sprites with the hand in the middle */
+    BOOMERANG_SPIN_FRAMES = 16, /* the golden boomerang turned a sixteenth of a turn... */
+    BOOMERANG_SPIN_SIZE = 19,   /* ...in square sprites with its middle in the middle */
+    BOOMERANG_TILT_VARIANTS = 5,        /* stuck in the snow, leaning -10..+10 degrees */
+    BOOMERANG_TILT_STEP_DEGREES = 5,
+    BOOMERANG_STAND_W = 25,     /* ...in a sprite with its foot in the middle column */
+    BOOMERANG_STAND_H = 26,
     PENGUIN_FRAMES = 4,         /* stand, two waddle steps, thrown or dazed */
     PENGUIN_PAD_X = 3,          /* a penguin sprite reaches this far past its box */
     PENGUIN_PAD_Y = 1,          /* ...sideways and up (a beak, a flipper, the outline) */
@@ -73,6 +79,12 @@ typedef enum SpriteId {
     SPRITE_CANE_SLASH_0,        /* the sword mid-strike: SLASH_VARIANTS angles, */
     SPRITE_CANE_SLASH_LAST = SPRITE_CANE_SLASH_0 + SLASH_VARIANTS - 1,
 
+    /* The golden boomerang: turning (clockwise, a step each), and stuck in the snow. */
+    SPRITE_BOOMERANG_SPIN_0,
+    SPRITE_BOOMERANG_SPIN_LAST = SPRITE_BOOMERANG_SPIN_0 + BOOMERANG_SPIN_FRAMES - 1,
+    SPRITE_BOOMERANG_STAND_0,
+    SPRITE_BOOMERANG_STAND_LAST = SPRITE_BOOMERANG_STAND_0 + BOOMERANG_TILT_VARIANTS - 1,
+
     /* Evil penguins: ENEMY_SIZES heights, PENGUIN_FRAMES frames each, painted
      * for their box (never scaled), facing right. */
     SPRITE_PENGUIN_0,
@@ -107,6 +119,8 @@ typedef enum SpriteId {
  * renderer mirrors the x.
  */
 enum {
+    BOOMERANG_STAND_BASE_X = BOOMERANG_STAND_W / 2, /* where it meets the snow, */
+    BOOMERANG_STAND_BASE_Y = 23,                    /* in its own pixels */
     CANE_STAND_BASE_X = 14,     /* the shaft's middle... */
     CANE_STAND_BASE_Y = 25,     /* ...where it meets the snow */
     CANE_CARRY_GRIP_X = 3,
@@ -184,6 +198,15 @@ SpriteId sprite_penguin(int size, PenguinFrame frame);
  * the middle of the sprite, SLASH_SIZE / 2 from its left and top.
  */
 SpriteId sprite_cane_slash(float degrees);
+
+/*
+ * The golden boomerang turned `degrees` clockwise from resting open to the
+ * right (any number; the nearest of BOOMERANG_SPIN_FRAMES), its middle in the
+ * middle of the sprite; and the one stuck in the snow, leaning `tilt` degrees
+ * (clamped), picked for a sprite drawn flipped when `flipped`.
+ */
+SpriteId sprite_boomerang_spin(float degrees);
+SpriteId sprite_boomerang_stand(float tilt, bool flipped);
 
 typedef struct SpriteSheet {
     SDL_Texture *atlas;

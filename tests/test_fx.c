@@ -582,9 +582,60 @@ static void test_the_dip_pool_never_overflows(void)
     game_free(&game);
 }
 
+/* The golden boomerang: gold sparks on taking it, a streak and glints in the
+ * air, a burst as it lands in his hand; and none of it feeds back. */
+static void test_the_boomerang_sparkles_and_leaves_a_streak(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0 };
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 3);
+    for (int col = 0; col < game.map.cols; col++) {
+        for (int row = 0; row < SCREEN_H / TILE_SIZE - 2; row++) {
+            tilemap_set(&game.map, col, row, TILE_EMPTY);
+        }
+    }
+    step(&game, &fx, &input, 0, 30);
+
+    game.player.body.pos.x = game.boomerang_item.base.x - 6.0f;
+    step(&game, &fx, &input, 0, 4);
+    const int before = fx_particle_count(&fx);
+    step(&game, &fx, &input, BUTTON_DOWN, 4);
+    CHECK(game.player.has_boomerang);
+    CHECK(fx_particle_count(&fx) > before);             /* the gold shower */
+
+    game.player.body.pos.x = 40.0f;
+    step(&game, &fx, &input, 0, 4);
+    Vec2 at;
+    CHECK(!fx_boomerang_trail(&fx, 0, &at));            /* no streak on the ground */
+
+    step(&game, &fx, &input, BUTTON_SNOW, 1);
+    int longest = 0;
+    int glints = 0;
+    bool caught_burst = false;
+    for (int i = 0; i < 200; i++) {
+        step(&game, &fx, &input, 0, 1);
+        longest = fx.boom_trail_len > longest ? fx.boom_trail_len : longest;
+        glints += count_kind(&fx, PARTICLE_SPARKLE) > 0;
+        const int sparks = count_kind(&fx, PARTICLE_SPARKLE);
+        if ((game.player.boomerang.events & BOOMERANG_EVENT_CAUGHT) != 0) {
+            caught_burst = sparks >= 8;
+        }
+    }
+    CHECK(longest == FX_BOOM_TRAIL);                    /* a full streak mid-flight */
+    CHECK(glints > 20);
+    CHECK(caught_burst);
+    CHECK(fx.boom_trail_len == 0);                      /* gone once it is home */
+    CHECK(!fx_boomerang_trail(&fx, 0, &at));
+    CHECK(!fx_boomerang_trail(&fx, -1, &at));
+    game_free(&game);
+}
+
 void test_fx(void)
 {
     test_snow_fills_the_screen_in_three_depths();
+    test_the_boomerang_sparkles_and_leaves_a_streak();
     test_flakes_fall_and_stay_on_screen();
     test_landing_raises_dust();
     test_taking_or_breaking_a_cane_throws_off_glints();

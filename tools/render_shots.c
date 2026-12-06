@@ -385,6 +385,57 @@ static bool shoot_motion_strips(const Canvas *canvas, const char *dir)
     ok = ok && strip_save(&strip, dir, "48_motion_cane_breaks");
     game_free(&scene.game);
 
+    /* The golden boomerang: duck in front of it, then the throw, a cell every
+     * other tick: coil, wind-up, the snap, the follow-through, and on. */
+    scene = (Scene){ .view_w = canvas->target->w };
+    ok = ok && scene_init(&scene) && strip_create(&strip, 16);
+    {
+        scene.game.player.body.pos.x = scene.game.boomerang_item.base.x - 6.0f;
+        scene_ticks(&scene, 0, 4);
+        strip_run(&strip, canvas, &scene, BUTTON_DOWN, 4, 4);
+        scene_ticks(&scene, 0, 10);
+        strip_run(&strip, canvas, &scene, BUTTON_SNOW, 1, 1);
+        strip_run(&strip, canvas, &scene, 0, 29, 2);
+    }
+    ok = ok && strip_save(&strip, dir, "56_motion_boomerang_throw");
+    game_free(&scene.game);
+
+    /* The throws in mid-air: a jump, then Shift at the height of it. */
+    for (int what = 0; what < 2; what++) {
+        scene = (Scene){ .view_w = canvas->target->w };
+        ok = ok && scene_init(&scene) && strip_create(&strip, 16);
+        if (what == 0) {
+            scene.game.player.has_boomerang = true;
+        } else {
+            scene.game.player.sword_hits = PLAYER_SWORD_HITS;
+        }
+        scene.game.player.body.pos.x = 2.0f * (float)TILE_SIZE;
+        scene_ticks(&scene, 0, 4);
+        strip_run(&strip, canvas, &scene, BUTTON_JUMP | BUTTON_RIGHT, 14, 2);
+        strip_run(&strip, canvas, &scene, BUTTON_JUMP | BUTTON_RIGHT | BUTTON_SNOW, 1, 1);
+        strip_run(&strip, canvas, &scene, BUTTON_RIGHT, 29, 2);
+        ok = ok && strip_save(&strip, dir, what == 0 ? "57_motion_air_boomerang"
+                                                      : "58_motion_air_cane");
+        game_free(&scene.game);
+    }
+
+    /* Swapping: a cane in hand, ducking at the boomerang, and back. */
+    scene = (Scene){ .view_w = canvas->target->w };
+    ok = ok && scene_init(&scene) && strip_create(&strip, 16);
+    {
+        scene.game.player.sword_hits = PLAYER_SWORD_HITS;
+        canes_clear(&scene.game.canes);
+        scene.game.player.body.pos.x = scene.game.boomerang_item.base.x - 6.0f;
+        scene_ticks(&scene, 0, 4);
+        strip_run(&strip, canvas, &scene, 0, 4, 2);
+        strip_run(&strip, canvas, &scene, BUTTON_DOWN, 12, 2);
+        strip_run(&strip, canvas, &scene, 0, 16, 4);
+        strip_run(&strip, canvas, &scene, BUTTON_DOWN, 12, 2);
+        strip_run(&strip, canvas, &scene, 0, 8, 4);
+    }
+    ok = ok && strip_save(&strip, dir, "59_motion_swap_items");
+    game_free(&scene.game);
+
     /* Run, then let go: easing into standing. */
     scene = (Scene){ .view_w = canvas->target->w };
     ok = ok && scene_init(&scene) && strip_create(&strip, 16);
@@ -508,6 +559,51 @@ static bool shoot_standard_scenes(const Canvas *canvas, const char *dir)
         scene_ticks(&scene, BUTTON_SNOW, 8);
         ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
                              "53_cane_swing");
+    }
+    game_free(&scene.game);
+
+    /* 6c. The golden boomerang: stuck in the snow, taken, thrown, and its
+     * flight: out, the turn, back and into his hand. */
+    ok = ok && scene_init(&scene);
+    {
+        scene.game.player.body.pos.x = scene.game.boomerang_item.base.x - 40.0f;
+        scene_ticks(&scene, 0, 3);
+        ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                             "60_boomerang_item");
+        /* An open stretch of snow for the flight: the room's blocks are cleared. */
+        const int ground = (int)(scene.game.spawn.y / (float)TILE_SIZE);
+        for (int col = 0; col < scene.game.map.cols; col++) {
+            for (int row = 0; row < ground; row++) {
+                tilemap_set(&scene.game.map, col, row, TILE_EMPTY);
+            }
+        }
+        scene.game.player.body.pos.x = scene.game.boomerang_item.base.x - 6.0f;
+        scene_ticks(&scene, 0, 3);
+        ok = ok && save_shot(renderer, target, &sheet, &scene, true, dir,
+                             "61_boomerang_item_debug");
+        scene_ticks(&scene, BUTTON_DOWN, 3);
+        scene_ticks(&scene, 0, 12);
+        ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                             "62_boomerang_carried");
+        scene.game.player.body.pos.x = 1.5f * (float)TILE_SIZE; /* room to fly */
+        scene_ticks(&scene, 0, 4);
+        scene_ticks(&scene, BUTTON_SNOW, 1);
+        scene_ticks(&scene, 0, 8);
+        ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                             "63_boomerang_windup");
+        scene_ticks(&scene, 0, 9);
+        ok = ok && save_shot(renderer, target, &sheet, &scene, false, dir,
+                             "64_boomerang_release");
+        static const struct { int ticks; const char *name; } k_flight[] = {
+            { 22, "65_boomerang_out" }, { 21, "66_boomerang_far" },
+            { 11, "67_boomerang_turning" }, { 11, "68_boomerang_back" },
+            { 21, "69_boomerang_home" }, { 17, "70_boomerang_home_in" },
+        };
+        for (size_t i = 0; i < sizeof k_flight / sizeof k_flight[0]; i++) {
+            scene_ticks(&scene, 0, k_flight[i].ticks);
+            ok = ok && save_shot(renderer, target, &sheet, &scene, i == 2, dir,
+                                 k_flight[i].name);
+        }
     }
     game_free(&scene.game);
 
@@ -1368,6 +1464,40 @@ static bool shoot_penguin_scenes(const char *dir)
     return ok;
 }
 
+/* The golden boomerang in real levels: beside a snowman, on its platform. */
+static bool shoot_boomerang_levels(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    bool ok = true;
+    static const uint32_t k_seeds[3] = { 3u, 11u, 29u };
+    for (int i = 0; ok && i < 3; i++) {
+        const LevelParams params = level_params_for_difficulty(0.5f);
+        Scene scene = { .view_w = view.width };
+        ok = game_init(&scene.game, view.width, k_seeds[i], &params);
+        fx_init(&scene.fx, view.width, SHOT_SEED);
+        if (!ok) {
+            break;
+        }
+        const BoomerangPickup *item = &scene.game.boomerang_item;
+        scene.game.player.body.pos = (Vec2){ item->base.x - 70.0f,
+                                             item->base.y - PLAYER_HEIGHT };
+        scene.game.player.body.vel = (Vec2){ 0.0f, 0.0f };
+        scene.game.camera.x = item->base.x - (float)view.width / 2.0f;
+        scene_ticks(&scene, 0, 30);
+        char name[64];
+        snprintf(name, sizeof name, "71_boomerang_level_%d", i);
+        ok = save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene,
+                       false, dir, name);
+        game_free(&scene.game);
+    }
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 static bool shoot_level_scenes(const char *dir)
 {
     const ViewSize view = view_fit(1920, 1080);
@@ -1433,6 +1563,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_climb_zoom(dir);
     ok = ok && shoot_bernie_sheet(dir);
     ok = ok && shoot_snowmen(dir);
+    ok = ok && shoot_boomerang_levels(dir);
     ok = ok && shoot_terrace_levels(dir);
     ok = ok && shoot_tree_scenes(dir);
 

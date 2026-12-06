@@ -531,6 +531,80 @@ static void carve_terraces(Level *level, const LevelParams *p, uint32_t seed)
     }
 }
 
+/*
+ * The boomerang is found beside a snowman, between BOOMERANG_FIRST_SHARE and
+ * BOOMERANG_LAST_SHARE of the way through the level, and every level has it. When
+ * chance (the terraces) left no snowman in that stretch with room beside it, a
+ * terrace is built there: on one of the flat, clear stretches in it, picked at
+ * random, from streams of their own so what chance did make is left alone. (Not
+ * when terraces are switched off: then it is stuck in the snow instead.)
+ * Returns false when no stretch in the range can take a terrace.
+ */
+static bool force_terrace(Level *level, const LevelParams *p, uint32_t seed,
+                          int first_col, int last_col)
+{
+    enum { MAX_STRETCHES = 128 };
+    struct { int first, last, surface; } stretches[MAX_STRETCHES];
+    int count = 0;
+
+    TileMap *map = &level->map;
+    int col = first_col;
+    while (col <= last_col && count < MAX_STRETCHES) {
+        const int surface = first_ground_row(map, col);
+        if (surface < 0 || !air_above(map, col, surface, TERRACE_ROWS_ABOVE)) {
+            col++;
+            continue;
+        }
+        int end = col;
+        while (end < last_col && first_ground_row(map, end + 1) == surface &&
+               air_above(map, end + 1, surface, TERRACE_ROWS_ABOVE)) {
+            end++;
+        }
+        const int first = col + TERRACE_MARGIN_COLS;
+        const int last = end - TERRACE_MARGIN_COLS;
+        if (last - first + 1 >= TERRACE_MIN_COLS + 1 &&
+            surface - TERRACE_ROWS_ABOVE >= snowman_rows()) {
+            stretches[count].first = first;
+            stretches[count].last = last;
+            stretches[count].surface = surface;
+            count++;
+        }
+        col = end + 1;
+    }
+    if (count == 0) {
+        return false;
+    }
+
+    Rng rng;
+    rng_seed(&rng, rng_hash(seed ^ 0xF04CED11u));
+    Rng snow_rng;
+    rng_seed(&snow_rng, rng_hash(seed ^ 0x5A0B7A12u));
+    const int pick = rng_range(&rng, 0, count - 1);
+    build_terrace(map, &rng, &snow_rng, &level->snowmen, p, stretches[pick].first,
+                  stretches[pick].last, stretches[pick].surface);
+    return true;
+}
+
+/* Gives the level its boomerang: see force_terrace. */
+static void place_boomerang(Level *level, const LevelParams *p, uint32_t seed)
+{
+    const int first = (int)((float)p->length_cols * BOOMERANG_FIRST_SHARE);
+    const int last = (int)((float)p->length_cols * BOOMERANG_LAST_SHARE);
+
+    if (boomerang_pickup_place_by_snowman(&level->boomerang, &level->map,
+                                          &level->snowmen, seed, first, last)) {
+        return;
+    }
+    /* (A level made with terraces switched off has no snowmen to put it by.) */
+    if (p->terrace_percent > 0 && force_terrace(level, p, seed, first, last) &&
+        boomerang_pickup_place_by_snowman(&level->boomerang, &level->map,
+                                          &level->snowmen, seed, first, last)) {
+        return;
+    }
+    /* No terrace fits anywhere in the stretch: it is stuck in the snow instead. */
+    (void)boomerang_pickup_place(&level->boomerang, &level->map, seed, first, last);
+}
+
 bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
 {
     memset(level, 0, sizeof *level);
@@ -566,6 +640,7 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     level->goal_col = p.length_cols - GOAL_FROM_END_COLS;
     level->goal_row = surface_row(&b);
     carve_terraces(level, &p, seed);
+    place_boomerang(level, &p, seed);
     (void)canes_place(&level->canes, &level->map, seed,
                       SPAWN_COL + CANE_EDGE_MARGIN_COLS,
                       level->goal_col - CANE_EDGE_MARGIN_COLS);

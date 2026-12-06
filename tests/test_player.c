@@ -63,7 +63,7 @@ static void fixture_free(Fixture *fx)
 static void tick(Fixture *fx, uint32_t buttons)
 {
     input_update(&fx->input, buttons);
-    player_update(&fx->player, &fx->input, &fx->map, &fx->canes, &fx->enemies,
+    player_update(&fx->player, &fx->input, &fx->map, &fx->canes, NULL, &fx->enemies,
                   &fx->projectiles, &fx->debris);
     projectile_pool_update(&fx->projectiles, &fx->map, &fx->debris);
     debris_pool_update(&fx->debris);

@@ -11,17 +11,30 @@ void canes_clear(CaneField *canes)
     memset(canes, 0, sizeof *canes);
 }
 
+int canes_plant(CaneField *canes, Vec2 base, bool hook_left, float tilt,
+                int hits_left, int avoid)
+{
+    int slot = -1;
+    for (int i = 0; i < MAX_CANES && slot < 0; i++) {
+        slot = (!canes->items[i].active && i != avoid) ? i : -1;
+    }
+    if (slot < 0 && avoid >= 0 && avoid < MAX_CANES &&
+        !canes->items[avoid].active) {
+        slot = avoid;
+    }
+    if (slot < 0) {
+        return -1;
+    }
+    const float limit = CANE_MAX_TILT_DEGREES;
+    canes->items[slot] = (Cane){ true, base, hook_left,
+                                 fminf(fmaxf(tilt, -limit), limit),
+                                 hits_left > 0 ? hits_left : 0 };
+    return slot;
+}
+
 bool canes_add_tilted(CaneField *canes, Vec2 base, bool hook_left, float tilt)
 {
-    for (int i = 0; i < MAX_CANES; i++) {
-        if (!canes->items[i].active) {
-            const float limit = CANE_MAX_TILT_DEGREES;
-            canes->items[i] = (Cane){ true, base, hook_left,
-                                      fminf(fmaxf(tilt, -limit), limit) };
-            return true;
-        }
-    }
-    return false;
+    return canes_plant(canes, base, hook_left, tilt, 0, -1) >= 0;
 }
 
 bool canes_add(CaneField *canes, Vec2 base, bool hook_left)
@@ -47,7 +60,7 @@ static int snowy_surface_row(const TileMap *map, int col)
 #define CANE_AIR_ROWS 3
 
 /* Flat snowy ground three wide, and open air above it. Gives the surface row. */
-static bool spot_is_good(const TileMap *map, int col, int *surface)
+bool cane_spot_is_good(const TileMap *map, int col, int *surface)
 {
     const int row = snowy_surface_row(map, col);
     if (row < 0 || snowy_surface_row(map, col - 1) != row ||
@@ -78,7 +91,7 @@ int canes_place(CaneField *canes, const TileMap *map, uint32_t seed,
 
     while (col <= last_col && placed < MAX_CANES) {
         int row;
-        if (!spot_is_good(map, col, &row)) {
+        if (!cane_spot_is_good(map, col, &row)) {
             col++;
             continue;
         }

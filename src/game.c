@@ -49,6 +49,7 @@ static bool load_generated_level(Game *game)
     tilemap_free(&game->map);
     game->map = level.map;
     game->canes = level.canes;
+    game->boomerang_item = level.boomerang;
     game->enemies = level.enemies;
     game->trees = level.trees;
     game->snowmen = level.snowmen;
@@ -87,6 +88,11 @@ bool game_init_test_room(Game *game, int view_w)
     const int pad = (game->map.cols - TEST_ROOM_COLS) / 2;
     enemies_clear(&game->enemies);          /* none: the room is for testing moves */
     canes_clear(&game->canes);
+    /* The golden boomerang, a little further on, for trying out the throw. */
+    boomerang_pickup_set(&game->boomerang_item,
+                         (Vec2){ ((float)(pad + 9) + 0.5f) * (float)TILE_SIZE,
+                                 (float)((SCREEN_H / TILE_SIZE - 2) * TILE_SIZE) },
+                         false, 0.0f);
     (void)canes_add(&game->canes,
                     (Vec2){ ((float)(pad + 3) + 0.5f) * (float)TILE_SIZE,
                             (float)((SCREEN_H / TILE_SIZE - 2) * TILE_SIZE) },
@@ -142,6 +148,19 @@ static void strike_penguins_with_projectiles(Game *game)
     }
 }
 
+/* A snowman's ball the boomerang meets bursts on it. */
+static void burst_snowballs_with_boomerang(Game *game)
+{
+    if (!game->player.boomerang.flying) {
+        return;
+    }
+    int dir;
+    while (projectile_strike(&game->foe_balls,
+                             boomerang_rect(&game->player.boomerang),
+                             &game->debris, &dir)) {
+    }
+}
+
 /* A walking penguin that touches Bernie shoves him away from it. */
 static void shove_player_from_penguins(Game *game)
 {
@@ -170,7 +189,10 @@ void game_update(Game *game, const Input *input)
 {
     show_screen_to_penguins(game);
     player_update(&game->player, input, &game->map, &game->canes,
-                  &game->enemies, &game->projectiles, &game->debris);
+                  &game->boomerang_item, &game->enemies, &game->projectiles,
+                  &game->debris);
+    player_update_boomerang(&game->player, &game->map, &game->enemies,
+                            &game->debris);
     const Body *body = &game->player.body;
     enemies_update(&game->enemies, &game->map,
                    (Vec2){ player_center_x(game), body->pos.y + body->size.y });
@@ -181,6 +203,7 @@ void game_update(Game *game, const Input *input)
     projectile_pool_update(&game->projectiles, &game->map, &game->debris);
     projectile_pool_update(&game->foe_balls, &game->map, &game->debris);
     (void)projectile_clash(&game->projectiles, &game->foe_balls, &game->debris);
+    burst_snowballs_with_boomerang(game);
     hit_player_with_snowballs(game);
     strike_penguins_with_projectiles(game);
     shove_player_from_penguins(game);

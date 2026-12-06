@@ -202,6 +202,28 @@ static PlayerFrame choose_frame(BernieAnim *anim, const Player *player)
         return PF_CANE_WIND;
     case PLAYER_POSE_CANE_SWING:
         return PF_CANE_SWING;
+    case PLAYER_POSE_BOOM_COIL:
+        return PF_BOOM_COIL;
+    case PLAYER_POSE_BOOM_WIND:
+        return PF_BOOM_WIND;
+    case PLAYER_POSE_BOOM_SNAP:
+        return PF_BOOM_SNAP;
+    case PLAYER_POSE_BOOM_FOLLOW:
+        return PF_BOOM_FOLLOW;
+    case PLAYER_POSE_BOOM_CATCH:
+        return PF_BOOM_CATCH;
+    case PLAYER_POSE_CANE_WIND_AIR:
+        return PF_CANE_AIR_WIND;
+    case PLAYER_POSE_CANE_SWING_AIR:
+        return PF_CANE_AIR_SWING;
+    case PLAYER_POSE_THROW_AIR:
+        return PF_THROW_AIR;
+    case PLAYER_POSE_BOOM_WIND_AIR:
+        return PF_BOOM_AIR_WIND;
+    case PLAYER_POSE_BOOM_SNAP_AIR:
+        return PF_BOOM_AIR_SNAP;
+    case PLAYER_POSE_BOOM_FOLLOW_AIR:
+        return PF_BOOM_AIR_FOLLOW;
     case PLAYER_POSE_CLIMB:
         return PF_CLIMB_0 + player_climb_step(player);
     }
@@ -247,6 +269,17 @@ static Vec2 neck_offset(PlayerFrame frame)
     case PF_CLIMB_1:
     case PF_CLIMB_3:
         return (Vec2){ CLIMB_NECK_X, 9.0f };
+    case PF_BOOM_COIL:
+        return (Vec2){ -4.5f, 9.5f };
+    case PF_BOOM_WIND:
+    case PF_BOOM_AIR_WIND:
+        return (Vec2){ -5.5f, 10.5f };
+    case PF_BOOM_SNAP:
+    case PF_BOOM_AIR_SNAP:
+        return (Vec2){ -3.5f, 11.5f };
+    case PF_BOOM_FOLLOW:
+    case PF_BOOM_AIR_FOLLOW:
+        return (Vec2){ -3.5f, 10.5f };
     case PF_SNOW_BEND:
         return (Vec2){ -3.5f, 10.5f };
     case PF_SNOW_SCOOP:
@@ -258,13 +291,16 @@ static Vec2 neck_offset(PlayerFrame frame)
 
 HeldCane bernie_held_cane(PlayerFrame frame, bool sword, Vec2 *grip)
 {
-    if (frame == PF_CANE_WIND) {
+    if (frame == PF_CANE_WIND || frame == PF_CANE_AIR_WIND) {
         *grip = (Vec2){ -5.5f, 13.0f };
         return HELD_BACK;
     }
-    if (frame == PF_CANE_SWING) {
+    if (frame == PF_CANE_SWING || frame == PF_CANE_AIR_SWING) {
         *grip = (Vec2){ 7.0f, 12.0f };
         return HELD_SWING;
+    }
+    if (frame == PF_THROW_AIR) {
+        return HELD_NONE;                   /* the cane has left his hand */
     }
     const bool tucked = frame >= PF_SOMERSAULT_0 &&
                         frame < PF_SOMERSAULT_0 + PF_SOMERSAULT_FRAMES;
@@ -284,6 +320,43 @@ HeldCane bernie_held_cane(PlayerFrame frame, bool sword, Vec2 *grip)
     }
     *grip = (Vec2){ 6.0f, fmaxf(neck_offset(frame).y - 4.5f, 3.0f) };
     return HELD_CARRY;
+}
+
+HeldBoomerang bernie_held_boomerang(PlayerFrame frame, Vec2 *grip)
+{
+    switch (frame) {
+    case PF_BOOM_COIL:
+        *grip = (Vec2){ -12.0f, 5.0f };
+        return HELD_BOOM_COIL;
+    case PF_BOOM_WIND:
+    case PF_BOOM_AIR_WIND:
+        *grip = (Vec2){ -14.0f, 19.0f };
+        return HELD_BOOM_CHARGE;
+    case PF_BOOM_CATCH:
+        *grip = (Vec2){ 9.0f, 13.5f };
+        return HELD_BOOM_CARRY;
+    case PF_BOOM_SNAP:
+    case PF_BOOM_FOLLOW:
+    case PF_BOOM_AIR_SNAP:
+    case PF_BOOM_AIR_FOLLOW:
+    case PF_CANE_AIR_WIND:
+    case PF_CANE_AIR_SWING:
+    case PF_THROW_AIR:
+        return HELD_BOOM_NONE;              /* it has left his hand (or is a cane's) */
+    default:
+        break;
+    }
+    const bool tucked = frame >= PF_SOMERSAULT_0 &&
+                        frame < PF_SOMERSAULT_0 + PF_SOMERSAULT_FRAMES;
+    const bool climbing = frame >= PF_CLIMB_0 && frame <= PF_CLIMB_3;
+    const bool snow = frame >= PF_SNOW_BEND && frame <= PF_CANE_SWING;
+    const bool punching = frame >= PF_PUNCH && frame <= PF_PUNCH_DUCK_WALK_1;
+    if (tucked || climbing || snow || punching) {
+        return HELD_BOOM_NONE;
+    }
+    const bool ducked = frame >= PF_DUCK && frame <= PF_DUCK_WALK_1;
+    *grip = (Vec2){ 10.5f, ducked ? 5.0f : 7.5f };
+    return HELD_BOOM_CARRY;
 }
 
 SwordStrike sword_strike(float seconds)

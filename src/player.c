@@ -115,7 +115,8 @@ static bool update_climb(Player *player, const Input *input,
             }
         }
         if (player->snow_active || player->punch_timer > 0.0f ||
-            player->somersaulting || player->stagger_timer > 0.0f ||
+            player->somersaulting || player->boom_active ||
+            player->stagger_timer > 0.0f ||
             !ladder_at_body(player, map, &col)) {
             return false;
         }
@@ -214,7 +215,7 @@ bool player_has_sword(const Player *player)
 static bool is_busy(const Player *player)
 {
     return player->punch_timer > 0.0f || player->snow_active ||
-           player->somersaulting;
+           player->somersaulting || player->boom_active;
 }
 
 /* ---- Per-tick steps ----------------------------------------------------- */
@@ -275,7 +276,8 @@ static void update_ducking(Player *player, const Input *input,
 
 static void update_facing(Player *player, int dir)
 {
-    if (dir != 0 && player->punch_timer <= 0.0f && !player->snow_active) {
+    if (dir != 0 && player->punch_timer <= 0.0f && !player->snow_active &&
+        !player->boom_active) {
         player->facing = (Facing)dir;
     }
 }
@@ -289,16 +291,25 @@ static bool snow_key_down(const Player *player, const Input *input)
 {
     /* With a sword in hand there is no snow to scoop; Shift throws the sword
      * (a press, not a hold), and he is planted only once that has begun. */
-    return (player->cane_throw ||
-            (player->on_snow && !player_has_sword(player))) &&
+    return !player->throw_airborne &&
+           (player->cane_throw ||
+            (player->on_snow && !player_has_sword(player) &&
+             !player->has_boomerang)) &&
            input_is_held(input, BUTTON_SNOW);
+}
+
+/* Braced for a boomerang throw: feet planted until the arm has snapped through. */
+static bool boom_planted(const Player *player)
+{
+    return player->boom_active && !player->throw_airborne &&
+           player->boom_time < PLAYER_BOOM_PLANTED_END;
 }
 
 /* Top speed on the ground: ducked he is slower, and holding Shift on snow he
  * is planted and cannot walk at all. */
 static float ground_speed_limit(const Player *player, const Input *input)
 {
-    if (snow_key_down(player, input)) {
+    if (snow_key_down(player, input) || boom_planted(player)) {
         return 0.0f;
     }
     return player->ducking ? PLAYER_DUCK_SPEED : PLAYER_MAX_SPEED;
@@ -379,7 +390,7 @@ static void update_jump(Player *player, const Input *input, const TileMap *map)
     Vec2 *vel = &player->body.vel;
 
     /* Planted by Shift (on snow) he cannot jump (an early press is not remembered). */
-    if (snow_key_down(player, input)) {
+    if (snow_key_down(player, input) || boom_planted(player)) {
         player->jump_buffer_timer = 0.0f;
     }
 
@@ -520,18 +531,135 @@ static void wear_sword(Player *player, Rect fist, DebrisPool *debris)
     }
 }
 
-/* Ducking in front of a cane takes it as a sword (one at a time). */
-static void try_take_sword(Player *player, CaneField *canes)
+/*
+ * ---- Items in his hand -----------------------------------------------------------
+ * He holds one thing at most. Ducking (Down) in front of an item stuck in the
+ * ground takes it; with his hand full that is a swap: what he holds is stuck
+ * back in the ground where the other stood, and the other is his. Every kind of
+ * item goes through the same three steps, so a new one only has to say what
+ * holding it is (`held_item_of`), how it is stuck in the ground (`put_down`) and
+ * how it is picked up (`take_up`).
+ */
+typedef enum ItemKind {
+    ITEM_NONE,
+    ITEM_CANE,          /* a candy cane, wielded as a sword */
+    ITEM_BOOMERANG      /* the golden boomerang, in his hand (not in the air) */
+} ItemKind;
+
+/* Where an item stands, and how it looks standing there. */
+typedef struct Spot {
+    Vec2 base;
+    bool flipped;       /* a cane's crook turns left; the boomerang's free arm points left */
+    float tilt;
+    int hits_left;      /* a cane's wear (0: fresh) */
+} Spot;
+
+static ItemKind held_item_of(const Player *player)
 {
-    if (canes == NULL || !player->ducking || player_has_sword(player) ||
-        is_busy(player)) {
+    if (player_has_sword(player)) {
+        return ITEM_CANE;
+    }
+    return player->has_boomerang ? ITEM_BOOMERANG : ITEM_NONE;
+}
+
+/* Sticks what he holds into the ground at `spot` (`avoid`: see canes_plant).
+ * False, changing nothing, when there is nowhere to put it. */
+static bool put_down(Player *player, ItemKind kind, Spot spot, int avoid,
+                     CaneField *canes, BoomerangPickup *item)
+{
+    switch (kind) {
+    case ITEM_CANE:
+        if (canes == NULL || canes_plant(canes, spot.base, spot.flipped, spot.tilt,
+                                         player->sword_hits, avoid) < 0) {
+            return false;
+        }
+        player->sword_hits = 0;
+        return true;
+    case ITEM_BOOMERANG:
+        if (item == NULL) {
+            return false;
+        }
+        boomerang_pickup_set(item, spot.base, spot.flipped, spot.tilt);
+        player->has_boomerang = false;
+        memset(&player->boomerang, 0, sizeof player->boomerang);
+        player->boom_catch_timer = 0.0f;
+        return true;
+    case ITEM_NONE:
+        break;
+    }
+    return true;
+}
+
+/* Makes `kind` the thing in his hand (his hand is empty). */
+static void take_up(Player *player, ItemKind kind, int hits_left)
+{
+    switch (kind) {
+    case ITEM_CANE:
+        player->sword_hits = hits_left > 0 ? hits_left : PLAYER_SWORD_HITS;
+        break;
+    case ITEM_BOOMERANG:
+        player->has_boomerang = true;
+        memset(&player->boomerang, 0, sizeof player->boomerang);
+        break;
+    case ITEM_NONE:
+        break;
+    }
+}
+
+/*
+ * Ducking in front of an item takes it, swapping it for the one in his hand.
+ * The nearer one if he is in front of two. Once per duck (`pickup_lock`): the
+ * item he has just put down is right there under him.
+ */
+static void try_pick_up(Player *player, const Input *input, CaneField *canes,
+                        BoomerangPickup *item)
+{
+    if (!input_is_held(input, BUTTON_DOWN)) {
+        player->pickup_lock = false;
+    }
+    if (player->pickup_lock || !player->ducking ||
+        !input_is_held(input, BUTTON_DOWN) || is_busy(player) ||
+        (player->has_boomerang && player->boomerang.flying)) {
         return;
     }
-    const int cane = canes_touching(canes, body_rect(&player->body));
-    if (cane >= 0) {
-        canes_take(canes, cane);
-        player->sword_hits = PLAYER_SWORD_HITS;
+
+    const Rect box = body_rect(&player->body);
+    const float middle = box.x + box.w / 2.0f;
+    const int cane = canes != NULL ? canes_touching(canes, box) : -1;
+    const bool boomerang = item != NULL && boomerang_pickup_touching(item, box);
+    if (cane < 0 && !boomerang) {
+        return;
     }
+    const bool take_boomerang = boomerang &&
+        (cane < 0 || fabsf(item->base.x - middle) <
+                         fabsf(canes->items[cane].base.x - middle));
+
+    /* Lift it out of the ground, remembering how it stood... */
+    const Cane planted = take_boomerang ? (Cane){ 0 } : canes->items[cane];
+    Spot spot;
+    if (take_boomerang) {
+        spot = (Spot){ item->base, item->flipped, item->tilt, 0 };
+        item->active = false;
+    } else {
+        spot = (Spot){ planted.base, planted.hook_left, planted.tilt,
+                       planted.hits_left };
+        canes_take(canes, cane);
+    }
+
+    /* ...stick what is in his hand where it stood... */
+    if (!put_down(player, held_item_of(player), spot, take_boomerang ? -1 : cane,
+                  canes, item)) {
+        if (take_boomerang) {               /* nowhere to put it: nothing happens */
+            item->active = true;
+        } else {
+            canes->items[cane] = planted;
+        }
+        return;
+    }
+
+    /* ...and the other is his. */
+    take_up(player, take_boomerang ? ITEM_BOOMERANG : ITEM_CANE, spot.hits_left);
+    player->pickup_lock = true;
 }
 
 static void try_punch(Player *player, const Input *input, TileMap *map,
@@ -613,7 +741,9 @@ static void snow_advance(Player *player, const Input *input, TileMap *map,
      */
     const bool cane = player->cane_throw;
     const bool committed = cane ? player->cane_grabbed : player->snow_thrown;
-    const bool grounded = cane ? player->on_ground : player->on_snow;
+    /* A cane already in his hand can be thrown from anywhere, in the air too. */
+    const bool grounded = cane ? (player->cane_grabbed || player->on_ground)
+                               : player->on_snow;
     const bool aborted = !grounded || player->ducking ||
                          player->stagger_timer > 0.0f ||
                          (!committed && !input_is_held(input, BUTTON_SNOW));
@@ -622,7 +752,8 @@ static void snow_advance(Player *player, const Input *input, TileMap *map,
          * sword he was already wielding keeps the hits it had left). */
         if (cane && player->cane_grabbed && !player->snow_thrown &&
             player->sword_hits == 0) {
-            player->sword_hits = PLAYER_SWORD_HITS;
+            player->sword_hits = player->grabbed_hits > 0 ? player->grabbed_hits
+                                                          : PLAYER_SWORD_HITS;
         }
         end_cycle(player);
         return;
@@ -631,6 +762,9 @@ static void snow_advance(Player *player, const Input *input, TileMap *map,
     player->snow_time += TICK_DT;
     if (cane && !player->cane_grabbed &&
         player->snow_time >= PLAYER_SNOW_SCOOP_END) {
+        const Cane *grabbed = &canes->items[player->cane_target];
+        player->grabbed_hits = grabbed->hits_left > 0 ? grabbed->hits_left
+                                                      : PLAYER_SWORD_HITS;
         canes_take(canes, player->cane_target);
         player->cane_grabbed = true;
     }
@@ -661,14 +795,16 @@ static void snow_try_start(Player *player, const Input *input,
     const bool sword = player_has_sword(player);
     const bool wanted = sword ? input_was_pressed(input, BUTTON_SNOW)
                               : input_is_held(input, BUTTON_SNOW);
-    if (!wanted || !player->on_ground || player->ducking || is_busy(player) ||
+    if (!wanted || player->has_boomerang || player->ducking || is_busy(player) ||
         player->stagger_timer > 0.0f || player->snow_cooldown > 0.0f ||
         !projectile_pool_has_room(projectiles)) {
         return;
     }
 
     if (sword) {
-        /* The cane is already in his hand: straight to the wind-up. */
+        /* The cane is already in his hand: straight to the wind-up, standing
+         * or in the air (then he is not planted: he flies on as he was). */
+        player->throw_airborne = !player->on_ground;
         player->cane_throw = true;
         player->cane_grabbed = true;
         player->snow_active = true;
@@ -677,6 +813,10 @@ static void snow_try_start(Player *player, const Input *input,
         return;
     }
 
+    /* Scooping snow and grabbing a cane from the ground need him standing. */
+    if (!player->on_ground) {
+        return;
+    }
     const int cane = canes != NULL
         ? canes_touching(canes, body_rect(&player->body)) : -1;
     if (cane >= 0) {
@@ -686,9 +826,20 @@ static void snow_try_start(Player *player, const Input *input,
     } else if (!player->on_snow) {
         return;
     }
+    player->throw_airborne = false;
     player->snow_active = true;
     player->snow_thrown = false;
     player->snow_time = 0.0f;
+}
+
+/* A cane thrown in mid-air: its wind-up, swing and follow-through, in the air. */
+static PlayerPose cane_air_pose(const Player *player)
+{
+    if (player->snow_time < PLAYER_SNOW_WIND_END) {
+        return PLAYER_POSE_CANE_WIND_AIR;
+    }
+    return player->snow_thrown ? PLAYER_POSE_THROW_AIR
+                               : PLAYER_POSE_CANE_SWING_AIR;
 }
 
 static PlayerPose snow_pose(const Player *player)
@@ -710,6 +861,118 @@ static PlayerPose snow_pose(const Player *player)
                               : PLAYER_POSE_SNOW_SWING;
 }
 
+/*
+ * ---- The golden boomerang ------------------------------------------------------
+ * Shift (a fresh press) with the boomerang in his hand runs a throw (see
+ * PLAYER_BOOM_* in tuning.h): he coils, winds the arm right back, snaps it
+ * through and lets go, and follows through. Until the snap is over he is
+ * planted; losing his footing or being shoved before it lets go cancels the
+ * throw and he keeps it. The flight itself is boomerang.h's.
+ */
+Vec2 player_boomerang_hand(const Player *player)
+{
+    const Body *body = &player->body;
+    return (Vec2){
+        body->pos.x + body->size.x / 2.0f +
+            (float)player->facing * PLAYER_BOOM_HAND_X,
+        feet_y(player) - (player->ducking ? PLAYER_BOOM_HAND_DUCK_Y
+                                          : PLAYER_BOOM_HAND_Y)
+    };
+}
+
+bool player_boomerang_in_hand(const Player *player)
+{
+    return player->has_boomerang && !player->boomerang.flying;
+}
+
+static void boom_try_start(Player *player, const Input *input)
+{
+    if (!player_boomerang_in_hand(player) ||
+        !input_was_pressed(input, BUTTON_SNOW) ||
+        player->ducking || player->climbing || is_busy(player) ||
+        player->stagger_timer > 0.0f) {
+        return;
+    }
+    player->throw_airborne = !player->on_ground;
+    player->boom_active = true;
+    player->boom_time = 0.0f;
+}
+
+/* Advances a running throw by one tick (before the facing is chosen). */
+static void boom_advance(Player *player)
+{
+    if (!player->boom_active) {
+        return;
+    }
+    const bool released = player->boom_time >= PLAYER_BOOM_RELEASE;
+    const bool moving = fabsf(player->body.vel.x) > PLAYER_WALK_MIN_SPEED;
+    if (player->stagger_timer > 0.0f || player->ducking || player->climbing ||
+        /* Planted on the ground, losing his footing before the snap cancels it
+         * (a throw begun in the air has no footing to lose). */
+        (!released && !player->on_ground && !player->throw_airborne) ||
+        /* After the snap he may walk off: the standing pose is let go of. (In
+         * the air the throw is simply played out in its air frames.) */
+        (player->boom_time >= PLAYER_BOOM_PLANTED_END && player->on_ground &&
+         moving)) {
+        player->boom_active = false;
+        return;
+    }
+
+    player->boom_time += TICK_DT;
+    if (!released && player->boom_time >= PLAYER_BOOM_RELEASE) {
+        const Body *body = &player->body;
+        const Vec2 origin = {
+            body->pos.x + body->size.x / 2.0f +
+                (float)player->facing * PLAYER_BOOM_RELEASE_X,
+            feet_y(player) - PLAYER_BOOM_RELEASE_Y
+        };
+        boomerang_launch(&player->boomerang, origin, (int)player->facing);
+    }
+    if (player->boom_time >= PLAYER_BOOM_DURATION) {
+        player->boom_active = false;
+    }
+}
+
+/* The same throw in mid-air: no crouch to coil into, and the legs of a jump. */
+static PlayerPose boom_air_pose(const Player *player)
+{
+    if (player->boom_time < PLAYER_BOOM_RELEASE) {
+        return PLAYER_POSE_BOOM_WIND_AIR;
+    }
+    if (player->boom_time < PLAYER_BOOM_SNAP_END) {
+        return PLAYER_POSE_BOOM_SNAP_AIR;
+    }
+    return PLAYER_POSE_BOOM_FOLLOW_AIR;
+}
+
+static PlayerPose boom_pose(const Player *player)
+{
+    if (player->boom_time < PLAYER_BOOM_COIL_END) {
+        return PLAYER_POSE_BOOM_COIL;
+    }
+    if (player->boom_time < PLAYER_BOOM_RELEASE) {
+        return PLAYER_POSE_BOOM_WIND;
+    }
+    if (player->boom_time < PLAYER_BOOM_SNAP_END) {
+        return PLAYER_POSE_BOOM_SNAP;
+    }
+    return PLAYER_POSE_BOOM_FOLLOW;
+}
+
+void player_update_boomerang(Player *player, TileMap *map, EnemyField *enemies,
+                             DebrisPool *debris)
+{
+    player->boom_catch_timer = maxf(player->boom_catch_timer - TICK_DT, 0.0f);
+    if (!player->has_boomerang) {
+        return;
+    }
+    boomerang_update(&player->boomerang, player_boomerang_hand(player), map,
+                     debris, enemies);
+    if (player->boomerang.events & BOOMERANG_EVENT_CAUGHT) {
+        player->boom_catch_timer = PLAYER_BOOM_CATCH_TIME;
+    }
+}
+
 /* ---- Public API --------------------------------------------------------- */
 
 bool player_bump(Player *player, int dir)
@@ -729,8 +992,9 @@ bool player_bump(Player *player, int dir)
 }
 
 void player_update(Player *player, const Input *input, TileMap *map,
-                   CaneField *canes, EnemyField *enemies,
-                   ProjectilePool *projectiles, DebrisPool *debris)
+                   CaneField *canes, BoomerangPickup *boomerang_item,
+                   EnemyField *enemies, ProjectilePool *projectiles,
+                   DebrisPool *debris)
 {
     const int dir = input_axis_x(input);
 
@@ -739,8 +1003,12 @@ void player_update(Player *player, const Input *input, TileMap *map,
     if (update_climb(player, input, map)) {
         return;
     }
-    try_take_sword(player, canes);
+    try_pick_up(player, input, canes, boomerang_item);
     snow_advance(player, input, map, canes, projectiles, debris);
+    boom_advance(player);
+    if (!player->snow_active && !player->boom_active) {
+        player->throw_airborne = false;     /* that throw is over */
+    }
     update_facing(player, dir);
     /* Reeling from a shove he cannot steer: the momentum carries him. */
     update_horizontal(player, input, player->stagger_timer > 0.0f ? 0 : dir);
@@ -783,6 +1051,7 @@ void player_update(Player *player, const Input *input, TileMap *map,
 
     try_punch(player, input, map, enemies, debris);
     snow_try_start(player, input, canes, projectiles);
+    boom_try_start(player, input);
 }
 
 PlayerPose player_pose(const Player *player)
@@ -803,14 +1072,25 @@ PlayerPose player_pose(const Player *player)
     if (player->somersaulting) {
         return PLAYER_POSE_SOMERSAULT;
     }
-    if (player->snow_active && player->on_ground) {
-        return snow_pose(player);
+    if (player->boom_active) {
+        return player->on_ground ? boom_pose(player) : boom_air_pose(player);
+    }
+    if (player->snow_active) {
+        if (player->on_ground) {
+            return snow_pose(player);
+        }
+        if (player->cane_throw) {
+            return cane_air_pose(player);
+        }
     }
     if (punching) {
         if (!player->on_ground) {
             return PLAYER_POSE_PUNCH_AIR;
         }
         return moving ? PLAYER_POSE_PUNCH_WALK : PLAYER_POSE_PUNCH;
+    }
+    if (player->boom_catch_timer > 0.0f && player->on_ground && !moving) {
+        return PLAYER_POSE_BOOM_CATCH;
     }
     if (!player->on_ground) {
         const bool reaching = player->present_overhead &&

@@ -14,7 +14,11 @@
  *   bar    a low bar of bricks: duck and walk under it, or jump on top
  * and longer flat stretches may carry floating bricks and presents to bump.
  * Candy canes are then planted on open flat ground every now and then, from a
- * random stream of their own, so they never change the shape of a level.
+ * random stream of their own, so they never change the shape of a level. So is
+ * the golden boomerang: exactly one lies stuck on a snowman's platform, right
+ * beside the snowman, somewhere between 10% and 30% of the way through the
+ * level; it is always there (a terrace is added if chance gave no snowman in
+ * that stretch).
  *
  * Every size is limited by what Bernie's jump can do (see the limits below,
  * which are derived from tuning.h), so no parameter setting can produce a
@@ -26,6 +30,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "boomerang.h"
 #include "candycane.h"
 #include "enemy.h"
 #include "geometry.h"
@@ -108,6 +113,7 @@ int level_limit_recovery_cols(void);    /* flat needed to land and steady himsel
 typedef struct Level {
     TileMap map;
     CaneField canes;            /* candy canes planted in the snow */
+    BoomerangPickup boomerang;  /* the golden boomerang, 10%-30% of the way through */
     TreeField trees;            /* pine trees standing on the ground */
     EnemyField enemies;         /* evil penguins on the flat ground */
     SnowmanField snowmen;       /* one on top of every terrace platform */

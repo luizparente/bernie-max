@@ -1,6 +1,7 @@
 #include "synth.h"
 
 #include <math.h>
+#include <string.h>
 #include <stdlib.h>
 
 #include "mathutil.h"
@@ -38,6 +39,7 @@ typedef struct SoundSpec {
     float peak;         /* loudest sample after levelling, 0 .. 1 */
     uint32_t seed;      /* for its noise */
     VoiceFn voice;
+    bool loops;         /* made to repeat: see synth_is_loop */
 } SoundSpec;
 
 /* ---- Building blocks ------------------------------------------------------- */
@@ -446,6 +448,122 @@ static float voice_snowball_hit(Chip *chip, float t)
     return 2.4f * puff + 0.7f * thump + 0.12f * flakes;
 }
 
+/*
+ * The golden boomerang thrown, in time with Bernie's throw: it starts as he
+ * coils. For 0.2 s a charge climbs, three sines a fifth and an octave apart
+ * sliding up from 520 Hz to over 2 kHz with a growing shimmer, a swell of
+ * airy noise and a low rumble tightening under it. At 0.2 s the arm snaps
+ * through: a crack of noise, a thump, a whoosh (band-passed noise that starts
+ * bright and sinks as it flies away) and a golden bell struck, partials a fifth
+ * and an octave up, with a quick glassy glide on top. Then what is left is the
+ * hum of it spinning away, chopping 7.5 times a second and fading.
+ */
+#define BOOMERANG_THROW_SNAP 0.20f
+
+static float voice_boomerang_throw(Chip *chip, float t)
+{
+    const float snap = BOOMERANG_THROW_SNAP;
+    float out = 0.0f;
+
+    if (t < snap) {
+        const float c = t / snap;                       /* 0 -> 1 through the charge */
+        const float glide = 520.0f * powf(2.0f, 2.1f * c * c);
+        const float vib = 1.0f + 0.012f * sinf(TAU * 22.0f * t) * c;
+        const float level = c * c * (0.35f + 0.65f * c);
+        out += level * (sinf(TAU * glide * vib * t) +
+                        0.6f * sinf(TAU * glide * 1.5f * t) +
+                        0.35f * sinf(TAU * glide * 2.0f * vib * t));
+        chip->smooth_slow += 0.05f * (noise(chip, 0, (float)SYNTH_RATE / 2.0f) -
+                                      chip->smooth_slow);
+        out += 0.9f * c * c * (noise(chip, 1, 9000.0f) - 3.0f * chip->smooth_slow) * 0.35f;
+        out += 0.5f * c * sinf(TAU * (70.0f + 90.0f * c) * t);
+    } else {
+        const float s = t - snap;
+        const float crack = noise(chip, 0, 14000.0f) * expf(-s / 0.012f);
+        const float thump = sinf(TAU * (48.0f + 80.0f * expf(-30.0f * s)) * s) *
+                            expf(-s / 0.09f);
+
+        /* The whoosh: a bright rush that darkens and thins as it goes. */
+        const float open = 0.08f + 0.55f * expf(-s / 0.16f);
+        chip->smooth += open * (noise(chip, 1, (float)SYNTH_RATE / 2.0f) - chip->smooth);
+        chip->smooth_slow += 0.04f * (chip->smooth - chip->smooth_slow);
+        const float whoosh = (chip->smooth - chip->smooth_slow) * 4.5f *
+                             fade_in(s, 0.006f) * expf(-s / 0.22f);
+
+        /* The golden bell: struck, inharmonic, long. */
+        static const float k_partial[4] = { 1568.0f, 2349.0f, 3136.0f, 4328.0f };
+        static const float k_level[4] = { 1.0f, 0.55f, 0.4f, 0.22f };
+        static const float k_ring[4] = { 0.42f, 0.3f, 0.22f, 0.14f };
+        float bell = 0.0f;
+        for (int k = 0; k < 4; k++) {
+            bell += k_level[k] * sinf(TAU * k_partial[k] * s) *
+                    fade_in(s, 0.0015f) * expf(-s / k_ring[k]);
+        }
+        const float glide = sinf(TAU * (2200.0f * s + 2600.0f / 30.0f *
+                                        (1.0f - expf(-30.0f * s)))) *
+                            expf(-s / 0.05f);
+
+        /* The spin it leaves behind: a hum chopped 7.5 times a second. */
+        const float chop = 0.5f + 0.5f * cosf(TAU * 7.5f * s);
+        const float hum = (sinf(TAU * 330.0f * s) + 0.4f * sinf(TAU * 661.0f * s)) *
+                          chop * fade_in(s, 0.05f) * expf(-s / 0.3f);
+
+        out += 0.9f * crack + 1.0f * thump + whoosh + 0.42f * bell +
+               0.3f * glide + 0.35f * hum;
+    }
+    return out;
+}
+
+/*
+ * The boomerang landing in his hand: a leathery slap (a burst of noise through
+ * a low band and a dull thump), then a quick bright two-note chime, a fifth
+ * apart, each with the bell's inharmonic overtone, and a tiny high glitter.
+ */
+static float voice_boomerang_catch(Chip *chip, float t)
+{
+    chip->smooth += 0.3f * (noise(chip, 0, (float)SYNTH_RATE / 2.0f) - chip->smooth);
+    const float slap = chip->smooth * 2.2f * fade_in(t, 0.0008f) * expf(-t / 0.018f);
+    const float thump = sinf(TAU * (60.0f + 110.0f * expf(-45.0f * t)) * t) *
+                        expf(-t / 0.05f);
+
+    static const float k_freq[2] = { 1568.0f, 2349.0f };    /* G6, D7 */
+    static const float k_start[2] = { 0.030f, 0.085f };
+    float chime = 0.0f;
+    for (int k = 0; k < 2; k++) {
+        const float local = t - k_start[k];
+        if (local >= 0.0f) {
+            chime += (sinf(TAU * k_freq[k] * local) +
+                      0.4f * sinf(TAU * 2.76f * k_freq[k] * local)) *
+                     fade_in(local, 0.001f) * expf(-local / 0.12f);
+        }
+    }
+    const float local = t - 0.11f;
+    const float glitter = local >= 0.0f
+        ? sinf(TAU * 4698.0f * local) * expf(-local / 0.045f) : 0.0f;
+    return 0.9f * slap + 0.8f * thump + 0.55f * chime + 0.2f * glitter;
+}
+
+/*
+ * The boomerang in the air, a loop 0.8 s long: its spin, two blades going by
+ * 7.5 times a second. A hum of three frequencies (multiples of 1.25 Hz, so each
+ * makes a whole number of cycles in the loop) swells with every pass, a rush of
+ * band-passed air with it, and a thin gold shimmer rings on top.
+ */
+static float voice_boomerang_whirr(Chip *chip, float t)
+{
+    const float pass = 0.5f + 0.5f * cosf(TAU * 7.5f * t);   /* 1 at each blade going by */
+    const float swell = 0.25f + 0.75f * pass * pass;
+
+    const float hum = sinf(TAU * 330.0f * t) + 0.5f * sinf(TAU * 495.0f * t + 0.6f) +
+                      0.3f * sinf(TAU * 661.25f * t + 1.3f);
+    chip->smooth += 0.16f * (noise(chip, 0, (float)SYNTH_RATE / 2.0f) - chip->smooth);
+    chip->smooth_slow += 0.02f * (chip->smooth - chip->smooth_slow);
+    const float air = (chip->smooth - chip->smooth_slow) * 5.0f;
+    const float shimmer = sinf(TAU * 1761.25f * t) * (0.6f + 0.4f * sinf(TAU * 3.75f * t)) +
+                          0.5f * sinf(TAU * 2642.5f * t + 0.8f);
+    return swell * (0.55f * hum + air) + 0.07f * shimmer * (0.4f + 0.6f * pass);
+}
+
 /* ---- Rendering ------------------------------------------------------------- */
 
 /* Indexed by SoundId. */
@@ -462,7 +580,10 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_ENEMY_BANISH]  = { 0.95f, 0.80f, 20u, voice_enemy_banish },
     [SOUND_SNOW_SCOOP]    = { 0.22f, 0.35f, 21u, voice_snow_scoop },
     [SOUND_SNOWBALL_THROW] = { 0.24f, 0.45f, 22u, voice_snowball_throw },
-    [SOUND_SNOWBALL_HIT]  = { 0.14f, 0.38f, 23u, voice_snowball_hit }
+    [SOUND_SNOWBALL_HIT]  = { 0.14f, 0.38f, 23u, voice_snowball_hit },
+    [SOUND_BOOMERANG_THROW] = { 0.95f, 0.72f, 24u, voice_boomerang_throw, false },
+    [SOUND_BOOMERANG_CATCH] = { 0.34f, 0.62f, 25u, voice_boomerang_catch, false },
+    [SOUND_BOOMERANG_WHIRR] = { 0.80f, 0.50f, 26u, voice_boomerang_whirr, true }
 };
 
 static bool known(SoundId id)
@@ -473,6 +594,11 @@ static bool known(SoundId id)
 float synth_duration(SoundId id)
 {
     return known(id) ? specs[id].seconds : 0.0f;
+}
+
+bool synth_is_loop(SoundId id)
+{
+    return known(id) && specs[id].loops;
 }
 
 bool synth_render(SoundId id, Sample *out)
@@ -496,12 +622,25 @@ bool synth_render(SoundId id, Sample *out)
     Chip chip = { .rng = { 0 } };
     rng_seed(&chip.rng, spec->seed);
     float loudest = 0.0f;
-    for (int i = 0; i < length; i++) {
-        const int from_end = length - 1 - i;
-        const float head = minf((float)i / (float)HEAD_FADE_SAMPLES, 1.0f);
-        const float tail = minf((float)from_end / (float)TAIL_FADE_SAMPLES, 1.0f);
-        wave[i] = spec->voice(&chip, (float)i / (float)SYNTH_RATE) * head * tail;
-        loudest = maxf(loudest, fabsf(wave[i]));
+    /* A loop is run round twice, the first time only to settle the filters. */
+    const int passes = spec->loops ? 2 : 1;
+    for (int pass = 0; pass < passes; pass++) {
+        loudest = 0.0f;
+        if (pass > 0) {
+            /* Same noise again, so the second round is the first one settled. */
+            rng_seed(&chip.rng, spec->seed);
+            memset(chip.held, 0, sizeof chip.held);
+            memset(chip.clock, 0, sizeof chip.clock);
+        }
+        for (int i = 0; i < length; i++) {
+            const int from_end = length - 1 - i;
+            const float head = spec->loops ? 1.0f
+                : minf((float)i / (float)HEAD_FADE_SAMPLES, 1.0f);
+            const float tail = spec->loops ? 1.0f
+                : minf((float)from_end / (float)TAIL_FADE_SAMPLES, 1.0f);
+            wave[i] = spec->voice(&chip, (float)i / (float)SYNTH_RATE) * head * tail;
+            loudest = maxf(loudest, fabsf(wave[i]));
+        }
     }
 
     /* Level it to the sound's own peak, so none is louder than it should be. */

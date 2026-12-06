@@ -39,11 +39,29 @@ typedef struct Voice {
     float left, right;      /* gain for each channel */
 } Voice;
 
+/*
+ * A looping sound that follows something: its gain, pan and pitch are
+ * targets that the mixer glides to (a few hundredths of a second), so a tick's
+ * jump in any of them is not heard. It starts from its first sample when it
+ * begins sounding, and fades out to nothing when its gain goes to zero.
+ */
+typedef struct LoopVoice {
+    const Sample *sample;   /* NULL when this slot is unused */
+    float position;
+    float gain, pan, step;                      /* what is sounding now */
+    float gain_target, pan_target, step_target; /* what it is gliding to */
+} LoopVoice;
+
+enum {
+    AUDIO_MAX_LOOPS = 2
+};
+
 typedef struct Audio {
     SDL_AudioDeviceID device;   /* 0 when there is no sound */
     int rate;                   /* the device's rate: samples are resampled to it */
     Sample bank[SOUND_COUNT];
     Voice voices[AUDIO_MAX_VOICES];
+    LoopVoice loops[AUDIO_MAX_LOOPS];
     int next_voice;             /* where the next voice goes if none are free */
     Rng dither;                 /* the keep-alive noise; the mixer thread's alone */
 
@@ -60,5 +78,12 @@ void audio_shutdown(Audio *audio);
 
 /* Starts a sound. Does nothing when there is no sound. */
 void audio_play(Audio *audio, const SoundEvent *event);
+
+/*
+ * Sets what a looping sound should sound like from now on: call it every tick
+ * with the loop's present state (gain 0 to let it fade away). `loop->sound`
+ * must be one that synth_is_loop. Does nothing when there is no sound.
+ */
+void audio_set_loop(Audio *audio, const SoundLoop *loop);
 
 #endif /* BERNIE_AUDIO_H */

@@ -310,6 +310,48 @@
 #define SNOWBALL_BURST_TIME      0.15f
 
 /*
+ * ---- The golden boomerang ---------------------------------------------------
+ * One lies stuck in the snow somewhere between a tenth and 30% of the way through every level (see
+ * boomerang.h). Ducking in front of it takes it; Shift then throws it, over and
+ * over, for as long as he keeps it. It flies out as far as a thrown candy cane
+ * does (the snowball's range), turns up at the far end and sweeps back in a
+ * wide ellipse, a little higher than it went, into his hand wherever he has
+ * got to. It spins all the way, knocks penguins out of the screen, breaks the
+ * presents it crosses and bursts the snowballs it meets; he walks, jumps and
+ * punches meanwhile.
+ */
+#define BOOMERANG_RANGE        (SNOWBALL_SPEED * SNOWBALL_FLIGHT_TIME)  /* out to the far end */
+#define BOOMERANG_FLIGHT_TIME     1.8f  /* seconds, out and back */
+#define BOOMERANG_LIFT           44.0f  /* how high the return leg rides over the throw */
+#define BOOMERANG_LIFT_SKEW       1.6f  /* >1 puts the rise late: flat going out, high coming back */
+#define BOOMERANG_HOMING_POWER    3.0f  /* how late it starts to follow him: u^3 */
+#define BOOMERANG_SIZE           14.0f  /* hitbox, square */
+#define BOOMERANG_SPIN_DEGREES  1350.0f /* per second: 22.5 per tick, one sprite step */
+#define BOOMERANG_CATCH_FROM      0.70f /* share of the flight after which it may be caught early */
+#define BOOMERANG_CATCH_REACH     9.0f  /* ...when it comes this close to his hand */
+#define BOOMERANG_BOUNCE_SMOOTH   0.12f /* seconds it takes to ease onto the way back after a wall */
+#define BOOMERANG_STRIKE_PAD      2.0f  /* presents this close to its edge are broken */
+#define BOOMERANG_GRAB_WIDTH     12.0f  /* how wide it is to stand "in front" of one stuck in the snow */
+#define BOOMERANG_HEIGHT         22.0f  /* ...and how tall it stands */
+#define BOOMERANG_MAX_TILT_DEGREES 10.0f /* it leans a little, to either side */
+#define BOOMERANG_FIRST_SHARE     0.10f /* it lies between this share of the level's length... */
+#define BOOMERANG_LAST_SHARE      0.30f /* ...and this one */
+#define BOOMERANG_BESIDE_COLS     2     /* it is stuck this many tiles from its snowman (1 if there is no room) */
+
+/* Bernie's throw: bracing, a long wind-up, the snap, a follow-through. */
+#define PLAYER_BOOM_COIL_END      0.09f /* crouching into the throw, arm going back */
+#define PLAYER_BOOM_RELEASE       0.20f /* the arm snaps through: it leaves his hand */
+#define PLAYER_BOOM_PLANTED_END   0.30f /* feet planted until here; then he may move */
+#define PLAYER_BOOM_SNAP_END      0.30f /* the sweep of the arm... */
+#define PLAYER_BOOM_DURATION      0.52f /* ...then the follow-through, to here */
+#define PLAYER_BOOM_CATCH_TIME    0.16f /* the hand held out as it slaps home */
+#define PLAYER_BOOM_RELEASE_X     12.0f /* where it leaves his hand: ahead of his middle... */
+#define PLAYER_BOOM_RELEASE_Y     18.0f /* ...and this far above his feet */
+#define PLAYER_BOOM_HAND_X         7.0f /* where it comes home to */
+#define PLAYER_BOOM_HAND_Y        12.0f
+#define PLAYER_BOOM_HAND_DUCK_Y    8.0f
+
+/*
  * ---- Pine trees -----------------------------------------------------------
  * Snowy pines stand here and there on the same ground Bernie walks on (see
  * tree.h). They are scenery, with no collision: he walks in front of some and

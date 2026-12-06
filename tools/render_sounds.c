@@ -24,7 +24,10 @@ static const char *const names[SOUND_COUNT] = {
     [SOUND_ENEMY_BANISH] = "enemy_banish",
     [SOUND_SNOW_SCOOP] = "snow_scoop",
     [SOUND_SNOWBALL_THROW] = "snowball_throw",
-    [SOUND_SNOWBALL_HIT] = "snowball_hit"
+    [SOUND_SNOWBALL_HIT] = "snowball_hit",
+    [SOUND_BOOMERANG_THROW] = "boomerang_throw",
+    [SOUND_BOOMERANG_CATCH] = "boomerang_catch",
+    [SOUND_BOOMERANG_WHIRR] = "boomerang_whirr"
 };
 
 static void put_u16(FILE *file, unsigned value)

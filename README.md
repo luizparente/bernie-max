@@ -28,11 +28,11 @@ replayed.
 | Action | Keys |
 | --- | --- |
 | Move | Left / Right, A / D |
-| Duck (in front of a candy cane: take it as a sword) | Down, S |
+| Duck (in front of a candy cane: take it as a sword; in front of the golden boomerang: pick it up; with a full hand: swap it for what he holds) | Down, S |
 | Jump (hold = higher); press again in the air for a somersault | Z, Space, Up, W |
 | Climb a ladder: Up grabs it and climbs, Down goes down. Jump off with Z or Space | Up, W / Down, S |
 | Punch forward (breaks presents) | X, J, Ctrl, Alt (either side) |
-| Scoop and throw snow (hold; snowy ground only). In front of a candy cane: grab it and throw it instead. With a cane in hand: throw it (press) | Shift (either side) |
+| Scoop and throw snow (hold; snowy ground only). In front of a candy cane: grab it and throw it instead. With a cane in hand: throw it (press; also in mid-air). With the golden boomerang: throw it (press; also in mid-air) | Shift (either side) |
 | Hitbox / grid overlay | F1 |
 | Quit | Esc |
 
@@ -134,10 +134,12 @@ else) and must finish every level at every difficulty.
     of pieces as a present, on the `PLAYER_SWORD_HITS`th (5th). A swing that hits
     nothing, or a brick, costs nothing, and one swing counts once however many
     blocks it breaks.
-  - He holds **one cane at a time**: with a sword in hand he cannot take
-    another, and Shift never scoops snow. A fresh **Shift** press instead
+  - He holds **one thing at a time** (see *Swapping items*): with a sword in
+    hand Shift never scoops snow. A fresh **Shift** press instead
     **throws the sword**: no bend or scoop, straight to the wind-up and the
-    throw, and the cane flies and shatters like any thrown cane. The hits it
+    throw, and the cane flies and shatters like any thrown cane. This works in
+    **mid-air** too, jumping or falling: the same throw over the legs of a jump
+    (`PF_CANE_AIR_*`), and he is not planted but flies on as he was. The hits it
     had left do not matter once it is gone. If the throw is cut short by ducking,
     he keeps the sword with the hits it had. Shift already held while he picks
     the cane up does not throw it. Ducking in the middle of a throw, after the
@@ -199,6 +201,7 @@ src/
   player.[ch]    Bernie: movement, jump, duck, punch, snow
   projectile.[ch] snowball and thrown-cane pool
   candycane.[ch] candy canes planted in the snow, and standing in front of one
+  boomerang.[ch] the golden boomerang: the one in the snow, and its flight
   enemy.[ch]     evil penguins: placement, walking, chasing, being thrown
   tree.[ch]      pines on the ground: random placement, size, snow, depth
   debris.[ch]    fragments of broken blocks (visual only)
@@ -218,7 +221,7 @@ src/
   game.[ch]      whole simulation state (level, deaths, goal); game_update(input)
   --- platform (SDL2) ---
   platform.[ch]  window, event loop, keyboard -> buttons
-  audio.[ch]     sound output: a small voice mixer (pan, pitch) over the synth samples
+  audio.[ch]     sound output: a small voice mixer (pan, pitch) over the synth samples, plus loops that follow something
   paint.[ch]     pixel painting helpers: colour mixing, Bayer dithering
   sprites.[ch]   ASCII pixel art + painted terrain -> texture atlas
   backdrop.[ch]  sky, stars, aurora, parallax scenery
@@ -491,6 +494,72 @@ the engine's fist box. `make shots` writes it tick by tick as
 `54_motion_sword_strike`. A broken cane splits
 into 2x6 pieces of 4 px (`debris_burst_cane`) and throws red-and-white glints.
 
+### The golden boomerang
+
+Every level has exactly one, stuck in a stone of a snowman's platform, two
+tiles to one side of a random snowman (evil or not; one tile if there is no
+room), somewhere between 10% and 30% of the way through the level
+(`boomerang_pickup_place_by_snowman`, from its own random stream so it never
+changes where anything else goes). It is always there: if chance gave no
+snowman with room beside it in that stretch, `place_boomerang` in `levelgen.c`
+builds a terrace on a random flat stretch of it (also from streams of its own).
+Only with terraces switched off (`terrace_percent` 0, so no snowmen) does it
+fall back to the snow of the ground, in the same stretch. Checked over 2000
+generated levels: always beside a snowman, always between 10% and 30%. Duck in
+front of it to pick it up; from then on Shift throws it
+instead of snow or a cane, over and over, and it always comes back to his hand.
+Dying leaves the level rebuilt with the boomerang back in the snow. It can be
+thrown in **mid-air** as well (the wind-up without the crouch, over the legs of a
+jump, `PF_BOOM_AIR_*`); a throw begun in the air never plants him.
+
+#### Swapping items
+
+He holds one thing in his hand: a cane (a sword) or the boomerang. Ducking in
+front of an item stuck in the ground takes it, and if his hand is full that is a
+**swap**: what he holds is stuck back in the ground exactly where the other one
+stood (a cane keeps the wear it had, `Cane.hits_left`), and the other is his.
+Ducking again, in front of what he just put down, swaps back. It is one act per
+duck (`pickup_lock`: Down must be let go before the next), so holding Down does
+not flip back and forth. Nothing is swapped in the middle of an action (a punch
+or a throw), nor while the boomerang is in the air, since his hand cannot put it
+down; and if what he holds has nowhere to go (a full cane field) nothing
+happens. The logic is the same for every kind of item and lives in one place
+(`try_pick_up` in `player.c`): a new kind of item needs only its three lines
+(`held_item_of`, `put_down`, `take_up`).
+
+The flight is closed-form (`boomerang.c`), from where it left his hand:
+`x = range * sin(pi u)`, `y = -lift * sin(pi u^1.6)`, with `u` running 0 to 1
+over 1.8 s. The range is exactly a thrown cane's (`SNOWBALL_SPEED *
+SNOWBALL_FLIGHT_TIME`, about ten tiles); the 1.6 power makes the rise come late,
+so it goes out flat and straight, bends up at the far end and comes home along a
+higher line: a slanted ellipse, which is how a real one looks from the side.
+It is fastest as it leaves and as it comes in, nearly still at the turn. He is
+free to move the moment it leaves his hand, so the curve is drawn ever more
+strongly (`u^3`) toward wherever his hand is *now*: the outward half does not
+depend on him, and at `u = 1` it is exactly in his hand (it is caught early if
+it comes within reach in the last third). A brick on the way out turns it back
+at once, easing onto the return; presents on the way are broken, a penguin it
+meets is knocked out like by a snowball (hit again while dazed: banished), and a
+snowman's ball it meets bursts. It spins 1350 degrees a second, one of 16
+sprite steps per tick.
+
+The throw is a cycle (`PLAYER_BOOM_*` in `tuning.h`), planted for the first
+0.3 s then free: a crouch into it (0.09 s) with the boomerang low behind his
+knee, a wind-up with it cocked behind his head, spinning up and glowing
+brighter as he nears the release, the snap at 0.20 s as it leaves (a burst of
+gold sparks and a fan of snow kicked up at his feet), a follow-through, and when
+it lands a catch pose with a burst of sparks. The sprites (`paint_boomerang`) are
+painted at any angle from one description, in golds with a dark outline, lit from
+the upper right; the one in the snow leans a little and twinkles now and then.
+`make shots` writes it as `56_motion_boomerang_throw` and `60`-`70_boomerang_*`.
+
+Sounds: the throw (a charge climbing for the wind-up, a crack, a whoosh and a
+golden bell at the snap), the catch (a slap and a two-note chime) and the
+**whirr**, a seamless 0.8 s loop (`synth_is_loop`) for as long as it is in the
+air, played by `audio_set_loop`: it follows the boomerang's place, is louder
+when it is near, and is higher in pitch coming towards him and lower going
+away, a little Doppler (`sfx.c`).
+
 ### Bernie's animation
 
 Bernie is built from parts (head, torso, legs, arm) and 37 frames
@@ -562,7 +631,10 @@ that is quiet until the first jump made that jump seem to have no sound.
 | A candy cane is thrown (grabbed from the snow or wielded as a sword) | a whoosh of air with a thin, spinning whistle and a tiny candy "tick" as it leaves his hand |
 | A penguin is hit the first time (it tumbles and comes back) | a hollow "bonk" with a click and a short, indignant squawk |
 | A penguin is hit again while dazed (banished off the screen for good) | a heavier whack, a higher yell, a whistle sailing away and a little star twinkle |
-| An item is picked up (a planted candy cane today; one chime for every kind of item) | a bright three-note "got it" chime, G-C-E |
+| The golden boomerang is thrown | the throw cycle begins: a rising charge (sliding sines, a swell of air, a rumble) for the wind-up, then at the snap a crack, a thump, a whoosh that sinks as it flies off and a struck golden bell |
+| The golden boomerang lands in his hand | a leathery slap and a quick two-note chime, G6-D7, with a glitter |
+| The golden boomerang is in the air (a loop, not an event) | a 7.5 Hz chopping hum of its two blades with a rush of air and a thin gold shimmer; louder near him, a little Doppler in the pitch |
+| An item is picked up (a planted candy cane or the boomerang; one chime for every kind of item) | a bright three-note "got it" chime, G-C-E |
 | Bernie is hit (a penguin's shove or a snowman's ball) | a crunch and thud, then a wobbling square wave sagging from a yelp to a groan |
 
 Sounds pan toward where they happen and fade once off screen; the breaking

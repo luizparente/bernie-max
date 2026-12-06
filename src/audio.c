@@ -51,6 +51,39 @@ static void music_frame(Audio *audio, float *left, float *right)
     }
 }
 
+/* How long a loop takes to glide to a new gain, pan or pitch, in seconds. */
+#define LOOP_GLIDE_SECONDS 0.04f
+
+/* The next frame of every loop: glide to the targets, then read and wrap. */
+static void loops_frame(Audio *audio, float *left, float *right)
+{
+    const float rate = 1.0f / (LOOP_GLIDE_SECONDS * (float)audio->rate);
+    for (int v = 0; v < AUDIO_MAX_LOOPS; v++) {
+        LoopVoice *loop = &audio->loops[v];
+        if (loop->sample == NULL ||
+            (loop->gain <= 0.0f && loop->gain_target <= 0.0f)) {
+            continue;
+        }
+        loop->gain = approachf(loop->gain, loop->gain_target, rate);
+        loop->pan = approachf(loop->pan, loop->pan_target, rate * 2.0f);
+        loop->step = approachf(loop->step, loop->step_target, rate * 0.5f);
+
+        const int length = loop->sample->length;
+        const int at = (int)loop->position % length;
+        const int next = at + 1 < length ? at + 1 : 0;     /* the seam is seamless */
+        const float frac = loop->position - floorf(loop->position);
+        const float value = ((float)loop->sample->data[at] * (1.0f - frac) +
+                             (float)loop->sample->data[next] * frac) / 32768.0f;
+        const float angle = (clampf(loop->pan, -1.0f, 1.0f) + 1.0f) * 0.78539816f;
+        *left += value * loop->gain * cosf(angle);
+        *right += value * loop->gain * sinf(angle);
+        loop->position += loop->step;
+        if (loop->position >= (float)length) {
+            loop->position -= (float)length;
+        }
+    }
+}
+
 /* Mixes `frames` stereo frames into `out`, advancing the voices. */
 static void mix(Audio *audio, int16_t *out, int frames)
 {
@@ -77,6 +110,7 @@ static void mix(Audio *audio, int16_t *out, int frames)
             right += value * voice->right;
             voice->position += voice->step;
         }
+        loops_frame(audio, &left, &right);
         float music_left;
         float music_right;
         music_frame(audio, &music_left, &music_right);
@@ -170,6 +204,7 @@ void audio_shutdown(Audio *audio)
     music_free(&audio->music);
     audio->music_ready = false;
     memset(audio->voices, 0, sizeof audio->voices);
+    memset(audio->loops, 0, sizeof audio->loops);
 }
 
 /* The voice to use: a free one, else the one that has played the longest. */
@@ -203,5 +238,41 @@ void audio_play(Audio *audio, const SoundEvent *event)
 
     SDL_LockAudioDevice(audio->device);
     *pick_voice(audio) = voice;
+    SDL_UnlockAudioDevice(audio->device);
+}
+
+void audio_set_loop(Audio *audio, const SoundLoop *loop)
+{
+    if (audio->device == 0 || (int)loop->sound < 0 ||
+        (int)loop->sound >= SOUND_COUNT || !synth_is_loop(loop->sound)) {
+        return;
+    }
+    const Sample *sample = &audio->bank[loop->sound];
+    const float step = loop->pitch * (float)SYNTH_RATE / (float)audio->rate;
+
+    SDL_LockAudioDevice(audio->device);
+    LoopVoice *slot = NULL;
+    for (int v = 0; v < AUDIO_MAX_LOOPS && slot == NULL; v++) {
+        if (audio->loops[v].sample == sample) {
+            slot = &audio->loops[v];
+        }
+    }
+    for (int v = 0; v < AUDIO_MAX_LOOPS && slot == NULL; v++) {
+        if (audio->loops[v].sample == NULL) {
+            slot = &audio->loops[v];
+            slot->sample = sample;
+        }
+    }
+    if (slot != NULL) {
+        if (slot->gain <= 0.0f && loop->gain > 0.0f) {
+            /* Beginning to sound: from the top, and already in place. */
+            slot->position = 0.0f;
+            slot->pan = loop->pan;
+            slot->step = step;
+        }
+        slot->gain_target = clampf(loop->gain, 0.0f, 1.0f);
+        slot->pan_target = loop->pan;
+        slot->step_target = step;
+    }
     SDL_UnlockAudioDevice(audio->device);
 }

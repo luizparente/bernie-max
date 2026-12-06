@@ -37,6 +37,7 @@ int main(void)
     RUN_SUITE(test_music);
     RUN_SUITE(test_sfx);
     RUN_SUITE(test_player);
+    RUN_SUITE(test_boomerang);
 
     printf("\n%d checks, %d failed\n", g_test_checks, g_test_failures);
     return g_test_failures == 0 ? 0 : 1;

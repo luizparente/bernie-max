@@ -9,6 +9,7 @@
 #ifndef BERNIE_PLAYER_H
 #define BERNIE_PLAYER_H
 
+#include "boomerang.h"
 #include "candycane.h"
 #include "enemy.h"
 #include "geometry.h"
@@ -39,6 +40,17 @@ typedef enum PlayerPose {
     PLAYER_POSE_SNOW_THROW, /* the ball has left his hand: follow-through */
     PLAYER_POSE_CANE_WIND,  /* the same cycle with a candy cane in hand: the */
     PLAYER_POSE_CANE_SWING, /* bend, grab and follow-through poses are shared */
+    PLAYER_POSE_BOOM_COIL,  /* the boomerang throw, in order: crouching into it, */
+    PLAYER_POSE_BOOM_WIND,  /* ...the arm cocked right back, charged, */
+    PLAYER_POSE_BOOM_SNAP,  /* ...the arm snapping through and letting go, */
+    PLAYER_POSE_BOOM_FOLLOW,/* ...and the follow-through */
+    PLAYER_POSE_BOOM_CATCH, /* the hand held out as it slaps home */
+    PLAYER_POSE_CANE_WIND_AIR,  /* a cane thrown in mid-air: the wind-up, the arm */
+    PLAYER_POSE_CANE_SWING_AIR, /* ...forward with the cane still in the fist, */
+    PLAYER_POSE_THROW_AIR,      /* ...and the follow-through, with the legs of a jump */
+    PLAYER_POSE_BOOM_WIND_AIR,  /* the boomerang thrown in mid-air, in order: the */
+    PLAYER_POSE_BOOM_SNAP_AIR,  /* wind-up (the coil is skipped), the snap, */
+    PLAYER_POSE_BOOM_FOLLOW_AIR,/* and the follow-through */
     PLAYER_POSE_CLIMB       /* hanging on a ladder (two frames: see player_climb_step) */
 } PlayerPose;
 
@@ -61,6 +73,8 @@ typedef struct Player {
     bool cane_grabbed;          /* ...and it has been taken from the ground */
     int cane_target;            /* ...which one, in the CaneField */
     int sword_hits;             /* hits left in the cane he wields; 0 = none */
+    int grabbed_hits;           /* the wear of the cane he grabbed from the ground for a
+                                 * throw: what he keeps if he ducks before throwing it */
     bool snow_thrown;           /* ...and the ball has already left his hand */
     float snow_time;            /* seconds into the cycle */
     float snow_cooldown;        /* seconds before the next cycle may start */
@@ -72,6 +86,17 @@ typedef struct Player {
     bool climb_lock;            /* just off one: not grabbed again until he is clear
                                  * of it or Up and Down are let go */
     float climb_distance;       /* pixels climbed, up or down: drives the hands */
+
+    bool pickup_lock;           /* he has just taken or swapped an item: nothing more is
+                                 * taken until he lets go of Down */
+    bool throw_airborne;        /* the throw in progress (a cane's or the boomerang's)
+                                 * began in the air: it never plants him */
+
+    bool has_boomerang;         /* the golden boomerang is his: in hand or in the air */
+    Boomerang boomerang;        /* ...its flight (flying false when it is in his hand) */
+    bool boom_active;           /* in the throw: coil, wind-up, snap, follow-through */
+    float boom_time;            /* seconds into it */
+    float boom_catch_timer;     /* seconds left of the catch pose */
 } Player;
 
 /* Places Bernie standing with his feet at `feet` (bottom-centre of the box). */
@@ -86,6 +111,22 @@ void player_init(Player *player, Vec2 feet);
  * somersault landing that reaches a penguin in `enemies` (NULL for none)
  * throws it out of the screen; with a sword that counts as a hit.
  *
+ * Items. He holds at most one thing in his hand: a cane (a sword) or the golden
+ * boomerang (`boomerang_item`, the one stuck in the snow; may be NULL). Ducking
+ * in front of a planted cane or the boomerang takes it. If his hand is already
+ * full he swaps: what he holds is stuck back in the ground right where the
+ * other one stood (a cane keeps the wear it had) and the other is his. It is a
+ * single act, not repeated while Down stays held: to swap back he lets go of
+ * Down and ducks again. Nothing is taken or swapped in the middle of an action
+ * (a punch, a throw), nor while the boomerang is in the air (his hand is not
+ * free to put it down). Whatever kind of item comes next works the same way:
+ * it needs only a line in `held_item_of`, `put_down` and `take_up` in player.c.
+ *
+ * Throwing. A cane in his hand (Shift, a fresh press) and the boomerang (the
+ * same) may be thrown in mid-air too, jumping or falling: no wind-up on the
+ * ground, he is not planted and keeps whatever momentum he had. (Scooping snow
+ * and grabbing a cane from the ground still need him standing.)
+ *
  * Ladders: Up (BUTTON_UP) with a ladder at his middle grabs it (Down does too,
  * from the top of one with nothing under his feet). On it gravity stops: Up
  * and Down climb, he is drawn onto the ladder's middle, and he cannot punch or
@@ -95,8 +136,9 @@ void player_init(Player *player, Vec2 feet);
  * knocks him off.
  */
 void player_update(Player *player, const Input *input, TileMap *map,
-                   CaneField *canes, EnemyField *enemies,
-                   ProjectilePool *projectiles, DebrisPool *debris);
+                   CaneField *canes, BoomerangPickup *boomerang_item,
+                   EnemyField *enemies, ProjectilePool *projectiles,
+                   DebrisPool *debris);
 
 /*
  * A penguin shoves him: up and away in `dir` (-1 or +1), cutting short a snow
@@ -104,6 +146,25 @@ void player_update(Player *player, const Input *input, TileMap *map,
  * false (and does nothing) while he still cannot be.
  */
 bool player_bump(Player *player, int dir);
+
+/*
+ * The golden boomerang (taken in player_update, see above). Shift, a fresh press,
+ * throws it as long as it is in his hand (not ducking; on the ground or in the
+ * air); while he has it Shift scoops no snow and throws no canes. The throw is
+ * a cycle of PLAYER_BOOM_* seconds: on the ground planted until
+ * PLAYER_BOOM_PLANTED_END, then free to move; it leaves his hand at
+ * PLAYER_BOOM_RELEASE. Its flight (boomerang.h) is updated by
+ * player_update_boomerang, which a game calls after player_update each tick:
+ * it also lets it break presents and knock out the penguins in `enemies`.
+ */
+void player_update_boomerang(Player *player, TileMap *map, EnemyField *enemies,
+                             DebrisPool *debris);
+
+/* Where he holds it out to catch it, and where it rests in his hand. */
+Vec2 player_boomerang_hand(const Player *player);
+
+/* True while it is in his hand (his, and not in the air). */
+bool player_boomerang_in_hand(const Player *player);
 
 /* True while he wields a cane as a sword. */
 bool player_has_sword(const Player *player);

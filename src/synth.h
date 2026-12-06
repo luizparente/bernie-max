@@ -31,6 +31,11 @@ typedef enum SoundId {
     SOUND_SNOWBALL_HIT,     /* a mild soft "fump" as a ball bursts on anything */
     SOUND_ENEMY_BANISH,     /* the finishing blow, off the screen for good: a whack,
                              * a yell, a whistle sailing away, a twinkle */
+    SOUND_BOOMERANG_THROW,  /* the golden boomerang: a charge that climbs through the wind-up,
+                             * a crack and a whoosh at the snap, a bright ring, a fading spin */
+    SOUND_BOOMERANG_CATCH,  /* a leathery slap and a rising two-note chime */
+    SOUND_BOOMERANG_WHIRR,  /* a LOOP: the spin of it in the air, a steady chopping hum
+                             * (see synth_is_loop; it is played by audio_set_loop) */
     SOUND_COUNT
 } SoundId;
 
@@ -51,5 +56,13 @@ void sample_free(Sample *sample);
 
 /* How long sound `id` lasts, in seconds (0 for an unknown id). */
 float synth_duration(SoundId id);
+
+/*
+ * True for a sound made to be looped: it is not faded in or out, and its last
+ * sample runs on into its first (the whole sound is rendered twice round and
+ * the second pass kept, so the filters are in the same state at both ends; its
+ * hums and chops are a whole number of cycles long), so repeating it is steady.
+ */
+bool synth_is_loop(SoundId id);
 
 #endif /* BERNIE_SYNTH_H */
