@@ -53,7 +53,6 @@ static void print_usage(const char *program)
            "                       until the ball leaves his hand, or the throw\n"
            "                       is aborted)\n"
            "  F1                   show hitboxes\n"
-           "  M                    mute or unmute the sound\n"
            "  Esc                  quit\n",
            GAME_TITLE, program, (double)DEFAULT_DIFFICULTY);
 }
@@ -152,9 +151,6 @@ static void run(Platform *platform, const SpriteSheet *sheet, Game *game,
         const PlatformEvents events = platform_poll_events();
         running = !events.quit;
         debug_overlay ^= events.toggle_debug;
-        if (events.toggle_mute) {
-            audio_toggle_mute(audio);
-        }
 
         /* Fixed-step simulation, decoupled from the display refresh rate. */
         while (accumulator >= tick_seconds) {

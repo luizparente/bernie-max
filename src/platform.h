@@ -24,7 +24,6 @@ typedef struct Platform {
 typedef struct PlatformEvents {
     bool quit;
     bool toggle_debug;
-    bool toggle_mute;
 } PlatformEvents;
 
 /*

@@ -6,7 +6,9 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
+#include "music.h"
 #include "synth.h"
 
 static const char *const names[SOUND_COUNT] = {
@@ -37,30 +39,58 @@ static void put_u32(FILE *file, unsigned long value)
     put_u16(file, (unsigned)((value >> 16) & 0xffff));
 }
 
-/* A 16-bit mono PCM WAV file. */
-static bool write_wav(const char *path, const Sample *sample)
+/* A 16-bit PCM WAV file of `channels` interleaved channels, `frames` long. */
+static bool write_wav(const char *path, const int16_t *data, int frames, int channels)
 {
     FILE *file = fopen(path, "wb");
     if (file == NULL) {
         return false;
     }
-    const unsigned long bytes = (unsigned long)sample->length * 2u;
+    const unsigned long bytes = (unsigned long)frames * (unsigned long)channels * 2u;
     fputs("RIFF", file);
     put_u32(file, 36u + bytes);
     fputs("WAVEfmt ", file);
     put_u32(file, 16u);
-    put_u16(file, 1u);                      /* PCM */
-    put_u16(file, 1u);                      /* mono */
+    put_u16(file, 1u);                                  /* PCM */
+    put_u16(file, (unsigned)channels);
     put_u32(file, SYNTH_RATE);
-    put_u32(file, SYNTH_RATE * 2u);
-    put_u16(file, 2u);
+    put_u32(file, (unsigned long)SYNTH_RATE * (unsigned long)channels * 2u);
+    put_u16(file, (unsigned)channels * 2u);
     put_u16(file, 16u);
     fputs("data", file);
     put_u32(file, bytes);
-    for (int i = 0; i < sample->length; i++) {
-        put_u16(file, (unsigned)(uint16_t)sample->data[i]);
+    for (long i = 0; i < (long)frames * channels; i++) {
+        put_u16(file, (unsigned)(uint16_t)data[i]);
     }
     return fclose(file) == 0;
+}
+
+/* The soundtrack, once, and twice in a row to hear the loop's seam. */
+static bool write_soundtrack(const char *dir)
+{
+    Music music;
+    if (!music_render(&music)) {
+        fprintf(stderr, "could not render the soundtrack\n");
+        return false;
+    }
+    char path[512];
+    bool ok = true;
+
+    snprintf(path, sizeof path, "%s/soundtrack.wav", dir);
+    ok = write_wav(path, music.data, music.frames, 2);
+    printf("%s (%d s, loops)\n", path, music.frames / MUSIC_RATE);
+
+    int16_t *twice = malloc((size_t)music.frames * 4 * sizeof *twice);
+    if (twice != NULL) {
+        memcpy(twice, music.data, (size_t)music.frames * 2 * sizeof *twice);
+        memcpy(twice + (size_t)music.frames * 2, music.data, (size_t)music.frames * 2 * sizeof *twice);
+        snprintf(path, sizeof path, "%s/soundtrack_two_loops.wav", dir);
+        ok = write_wav(path, twice, music.frames * 2, 2) && ok;
+        printf("%s (the same twice: the seam is at %d s)\n", path, music.frames / MUSIC_RATE);
+        free(twice);
+    }
+    music_free(&music);
+    return ok;
 }
 
 int main(int argc, char **argv)
@@ -76,13 +106,16 @@ int main(int argc, char **argv)
             return EXIT_FAILURE;
         }
         snprintf(path, sizeof path, "%s/%s.wav", dir, names[id]);
-        if (write_wav(path, &sample)) {
+        if (write_wav(path, sample.data, sample.length, 1)) {
             printf("%s (%.2f s)\n", path, (double)synth_duration((SoundId)id));
         } else {
             fprintf(stderr, "could not write %s\n", path);
             status = EXIT_FAILURE;
         }
         sample_free(&sample);
+    }
+    if (!write_soundtrack(dir)) {
+        status = EXIT_FAILURE;
     }
     return status;
 }

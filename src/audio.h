@@ -6,6 +6,11 @@
  * SDL's audio thread mixes all the voices that are sounding. A machine with no
  * sound card is not an error: the game just runs silent.
  *
+ * The soundtrack (music.h) is rendered on a thread of its own while the game
+ * starts, then loops by wrapping from its last frame to its first: nothing is
+ * faded or skipped at the join, which is what keeps the seam inaudible. It
+ * fades in over a quarter of a second, once, when it is ready.
+ *
  * The output is never digital silence: a whisper of dither (far below what the
  * ear can pick out) runs under everything from the moment the device opens.
  * Speaker amplifiers and codecs that power down or mute on exact silence fade
@@ -18,6 +23,7 @@
 #include <SDL.h>
 #include <stdbool.h>
 
+#include "music.h"
 #include "rng.h"
 #include "sfx.h"
 #include "synth.h"
@@ -40,17 +46,19 @@ typedef struct Audio {
     Voice voices[AUDIO_MAX_VOICES];
     int next_voice;             /* where the next voice goes if none are free */
     Rng dither;                 /* the keep-alive noise; the mixer thread's alone */
-    bool muted;
+
+    SDL_Thread *music_thread;   /* renders the soundtrack; NULL once joined */
+    Music music;                /* the loop: read by the mixer once music_ready */
+    bool music_ready;
+    int music_position;         /* the next frame of the loop to play */
+    float music_gain;           /* the fade-in, 0 .. 1 */
 } Audio;
 
 /* Opens the output and renders the effects. False (no sound) if either fails. */
 bool audio_init(Audio *audio);
 void audio_shutdown(Audio *audio);
 
-/* Starts a sound. Does nothing when there is no sound or it is muted. */
+/* Starts a sound. Does nothing when there is no sound. */
 void audio_play(Audio *audio, const SoundEvent *event);
-
-/* Silences everything (and keeps new sounds quiet) or brings sound back. */
-void audio_toggle_mute(Audio *audio);
 
 #endif /* BERNIE_AUDIO_H */

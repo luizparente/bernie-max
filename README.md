@@ -13,7 +13,7 @@ Requires a C11 compiler, `make`, `pkg-config` and SDL2 development files.
 make run          # build and play
 make test         # engine unit tests (headless, no display needed)
 make shots        # render reference screenshots to build/shots/*.bmp
-make sounds       # write every sound effect as a WAV to build/sounds/
+make sounds       # write every sound effect and the soundtrack as WAVs to build/sounds/
 make SAN=1 test   # same, under AddressSanitizer + UBSan
 make dump SEED=7 DIFFICULTY=0.5   # print a generated level as ASCII
 ```
@@ -34,7 +34,6 @@ replayed.
 | Punch forward (breaks presents) | X, J, Ctrl, Alt (either side) |
 | Scoop and throw snow (hold; snowy ground only). In front of a candy cane: grab it and throw it instead. With a cane in hand: throw it (press) | Shift (either side) |
 | Hitbox / grid overlay | F1 |
-| Mute / unmute the sound | M |
 | Quit | Esc |
 
 The game always runs fullscreen. The picture is scaled by a whole number (every
@@ -207,6 +206,8 @@ src/
   levelgen.[ch]  random level generator, parameters and physical limits
   rng.[ch]       seeded random numbers (levels, particles)
   synth.[ch]     the sound effects, painted as samples (pulse, noise, bells); no files
+  dsp.h          filters, band-limited sawtooth, panning (shared by synth and music)
+  music.[ch]     the soundtrack: a one-minute seamless loop, composed and mixed in code
   sfx.[ch]       which sounds a tick earned, where from, how loud; reads a Game, never writes
   tilestyle.h    which cosmetic variant a tile takes (shared by fx and render)
   fx.[ch]        visual effects (snow, dust, sparkles); reads a Game, never writes
@@ -541,7 +542,7 @@ and noise, the way the arcade and console chips did, once at start-up, so the
 game stays a single binary and every effect is the same on every run. `sfx.c`
 watches the game after each tick (like `fx.c`, read-only and unit-tested without
 a sound card) and reports what happened; `audio.c` mixes it out through SDL.
-Without a sound card the game simply runs silent. `M` mutes.
+Without a sound card the game simply runs silent.
 
 The output is never exact digital silence: `audio.c` mixes in a whisper of
 dither (about -88 dBFS, `KEEP_ALIVE_LSB`). Some speaker amplifiers and codecs
@@ -571,9 +572,44 @@ in its `voice_*` function in `synth.c`, and the pan / pitch spread in `sfx.c`.
 A new kind of item only needs its "was there, now taken" line in
 `observe_pickups` (`sfx.c`) to get the pickup chime.
 
+### The soundtrack
+
+"Winter Magic" is one minute of looping music, composed and mixed in code
+(`music.c`, rendered once at start-up on its own thread in about a second, so the
+game does not wait for it; it fades in over a quarter of a second when ready).
+
+- **Piece:** a hushed music-box waltz in E minor, 24 bars of 3/4 at 72 BPM, which
+  is exactly 60.000 s (36750 samples a beat). Bars 1-8 are the *frost*: a celesta
+  lullaby (a rocking figure on B, a rising arpeggio, a glittering climb through
+  the leading tone of B7) over a warm string pad, a soft bass, sleigh-bell
+  shimmer, wind and falling stars. Bars 9-16 are the *lift*: G major, a choir, a
+  cello line, a frost-drum heartbeat, an octave of shimmer on the tune, and a harp
+  sweep up into it. Bars 17-24 are the *hush*: the frost idea again, thinner and
+  quieter, a harp sweep falling out of the lift, a cello-less return that ends on
+  B7. The tune is original.
+- **Mix:** each layer is its own function and gain (`MusicLayer`, `GAIN_*`);
+  stereo placement (the arpeggio drifts left to right, the choir fans out), a long
+  bright reverb (a pre-delayed comb/allpass hall, about 3.4 s) fed by a send per
+  layer, an "air" shelf above 5.5 kHz, a gentle linked compressor and a soft
+  limiter, levelled to about -20 dBFS RMS with no clipping.
+- **The seam:** nothing in it is faded or stopped, so the end meets the start. The
+  length is a whole number of bars; every note, echo, reverb tail and gust of wind
+  is written circularly (what rings past the last sample is what is ringing at the
+  first); the reverb, filters, and compressor are run twice round the loop and
+  only the second pass kept, so their state at the end is their state at the
+  start; the harmony ends on the dominant (B7) and falls into the E minor it
+  begins on, the last note (A) steps up to the first (B), and bar 24 has bar 1's
+  energy. The mixer wraps by an exact frame count with no crossfade.
+  `tests/test_music.c` checks all of it: the length, the step in the waveform and
+  in loudness across the join against the other bar lines, the wind alone, a note
+  ringing over the end, and that the harmony (D# in bar 7, G natural in bar 1) is
+  the one written.
+- **Hear it:** `make sounds` writes `soundtrack.wav` and `soundtrack_two_loops.wav`
+  (the loop twice in a row, the join at 60 s, to listen for the seam).
+
 ## Suggested next steps
 
 Enemies and damage/lives (the fist hitbox and `rect_overlaps` are ready for
 it), a death animation and a level-complete moment, a bitmap font and HUD
-(level time and deaths are already tracked), more sound (music, landings, snowballs, penguins), gamepad input, a title
+(level time and deaths are already tracked), more sound (landings, footsteps, ladders, the goal), gamepad input, a title
 screen, and more hazard types for the generator.

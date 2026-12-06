@@ -53,6 +53,7 @@ void test_tree(void);
 void test_snowman(void);
 void test_bernie_anim(void);
 void test_synth(void);
+void test_music(void);
 void test_sfx(void);
 void test_player(void);
 

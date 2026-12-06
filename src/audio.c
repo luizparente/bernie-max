@@ -9,6 +9,12 @@
 /* Mixed sounds are scaled down so several together do not clip. */
 #define MASTER_VOLUME 0.7f
 
+/* The soundtrack sits well under the effects. */
+#define MUSIC_VOLUME 0.50f
+
+/* How long the soundtrack takes to fade in once it has been rendered. */
+#define MUSIC_FADE_IN_SECONDS 0.25f
+
 /*
  * Size of the keep-alive dither, in 16-bit steps (its peak is twice this, its
  * RMS about 0.8 of it): about -86 dBFS, inaudible, but never exact silence.
@@ -24,6 +30,25 @@ static float dither(Audio *audio)
     const float step = KEEP_ALIVE_LSB / 32768.0f;
     return (rng_float(&audio->dither, -1.0f, 1.0f) +
             rng_float(&audio->dither, -1.0f, 1.0f)) * step;
+}
+
+/* The next frame of the soundtrack, faded in; silent until it has been rendered. */
+static void music_frame(Audio *audio, float *left, float *right)
+{
+    *left = 0.0f;
+    *right = 0.0f;
+    if (!audio->music_ready) {
+        return;
+    }
+    const int16_t *frame = &audio->music.data[2 * audio->music_position];
+    audio->music_gain = approachf(audio->music_gain, 1.0f,
+                                  1.0f / (MUSIC_FADE_IN_SECONDS * (float)audio->rate));
+    const float level = audio->music_gain * MUSIC_VOLUME / 32768.0f;
+    *left = (float)frame[0] * level;
+    *right = (float)frame[1] * level;
+    if (++audio->music_position >= audio->music.frames) {
+        audio->music_position = 0;      /* the seam: straight back to the start */
+    }
 }
 
 /* Mixes `frames` stereo frames into `out`, advancing the voices. */
@@ -52,8 +77,11 @@ static void mix(Audio *audio, int16_t *out, int frames)
             right += value * voice->right;
             voice->position += voice->step;
         }
-        left = left * MASTER_VOLUME + dither(audio);
-        right = right * MASTER_VOLUME + dither(audio);
+        float music_left;
+        float music_right;
+        music_frame(audio, &music_left, &music_right);
+        left = left * MASTER_VOLUME + music_left + dither(audio);
+        right = right * MASTER_VOLUME + music_right + dither(audio);
         out[2 * i] = (int16_t)(clampf(left, -1.0f, 1.0f) * 32767.0f);
         out[2 * i + 1] = (int16_t)(clampf(right, -1.0f, 1.0f) * 32767.0f);
     }
@@ -63,6 +91,24 @@ static void SDLCALL fill(void *userdata, Uint8 *stream, int bytes)
 {
     Audio *audio = userdata;
     mix(audio, (int16_t *)(void *)stream, bytes / (int)(2 * sizeof(int16_t)));
+}
+
+/* Renders the soundtrack away from the game and the audio thread, then hands
+ * it to the mixer. A failure just leaves the game without music. */
+static int render_music(void *userdata)
+{
+    Audio *audio = userdata;
+    Music music;
+    if (!music_render(&music)) {
+        fprintf(stderr, "no music: out of memory\n");
+        return 1;
+    }
+    SDL_LockAudioDevice(audio->device);
+    audio->music = music;
+    audio->music_position = 0;
+    audio->music_ready = true;
+    SDL_UnlockAudioDevice(audio->device);
+    return 0;
 }
 
 bool audio_init(Audio *audio)
@@ -100,11 +146,19 @@ bool audio_init(Audio *audio)
         }
     }
     SDL_PauseAudioDevice(audio->device, 0);
+    audio->music_thread = SDL_CreateThread(render_music, "music", audio);
+    if (audio->music_thread == NULL) {
+        fprintf(stderr, "no music: %s\n", SDL_GetError());
+    }
     return true;
 }
 
 void audio_shutdown(Audio *audio)
 {
+    if (audio->music_thread != NULL) {
+        SDL_WaitThread(audio->music_thread, NULL);      /* it may still be rendering */
+        audio->music_thread = NULL;
+    }
     if (audio->device != 0) {
         SDL_CloseAudioDevice(audio->device);   /* stops the mixer thread first */
         audio->device = 0;
@@ -113,6 +167,8 @@ void audio_shutdown(Audio *audio)
     for (int id = 0; id < SOUND_COUNT; id++) {
         sample_free(&audio->bank[id]);
     }
+    music_free(&audio->music);
+    audio->music_ready = false;
     memset(audio->voices, 0, sizeof audio->voices);
 }
 
@@ -131,7 +187,7 @@ static Voice *pick_voice(Audio *audio)
 
 void audio_play(Audio *audio, const SoundEvent *event)
 {
-    if (audio->device == 0 || audio->muted || (int)event->sound < 0 ||
+    if (audio->device == 0 || (int)event->sound < 0 ||
         (int)event->sound >= SOUND_COUNT) {
         return;
     }
@@ -148,14 +204,4 @@ void audio_play(Audio *audio, const SoundEvent *event)
     SDL_LockAudioDevice(audio->device);
     *pick_voice(audio) = voice;
     SDL_UnlockAudioDevice(audio->device);
-}
-
-void audio_toggle_mute(Audio *audio)
-{
-    audio->muted = !audio->muted;
-    if (audio->muted && audio->device != 0) {
-        SDL_LockAudioDevice(audio->device);
-        memset(audio->voices, 0, sizeof audio->voices);
-        SDL_UnlockAudioDevice(audio->device);
-    }
 }

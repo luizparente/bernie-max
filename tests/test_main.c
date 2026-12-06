@@ -34,6 +34,7 @@ int main(void)
     RUN_SUITE(test_snowman);
     RUN_SUITE(test_bernie_anim);
     RUN_SUITE(test_synth);
+    RUN_SUITE(test_music);
     RUN_SUITE(test_sfx);
     RUN_SUITE(test_player);
 

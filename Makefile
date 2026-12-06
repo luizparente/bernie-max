@@ -32,7 +32,7 @@ SDL_LIBS   := $(shell $(PKG_CONFIG) --libs sdl2)
 ENGINE_SRC := src/rng.c src/input.c src/tilemap.c src/physics.c src/projectile.c \
               src/debris.c src/player.c src/levels.c src/levelgen.c src/camera.c \
               src/game.c src/view.c src/fx.c src/bernie_anim.c src/candycane.c src/enemy.c src/tree.c src/scarf.c src/snowman.c \
-              src/synth.c src/sfx.c
+              src/synth.c src/sfx.c src/music.c
 # Platform layer: window, input sampling, sprites, drawing.
 PLATFORM_SRC := src/platform.c src/sprites.c src/render.c src/backdrop.c \
                 src/lighting.c src/paint.c src/audio.c
@@ -45,7 +45,7 @@ APP_SRC   := src/main.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 TEST_SRC  := $(wildcard tests/*.c) $(KEYMAP_SRC) $(ENGINE_SRC)
 SHOTS_SRC := tools/render_shots.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 DUMP_SRC  := tools/dump_level.c $(ENGINE_SRC)
-SOUNDS_SRC := tools/render_sounds.c src/synth.c src/rng.c
+SOUNDS_SRC := tools/render_sounds.c src/synth.c src/music.c src/rng.c
 
 obj = $(patsubst %.c,$(BUILD)/obj/%.o,$(1))
 
