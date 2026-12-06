@@ -215,6 +215,51 @@
 #define SNOWMAN_WIND_GUST          0.075f /* ...rising and falling by this much */
 #define SNOWMAN_FLUTTER            0.030f /* ripple at a still moment: wind is never still */
 
+/*
+ * Each snowman has a wake distance of its own, picked at random when it is made
+ * between SNOWMAN_WAKE_MIN_SHARE of SNOWMAN_WAKE_RANGE and all of it, in shares
+ * of the screen's width (sideways). When it is made it also draws, with a
+ * SNOWMAN_ACTIVATE_PERCENT chance (a level parameter), whether it is one that
+ * wakes at all; the rest sleep for good. Neither ever changes for that snowman.
+ * A waker wakes when Bernie comes within its distance. A sleeper, one that never
+ * would, has a SNOWMAN_LATE_PERCENT chance (also drawn when it is made and fixed
+ * for good) of being a late riser, and a late riser is one of two kinds, never
+ * both (SNOWMAN_CONTACT_PERCENT of them are the second): it wakes anyway,
+ * SNOWMAN_LATE_DELAY seconds after Bernie has crossed its x position (that count
+ * never starts before he does), or it wakes the moment he touches it and has no
+ * timer at all. Once awake it never goes back to sleep. Awake,
+ * it scoops snow off its platform, packs a ball, winds up and throws it at him,
+ * over and over; the times are the seconds each part of that takes.
+ */
+#define SNOWMAN_WAKE_RANGE         0.50f   /* the farthest any can wake: share of the screen width... */
+#define SNOWMAN_WAKE_MIN_SHARE     0.10f   /* ...each picks its own, from this share of that up to all of it */
+/* The chances (percent; level parameters take these as their defaults). */
+#define SNOWMAN_ACTIVATE_PERCENT   50      /* Bernie coming within its range wakes it */
+#define SNOWMAN_LATE_PERCENT       50      /* of the others: it wakes anyway, later (below) */
+#define SNOWMAN_LATE_DELAY         10.0f   /* seconds after Bernie crosses its x position */
+#define SNOWMAN_CONTACT_PERCENT    50      /* of the late risers: wake on touch, not on a timer */
+#define SNOWMAN_MIRRORED_PERCENT   50      /* it starts out looking left */
+#define SNOWMAN_WAKE_TIME          0.70f
+#define SNOWMAN_GLARE_MIN          0.20f   /* a snarl between throws, at random... */
+#define SNOWMAN_GLARE_MAX          0.55f   /* ...for this long */
+#define SNOWMAN_SCOOP_TIME         0.95f
+#define SNOWMAN_WINDUP_TIME        0.45f
+#define SNOWMAN_THROW_TIME         0.26f
+#define SNOWMAN_RELEASE_AT         0.40f   /* the ball leaves at this share of the throw */
+#define SNOWMAN_RECOVER_TIME       0.55f
+#define SNOWMAN_SQUASH_LEVELS      4       /* bottom ball shapes: 0 round .. 3 crouched */
+#define SNOWMAN_ARM_LENGTH         8.0f    /* each of an arm's two twigs, px */
+#define SNOWMAN_BALL_SIZES         4       /* balls it packs, small to full */
+
+/* Its snowballs: heavier and slower than Bernie's, thrown in an arc at him. */
+#define SNOWMAN_BALL_SIZE          8.0f    /* hitbox */
+#define SNOWMAN_BALL_SPEED       150.0f    /* flight time = distance / this... */
+#define SNOWMAN_BALL_TIME_MIN      0.45f   /* ...kept between these, in seconds */
+#define SNOWMAN_BALL_TIME_MAX      1.25f
+#define SNOWMAN_BALL_GRAVITY     300.0f
+#define SNOWMAN_BALL_MAX_FALL    420.0f
+#define SNOWMAN_BALL_LEAD          0.60f   /* how much of his running it aims ahead for */
+
 /* ---- Camera ------------------------------------------------------------- */
 /*
  * Bernie moves freely inside a dead zone, measured from the left edge of the

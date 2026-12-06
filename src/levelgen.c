@@ -111,6 +111,10 @@ LevelParams level_params_for_difficulty(float difficulty)
         .bar_max_cols          = lerp_int(3, 4, t),
         .overhead_percent      = lerp_int(70, 40, t),
         .terrace_percent       = lerp_int(32, 22, t),
+        .snowman_activate_percent = SNOWMAN_ACTIVATE_PERCENT,
+        .snowman_late_percent     = SNOWMAN_LATE_PERCENT,
+        .snowman_contact_percent  = SNOWMAN_CONTACT_PERCENT,
+        .snowman_mirrored_percent = SNOWMAN_MIRRORED_PERCENT,
     };
     return params;
 }
@@ -147,6 +151,10 @@ void level_params_sanitize(LevelParams *p)
     p->bar_min_cols = clamp_int(p->bar_min_cols, 1, p->bar_max_cols);
     p->overhead_percent = clamp_int(p->overhead_percent, 0, 100);
     p->terrace_percent = clamp_int(p->terrace_percent, 0, 100);
+    p->snowman_activate_percent = clamp_int(p->snowman_activate_percent, 0, 100);
+    p->snowman_late_percent = clamp_int(p->snowman_late_percent, 0, 100);
+    p->snowman_contact_percent = clamp_int(p->snowman_contact_percent, 0, 100);
+    p->snowman_mirrored_percent = clamp_int(p->snowman_mirrored_percent, 0, 100);
 }
 
 /* ---- Building ----------------------------------------------------------- */
@@ -408,20 +416,22 @@ static int snowman_rows(void)
  * own so the terraces never depend on it.
  */
 static void put_snowman(TileMap *map, Rng *srng, SnowmanField *snowmen, int col,
-                        int row)
+                        int row, const LevelParams *p)
 {
     tilemap_set(map, col, row, TILE_BRICK);
     const Vec2 base = { ((float)col + 0.5f) * (float)TILE_SIZE,
                         (float)(row * TILE_SIZE) + 1.0f };   /* sunk into the snow */
-    const bool mirrored = rng_percent(srng, 50);
+    const bool mirrored = rng_percent(srng, p->snowman_mirrored_percent);
     const int look = rng_range(srng, 0, SNOWMAN_LOOKS - 1);
     const int colour = rng_range(srng, 0, SNOWMAN_SCARF_COLOURS - 1);
-    (void)snowmen_add(snowmen, base, mirrored, look, colour);
+    (void)snowmen_add(snowmen, base, mirrored, look, colour,
+                      p->snowman_activate_percent, p->snowman_late_percent,
+                      p->snowman_contact_percent);
 }
 
 static void build_terrace(TileMap *map, Rng *rng, Rng *srng,
-                          SnowmanField *snowmen, int first, int last,
-                          int surface)
+                          SnowmanField *snowmen, const LevelParams *p, int first,
+                          int last, int surface)
 {
     const int room = last - first + 1;
     const int top = surface - TERRACE_ROWS_ABOVE;
@@ -469,13 +479,14 @@ static void build_terrace(TileMap *map, Rng *rng, Rng *srng,
          * lands, or where it would stand half in the air). */
         put_snowman(map, srng, snowmen,
                     rng_range(srng, upper_first + 1, upper_first + upper - 2),
-                    upper_row);
+                    upper_row, p);
     }
     put_stones(map, rng, stones_first, count, top, stones_near_ladder,
                stones_far_end, TERRACE_PRESENT_PERCENT);
     /* And on the first level, between the ladder's end and the jump's end. */
     put_snowman(map, srng, snowmen,
-                rng_range(srng, stones_first + 1, stones_first + count - 2), top);
+                rng_range(srng, stones_first + 1, stones_first + count - 2), top,
+                p);
 }
 
 /*
@@ -513,8 +524,8 @@ static void carve_terraces(Level *level, const LevelParams *p, uint32_t seed)
         if (last - first + 1 >= TERRACE_MIN_COLS + 1 &&
             surface - TERRACE_ROWS_ABOVE >= snowman_rows() &&
             rng_percent(&rng, p->terrace_percent)) {
-            build_terrace(map, &rng, &snow_rng, &level->snowmen, first, last,
-                          surface);
+            build_terrace(map, &rng, &snow_rng, &level->snowmen,
+                          p, first, last, surface);
         }
         col = end + 1;
     }

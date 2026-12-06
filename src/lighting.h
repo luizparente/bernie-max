@@ -20,6 +20,8 @@ typedef enum GlowKind {
     GLOW_PRESENT_0, /* a floating present: one per wrapping (PRESENT_VARIANTS) */
     GLOW_PRESENT_1,
     GLOW_PRESENT_2,
+    GLOW_EVIL_EYE,  /* a snowman's glaring eye, and the ball it has thrown */
+    GLOW_EVIL_AURA, /* the red cast of both on the snow around its face */
     GLOW_COUNT
 } GlowKind;
 

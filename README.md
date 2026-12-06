@@ -295,15 +295,50 @@ finished).
   has a ladder), and a player test makes the widest jump.
 - **Snowmen** (`snowman.[ch]`): one stands on top of every platform, first and
   second level alike, on a stone that is always a brick and never the ladder's
-  or the landing one. Two snowballs (the bottom one the biggest), a top hat, two
-  coal eyes with a glint, rosy cheek, carrot nose, coal smile and buttons, forked
-  twig arms ("gravetos") and a red-banded top hat with a gold buckle, shaded like
-  the moon is lighting them; 35% taller than the biggest penguin
-  (`SNOWMAN_SCALE`), hat included. A second level needs 3 clear rows to the top. Each is random from a stream of its own: which
-  way it faces, one of 3 twig shapes, and a scarf of one solid colour out of 8
-  (never Bernie's red and white). The scarf is the same Verlet chain as his
-  (`scarf.[ch]`, shared) and blows in a gusty wind (`fx_wind`, each snowman in its
-  own phase). They are scenery: drawn behind Bernie, no collision.
+  or the landing one. Two snowballs (the bottom one the biggest), a red-banded
+  top hat with a gold buckle, coal eyes, rosy cheek, carrot nose, coal smile and
+  buttons, forked twig arms ("gravetos") and a scarf of one random solid colour
+  out of 8 (never Bernie's red and white), 35% taller than the biggest penguin
+  (`SNOWMAN_SCALE`), hat included. The scarf is the same Verlet chain as his
+  (`scarf.[ch]`, shared) and blows in a gusty wind (`fx_wind`).
+  - **Friendly** while Bernie is far. Everything random about a snowman is
+    decided once, when it is made, and never changes for that snowman: its wake
+    distance (picked from 10%, `SNOWMAN_WAKE_MIN_SHARE`, up to all of half a
+    screen, `SNOWMAN_WAKE_RANGE`, sideways) and whether it is one that wakes at
+    all (50% are, `SNOWMAN_ACTIVATE_PERCENT`, the level parameter
+    `snowman_activate_percent`; the rest are sleepers). A waker wakes when he
+    comes within its distance. Of the sleepers, 50% (`SNOWMAN_LATE_PERCENT`, level
+    parameter `snowman_late_percent`, also drawn once at spawn) are **late
+    risers**, and each late riser is one of two kinds, 50/50
+    (`SNOWMAN_CONTACT_PERCENT`, `snowman_contact_percent`, drawn once at spawn),
+    never both: a **timed** one wakes `SNOWMAN_LATE_DELAY` (10) seconds after
+    Bernie has crossed its x position (from either side, wherever he is by then;
+    the countdown never starts before he crosses) and ignores touch; a **contact**
+    one wakes the moment Bernie's box touches it and has no timer. The other
+    sleepers never wake. Waking: its eyes flicker on red and
+    glow, it leaps with its arms thrown up, its hat flies off and lands again,
+    and it turns an evil face to him (brows down, jagged grin, roar).
+  - **Awake** it loops: snarl (`GLARE`), crouch and **scoop** snow off the
+    platform with a hand that really touches the surface (chips fly, a ball grows
+    and is patted round), **wind up** with the ball by its head, **throw** (a
+    whip with pale streaks, body leaning into it, the ball leaves at 40% of it)
+    and **recover**: about one ball every 2.5 s.
+  - **The ball** is aimed at where he will be: it flies in an arc, leading his
+    running by 60% so he can still dodge. It breaks no presents, flies
+    straight through the platform its snowman stands on (and only that one), bursts on any
+    other wall, and knocks him back (like a penguin's shove) when it hits. Bernie's own
+    snowballs and canes burst it in the air.
+  - **For good:** once a snowman has woken it never goes back to sleep. Its
+    eyes stay lit and its face stays evil, and it keeps scooping and throwing
+    wherever Bernie goes (a ball thrown at someone far away is gone off-screen).
+      - How it is built: `snowmen_update` runs the behaviour (a state machine);
+    `snowman_pose` says where every part is at the moment (squash, lean, head,
+    hat, two-bone arms solved to reach where the phase wants the hand, the ball in
+    hand, how brightly the eyes glow). The sprite painter makes parts (bottom ball
+    at four crouches, three faces, hat, four ball sizes), `render.c` puts them
+    together every frame with the pixel-drawn arms, glowing eyes and scarf, and
+    `fx.c` adds the particles for each moment (`SNOWMAN_EVENT_*`). Thrown balls
+    live in their own pool, `Game.foe_balls`.
 - **Ladders** are 20 px wide (a tile and 2 px each side, drawn over what stands
   beside them), and rise one tile above the platform they serve.
 - **Scenery:** canes, pines and penguins stay on the snowy ground path, and none

@@ -36,6 +36,7 @@ typedef struct Game {
     int goal_row;
     Player player;
     ProjectilePool projectiles;
+    ProjectilePool foe_balls;   /* snowballs the snowmen have thrown at him */
     DebrisPool debris;
     Camera camera;
     int view_w;                 /* logical screen width, in pixels */

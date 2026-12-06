@@ -936,80 +936,142 @@ static bool shoot_climb_zoom(const char *dir)
 }
 
 /*
- * Snowmen: first the size comparison (the three twig looks beside Bernie and
- * the biggest penguin, as the pictures are), then one in the real scene across
- * a few moments to show the scarf in the wind.
+ * Snowmen: every moment of the animation, from the real renderer. A snowman in
+ * a real level is put into each phase at a chosen point of it (the game is not
+ * run, so it stays there) and cropped, 4x: a sheet of 24 frames from friendly
+ * through waking, scooping, winding up, throwing and recovering; then
+ * a strip of one whole throw in the level, a frame every 3 ticks.
  */
+typedef struct SnowShot {
+    SnowmanPhase phase;
+    float u;            /* how far through the phase */
+    float eyes;
+} SnowShot;
+
+static float snow_phase_length(SnowmanPhase phase)
+{
+    switch (phase) {
+    case SNOWMAN_WAKE:    return SNOWMAN_WAKE_TIME;
+    case SNOWMAN_GLARE:   return 0.4f;
+    case SNOWMAN_SCOOP:   return SNOWMAN_SCOOP_TIME;
+    case SNOWMAN_WINDUP:  return SNOWMAN_WINDUP_TIME;
+    case SNOWMAN_THROW:   return SNOWMAN_THROW_TIME;
+    case SNOWMAN_RECOVER: return SNOWMAN_RECOVER_TIME;
+    default:              return 1.0f;
+    }
+}
+
 static bool shoot_snowmen(const char *dir)
 {
-    enum { CROP_W = 56, CROP_H = 52, ZOOM = 6, FRAMES = 6, EVERY = 45 };
+    enum { CROP_W = 72, CROP_H = 84, ZOOM = 4, COLS = 6 };
+    static const SnowShot k_frames[24] = {
+        { SNOWMAN_CALM, 0.0f, 0.0f },
+        { SNOWMAN_WAKE, 0.08f, 0.0f }, { SNOWMAN_WAKE, 0.22f, 0.55f },
+        { SNOWMAN_WAKE, 0.35f, 0.85f }, { SNOWMAN_WAKE, 0.5f, 1.0f },
+        { SNOWMAN_WAKE, 0.7f, 1.0f }, { SNOWMAN_WAKE, 0.9f, 1.0f },
+        { SNOWMAN_GLARE, 0.5f, 1.0f },
+        { SNOWMAN_SCOOP, 0.12f, 1.0f }, { SNOWMAN_SCOOP, 0.25f, 1.0f },
+        { SNOWMAN_SCOOP, 0.45f, 1.0f }, { SNOWMAN_SCOOP, 0.6f, 1.0f },
+        { SNOWMAN_SCOOP, 0.8f, 1.0f }, { SNOWMAN_SCOOP, 0.95f, 1.0f },
+        { SNOWMAN_WINDUP, 0.5f, 1.0f }, { SNOWMAN_WINDUP, 1.0f, 1.0f },
+        { SNOWMAN_THROW, 0.15f, 1.0f }, { SNOWMAN_THROW, 0.4f, 1.0f },
+        { SNOWMAN_THROW, 0.55f, 1.0f }, { SNOWMAN_THROW, 0.8f, 1.0f },
+        { SNOWMAN_RECOVER, 0.5f, 1.0f },
+        { SNOWMAN_RECOVER, 0.15f, 1.0f }, { SNOWMAN_RECOVER, 0.85f, 1.0f },
+        { SNOWMAN_GLARE, 0.1f, 1.0f } };
     const ViewSize view = view_fit(1920, 1080);
     Canvas canvas;
     if (!canvas_create(&canvas, view.width)) {
         return false;
     }
-    SDL_Renderer *r = canvas.renderer;
-    bool ok = true;
-
-    SDL_SetRenderDrawColor(r, 52, 62, 98, 255);
-    SDL_RenderClear(r);
-    const int base = 60;
-    int x = 6;
-    const SDL_Rect bernie = canvas.sheet.rects[PF_IDLE_0];
-    const SDL_Rect to_b = { x, base - bernie.h, bernie.w, bernie.h };
-    SDL_RenderCopy(r, canvas.sheet.atlas, &bernie, &to_b);
-    x += bernie.w + 4;
-    const SpriteId penguin = sprite_penguin(ENEMY_SIZES - 1, PENGUIN_STAND);
-    const SDL_Rect pg = canvas.sheet.rects[penguin];
-    const SDL_Rect to_p = { x, base - (pg.h - 1), pg.w, pg.h };
-    SDL_RenderCopy(r, canvas.sheet.atlas, &pg, &to_p);
-    x += pg.w + 8;
-    for (int look = 0; look < SNOWMAN_LOOKS; look++) {
-        const SDL_Rect from = canvas.sheet.rects[sprite_snowman(look)];
-        const SDL_Rect to = { x, base - (from.h - SNOWMAN_PAD_BELOW), from.w, from.h };
-        SDL_RenderCopy(r, canvas.sheet.atlas, &from, &to);
-        x += from.w;
-    }
-    SDL_SetRenderDrawColor(r, 235, 240, 255, 255);              /* the snow line */
-    SDL_RenderDrawLine(r, 0, base, view.width, base);
-    ok = ok && save_canvas(&canvas, dir, "98_snowman_sheet");
-
-    /* In the level: crops around the first snowman, one every 0.75 s. */
     const LevelParams params = level_params_for_difficulty(0.3f);
     Scene scene = { .view_w = view.width };
     scene.input = (Input){ 0, 0, 0 };
     fx_init(&scene.fx, view.width, 3u);
-    ok = ok && game_init(&scene.game, view.width, 3u, &params);
+    bool ok = game_init(&scene.game, view.width, 3u, &params);
     Game *game = &scene.game;
-    const Snowman *first = NULL;
-    for (int i = 0; i < MAX_SNOWMEN && first == NULL; i++) {
-        first = game->snowmen.items[i].active ? &game->snowmen.items[i] : NULL;
+    Snowman *sm = NULL;
+    for (int i = 0; ok && i < MAX_SNOWMEN && sm == NULL; i++) {
+        sm = game->snowmen.items[i].active ? &game->snowmen.items[i] : NULL;
     }
-    SDL_Surface *strip = SDL_CreateRGBSurfaceWithFormat(
-        0, CROP_W * ZOOM * 3, CROP_H * ZOOM * 2, 32, SDL_PIXELFORMAT_RGBA32);
-    if (ok && first != NULL && strip != NULL) {
+    SDL_Surface *sheet = SDL_CreateRGBSurfaceWithFormat(
+        0, CROP_W * ZOOM * COLS, CROP_H * ZOOM * 4, 32, SDL_PIXELFORMAT_RGBA32);
+    if (ok && sm != NULL && sheet != NULL) {
         enemies_clear(&game->enemies);
-        const int col = (int)(first->base.x / (float)TILE_SIZE);
-        int ground = game->map.rows - 1;
-        while (ground > 0 && tilemap_get(&game->map, col, ground - 1) == TILE_GROUND) {
-            ground--;
-        }
-        game->player.body.pos = (Vec2){ first->base.x - game->player.body.size.x / 2.0f,
-            (float)(ground * TILE_SIZE) - game->player.body.size.y };
-        scene_ticks(&scene, 0, 30);
-        for (int i = 0; i < FRAMES; i++) {
-            scene_ticks(&scene, 0, EVERY);
+        game->player.body.pos = (Vec2){ sm->base.x - 4000.0f, 0.0f };
+        game->camera.x = sm->base.x - (float)view.width / 2.0f;
+        for (int f = 0; f < 24; f++) {
+            const SnowShot *shot = &k_frames[f];
+            sm->phase = shot->phase;
+            sm->time = shot->u * snow_phase_length(shot->phase);
+            sm->rest = 0.4f;
+            sm->eyes = shot->eyes;
+            sm->released = shot->phase == SNOWMAN_THROW && shot->u >= SNOWMAN_RELEASE_AT;
+            fx_update(&scene.fx, game);
+            fx_update(&scene.fx, game);
             render_game(canvas.renderer, &canvas.sheet, game, &scene.fx, false);
             SDL_RenderPresent(canvas.renderer);
-            const int sx = (int)floorf(first->base.x - game->camera.x);
-            SDL_Rect from = { sx - CROP_W / 2, (int)first->base.y - CROP_H + 10,
+            const int sx = (int)floorf(sm->base.x - game->camera.x);
+            SDL_Rect from = { sx - CROP_W / 2, (int)sm->base.y - CROP_H + 10,
                               CROP_W, CROP_H };
-            SDL_Rect to = { (i % 3) * CROP_W * ZOOM, (i / 3) * CROP_H * ZOOM,
+            SDL_Rect to = { (f % COLS) * CROP_W * ZOOM, (f / COLS) * CROP_H * ZOOM,
                             CROP_W * ZOOM, CROP_H * ZOOM };
-            SDL_BlitScaled(canvas.target, &from, strip, &to);
+            SDL_BlitScaled(canvas.target, &from, sheet, &to);
         }
         char path[512];
-        snprintf(path, sizeof path, "%s/99_snowman_wind.bmp", dir);
+        snprintf(path, sizeof path, "%s/98_snowman_sheet.bmp", dir);
+        ok = SDL_SaveBMP(sheet, path) == 0;
+        printf(ok ? "wrote %s\n" : "could not write %s\n", path);
+    }
+    SDL_FreeSurface(sheet);
+
+    /* A real encounter: Bernie stands 9 tiles off while it scoops, winds up and
+     * throws; 9 frames, one every 12 ticks from just before the wind-up. */
+    enum { E_W = 240, E_H = 150, E_ZOOM = 2, E_COLS = 3, E_FRAMES = 9 };
+    SDL_Surface *strip = SDL_CreateRGBSurfaceWithFormat(
+        0, E_W * E_ZOOM * E_COLS, E_H * E_ZOOM * 3, 32, SDL_PIXELFORMAT_RGBA32);
+    if (ok && strip != NULL) {
+        game_free(&scene.game);
+        ok = game_init(&scene.game, view.width, 3u, &params);
+        game = &scene.game;
+        sm = NULL;
+        for (int i = 0; ok && i < MAX_SNOWMEN && sm == NULL; i++) {
+            sm = game->snowmen.items[i].active ? &game->snowmen.items[i] : NULL;
+        }
+        enemies_clear(&game->enemies);
+        sm->awakens = true;                             /* this one must wake */
+        sm->wake_range = SNOWMAN_WAKE_RANGE;
+        const int col = (int)floorf(sm->base.x / (float)TILE_SIZE);
+        const int stand = col + (sm->mirrored ? -9 : 9);
+        int row = (int)floorf(sm->base.y / (float)TILE_SIZE) + 1;
+        while (row < game->map.rows - 1 && !tilemap_is_solid(&game->map, stand, row)) {
+            row++;
+        }
+        game->player.body.pos = (Vec2){ (float)(stand * TILE_SIZE) + 2.0f,
+            (float)(row * TILE_SIZE) - game->player.body.size.y };
+        game->camera.x = (sm->base.x + game->player.body.pos.x) / 2.0f -
+                         (float)view.width / 2.0f;
+        int frame = 0, since = 0;
+        bool armed = false;
+        for (int t = 0; t < 60 * 12 && frame < E_FRAMES; t++) {
+            scene_tick(&scene, 0);
+            armed = armed || (sm->phase == SNOWMAN_SCOOP && sm->time > 0.6f);
+            if (!armed || since++ % 12 != 0) {
+                continue;
+            }
+            render_game(canvas.renderer, &canvas.sheet, game, &scene.fx, false);
+            SDL_RenderPresent(canvas.renderer);
+            const int mid = (int)floorf((sm->base.x + game->player.body.pos.x) / 2.0f -
+                                        game->camera.x);
+            SDL_Rect from = { mid - E_W / 2, (int)sm->base.y - 70, E_W, E_H };
+            SDL_Rect to = { (frame % E_COLS) * E_W * E_ZOOM,
+                            (frame / E_COLS) * E_H * E_ZOOM, E_W * E_ZOOM,
+                            E_H * E_ZOOM };
+            SDL_BlitScaled(canvas.target, &from, strip, &to);
+            frame++;
+        }
+        char path[512];
+        snprintf(path, sizeof path, "%s/99_snowman_encounter.bmp", dir);
         ok = SDL_SaveBMP(strip, path) == 0;
         printf(ok ? "wrote %s\n" : "could not write %s\n", path);
     }

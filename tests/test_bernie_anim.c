@@ -24,6 +24,7 @@ static void rig_init(Rig *rig, uint32_t seed)
      * (which has a wall a few pixels from the spawn). */
     const LevelParams params = level_params_for_difficulty(0.0f);
     CHECK(game_init(&rig->game, VIEW_W, seed, &params));
+    snowmen_clear(&rig->game.snowmen);      /* nobody throws snowballs at these tests */
     bernie_anim_init(&rig->anim, seed);
 }
 

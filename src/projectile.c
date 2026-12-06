@@ -80,6 +80,23 @@ bool projectile_spawn(ProjectilePool *pool, TileMap *map, DebrisPool *debris,
     return spawn_kind(pool, map, debris, pos, dir, PROJECTILE_SNOWBALL);
 }
 
+bool projectile_spawn_foe_ball(ProjectilePool *pool, Vec2 pos, Vec2 vel,
+                               PassBand pass)
+{
+    Projectile *slot = find_free_slot(pool);
+    if (slot == NULL) {
+        return false;
+    }
+    memset(slot, 0, sizeof *slot);
+    slot->kind = PROJECTILE_FOE_BALL;
+    slot->state = PROJECTILE_FLYING;
+    slot->body.pos = pos;
+    slot->body.size = (Vec2){ SNOWMAN_BALL_SIZE, SNOWMAN_BALL_SIZE };
+    slot->body.vel = vel;
+    slot->pass = pass;
+    return true;
+}
+
 bool projectile_spawn_cane(ProjectilePool *pool, TileMap *map,
                            DebrisPool *debris, Vec2 pos, Facing dir)
 {
@@ -137,17 +154,23 @@ static void update_flying(Projectile *projectile, TileMap *map,
 {
     Body *body = &projectile->body;
 
+    const bool foe = projectile->kind == PROJECTILE_FOE_BALL;
     projectile->timer += TICK_DT;
-    body->vel.y = minf(body->vel.y + SNOWBALL_GRAVITY * TICK_DT,
-                       SNOWBALL_MAX_FALL);
+    body->vel.y = foe ? minf(body->vel.y + SNOWMAN_BALL_GRAVITY * TICK_DT,
+                             SNOWMAN_BALL_MAX_FALL)
+                      : minf(body->vel.y + SNOWBALL_GRAVITY * TICK_DT,
+                             SNOWBALL_MAX_FALL);
 
-    const Contacts contacts = physics_move(map, body, TICK_DT);
+    const Contacts contacts = physics_move_through(map, body, TICK_DT,
+                                                   projectile->pass);
 
     if (body->pos.y > tilemap_pixel_height(map)) {
         projectile->state = PROJECTILE_INACTIVE;    /* fell into a pit */
     } else if (contacts.left || contacts.right || contacts.top ||
                contacts.bottom || projectile->timer >= SNOWBALL_LIFETIME) {
-        break_presents_hit(map, debris, body, contacts);
+        if (!foe) {
+            break_presents_hit(map, debris, body, contacts);
+        }
         if (projectile->kind == PROJECTILE_CANE) {
             shatter_cane(projectile, debris);   /* a cane breaks apart */
         } else {
@@ -195,6 +218,35 @@ bool projectile_strike(ProjectilePool *pool, Rect target, DebrisPool *debris,
         return true;
     }
     return false;
+}
+
+int projectile_clash(ProjectilePool *a, ProjectilePool *b, DebrisPool *debris)
+{
+    int met = 0;
+    for (int i = 0; i < MAX_PROJECTILES; i++) {
+        Projectile *pa = &a->items[i];
+        if (pa->state != PROJECTILE_FLYING) {
+            continue;
+        }
+        for (int j = 0; j < MAX_PROJECTILES; j++) {
+            Projectile *pb = &b->items[j];
+            if (pb->state != PROJECTILE_FLYING ||
+                !rect_overlaps(body_rect(&pa->body), body_rect(&pb->body))) {
+                continue;
+            }
+            Projectile *both[2] = { pa, pb };
+            for (int k = 0; k < 2; k++) {
+                if (both[k]->kind == PROJECTILE_CANE) {
+                    shatter_cane(both[k], debris);
+                } else {
+                    burst(both[k]);
+                }
+            }
+            met++;
+            break;
+        }
+    }
+    return met;
 }
 
 void projectile_pool_cull(ProjectilePool *pool, float left, float right)

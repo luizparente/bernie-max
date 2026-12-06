@@ -82,10 +82,18 @@ typedef enum SpriteId {
     SPRITE_TREE_0,
     SPRITE_TREE_LAST = SPRITE_TREE_0 + TREE_SIZES * TREE_LOOKS - 1,
 
-    /* Snowmen without their scarves (those are drawn on top, in the colour and
-     * the wind of each): SNOWMAN_LOOKS twig-arm shapes, facing right. */
-    SPRITE_SNOWMAN_0,
-    SPRITE_SNOWMAN_LAST = SPRITE_SNOWMAN_0 + SNOWMAN_LOOKS - 1,
+    /* Snowmen come in parts, put together every frame (see render.c): the
+     * bottom ball at each crouch, the head with each face, the hat, and the
+     * balls they pack and throw, small to large. Arms, eyes and scarves are
+     * drawn on top, pixel by pixel. All face right. */
+    SPRITE_SNOWMAN_BODY_0,
+    SPRITE_SNOWMAN_BODY_LAST = SPRITE_SNOWMAN_BODY_0 + SNOWMAN_SQUASH_LEVELS - 1,
+    SPRITE_SNOWMAN_HEAD_FRIENDLY,
+    SPRITE_SNOWMAN_HEAD_EVIL,
+    SPRITE_SNOWMAN_HEAD_ROAR,
+    SPRITE_SNOWMAN_HAT,
+    SPRITE_SNOWMAN_BALL_0,
+    SPRITE_SNOWMAN_BALL_LAST = SPRITE_SNOWMAN_BALL_0 + SNOWMAN_BALL_SIZES - 1,
 
     SPRITE_SHADOW_0,            /* a blob shadow: large, medium, small */
     SPRITE_PUFF_0 = SPRITE_SHADOW_0 + SHADOW_SIZES,    /* dust balls, small to large */
@@ -130,15 +138,30 @@ enum { TREE_PAD_X = 3, TREE_PAD_TOP = 1, TREE_PAD_BELOW = 2 };
 SpriteId sprite_tree(int size, int look);
 
 /*
- * A snowman sprite is its height (SNOWMAN_SCALE times the biggest penguin's) tall, plus
- * SNOWMAN_PAD_BELOW rows under the snow, and the bottom ball's width plus
- * SNOWMAN_PAD_X columns each side for the twig arms. To place one, the middle
- * column is the snowman's, and the snow line is SNOWMAN_PAD_BELOW rows above the
- * sprite's bottom.
+ * The parts of a snowman. Each is drawn with its axis (the line between its two
+ * middle columns, the snowman's own x = 0) at half its width:
+ *  - the bottom ball: its base is the snowman's base, SNOWMAN_PAD_BELOW rows
+ *    above the sprite's bottom;
+ *  - the head: its middle is the sprite's middle, in both directions;
+ *  - the hat: its underside is the sprite's bottom;
+ *  - a ball: its middle is the sprite's middle.
+ * A face's eyes are not painted (the evil ones glow): they go at the columns
+ * and rows below, in the head sprite, relative to its axis.
  */
-enum { SNOWMAN_PAD_X = 12, SNOWMAN_PAD_BELOW = 1 };
+enum {
+    SNOWMAN_BODY_PAD_X = 3,
+    SNOWMAN_PAD_BELOW = 1,
+    SNOWMAN_HEAD_PAD = 2,
+    SNOWMAN_HAT_PAD_X = 1,
+    SNOWMAN_EYE_ROW = 4,        /* the top row of the eyes, down from the head's top */
+    SNOWMAN_EYE_FAR_X = -4,     /* the far eye's left column, from the axis */
+    SNOWMAN_EYE_NEAR_X = 2      /* the near eye's */
+};
 
-SpriteId sprite_snowman(int look);
+SpriteId sprite_snowman_body(int squash_level);
+SpriteId sprite_snowman_head(int face);                 /* a SnowmanFace */
+SpriteId sprite_snowman_ball(int size);
+int snowman_ball_diameter(int size);                    /* px, for a ball size */
 
 typedef enum PenguinFrame {
     PENGUIN_STAND,

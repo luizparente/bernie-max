@@ -188,44 +188,72 @@ static void observe_player(Fx *fx, const Game *game)
     fx->last_walk_distance = player->walk_distance;
 }
 
-static void observe_projectiles(Fx *fx, const Game *game)
+/* Trails and bursts of the balls in one pool; `slot0` offsets its bookkeeping. */
+static void observe_pool(Fx *fx, const ProjectilePool *pool, int slot0)
 {
     static const Tint snow_only[1] = { TINT_SNOW };
+    static const Tint embers[2] = { TINT_RED, TINT_GOLD };
 
     for (int i = 0; i < MAX_PROJECTILES; i++) {
-        const Projectile *p = &game->projectiles.items[i];
+        const Projectile *p = &pool->items[i];
+        const int slot = slot0 + i;
         const Vec2 centre = vec2(p->body.pos.x + p->body.size.x / 2.0f,
                                  p->body.pos.y + p->body.size.y / 2.0f);
 
         if (p->state == PROJECTILE_FLYING && p->kind == PROJECTILE_CANE) {
             /* A thrown cane sheds red and white glints. */
-            if (++fx->trail_ticks[i] % TRAIL_EVERY_TICKS == 0) {
+            if (++fx->trail_ticks[slot] % TRAIL_EVERY_TICKS == 0) {
                 emit(fx, PARTICLE_SPARKLE,
-                     (fx->trail_ticks[i] / TRAIL_EVERY_TICKS) % 2 ? TINT_RED
-                                                                 : TINT_SNOW,
+                     (fx->trail_ticks[slot] / TRAIL_EVERY_TICKS) % 2 ? TINT_RED
+                                                                    : TINT_SNOW,
                      centre, vec2(rng_float(&fx->rng, -8.0f, 8.0f),
                                   rng_float(&fx->rng, -8.0f, 4.0f)),
                      rng_float(&fx->rng, 0.2f, 0.3f));
             }
+        } else if (p->state == PROJECTILE_FLYING && p->kind == PROJECTILE_FOE_BALL) {
+            /* A snowman's ball sheds snow and the odd red ember. */
+            const int n = ++fx->trail_ticks[slot];
+            if (n % 2 == 0) {
+                emit(fx, PARTICLE_FLECK, TINT_SNOW, centre,
+                     vec2(rng_float(&fx->rng, -10.0f, 10.0f) - p->body.vel.x * 0.08f,
+                          rng_float(&fx->rng, -10.0f, 6.0f)),
+                     rng_float(&fx->rng, 0.2f, 0.34f));
+            }
+            if (n % 5 == 0) {
+                emit(fx, PARTICLE_SPARKLE, TINT_RED, centre,
+                     vec2(rng_float(&fx->rng, -12.0f, 12.0f),
+                          rng_float(&fx->rng, -12.0f, 2.0f)),
+                     rng_float(&fx->rng, 0.2f, 0.34f));
+            }
         } else if (p->state == PROJECTILE_FLYING) {
-            if (++fx->trail_ticks[i] % TRAIL_EVERY_TICKS == 0) {
+            if (++fx->trail_ticks[slot] % TRAIL_EVERY_TICKS == 0) {
                 emit(fx, PARTICLE_FLECK, TINT_SNOW, centre,
                      vec2(rng_float(&fx->rng, -6.0f, 6.0f),
                           rng_float(&fx->rng, -8.0f, 4.0f)),
                      rng_float(&fx->rng, 0.2f, 0.32f));
             }
         } else {
-            fx->trail_ticks[i] = 0;
+            fx->trail_ticks[slot] = 0;
         }
 
-        if (fx->last_projectile[i] == PROJECTILE_FLYING &&
+        if (fx->last_projectile[slot] == PROJECTILE_FLYING &&
             p->state == PROJECTILE_BURST) {
-            emit_burst(fx, PARTICLE_FLECK, snow_only, 1, centre, 8, 85.0f,
-                       0.55f);
-            emit_dust(fx, vec2(centre.x, centre.y + 3.0f), 2, 24.0f, 12.0f);
+            const bool foe = p->kind == PROJECTILE_FOE_BALL;
+            emit_burst(fx, PARTICLE_FLECK, snow_only, 1, centre, foe ? 12 : 8,
+                       foe ? 105.0f : 85.0f, 0.55f);
+            emit_dust(fx, vec2(centre.x, centre.y + 3.0f), foe ? 3 : 2, 24.0f, 12.0f);
+            if (foe) {
+                emit_burst(fx, PARTICLE_SPARKLE, embers, 2, centre, 4, 60.0f, 0.4f);
+            }
         }
-        fx->last_projectile[i] = p->state;
+        fx->last_projectile[slot] = p->state;
     }
+}
+
+static void observe_projectiles(Fx *fx, const Game *game)
+{
+    observe_pool(fx, &game->projectiles, 0);
+    observe_pool(fx, &game->foe_balls, MAX_PROJECTILES);
 }
 
 int fx_debris_look(const Fx *fx, int index)
@@ -687,13 +715,99 @@ static void update_snowman_scarves(Fx *fx, const Game *game)
             scarf->ready = false;
             continue;
         }
-        const Vec2 neck = snowman_neck(snowman);
+        SnowmanPose pose;
+        snowman_pose(snowman, 0.0f, &pose);
+        const Vec2 neck = snowman_neck(snowman, &pose);
         if (!scarf->ready) {
             scarf_hang(scarf->nodes, SNOWMAN_SCARF_NODES, neck);
             scarf->ready = true;
         }
-        scarf_step(scarf->nodes, SNOWMAN_SCARF_NODES, neck, SNOWMAN_FLUTTER,
-                   fx->time + (float)i, fx_wind(fx, i));
+        /* A snowman in a rage whips its scarf about a little more. */
+        const float rage = snowman_is_awake(snowman) ? 0.04f * snowman->eyes : 0.0f;
+        scarf_step(scarf->nodes, SNOWMAN_SCARF_NODES, neck,
+                   SNOWMAN_FLUTTER + rage, fx->time + (float)i, fx_wind(fx, i));
+    }
+}
+
+/*
+ * What a snowman's moments look like: red sparks and a puff as it wakes, dust
+ * as it lands, flying chips of snow where its hand digs, glints when the ball is
+ * packed, a burst of snow as it lets go, wisps of red smoke as its eyes die. An
+ * angry one snorts steam and sheds the odd ember.
+ */
+static void observe_snowmen(Fx *fx, const Game *game)
+{
+    static const Tint sparks[2] = { TINT_RED, TINT_GOLD };
+    static const Tint glints[2] = { TINT_ICE, TINT_SNOW };
+    static const Tint snow_only[1] = { TINT_SNOW };
+    const float centre_x = game->camera.x + (float)fx->view_w / 2.0f;
+
+    for (int i = 0; i < MAX_SNOWMEN; i++) {
+        const Snowman *sm = &game->snowmen.items[i];
+        if (!sm->active || fabsf(sm->base.x - centre_x) > (float)fx->view_w) {
+            continue;
+        }
+        const float dir = sm->mirrored ? -1.0f : 1.0f;
+        SnowmanPose pose;
+        snowman_pose(sm, 0.0f, &pose);
+        const Vec2 feet = sm->base;
+        const Vec2 head = snowman_world(sm, pose.head);
+        const Vec2 hand = snowman_world(sm, pose.hand[0]);
+        const Vec2 ball = snowman_world(sm, pose.ball);
+        const Vec2 eyes = vec2(head.x + dir * 1.0f, head.y - 1.0f);
+
+        if (sm->events & SNOWMAN_EVENT_WAKE) {
+            emit_burst(fx, PARTICLE_SPARKLE, sparks, 2, eyes, 12, 100.0f, 0.65f);
+            emit_dust(fx, feet, 3, 30.0f, 12.0f);
+        }
+        if (sm->events & SNOWMAN_EVENT_LAND) {
+            emit_dust(fx, feet, 4, 46.0f, 14.0f);
+            emit_burst(fx, PARTICLE_FLECK, snow_only, 1, vec2(feet.x, feet.y - 2.0f),
+                       6, 80.0f, 0.5f);
+        }
+        if (sm->events & SNOWMAN_EVENT_SCOOP) {
+            for (int k = 0; k < 3; k++) {
+                emit(fx, PARTICLE_FLECK, TINT_SNOW,
+                     vec2(hand.x + rng_float(&fx->rng, -2.0f, 2.0f), hand.y),
+                     vec2(dir * rng_float(&fx->rng, 10.0f, 55.0f),
+                          -rng_float(&fx->rng, 45.0f, 115.0f)),
+                     rng_float(&fx->rng, 0.3f, 0.5f));
+            }
+            emit(fx, PARTICLE_PUFF, TINT_SNOW, vec2(hand.x, hand.y - 1.0f),
+                 vec2(dir * rng_float(&fx->rng, 6.0f, 18.0f),
+                      -rng_float(&fx->rng, 4.0f, 12.0f)),
+                 rng_float(&fx->rng, 0.22f, 0.32f));
+        }
+        if (sm->events & SNOWMAN_EVENT_PACKED) {
+            emit_burst(fx, PARTICLE_SPARKLE, glints, 2, ball, 6, 60.0f, 0.5f);
+        }
+        if (sm->events & SNOWMAN_EVENT_THROW) {
+            for (int k = 0; k < 4; k++) {
+                emit(fx, PARTICLE_PUFF, TINT_SNOW, ball,
+                     vec2(dir * rng_float(&fx->rng, 40.0f, 110.0f),
+                          rng_float(&fx->rng, -30.0f, 20.0f)),
+                     rng_float(&fx->rng, 0.2f, 0.34f));
+            }
+            emit_dust(fx, feet, 2, 30.0f, 10.0f);
+        }
+        /* Seething: snorts of steam from the nose, an ember now and then. */
+        if (sm->eyes > 0.8f) {
+            const int tick = (int)(fx->time * 60.0f) + i * 11;
+            if (tick % 41 == 0) {
+                emit(fx, PARTICLE_BREATH, TINT_SNOW,
+                     vec2(head.x + dir * 9.0f, head.y + 2.0f),
+                     vec2(dir * rng_float(&fx->rng, 10.0f, 22.0f),
+                          -rng_float(&fx->rng, 2.0f, 8.0f)),
+                     rng_float(&fx->rng, 0.5f, 0.8f));
+            }
+            if (tick % 47 == 0) {
+                emit(fx, PARTICLE_SPARKLE, TINT_RED,
+                     vec2(eyes.x + dir * (tick % 2 ? 4.0f : -3.0f), eyes.y - 1.0f),
+                     vec2(rng_float(&fx->rng, -8.0f, 8.0f),
+                          -rng_float(&fx->rng, 10.0f, 24.0f)),
+                     rng_float(&fx->rng, 0.3f, 0.5f));
+            }
+        }
     }
 }
 
@@ -735,4 +849,5 @@ void fx_update(Fx *fx, const Game *game)
     observe_enemies(fx, game);
     observe_presents(fx, game);
     observe_goal(fx, game);
+    observe_snowmen(fx, game);
 }

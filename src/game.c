@@ -28,6 +28,7 @@ static void reset_run(Game *game)
 {
     player_init(&game->player, game->spawn);
     projectile_pool_clear(&game->projectiles);
+    projectile_pool_clear(&game->foe_balls);
     debris_pool_clear(&game->debris);
     game->level_ticks = 0;
     camera_snap(&game->camera, player_center_x(game), game->view_w,
@@ -155,6 +156,16 @@ static void shove_player_from_penguins(Game *game)
                       away < 0.0f ? -1 : (away > 0.0f ? 1 : -(int)enemy->facing));
 }
 
+/* A snowman's ball that reaches Bernie bursts on him and knocks him back. */
+static void hit_player_with_snowballs(Game *game)
+{
+    int dir;
+    if (projectile_strike(&game->foe_balls, body_rect(&game->player.body),
+                          &game->debris, &dir)) {
+        (void)player_bump(&game->player, dir);
+    }
+}
+
 void game_update(Game *game, const Input *input)
 {
     show_screen_to_penguins(game);
@@ -163,7 +174,14 @@ void game_update(Game *game, const Input *input)
     const Body *body = &game->player.body;
     enemies_update(&game->enemies, &game->map,
                    (Vec2){ player_center_x(game), body->pos.y + body->size.y });
+    snowmen_update(&game->snowmen, &game->map, &game->foe_balls,
+                   (Vec2){ player_center_x(game),
+                           body->pos.y + body->size.y / 2.0f },
+                   body->size, body->vel, (float)game->view_w);
     projectile_pool_update(&game->projectiles, &game->map, &game->debris);
+    projectile_pool_update(&game->foe_balls, &game->map, &game->debris);
+    (void)projectile_clash(&game->projectiles, &game->foe_balls, &game->debris);
+    hit_player_with_snowballs(game);
     strike_penguins_with_projectiles(game);
     shove_player_from_penguins(game);
     debris_pool_update(&game->debris);
@@ -172,6 +190,10 @@ void game_update(Game *game, const Input *input)
     camera_follow(&game->camera, player_center_x(game), game->view_w,
                   game->map.cols * TILE_SIZE);
     projectile_pool_cull(&game->projectiles,
+                         game->camera.x - PROJECTILE_CULL_MARGIN_PX,
+                         game->camera.x + (float)game->view_w +
+                             PROJECTILE_CULL_MARGIN_PX);
+    projectile_pool_cull(&game->foe_balls,
                          game->camera.x - PROJECTILE_CULL_MARGIN_PX,
                          game->camera.x + (float)game->view_w +
                              PROJECTILE_CULL_MARGIN_PX);

@@ -2107,14 +2107,13 @@ static void paint_tree(SDL_Surface *s, int ox, int oy, int arg)
 
 /* ---- Snowmen ---------------------------------------------------------------- */
 /*
- * Two snowballs, the bottom one the biggest, each lit from the upper right like
- * the moon: six tones banded with a short dithered seam, a cool bounce light on
- * the shadow side, a little sparkle, and an outline that is darker where it is
- * in shadow. The head casts a shadow on the body under the chin. Then a black
- * top hat (shine, a red band with a gold buckle, snow on top), two coal eyes
- * with a glint, rosy cheeks, a carrot nose, a coal smile, coal buttons and
- * forked twig arms. The scarf is not in the picture (see render.c). The size
- * comes from snowman.h.
+ * Parts, put together by the renderer (see snowman.h for what moves them).
+ * The balls are lit from the upper right like the moon: six tones banded with a
+ * short dithered seam, a cool bounce light on the shadow side, a little
+ * sparkle, and an outline that is darker where it is in shadow. The head casts
+ * a shadow on the bottom ball under the chin. The head comes with a friendly
+ * face, an evil one (brows down, a jagged grin, hollow sockets) and a roaring
+ * one; the evil eyes are not here, they glow (see render.c).
  */
 static const uint32_t k_snow_tone[6] = { 0x6a80b8, 0x8aa2d4, 0xb0c6ea,
                                          0xd2e1f6, 0xedf4ff, 0xffffff };
@@ -2123,33 +2122,34 @@ static const uint32_t k_snow_tone[6] = { 0x6a80b8, 0x8aa2d4, 0xb0c6ea,
 #define SNOW_EDGE_DARK 0x3a4a82
 
 typedef struct Ball {
-    float cx, cy, r;
+    float cx, cy, rx, ry;
 } Ball;
 
-/* A shaded ball of snow; `over` (r = 0 for none) shades it where it is near. */
+/* A shaded ball of snow; `over` (rx = 0 for none) shades it where it is near. */
 static void paint_snowball(SDL_Surface *s, int ox, int oy, Ball b, Ball over)
 {
     static const float k_light[3] = { 0.50f, -0.62f, 0.60f };   /* toward the light */
-    for (int y = (int)(b.cy - b.r) - 1; y <= (int)(b.cy + b.r) + 1; y++) {
-        for (int x = (int)(b.cx - b.r) - 1; x <= (int)(b.cx + b.r) + 1; x++) {
-            const float dx = ((float)x + 0.5f - b.cx) / b.r;
-            const float dy = ((float)y + 0.5f - b.cy) / b.r;
+    const float rmin = b.rx < b.ry ? b.rx : b.ry;
+    for (int y = (int)(b.cy - b.ry) - 1; y <= (int)(b.cy + b.ry) + 1; y++) {
+        for (int x = (int)(b.cx - b.rx) - 1; x <= (int)(b.cx + b.rx) + 1; x++) {
+            const float dx = ((float)x + 0.5f - b.cx) / b.rx;
+            const float dy = ((float)y + 0.5f - b.cy) / b.ry;
             const float d2 = dx * dx + dy * dy;
             if (d2 > 1.0f) {
                 continue;
             }
             const float nz = sqrtf(1.0f - d2);
             const float lum = dx * k_light[0] + dy * k_light[1] + nz * k_light[2];
-            if (sqrtf(d2) * b.r > b.r - 1.0f) {
+            if ((1.0f - sqrtf(d2)) * rmin < 1.0f) {
                 paint_put(s, ox + x, oy + y,
                           lum > 0.1f ? SNOW_EDGE_LIT : SNOW_EDGE_DARK, 255);
                 continue;
             }
             float level = 1.15f + lum * 3.3f;
-            if (b.r > 0.0f && over.r > 0.0f) {
+            if (over.rx > 0.0f) {
                 const float hx = (float)x + 0.5f - over.cx;
                 const float hy = (float)y + 0.5f - over.cy;
-                const float near = sqrtf(hx * hx + hy * hy) - over.r;
+                const float near = sqrtf(hx * hx + hy * hy) - over.rx;
                 if (near < 2.5f && hy > 0.0f) {
                     level -= (2.5f - near) * 0.55f;         /* under the chin */
                 }
@@ -2159,7 +2159,7 @@ static void paint_snowball(SDL_Surface *s, int ox, int oy, Ball b, Ball over)
             int tone = dither_banded(level, x, y, 0.45f);
             tone = tone < 0 ? 0 : (tone > 5 ? 5 : tone);
             uint32_t rgb = k_snow_tone[tone];
-            if (lum < 0.0f && sqrtf(d2) * b.r > b.r - 3.5f && dy > -0.2f) {
+            if (lum < 0.0f && (1.0f - sqrtf(d2)) * rmin < 3.5f && dy > -0.2f) {
                 rgb = rgb_mix(rgb, SNOW_BOUNCE, 130);        /* light bounced up */
             }
             paint_put(s, ox + x, oy + y, rgb, 255);
@@ -2169,51 +2169,6 @@ static void paint_snowball(SDL_Surface *s, int ox, int oy, Ball b, Ball over)
 
 #define SM_PUT(x, y, rgb) paint_put(s, ox + (x), oy + (y), (rgb), 255)
 
-typedef struct Twig {
-    signed char x, y;
-    bool fork;          /* a thin side twig: drawn one pixel only */
-} Twig;
-
-/* The right arm, from the shoulder out (x grows away, y grows down). */
-static const Twig k_twig_arm_up[] = {
-    { 0, 0, 0 }, { 1, 0, 0 }, { 2, -1, 0 }, { 3, -1, 0 }, { 4, -2, 0 },
-    { 5, -3, 0 }, { 6, -3, 0 }, { 7, -4, 0 }, { 8, -5, 0 }, { 9, -6, 0 },
-    { 10, -7, 0 }, { 6, -4, 1 }, { 6, -5, 1 }, { 7, -6, 1 }, { 7, -7, 1 },
-    { 9, -5, 1 }, { 10, -5, 1 }, { 11, -5, 1 } };
-static const Twig k_twig_arm_down[] = {
-    { 0, 0, 0 }, { 1, 0, 0 }, { 2, 1, 0 }, { 3, 1, 0 }, { 4, 2, 0 },
-    { 5, 3, 0 }, { 6, 3, 0 }, { 7, 4, 0 }, { 8, 5, 0 }, { 9, 6, 0 },
-    { 10, 7, 0 }, { 6, 4, 1 }, { 6, 5, 1 }, { 7, 6, 1 }, { 7, 7, 1 },
-    { 9, 5, 1 }, { 10, 5, 1 }, { 11, 5, 1 } };
-static const Twig k_twig_arm_out[] = {
-    { 0, 0, 0 }, { 1, 0, 0 }, { 2, 0, 0 }, { 3, 1, 0 }, { 4, 1, 0 },
-    { 5, 1, 0 }, { 6, 2, 0 }, { 7, 2, 0 }, { 8, 2, 0 }, { 9, 3, 0 },
-    { 10, 3, 0 }, { 5, 0, 1 }, { 6, 0, 1 }, { 7, 1, 1 }, { 8, 4, 1 },
-    { 9, 5, 1 }, { 11, 2, 1 }, { 12, 2, 1 } };
-
-static void paint_arm(SDL_Surface *s, int ox, int oy, int sx, int sy, int side,
-                      const Twig *twig, int count)
-{
-    for (int i = 0; i < count; i++) {
-        const int x = sx + side * twig[i].x;
-        const int y = sy + twig[i].y;
-        if (twig[i].fork) {
-            SM_PUT(x, y, 0x4a2f19);
-            continue;
-        }
-        SM_PUT(x, y, 0x5e3b20);
-        if (i < 5) {
-            SM_PUT(x, y + 1, 0x3b2411);                 /* thick at the root */
-            SM_PUT(x, y - 1, 0x7a4f2b);
-        } else {
-            SM_PUT(x, y - 1, 0x7a4f2b);                 /* a lit upper edge */
-        }
-    }
-    /* A little snow settled on the arm. */
-    SM_PUT(sx + side * 3, sy - 2 + (twig[3].y > 0 ? 3 : 0), 0xf4f8ff);
-    SM_PUT(sx + side * 4, sy - 3 + (twig[3].y > 0 ? 3 : 0), 0xdbe8f8);
-}
-
 static void paint_coal(SDL_Surface *s, int ox, int oy, int x, int y)
 {
     SM_PUT(x, y, 0x6b6488);                             /* the glint */
@@ -2222,76 +2177,130 @@ static void paint_coal(SDL_Surface *s, int ox, int oy, int x, int y)
     SM_PUT(x + 1, y + 1, 0x0c0a11);
 }
 
-static void paint_snowman(SDL_Surface *s, int ox, int oy, int arg)
+static int snowman_body_w(void)
 {
-    const int height = snowman_height();
+    return snowman_body_diameter() + 2 * SNOWMAN_BODY_PAD_X;
+}
+
+static int snowman_head_w(void)
+{
+    return snowman_head_diameter() + 2 * SNOWMAN_HEAD_PAD;
+}
+
+/* The bottom ball at crouch level `arg`: wider and lower the more it crouches. */
+static void paint_snowman_body(SDL_Surface *s, int ox, int oy, int arg)
+{
     const int d1 = snowman_body_diameter();
-    const int d2 = snowman_head_diameter();
-    const int hat = snowman_hat_height();
-    const int w = d1 + 2 * SNOWMAN_PAD_X;
-    const int mid = w / 2;
-    const int body_top = height - d1;
-    const int head_top = hat - 2;                       /* the brim covers two rows */
-    const Ball body = { (float)w / 2.0f, (float)body_top + (float)d1 / 2.0f,
-                        (float)d1 / 2.0f };
-    const Ball head = { (float)w / 2.0f, (float)head_top + (float)d2 / 2.0f,
-                        (float)d2 / 2.0f };
+    const float rx = snowman_body_rx(arg);
+    const float ry = snowman_body_ry(arg);
+    const float cx = (float)snowman_body_w() / 2.0f;
+    const float cy = (float)d1 - ry;                    /* its base is the row d1 */
+    const float d2 = (float)snowman_head_diameter();
+    const Ball head = { cx, cy - ry + 2.0f - d2 / 2.0f, d2 / 2.0f, d2 / 2.0f };
 
-    paint_snowball(s, ox, oy, body, head);
+    paint_snowball(s, ox, oy, (Ball){ cx, cy, rx, ry }, head);
 
-    /* Forked twig arms, out of the sides of the bottom ball. */
-    const int shoulder_y = body_top + d1 / 2 - 2;
-    const int shoulder_x = d1 / 2 - 1;
-    const Twig *right = k_twig_arm_up;
-    const Twig *left = k_twig_arm_up;
-    int right_n = (int)(sizeof k_twig_arm_up / sizeof k_twig_arm_up[0]);
-    int left_n = right_n;
-    if (arg == 1) {                                     /* one up, one down */
-        left = k_twig_arm_down;
-    } else if (arg == 2) {                              /* both out, drooping */
-        right = left = k_twig_arm_out;
-        right_n = left_n = (int)(sizeof k_twig_arm_out / sizeof k_twig_arm_out[0]);
-    }
-    paint_arm(s, ox, oy, mid + shoulder_x, shoulder_y, 1, right, right_n);
-    paint_arm(s, ox, oy, mid - shoulder_x - 1, shoulder_y, -1, left, left_n);
-
-    /* Coal buttons down the belly, a little right of the middle. */
+    /* Coal buttons down the belly, a little forward of the middle. */
+    const int mid = snowman_body_w() / 2;
     for (int i = 0; i < 3; i++) {
-        paint_coal(s, ox, oy, mid + 1 + (i == 1 ? 1 : 0), body_top + 9 + i * 4);
+        const int y = (int)(cy - ry + (9.0f + 4.0f * (float)i) * ry /
+                                          ((float)d1 / 2.0f) + 0.5f);
+        paint_coal(s, ox, oy, mid + 1 + (i == 1 ? 1 : 0), y);
     }
+}
 
-    paint_snowball(s, ox, oy, head, (Ball){ 0, 0, 0 });
+/* The head with face `arg` (a SnowmanFace). */
+static void paint_snowman_head(SDL_Surface *s, int ox, int oy, int arg)
+{
+    const int d2 = snowman_head_diameter();
+    const int w = snowman_head_w();
+    const int mid = w / 2;
+    const int head_top = SNOWMAN_HEAD_PAD;
+    const float r = (float)d2 / 2.0f;
+    paint_snowball(s, ox, oy, (Ball){ (float)w / 2.0f, (float)head_top + r, r, r },
+                   (Ball){ 0, 0, 0, 0 });
 
-    /* The face looks a little to the right. */
-    const int face = mid + 1;
-    const int eye_y = head_top + 3;
-    paint_coal(s, ox, oy, face - 4, eye_y);
-    paint_coal(s, ox, oy, face + 2, eye_y);
-    for (int y = 0; y < 2; y++) {                       /* a rosy cheek, dithered */
-        for (int x = 0; x < 3; x++) {
-            if (bayer4(face - 6 + x, y) < 9) {
-                SM_PUT(face - 6 + x, eye_y + 3 + y, 0xf0a3b8);
+    const int face = mid + 1;                           /* looks a little forward */
+    const int eye_y = head_top + SNOWMAN_EYE_ROW;
+    const int nose_y = eye_y + 3;
+    const bool evil = arg != 0;
+
+    if (!evil) {
+        paint_coal(s, ox, oy, face - 4, eye_y);
+        paint_coal(s, ox, oy, face + 2, eye_y);
+        for (int y = 0; y < 2; y++) {                   /* a rosy cheek, dithered */
+            for (int x = 0; x < 3; x++) {
+                if (bayer4(face - 6 + x, y) < 9) {
+                    SM_PUT(face - 6 + x, eye_y + 3 + y, 0xf0a3b8);
+                }
             }
         }
+    } else {
+        /* Hollow sockets for the glowing eyes, deep red-black, with a heavy
+         * coal brow slanting down toward the nose over each. */
+        static const signed char k_far[][2] = {
+            { -4, 0 }, { -3, 0 }, { -3, 1 }, { -2, 1 } };
+        static const signed char k_near[][2] = {
+            { 3, 0 }, { 4, 0 }, { 2, 1 }, { 3, 1 } };
+        for (int i = 0; i < 4; i++) {
+            SM_PUT(mid + 1 + k_far[i][0], eye_y + k_far[i][1], 0x2a0a10);
+            SM_PUT(mid + 1 + k_near[i][0], eye_y + k_near[i][1], 0x2a0a10);
+        }
+        static const signed char k_brow_far[][2] = {
+            { -6, -2 }, { -5, -2 }, { -4, -2 }, { -3, -1 }, { -2, -1 }, { -1, 0 },
+            { -5, -3 }, { -6, -1 } };
+        for (int i = 0; i < 8; i++) {
+            SM_PUT(mid + 1 + k_brow_far[i][0], eye_y + k_brow_far[i][1], 0x15111b);
+            SM_PUT(mid + 1 - k_brow_far[i][0] + 1, eye_y + k_brow_far[i][1], 0x15111b);
+        }
     }
-    const int nose_y = eye_y + 3;                       /* a carrot, point right */
+
+    /* The carrot, point forward; evil faces wrinkle it with a ridge or two. */
     for (int x = face - 1; x <= face + 3; x++) {
         SM_PUT(x, nose_y, 0xff9e3a);
     }
     for (int x = face - 1; x <= face + 6; x++) {
         SM_PUT(x, nose_y + 1, x < face + 6 ? 0xf47c1c : 0xd35f12);
     }
-    SM_PUT(face + 1, nose_y, 0xffb35c);                 /* a ridge or two */
+    SM_PUT(face + 1, nose_y, 0xffb35c);
     SM_PUT(face + 4, nose_y + 1, 0xd8650f);
     SM_PUT(face + 7, nose_y + 1, 0xa8420b);
-    /* A smile of little coals. */
-    static const signed char k_smile[][2] = {
-        { -3, 0 }, { -2, 1 }, { 0, 1 }, { 2, 1 }, { 3, 0 } };
-    for (int i = 0; i < 5; i++) {
-        SM_PUT(face + k_smile[i][0], nose_y + 3 + k_smile[i][1], 0x1b1724);
-    }
 
-    /* The top hat: a crown with shine, a band with a buckle; a brim on the head. */
+    if (arg == 0) {                                     /* a smile of little coals */
+        static const signed char k_smile[][2] = {
+            { -3, 0 }, { -2, 1 }, { 0, 1 }, { 2, 1 }, { 3, 0 } };
+        for (int i = 0; i < 5; i++) {
+            SM_PUT(face + k_smile[i][0], nose_y + 3 + k_smile[i][1], 0x1b1724);
+        }
+    } else if (arg == 1) {                              /* a jagged, toothy grin */
+        for (int x = -4; x <= 3; x++) {
+            SM_PUT(face + x, nose_y + 3 + ((x & 1) ? 1 : 0), 0x15111b);
+        }
+        SM_PUT(face - 3, nose_y + 4, 0xf4f8ff);         /* fangs */
+        SM_PUT(face - 1, nose_y + 4, 0xf4f8ff);
+        SM_PUT(face + 1, nose_y + 4, 0xf4f8ff);
+        SM_PUT(face + 3, nose_y + 4, 0xf4f8ff);
+    } else {                                            /* roaring */
+        for (int y = 0; y < 3; y++) {
+            for (int x = -3; x <= 3; x++) {
+                const bool edge = y == 2 || x == -3 || x == 3;
+                SM_PUT(face + x, nose_y + 3 + y, edge ? 0x15111b : 0x3a0610);
+            }
+        }
+        for (int x = -2; x <= 2; x += 2) {              /* top fangs */
+            SM_PUT(face + x, nose_y + 3, 0xf4f8ff);
+        }
+        SM_PUT(face, nose_y + 5, 0xc4283a);             /* a tongue */
+        SM_PUT(face + 1, nose_y + 5, 0xc4283a);
+    }
+}
+
+/* The top hat: a crown with shine, a band with a buckle, a brim; snow on top. */
+static void paint_snowman_hat(SDL_Surface *s, int ox, int oy, int arg)
+{
+    (void)arg;
+    const int hat = snowman_hat_height();
+    const int mid = (snowman_head_diameter() + 2 * SNOWMAN_HEAD_PAD) / 2;
     const int crown_left = mid - 5;
     const int crown_right = mid + 4;
     const int crown_rows = hat - 2;                     /* the brim is two rows */
@@ -2345,10 +2354,45 @@ static void paint_snowman(SDL_Surface *s, int ox, int oy, int arg)
     SM_PUT(mid + 5, hat - 2, 0xf0f6ff);
 }
 
-SpriteId sprite_snowman(int look)
+int snowman_ball_diameter(int size)
 {
-    look = look < 0 ? 0 : (look >= SNOWMAN_LOOKS ? SNOWMAN_LOOKS - 1 : look);
-    return (SpriteId)(SPRITE_SNOWMAN_0 + look);
+    return 3 + 2 * (size < 0 ? 0 : (size >= SNOWMAN_BALL_SIZES ? SNOWMAN_BALL_SIZES - 1 : size));
+}
+
+/* A packed snowball of size step `arg`, shaded like the rest. */
+static void paint_snowman_ball(SDL_Surface *s, int ox, int oy, int arg)
+{
+    const int d = snowman_ball_diameter(arg);
+    const float r = (float)d / 2.0f;
+    if (d <= 3) {                                       /* a lump: too small to shade */
+        SM_PUT(1, 0, 0xd2e1f6);
+        SM_PUT(0, 1, 0xedf4ff);
+        SM_PUT(1, 1, 0xffffff);
+        SM_PUT(2, 1, 0xb0c6ea);
+        SM_PUT(1, 2, 0x8aa2d4);
+        return;
+    }
+    paint_snowball(s, ox, oy, (Ball){ r, r, r, r }, (Ball){ 0, 0, 0, 0 });
+}
+
+SpriteId sprite_snowman_body(int squash_level)
+{
+    squash_level = squash_level < 0 ? 0
+        : (squash_level >= SNOWMAN_SQUASH_LEVELS ? SNOWMAN_SQUASH_LEVELS - 1
+                                                 : squash_level);
+    return (SpriteId)(SPRITE_SNOWMAN_BODY_0 + squash_level);
+}
+
+SpriteId sprite_snowman_head(int face)
+{
+    face = face < 0 ? 0 : (face > 2 ? 2 : face);
+    return (SpriteId)(SPRITE_SNOWMAN_HEAD_FRIENDLY + face);
+}
+
+SpriteId sprite_snowman_ball(int size)
+{
+    size = size < 0 ? 0 : (size >= SNOWMAN_BALL_SIZES ? SNOWMAN_BALL_SIZES - 1 : size);
+    return (SpriteId)(SPRITE_SNOWMAN_BALL_0 + size);
 }
 
 SpriteId sprite_tree(int size, int look)
@@ -2372,10 +2416,20 @@ static void define_sprites(void)
     for (size_t i = 0; i < sizeof k_sprite_defs / sizeof k_sprite_defs[0]; i++) {
         g_defs[i] = k_sprite_defs[i];
     }
-    for (int look = 0; look < SNOWMAN_LOOKS; look++) {
-        define_painted(SPRITE_SNOWMAN_0 + look,
-                       snowman_body_diameter() + 2 * SNOWMAN_PAD_X,
-                       snowman_height() + SNOWMAN_PAD_BELOW, paint_snowman, look);
+    for (int level = 0; level < SNOWMAN_SQUASH_LEVELS; level++) {
+        define_painted(SPRITE_SNOWMAN_BODY_0 + level, snowman_body_w(),
+                       snowman_body_diameter() + SNOWMAN_PAD_BELOW,
+                       paint_snowman_body, level);
+    }
+    for (int face = 0; face < 3; face++) {
+        define_painted(SPRITE_SNOWMAN_HEAD_FRIENDLY + face, snowman_head_w(),
+                       snowman_head_w(), paint_snowman_head, face);
+    }
+    define_painted(SPRITE_SNOWMAN_HAT, snowman_head_w(), snowman_hat_height(),
+                   paint_snowman_hat, 0);
+    for (int size = 0; size < SNOWMAN_BALL_SIZES; size++) {
+        define_painted(SPRITE_SNOWMAN_BALL_0 + size, snowman_ball_diameter(size),
+                       snowman_ball_diameter(size), paint_snowman_ball, size);
     }
     for (int size = 0; size < TREE_SIZES; size++) {
         for (int look = 0; look < TREE_LOOKS; look++) {

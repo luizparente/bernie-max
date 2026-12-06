@@ -72,6 +72,17 @@ typedef struct LevelParams {
      * ladder up to it, and sometimes a second ledge above that.
      */
     int terrace_percent;
+
+    /* Snowmen on the terraces, decided once for each when it is made: the chance
+     * that it is one that wakes when Bernie comes within its range (the rest
+     * sleep, unless drawn as late risers, see below), the chance that a sleeper
+     * is a late riser, and the chance that a late riser wakes when he touches it
+     * instead of SNOWMAN_LATE_DELAY seconds after he crosses it (never both),
+     * and that it starts out looking left. */
+    int snowman_activate_percent;
+    int snowman_late_percent;       /* of the ones that sleep: they wake after Bernie passes */
+    int snowman_contact_percent;    /* of those: they wake when he touches them, no timer */
+    int snowman_mirrored_percent;
 } LevelParams;
 
 /*

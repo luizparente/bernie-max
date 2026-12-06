@@ -25,7 +25,8 @@ typedef enum ProjectileState {
 
 typedef enum ProjectileKind {
     PROJECTILE_SNOWBALL,
-    PROJECTILE_CANE
+    PROJECTILE_CANE,
+    PROJECTILE_FOE_BALL         /* a snowman's: heavier, arcs, breaks no presents */
 } ProjectileKind;
 
 typedef struct Projectile {
@@ -33,6 +34,7 @@ typedef struct Projectile {
     ProjectileKind kind;
     Body body;
     float timer;    /* age while flying, time since impact while bursting */
+    PassBand pass;  /* tiles it flies through (a snowman's own platform) */
 } Projectile;
 
 typedef struct ProjectilePool {
@@ -58,6 +60,21 @@ bool projectile_spawn(ProjectilePool *pool, TileMap *map, DebrisPool *debris,
  */
 bool projectile_spawn_cane(ProjectilePool *pool, TileMap *map,
                            DebrisPool *debris, Vec2 pos, Facing dir);
+
+/*
+ * A snowman's ball, its top-left corner at `pos`, launched with velocity `vel`
+ * (px/s). Gravity is its own (SNOWMAN_BALL_GRAVITY). It bursts on anything it
+ * touches without breaking presents, except for the tiles in `pass`, which it
+ * flies through: the platform its snowman stands on. False when the pool is full.
+ */
+bool projectile_spawn_foe_ball(ProjectilePool *pool, Vec2 pos, Vec2 vel,
+                               PassBand pass);
+
+/*
+ * Flying projectiles of `a` and `b` that overlap burst each other (a cane
+ * shatters into `debris`); returns how many pairs met.
+ */
+int projectile_clash(ProjectilePool *a, ProjectilePool *b, DebrisPool *debris);
 
 /* True when a free slot is left for another snowball. */
 bool projectile_pool_has_room(const ProjectilePool *pool);

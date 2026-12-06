@@ -119,12 +119,12 @@ typedef struct Fx {
     float goal_timer;
     int last_deaths;
     int last_levels;
-    ProjectileState last_projectile[MAX_PROJECTILES];
+    ProjectileState last_projectile[2 * MAX_PROJECTILES];   /* Bernie's, then the snowmen's */
     bool cane_standing[MAX_CANES];      /* which canes stood last tick */
     int8_t enemy_state[MAX_ENEMIES];    /* each penguin's EnemyState last tick, -1 if none */
     PresentDip dips[FX_MAX_DIPS];
     uint8_t debris_look[MAX_DEBRIS];    /* wrapping a shattered present wore */
-    int trail_ticks[MAX_PROJECTILES];
+    int trail_ticks[2 * MAX_PROJECTILES];
 } Fx;
 
 /* Starts the effects for a screen `view_w` pixels wide, from `seed`. */
