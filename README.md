@@ -13,6 +13,7 @@ Requires a C11 compiler, `make`, `pkg-config` and SDL2 development files.
 make run          # build and play
 make test         # engine unit tests (headless, no display needed)
 make shots        # render reference screenshots to build/shots/*.bmp
+make sounds       # write every sound effect as a WAV to build/sounds/
 make SAN=1 test   # same, under AddressSanitizer + UBSan
 make dump SEED=7 DIFFICULTY=0.5   # print a generated level as ASCII
 ```
@@ -33,6 +34,7 @@ replayed.
 | Punch forward (breaks presents) | X, J, Ctrl, Alt (either side) |
 | Scoop and throw snow (hold; snowy ground only). In front of a candy cane: grab it and throw it instead. With a cane in hand: throw it (press) | Shift (either side) |
 | Hitbox / grid overlay | F1 |
+| Mute / unmute the sound | M |
 | Quit | Esc |
 
 The game always runs fullscreen. The picture is scaled by a whole number (every
@@ -204,6 +206,8 @@ src/
   levels.[ch]    the hand-made test room, built to any width
   levelgen.[ch]  random level generator, parameters and physical limits
   rng.[ch]       seeded random numbers (levels, particles)
+  synth.[ch]     the sound effects, painted as samples (pulse, noise, bells); no files
+  sfx.[ch]       which sounds a tick earned, where from, how loud; reads a Game, never writes
   tilestyle.h    which cosmetic variant a tile takes (shared by fx and render)
   fx.[ch]        visual effects (snow, dust, sparkles); reads a Game, never writes
   bernie_anim.[ch] which frame Bernie shows, and his scarf; reads a Player
@@ -213,6 +217,7 @@ src/
   game.[ch]      whole simulation state (level, deaths, goal); game_update(input)
   --- platform (SDL2) ---
   platform.[ch]  window, event loop, keyboard -> buttons
+  audio.[ch]     sound output: a small voice mixer (pan, pitch) over the synth samples
   paint.[ch]     pixel painting helpers: colour mixing, Bayer dithering
   sprites.[ch]   ASCII pixel art + painted terrain -> texture atlas
   backdrop.[ch]  sky, stars, aurora, parallax scenery
@@ -220,7 +225,8 @@ src/
   render.[ch]    draws a Game and its effects
   main.c         fixed-timestep loop
 tests/           unit tests (one suite per module)
-tools/           render_shots.c: headless screenshots; dump_level.c: ASCII levels
+tools/           render_shots.c: headless screenshots; dump_level.c: ASCII levels;
+                 render_sounds.c: the effects as WAV files
 ```
 
 The simulation never touches SDL: `game_update(&game, &input)` is a pure
@@ -528,9 +534,46 @@ random generator, so it cannot change how the game plays. Tune the look in the
 constants at the top of each file (`backdrop.c` palettes, `lighting.c` glow
 specs, `fx.c` amounts).
 
+## Sound
+
+There are no audio files: `synth.c` builds each effect from a few oscillators
+and noise, the way the arcade and console chips did, once at start-up, so the
+game stays a single binary and every effect is the same on every run. `sfx.c`
+watches the game after each tick (like `fx.c`, read-only and unit-tested without
+a sound card) and reports what happened; `audio.c` mixes it out through SDL.
+Without a sound card the game simply runs silent. `M` mutes.
+
+The output is never exact digital silence: `audio.c` mixes in a whisper of
+dither (about -88 dBFS, `KEEP_ALIVE_LSB`). Some speaker amplifiers and codecs
+mute or power down on pure silence and fade in the next sound, which on a game
+that is quiet until the first jump made that jump seem to have no sound.
+
+| Event | Sound |
+| --- | --- |
+| Jump (from the ground or off a ladder; not the somersault) | a pulse wave sliding up an octave and a half in steps, in the spirit of Super Mario Bros |
+| Punch or sword swing starts | a crack of noise, a falling blip and a low thump, in the spirit of Alex Kidd |
+| A snowman wakes | three electric eye-zaps, a cracked bell (two clashing rings) and an evil, gargling growl |
+| A present breaks | paper crunch, a pop, then a five-note sparkle |
+| A candy cane breaks | a dry snap and eight glassy tinkles |
+| Bernie or a snowman scoops up snow | a mild scrape: grainy, band-passed noise swelling and fading over a fifth of a second |
+| Bernie or a snowman throws a snowball | an arcade "bwip" shot: a pulse wave zipping up and dropping away in steps while its width sweeps, with a quieter echo trailing it |
+| A snowball hits something (the ground, a wall, a present, a penguin, Bernie or another ball; not when it just times out) | a mild, soft "fump": a dull puff, a small low thump and a few fine flakes |
+| A candy cane is thrown (grabbed from the snow or wielded as a sword) | a whoosh of air with a thin, spinning whistle and a tiny candy "tick" as it leaves his hand |
+| A penguin is hit the first time (it tumbles and comes back) | a hollow "bonk" with a click and a short, indignant squawk |
+| A penguin is hit again while dazed (banished off the screen for good) | a heavier whack, a higher yell, a whistle sailing away and a little star twinkle |
+| An item is picked up (a planted candy cane today; one chime for every kind of item) | a bright three-note "got it" chime, G-C-E |
+| Bernie is hit (a penguin's shove or a snowman's ball) | a crunch and thud, then a wobbling square wave sagging from a yelp to a groan |
+
+Sounds pan toward where they happen and fade once off screen; the breaking
+sounds and the punch vary slightly in pitch so a run of them is not mechanical.
+`make sounds` writes the effects as WAV files to audition or edit. Tune a sound
+in its `voice_*` function in `synth.c`, and the pan / pitch spread in `sfx.c`.
+A new kind of item only needs its "was there, now taken" line in
+`observe_pickups` (`sfx.c`) to get the pickup chime.
+
 ## Suggested next steps
 
 Enemies and damage/lives (the fist hitbox and `rect_overlaps` are ready for
 it), a death animation and a level-complete moment, a bitmap font and HUD
-(level time and deaths are already tracked), sound, gamepad input, a title
+(level time and deaths are already tracked), more sound (music, landings, snowballs, penguins), gamepad input, a title
 screen, and more hazard types for the generator.

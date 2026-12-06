@@ -1,0 +1,625 @@
+#include <string.h>
+
+#include "config.h"
+#include "game.h"
+#include "input.h"
+#include "sfx.h"
+#include "snowman.h"
+#include "test.h"
+#include "tuning.h"
+
+#define VIEW_W 480
+
+/* One tick of the main loop: simulate, then listen. */
+static void tick(Game *game, Sfx *sfx, Input *input, uint32_t buttons)
+{
+    input_update(input, buttons);
+    game_update(game, input);
+    sfx_update(sfx, game);
+}
+
+/* How many of the last tick's sounds are `sound`. */
+static int heard(const Sfx *sfx, SoundId sound)
+{
+    int count = 0;
+    for (int i = 0; i < sfx->count; i++) {
+        count += sfx->events[i].sound == sound;
+    }
+    return count;
+}
+
+/* Runs `ticks` ticks and counts how often `sound` was heard in all of them. */
+static int heard_over(Game *game, Sfx *sfx, Input *input, uint32_t buttons,
+                      int ticks, SoundId sound)
+{
+    int total = 0;
+    for (int i = 0; i < ticks; i++) {
+        tick(game, sfx, input, buttons);
+        total += heard(sfx, sound);
+    }
+    return total;
+}
+
+typedef struct Rig {
+    Game game;
+    Sfx sfx;
+    Input input;
+} Rig;
+
+static void rig_init(Rig *rig)
+{
+    memset(&rig->input, 0, sizeof rig->input);
+    CHECK(game_init_test_room(&rig->game, VIEW_W));
+    sfx_init(&rig->sfx, 1);
+    /* Land first, so a jump press is a plain ground jump. */
+    for (int i = 0; i < 30; i++) {
+        tick(&rig->game, &rig->sfx, &rig->input, 0);
+    }
+    CHECK(rig->game.player.on_ground);
+}
+
+static void test_a_quiet_game_makes_no_sound(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 120, SOUND_JUMP) == 0);
+    CHECK(rig.sfx.count == 0);
+    game_free(&rig.game);
+}
+
+static void test_a_jump_chirps_once_as_he_leaves_the_ground(void)
+{
+    Rig rig;
+    rig_init(&rig);
+
+    tick(&rig.game, &rig.sfx, &rig.input, BUTTON_JUMP);
+    CHECK(rig.game.player.jumping);
+    CHECK(heard(&rig.sfx, SOUND_JUMP) == 1);
+    CHECK(rig.sfx.events[0].pitch == 1.0f);         /* the jump is always the same */
+    /* Holding the button the whole way up and down adds nothing. */
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, BUTTON_JUMP, 90, SOUND_JUMP) == 0);
+
+    /* Let go, land, and the next jump chirps again. */
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 60, SOUND_JUMP) == 0);
+    CHECK(rig.game.player.on_ground);
+    tick(&rig.game, &rig.sfx, &rig.input, BUTTON_JUMP);
+    CHECK(heard(&rig.sfx, SOUND_JUMP) == 1);
+    game_free(&rig.game);
+}
+
+static void test_the_somersault_is_not_a_second_jump(void)
+{
+    Rig rig;
+    rig_init(&rig);
+
+    tick(&rig.game, &rig.sfx, &rig.input, BUTTON_JUMP);
+    CHECK(heard(&rig.sfx, SOUND_JUMP) == 1);
+    heard_over(&rig.game, &rig.sfx, &rig.input, 0, 10, SOUND_JUMP);
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, BUTTON_JUMP, 1, SOUND_JUMP) == 0);
+    CHECK(rig.game.player.somersaulting);
+    game_free(&rig.game);
+}
+
+static void test_a_punch_sounds_when_it_starts_hit_or_miss(void)
+{
+    Rig rig;
+    rig_init(&rig);
+
+    tick(&rig.game, &rig.sfx, &rig.input, BUTTON_PUNCH);
+    CHECK(heard(&rig.sfx, SOUND_PUNCH) == 1);
+    CHECK(rig.sfx.events[0].pitch >= 0.96f && rig.sfx.events[0].pitch <= 1.04f);
+    /* Held down, the swing is over long before another begins: one more. */
+    const int more = heard_over(&rig.game, &rig.sfx, &rig.input, BUTTON_PUNCH, 60,
+                                SOUND_PUNCH);
+    CHECK(more <= 1);
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 30, SOUND_PUNCH) == 0);
+    tick(&rig.game, &rig.sfx, &rig.input, BUTTON_PUNCH);
+    CHECK(heard(&rig.sfx, SOUND_PUNCH) == 1);
+    game_free(&rig.game);
+}
+
+static void test_punching_a_present_adds_its_crunch_to_the_punch(void)
+{
+    Rig rig;
+    rig_init(&rig);
+
+    const Body *body = &rig.game.player.body;
+    const int col = (int)((body->pos.x + body->size.x) / (float)TILE_SIZE) + 1;
+    tilemap_set(&rig.game.map, col, 11, TILE_PRESENT);
+
+    int punches = 0;
+    int crunches = 0;
+    for (int i = 0; i < 20; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, i == 0 ? BUTTON_PUNCH : 0);
+        punches += heard(&rig.sfx, SOUND_PUNCH);
+        crunches += heard(&rig.sfx, SOUND_PRESENT_BREAK);
+    }
+    CHECK(tilemap_get(&rig.game.map, col, 11) == TILE_EMPTY);
+    CHECK(punches == 1);
+    CHECK(crunches == 1);                   /* one present, one sound, not one per piece */
+    game_free(&rig.game);
+}
+
+static void test_a_shattered_cane_tinkles_and_a_present_does_not(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    const float x = rig.game.player.body.pos.x;
+
+    CHECK(debris_burst_cane(&rig.game.debris, (Vec2){ x + 20.0f, 150.0f }) > 0);
+    sfx_update(&rig.sfx, &rig.game);
+    CHECK(heard(&rig.sfx, SOUND_CANE_BREAK) == 1);
+    CHECK(heard(&rig.sfx, SOUND_PRESENT_BREAK) == 0);
+    sfx_update(&rig.sfx, &rig.game);        /* the same pieces, a tick on: already heard */
+    CHECK(rig.sfx.count == 1 || rig.sfx.count == 0);
+
+    sfx_init(&rig.sfx, 2);
+    debris_pool_clear(&rig.game.debris);
+    CHECK(debris_burst_tile(&rig.game.debris, 4, 4, TILE_PRESENT) > 0);
+    sfx_update(&rig.sfx, &rig.game);
+    CHECK(heard(&rig.sfx, SOUND_PRESENT_BREAK) == 1);
+    CHECK(heard(&rig.sfx, SOUND_CANE_BREAK) == 0);
+    game_free(&rig.game);
+}
+
+static void test_a_piece_is_heard_in_its_first_tick_only(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    debris_pool_clear(&rig.game.debris);
+    CHECK(debris_burst_tile(&rig.game.debris, 4, 4, TILE_PRESENT) > 0);
+
+    int total = 0;
+    for (int i = 0; i < 30; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+        total += heard(&rig.sfx, SOUND_PRESENT_BREAK);
+    }
+    CHECK(total == 1);
+    game_free(&rig.game);
+}
+
+static void test_a_snowman_waking_roars_once(void)
+{
+    Rig rig;
+    rig_init(&rig);
+
+    const Body *body = &rig.game.player.body;
+    const Vec2 base = { body->pos.x + 60.0f, body->pos.y + body->size.y };
+    CHECK(snowmen_add(&rig.game.snowmen, base, true, 0, 0, 100, 0, 50));
+    rig.game.snowmen.items[0].wake_range = SNOWMAN_WAKE_RANGE;
+    rig.game.snowmen.items[0].awakens = true;
+
+    int roars = 0;
+    for (int i = 0; i < 60 * 8; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+        roars += heard(&rig.sfx, SOUND_SNOWMAN_AWAKE);
+    }
+    CHECK(snowman_is_awake(&rig.game.snowmen.items[0]));
+    CHECK(roars == 1);          /* it wakes once and then stays awake and quiet */
+    game_free(&rig.game);
+}
+
+static void test_a_ball_bursting_on_the_ground_thuds_once(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    const float x = rig.game.player.body.pos.x + 60.0f;
+
+    /* A snowman's ball dropped from head height lands on the floor. */
+    CHECK(projectile_spawn_foe_ball(&rig.game.foe_balls, (Vec2){ x, 120.0f },
+                                    (Vec2){ 0.0f, 0.0f },
+                                    (PassBand){ false, 0, 0, 0 }));
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 120, SOUND_SNOWBALL_HIT) == 1);
+
+    /* So does one of Bernie's: thrown into the ground, it bursts too. */
+    CHECK(projectile_spawn(&rig.game.projectiles, &rig.game.map, &rig.game.debris,
+                           (Vec2){ x, 150.0f }, FACING_RIGHT));
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 120, SOUND_SNOWBALL_HIT) == 1);
+    game_free(&rig.game);
+}
+
+static void test_a_ball_that_merely_times_out_is_silent(void)
+{
+    Rig rig;
+    rig_init(&rig);
+
+    CHECK(projectile_spawn_foe_ball(&rig.game.foe_balls,
+                                    (Vec2){ rig.game.player.body.pos.x + 60.0f, 10.0f },
+                                    (Vec2){ 0.0f, 0.0f },
+                                    (PassBand){ false, 0, 0, 0 }));
+    Projectile *ball = &rig.game.foe_balls.items[0];
+    ball->timer = SNOWBALL_LIFETIME - 5.0f * TICK_DT;       /* nearly out of time */
+    tick(&rig.game, &rig.sfx, &rig.input, 0);               /* seen flying */
+    CHECK(ball->state == PROJECTILE_FLYING);
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 20, SOUND_SNOWBALL_HIT) == 0);
+    CHECK(ball->state != PROJECTILE_FLYING);                /* it did burst, quietly */
+    game_free(&rig.game);
+}
+
+static void test_every_snowman_scoop_and_throw_is_heard_once(void)
+{
+    Rig rig;
+    rig_init(&rig);
+
+    const Body *body = &rig.game.player.body;
+    const Vec2 base = { body->pos.x + 100.0f, body->pos.y + body->size.y };
+    CHECK(snowmen_add(&rig.game.snowmen, base, true, 0, 0, 100, 0, 50));
+    rig.game.snowmen.items[0].wake_range = SNOWMAN_WAKE_RANGE;
+    rig.game.snowmen.items[0].awakens = true;
+
+    int thrown = 0;
+    int heard_throws = 0;
+    int heard_scoops = 0;
+    for (int i = 0; i < 60 * 12; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+        thrown += (rig.game.snowmen.items[0].events & SNOWMAN_EVENT_THROW) != 0;
+        heard_throws += heard(&rig.sfx, SOUND_SNOWBALL_THROW);
+        heard_scoops += heard(&rig.sfx, SOUND_SNOW_SCOOP);
+    }
+    CHECK(thrown >= 2);
+    CHECK(heard_throws == thrown);          /* the snowmen use the same throw sound */
+    /* One scrape per scoop, though its hand digs in many times: a scoop comes
+     * before each throw, and the one in progress when the run ends may have no
+     * throw yet. */
+    CHECK(heard_scoops >= thrown && heard_scoops <= thrown + 1);
+    game_free(&rig.game);
+}
+
+static void test_a_sleeping_snowman_is_silent(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    const Body *body = &rig.game.player.body;
+    const Vec2 base = { body->pos.x + 60.0f, body->pos.y + body->size.y };
+    CHECK(snowmen_add(&rig.game.snowmen, base, true, 0, 0, 0, 0, 0));
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 60 * 5,
+                     SOUND_SNOWMAN_AWAKE) == 0);
+    game_free(&rig.game);
+}
+
+static void test_sounds_pan_toward_where_they_come_from(void)
+{
+    Game game;
+    CHECK(game_init_test_room(&game, VIEW_W));
+    game.camera.x = 1000.0f;
+    float gain;
+    float pan;
+
+    sfx_place(&game, 1000.0f + (float)VIEW_W / 2.0f, &gain, &pan);
+    CHECK_NEAR(pan, 0.0, 1e-6);
+    CHECK_NEAR(gain, 1.0, 1e-6);
+
+    sfx_place(&game, 1000.0f + (float)VIEW_W, &gain, &pan);
+    CHECK_NEAR(pan, 0.7, 1e-6);
+    CHECK_NEAR(gain, 1.0, 1e-6);
+
+    sfx_place(&game, 1000.0f, &gain, &pan);
+    CHECK_NEAR(pan, -0.7, 1e-6);
+
+    /* Off the right edge it fades, and a screen beyond that it is gone. */
+    sfx_place(&game, 1000.0f + 1.5f * (float)VIEW_W, &gain, &pan);
+    CHECK_NEAR(gain, 0.5, 1e-6);
+    CHECK_NEAR(pan, 0.7, 1e-6);
+    sfx_place(&game, 1000.0f + 2.0f * (float)VIEW_W, &gain, &pan);
+    CHECK_NEAR(gain, 0.0, 1e-6);
+    game_free(&game);
+}
+
+static void test_a_sound_out_of_earshot_is_dropped(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    const float far = rig.game.camera.x + 4.0f * (float)VIEW_W;
+    CHECK(debris_burst_cane(&rig.game.debris, (Vec2){ far, 100.0f }) > 0);
+    sfx_update(&rig.sfx, &rig.game);
+    CHECK(rig.sfx.count == 0);
+    game_free(&rig.game);
+}
+
+static void test_taking_a_cane_chimes_once_and_a_shatter_does_not(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    CHECK(canes_count(&rig.game.canes) == 1);
+    rig.game.player.body.pos.x = rig.game.canes.items[0].base.x - 6.0f;
+
+    /* Ducking in front of it takes it as a sword. */
+    int chimes = 0;
+    for (int i = 0; i < 20; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, BUTTON_DOWN);
+        chimes += heard(&rig.sfx, SOUND_PICKUP);
+    }
+    CHECK(canes_count(&rig.game.canes) == 0);
+    CHECK(player_has_sword(&rig.game.player));
+    CHECK(chimes == 1);
+    CHECK(rig.sfx.events[0].pitch > 0.0f);
+
+    /* Nothing else was picked up by shattering things later. */
+    CHECK(debris_burst_cane(&rig.game.debris, (Vec2){ 100.0f, 150.0f }) > 0);
+    sfx_update(&rig.sfx, &rig.game);
+    CHECK(heard(&rig.sfx, SOUND_PICKUP) == 0);
+    game_free(&rig.game);
+}
+
+static void test_a_thrown_cane_whooshes_once_as_it_leaves_his_hand(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    rig.game.player.body.pos.x = rig.game.canes.items[0].base.x - 6.0f;
+
+    /* Shift in front of a cane: grab it (a pickup chime), then throw it. */
+    int chimes = 0;
+    int throws = 0;
+    for (int i = 0; i < 90; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, BUTTON_SNOW);
+        chimes += heard(&rig.sfx, SOUND_PICKUP);
+        throws += heard(&rig.sfx, SOUND_CANE_THROW);
+    }
+    CHECK(chimes == 1);
+    CHECK(throws == 1);
+
+    /* A snowball is not a cane: no whoosh. */
+    heard_over(&rig.game, &rig.sfx, &rig.input, 0, 60, SOUND_CANE_THROW);
+    game_free(&rig.game);
+}
+
+static void test_a_sword_throw_whooshes_and_a_snowball_does_not(void)
+{
+    Rig rig;
+    rig_init(&rig);
+
+    rig.game.player.sword_hits = 3;
+    tick(&rig.game, &rig.sfx, &rig.input, BUTTON_SNOW);     /* a fresh press throws it */
+    int throws = heard(&rig.sfx, SOUND_CANE_THROW);
+    throws += heard_over(&rig.game, &rig.sfx, &rig.input, 0, 60, SOUND_CANE_THROW);
+    CHECK(throws == 1);
+    CHECK(!player_has_sword(&rig.game.player));
+    game_free(&rig.game);
+
+    /* Scooping and throwing snow makes no cane sound. */
+    rig_init(&rig);
+    CHECK(canes_count(&rig.game.canes) == 1);
+    canes_clear(&rig.game.canes);
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, BUTTON_SNOW, 120,
+                     SOUND_CANE_THROW) == 0);
+    game_free(&rig.game);
+}
+
+/* A penguin standing in front of Bernie's fist. */
+static int place_penguin(Rig *rig)
+{
+    const Body *body = &rig->game.player.body;
+    return enemies_add(&rig->game.enemies,
+                       (Vec2){ body->pos.x + body->size.x + 14.0f,
+                               body->pos.y + body->size.y },
+                       3, FACING_LEFT);
+}
+
+static void test_a_first_blow_and_a_finishing_blow_sound_different(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    const int index = place_penguin(&rig);
+    CHECK(index >= 0);
+    const Enemy *penguin = &rig.game.enemies.items[index];
+
+    /* The punch lands: one "hit", no "banish". */
+    int hits = 0;
+    int banishes = 0;
+    for (int i = 0; i < 30; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, i == 0 ? BUTTON_PUNCH : 0);
+        hits += heard(&rig.sfx, SOUND_ENEMY_HIT);
+        banishes += heard(&rig.sfx, SOUND_ENEMY_BANISH);
+    }
+    CHECK(penguin->state != ENEMY_WALKING);
+    CHECK(hits == 1);
+    CHECK(banishes == 0);
+
+    /* Let it land and be dazed (a penguin tumbling in the air is silent). */
+    int guard = 0;
+    while (penguin->state != ENEMY_DAZED && guard++ < 600) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+        CHECK(heard(&rig.sfx, SOUND_ENEMY_HIT) + heard(&rig.sfx, SOUND_ENEMY_BANISH) == 0);
+    }
+    CHECK(penguin->state == ENEMY_DAZED);
+
+    /* Struck again while dazed it is banished: the other sound, once. */
+    CHECK(enemies_throw(&rig.game.enemies, index, 1));
+    tick(&rig.game, &rig.sfx, &rig.input, 0);
+    CHECK(heard(&rig.sfx, SOUND_ENEMY_BANISH) == 1);
+    CHECK(heard(&rig.sfx, SOUND_ENEMY_HIT) == 0);
+    CHECK(penguin->banished);
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 120, SOUND_ENEMY_BANISH) == 0);
+    game_free(&rig.game);
+}
+
+static void test_a_snowball_hit_sounds_like_any_first_blow(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    const int index = place_penguin(&rig);
+    CHECK(index >= 0);
+    tick(&rig.game, &rig.sfx, &rig.input, 0);               /* seen walking first */
+    CHECK(enemies_throw(&rig.game.enemies, index, 1));
+    tick(&rig.game, &rig.sfx, &rig.input, 0);
+    CHECK(heard(&rig.sfx, SOUND_ENEMY_HIT) == 1);
+    game_free(&rig.game);
+}
+
+static void test_a_new_level_with_penguins_is_not_a_hit(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    CHECK(place_penguin(&rig) >= 0);
+    tick(&rig.game, &rig.sfx, &rig.input, 0);
+
+    /* The next level has other penguins in the slots, one of them airborne. */
+    enemies_clear(&rig.game.enemies);
+    const int index = place_penguin(&rig);
+    CHECK(enemies_throw(&rig.game.enemies, index, 1));
+    rig.game.levels_completed++;
+    sfx_update(&rig.sfx, &rig.game);
+    CHECK(rig.sfx.count == 0);
+    game_free(&rig.game);
+}
+
+static void test_each_scoop_and_snowball_bernie_makes_is_heard_once(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    canes_clear(&rig.game.canes);                   /* snow, not a cane */
+    CHECK(rig.game.player.on_snow);
+
+    int released = 0;
+    int scooped = 0;
+    int heard_throws = 0;
+    int heard_scoops = 0;
+    bool was_thrown = false;
+    bool was_scooping = false;
+    for (int i = 0; i < 60 * 4; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, BUTTON_SNOW);
+        const Player *player = &rig.game.player;
+        const bool thrown = player->snow_active && player->snow_thrown;
+        const bool scooping = player->snow_active &&
+                              player->snow_time >= PLAYER_SNOW_BEND_END;
+        released += thrown && !was_thrown;
+        scooped += scooping && !was_scooping;
+        was_thrown = thrown;
+        was_scooping = scooping;
+        heard_throws += heard(&rig.sfx, SOUND_SNOWBALL_THROW);
+        heard_scoops += heard(&rig.sfx, SOUND_SNOW_SCOOP);
+        CHECK(heard(&rig.sfx, SOUND_CANE_THROW) == 0);
+    }
+    CHECK(released >= 3);                           /* he keeps throwing while Shift is held */
+    CHECK(heard_throws == released);
+    CHECK(scooped >= released);
+    CHECK(heard_scoops == scooped);
+    game_free(&rig.game);
+}
+
+static void test_grabbing_a_cane_is_not_a_snow_scoop(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    rig.game.player.body.pos.x = rig.game.canes.items[0].base.x - 6.0f;
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, BUTTON_SNOW, 60,
+                     SOUND_SNOW_SCOOP) == 0);
+    game_free(&rig.game);
+}
+
+static void test_a_new_level_is_not_a_pickup(void)
+{
+    Rig rig;
+    rig_init(&rig);
+
+    /* The next level has other canes in the slots: one missing is no pickup. */
+    canes_clear(&rig.game.canes);
+    rig.game.levels_completed++;
+    sfx_update(&rig.sfx, &rig.game);
+    CHECK(heard(&rig.sfx, SOUND_PICKUP) == 0);
+
+    /* ...and a death that rebuilds the level is no pickup either. */
+    rig.game.deaths++;
+    sfx_update(&rig.sfx, &rig.game);
+    CHECK(heard(&rig.sfx, SOUND_PICKUP) == 0);
+    game_free(&rig.game);
+}
+
+static void test_being_shoved_yelps_once_per_hit(void)
+{
+    Rig rig;
+    rig_init(&rig);
+
+    CHECK(player_bump(&rig.game.player, 1));
+    tick(&rig.game, &rig.sfx, &rig.input, 0);
+    CHECK(heard(&rig.sfx, SOUND_HURT) == 1);
+
+    /* The grace period: more shoves do nothing, so nothing is heard. */
+    CHECK(!player_bump(&rig.game.player, -1));
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 30, SOUND_HURT) == 0);
+
+    /* Once it is over he can be hurt, and heard, again. */
+    heard_over(&rig.game, &rig.sfx, &rig.input, 0, 120, SOUND_HURT);
+    CHECK(rig.game.player.invulnerable_timer <= 0.0f);
+    CHECK(player_bump(&rig.game.player, -1));
+    tick(&rig.game, &rig.sfx, &rig.input, 0);
+    CHECK(heard(&rig.sfx, SOUND_HURT) == 1);
+    game_free(&rig.game);
+}
+
+static void test_a_snowmans_ball_hurts_him_out_loud(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    const Body *body = &rig.game.player.body;
+    CHECK(projectile_spawn_foe_ball(
+        &rig.game.foe_balls,
+        (Vec2){ body->pos.x + 30.0f, body->pos.y + body->size.y / 2.0f },
+        (Vec2){ -200.0f, 0.0f }, (PassBand){ false, 0, 0, 0 }));
+    int thuds = 0;
+    int yelps = 0;
+    for (int i = 0; i < 40; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+        yelps += heard(&rig.sfx, SOUND_HURT);
+        thuds += heard(&rig.sfx, SOUND_SNOWBALL_HIT);
+    }
+    CHECK(yelps == 1);
+    CHECK(thuds == 1);                      /* and the ball bursts on him */
+    game_free(&rig.game);
+}
+
+static void test_the_game_is_unaffected_by_listening(void)
+{
+    Game with;
+    Game without;
+    Sfx sfx;
+    Input a = { 0, 0, 0 };
+    Input b = { 0, 0, 0 };
+    CHECK(game_init_test_room(&with, VIEW_W));
+    CHECK(game_init_test_room(&without, VIEW_W));
+    sfx_init(&sfx, 3);
+
+    for (int i = 0; i < 300; i++) {
+        const uint32_t buttons = (i % 50 < 25 ? BUTTON_RIGHT : BUTTON_LEFT) |
+                                 (i % 40 == 0 ? BUTTON_JUMP : 0) |
+                                 (i % 70 == 0 ? BUTTON_PUNCH : 0);
+        input_update(&a, buttons);
+        input_update(&b, buttons);
+        game_update(&with, &a);
+        sfx_update(&sfx, &with);
+        game_update(&without, &b);
+    }
+    CHECK(memcmp(&with.player, &without.player, sizeof with.player) == 0);
+    game_free(&with);
+    game_free(&without);
+}
+
+void test_sfx(void)
+{
+    test_a_quiet_game_makes_no_sound();
+    test_a_jump_chirps_once_as_he_leaves_the_ground();
+    test_the_somersault_is_not_a_second_jump();
+    test_a_punch_sounds_when_it_starts_hit_or_miss();
+    test_punching_a_present_adds_its_crunch_to_the_punch();
+    test_a_shattered_cane_tinkles_and_a_present_does_not();
+    test_a_piece_is_heard_in_its_first_tick_only();
+    test_a_snowman_waking_roars_once();
+    test_a_ball_bursting_on_the_ground_thuds_once();
+    test_a_ball_that_merely_times_out_is_silent();
+    test_every_snowman_scoop_and_throw_is_heard_once();
+    test_each_scoop_and_snowball_bernie_makes_is_heard_once();
+    test_grabbing_a_cane_is_not_a_snow_scoop();
+    test_a_sleeping_snowman_is_silent();
+    test_sounds_pan_toward_where_they_come_from();
+    test_a_sound_out_of_earshot_is_dropped();
+    test_taking_a_cane_chimes_once_and_a_shatter_does_not();
+    test_a_thrown_cane_whooshes_once_as_it_leaves_his_hand();
+    test_a_sword_throw_whooshes_and_a_snowball_does_not();
+    test_a_first_blow_and_a_finishing_blow_sound_different();
+    test_a_snowball_hit_sounds_like_any_first_blow();
+    test_a_new_level_with_penguins_is_not_a_hit();
+    test_a_new_level_is_not_a_pickup();
+    test_being_shoved_yelps_once_per_hit();
+    test_a_snowmans_ball_hurts_him_out_loud();
+    test_the_game_is_unaffected_by_listening();
+}

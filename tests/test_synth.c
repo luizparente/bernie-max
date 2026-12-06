@@ -1,0 +1,126 @@
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "synth.h"
+#include "test.h"
+
+static int peak_of(const Sample *sample)
+{
+    int peak = 0;
+    for (int i = 0; i < sample->length; i++) {
+        peak = abs(sample->data[i]) > peak ? abs(sample->data[i]) : peak;
+    }
+    return peak;
+}
+
+/* Mean absolute level of the samples in [from, to), as a share of full scale. */
+static double level_between(const Sample *sample, int from, int to)
+{
+    double sum = 0.0;
+    for (int i = from; i < to && i < sample->length; i++) {
+        sum += (double)abs(sample->data[i]);
+    }
+    return sum / (double)(to - from) / 32768.0;
+}
+
+static void test_every_sound_renders_audibly_and_never_clips(void)
+{
+    for (int id = 0; id < SOUND_COUNT; id++) {
+        Sample sample;
+        CHECK(synth_render((SoundId)id, &sample));
+        CHECK(sample.data != NULL);
+        CHECK_NEAR(sample.length, synth_duration((SoundId)id) * SYNTH_RATE, 1.0);
+
+        const int peak = peak_of(&sample);
+        CHECK(peak > 8000);             /* loud enough to hear (even the mild ones)... */
+        CHECK(peak < 32767);            /* ...but never a clipped wave */
+        CHECK(sample.data[sample.length - 1] == 0);     /* ends without a click */
+        CHECK(sample.data[0] == 0);                     /* ...and starts without one */
+        sample_free(&sample);
+        CHECK(sample.data == NULL && sample.length == 0);
+    }
+}
+
+static void test_rendering_is_the_same_every_time(void)
+{
+    for (int id = 0; id < SOUND_COUNT; id++) {
+        Sample a;
+        Sample b;
+        CHECK(synth_render((SoundId)id, &a));
+        CHECK(synth_render((SoundId)id, &b));
+        CHECK(a.length == b.length);
+        CHECK(memcmp(a.data, b.data, (size_t)a.length * sizeof *a.data) == 0);
+        sample_free(&a);
+        sample_free(&b);
+    }
+}
+
+static void test_sounds_differ_from_each_other(void)
+{
+    Sample first;
+    Sample second;
+    for (int a = 0; a < SOUND_COUNT; a++) {
+        for (int b = a + 1; b < SOUND_COUNT; b++) {
+            CHECK(synth_render((SoundId)a, &first));
+            CHECK(synth_render((SoundId)b, &second));
+            const int common = first.length < second.length ? first.length
+                                                             : second.length;
+            CHECK(memcmp(first.data, second.data,
+                         (size_t)common * sizeof *first.data) != 0);
+            sample_free(&first);
+            sample_free(&second);
+        }
+    }
+}
+
+static void test_each_sound_has_the_character_it_is_meant_to(void)
+{
+    Sample jump;
+    Sample punch;
+    Sample awake;
+    CHECK(synth_render(SOUND_JUMP, &jump));
+    CHECK(synth_render(SOUND_PUNCH, &punch));
+    CHECK(synth_render(SOUND_SNOWMAN_AWAKE, &awake));
+
+    /* The jump rises: count zero crossings early and late in the slide. */
+    int early = 0;
+    int late = 0;
+    const int span = SYNTH_RATE / 50;                       /* 20 ms */
+    for (int i = 1; i < span; i++) {
+        early += (jump.data[i - 1] < 0) != (jump.data[i] < 0);
+        late += (jump.data[SYNTH_RATE / 8 + i - 1] < 0) !=
+                (jump.data[SYNTH_RATE / 8 + i] < 0);
+    }
+    CHECK(late > early + early / 2);
+
+    /* A punch is a short crack: nearly all its energy is in the first half. */
+    CHECK(level_between(&punch, 0, punch.length / 2) >
+          4.0 * level_between(&punch, punch.length / 2, punch.length));
+
+    /* The snowman's growl lingers: still sounding most of a second in. */
+    CHECK(level_between(&awake, SYNTH_RATE * 6 / 10, SYNTH_RATE * 7 / 10) > 0.005);
+
+    sample_free(&jump);
+    sample_free(&punch);
+    sample_free(&awake);
+}
+
+static void test_unknown_sounds_are_refused(void)
+{
+    Sample sample;
+    CHECK(!synth_render(SOUND_COUNT, &sample));
+    CHECK(sample.data == NULL && sample.length == 0);
+    CHECK(!synth_render((SoundId)-1, &sample));
+    CHECK(synth_duration(SOUND_COUNT) == 0.0f);
+    sample_free(&sample);       /* safe on an empty sample */
+}
+
+void test_synth(void)
+{
+    test_every_sound_renders_audibly_and_never_clips();
+    test_rendering_is_the_same_every_time();
+    test_sounds_differ_from_each_other();
+    test_each_sound_has_the_character_it_is_meant_to();
+    test_unknown_sounds_are_refused();
+}

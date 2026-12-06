@@ -120,7 +120,7 @@ void platform_shutdown(Platform *platform)
 
 PlatformEvents platform_poll_events(void)
 {
-    PlatformEvents result = { false, false };
+    PlatformEvents result = { false, false, false };
     SDL_Event event;
 
     while (SDL_PollEvent(&event)) {
@@ -133,6 +133,9 @@ PlatformEvents platform_poll_events(void)
                 break;
             case SDL_SCANCODE_F1:
                 result.toggle_debug = true;
+                break;
+            case SDL_SCANCODE_M:
+                result.toggle_mute = true;
                 break;
             default:
                 break;

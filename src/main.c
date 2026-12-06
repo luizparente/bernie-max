@@ -8,6 +8,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "audio.h"
 #include "config.h"
 #include "fx.h"
 #include "game.h"
@@ -16,6 +17,7 @@
 #include "platform.h"
 #include "render.h"
 #include "rng.h"
+#include "sfx.h"
 #include "sprites.h"
 
 /* A long stall (window drag, breakpoint) must not trigger a catch-up storm. */
@@ -51,6 +53,7 @@ static void print_usage(const char *program)
            "                       until the ball leaves his hand, or the throw\n"
            "                       is aborted)\n"
            "  F1                   show hitboxes\n"
+           "  M                    mute or unmute the sound\n"
            "  Esc                  quit\n",
            GAME_TITLE, program, (double)DEFAULT_DIFFICULTY);
 }
@@ -119,10 +122,13 @@ static uint32_t fresh_seed(void)
 }
 
 /* Runs until the player quits. */
-static void run(Platform *platform, const SpriteSheet *sheet, Game *game)
+static void run(Platform *platform, const SpriteSheet *sheet, Game *game,
+                Audio *audio)
 {
     Fx fx;
     fx_init(&fx, platform->view.width, game->seed);
+    Sfx sfx;
+    sfx_init(&sfx, game->seed);
     const double ticks_per_second = (double)SDL_GetPerformanceFrequency();
     const double tick_seconds = (double)TICK_DT;
     Uint64 previous = SDL_GetPerformanceCounter();
@@ -146,12 +152,19 @@ static void run(Platform *platform, const SpriteSheet *sheet, Game *game)
         const PlatformEvents events = platform_poll_events();
         running = !events.quit;
         debug_overlay ^= events.toggle_debug;
+        if (events.toggle_mute) {
+            audio_toggle_mute(audio);
+        }
 
         /* Fixed-step simulation, decoupled from the display refresh rate. */
         while (accumulator >= tick_seconds) {
             input_update(&input, platform_read_buttons());
             game_update(game, &input);
             fx_update(&fx, game);
+            sfx_update(&sfx, game);
+            for (int i = 0; i < sfx.count; i++) {
+                audio_play(audio, &sfx.events[i]);
+            }
             accumulator -= tick_seconds;
             if (game->seed != announced_seed) {
                 announced_seed = game->seed;
@@ -187,15 +200,17 @@ int main(int argc, char **argv)
     Platform platform;
     SpriteSheet sheet;
     Game game;
+    Audio audio;
 
     if (!platform_init(&platform)) {
         return EXIT_FAILURE;
     }
+    (void)audio_init(&audio);     /* no sound card: play in silence */
     if (sprites_create(&sheet, platform.renderer, platform.view.width)) {
         const LevelParams params =
             level_params_for_difficulty(options.difficulty);
         if (game_init(&game, platform.view.width, options.seed, &params)) {
-            run(&platform, &sheet, &game);
+            run(&platform, &sheet, &game, &audio);
             game_free(&game);
             status = EXIT_SUCCESS;
         } else {
@@ -203,6 +218,7 @@ int main(int argc, char **argv)
         }
         sprites_destroy(&sheet);
     }
+    audio_shutdown(&audio);
     platform_shutdown(&platform);
     return status;
 }

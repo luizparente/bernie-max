@@ -33,6 +33,8 @@ int main(void)
     RUN_SUITE(test_tree);
     RUN_SUITE(test_snowman);
     RUN_SUITE(test_bernie_anim);
+    RUN_SUITE(test_synth);
+    RUN_SUITE(test_sfx);
     RUN_SUITE(test_player);
 
     printf("\n%d checks, %d failed\n", g_test_checks, g_test_failures);
