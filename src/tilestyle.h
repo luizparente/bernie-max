@@ -18,6 +18,14 @@ enum {
     PRESENT_VARIANTS = 3        /* red, green and blue wrapping */
 };
 
+/* The colour of present variant `variant`'s box: what its glow and smoke take. */
+static inline uint32_t present_box_rgb(int variant)
+{
+    static const uint32_t k_box[PRESENT_VARIANTS] = { 0xe0352b, 0x2f9a4a,
+                                                      0x4a7de0 };
+    return k_box[variant];
+}
+
 /* One of `count` looks for the tile at (col, row): fixed for that cell. */
 static inline int tile_variant(int col, int row, int count)
 {

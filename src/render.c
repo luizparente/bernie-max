@@ -10,6 +10,9 @@
 #include "projectile.h"
 #include "tilemap.h"
 
+/* How strong (of 255) a floating present's glow is: a hint, not a lamp. */
+#define PRESENT_GLOW_STRENGTH 135.0f
+
 /* Ground this many tiles under the snow is as dark as it gets. */
 #define GROUND_DEPTH_STEPS 3
 
@@ -115,10 +118,41 @@ static void draw_glint(SDL_Renderer *renderer, int col, int row, int x, int y,
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 }
 
+/*
+ * The faint halo a floating present gives off, in the colour of its box. It is
+ * drawn under the tiles, so it lights the air around the box and not the box.
+ */
+static void draw_present_glows(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                               const Fx *fx, const TileMap *map, int origin_x,
+                               int view_w)
+{
+    int first = (int)floorf((float)(-origin_x) / (float)TILE_SIZE) - 2;
+    int last = (int)floorf((float)(view_w - origin_x - 1) / (float)TILE_SIZE) + 2;
+    first = first < 0 ? 0 : first;
+    last = last >= map->cols ? map->cols - 1 : last;
+
+    for (int row = 0; row < map->rows; row++) {
+        for (int col = first; col <= last; col++) {
+            if (!fx_present_floats(map, col, row)) {
+                continue;
+            }
+            /* It breathes a little, each on its own beat. */
+            const float beat = sinf(fx->time * 1.7f + (float)(col * 5 + row * 3));
+            const int lift = to_pixel(fx_present_lift(fx, col, row));
+            lighting_glow(renderer, &sheet->lighting,
+                          (GlowKind)(GLOW_PRESENT_0 +
+                                     tile_variant(col, row, PRESENT_VARIANTS)),
+                          origin_x + col * TILE_SIZE + TILE_SIZE / 2,
+                          row * TILE_SIZE + TILE_SIZE / 2 + lift,
+                          (int)(PRESENT_GLOW_STRENGTH + 14.0f * beat));
+        }
+    }
+}
+
 /* Draws only the columns that can be on screen. */
 static void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                       const TileMap *map, int origin_x, int view_w,
-                       float time)
+                       const Fx *fx, const TileMap *map, int origin_x,
+                       int view_w, float time)
 {
     int first = (int)floorf((float)(-origin_x) / (float)TILE_SIZE);
     int last = (int)floorf((float)(view_w - origin_x - 1) / (float)TILE_SIZE);
@@ -132,7 +166,10 @@ static void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
                 continue;
             }
             const int x = origin_x + col * TILE_SIZE;
-            const int y = row * TILE_SIZE;
+            /* A floating present hovers, and sinks under a weight. */
+            const int y = row * TILE_SIZE +
+                          (fx_present_floats(map, col, row)
+                               ? to_pixel(fx_present_lift(fx, col, row)) : 0);
             const bool earth = id >= SPRITE_TILE_EARTH_0 &&
                                id < SPRITE_TILE_BRICK_0;
             if (earth) {
@@ -146,6 +183,26 @@ static void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
                 draw_glint(renderer, col, row, x, y, time);
             }
         }
+    }
+}
+
+/*
+ * Whoever stands on a floating present rides it as it hovers and sinks:
+ * everything drawn between lift_begin() and lift_end() is shifted down by
+ * `dy` pixels (whole ones: the pixels stay square).
+ */
+static void lift_begin(SDL_Renderer *renderer, int dy, int view_w)
+{
+    if (dy != 0) {
+        const SDL_Rect shifted = { 0, dy, view_w, SCREEN_H };
+        SDL_RenderSetViewport(renderer, &shifted);
+    }
+}
+
+static void lift_end(SDL_Renderer *renderer, int dy)
+{
+    if (dy != 0) {
+        SDL_RenderSetViewport(renderer, NULL);
     }
 }
 
@@ -667,7 +724,8 @@ static void draw_daze_stars(SDL_Renderer *renderer, const Enemy *enemy,
 }
 
 static void draw_enemies(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                         const Game *game, int origin_x, int view_w)
+                         const Game *game, const Fx *fx, int origin_x,
+                         int view_w)
 {
     for (int i = 0; i < MAX_ENEMIES; i++) {
         const Enemy *enemy = &game->enemies.items[i];
@@ -695,6 +753,9 @@ static void draw_enemies(SDL_Renderer *renderer, const SpriteSheet *sheet,
                              NULL, flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
             continue;
         }
+        const int ride = to_pixel(fx_support_lift(fx, &game->map,
+                                                  body_rect(body)));
+        lift_begin(renderer, ride, view_w);
         draw_sprite(renderer, sheet,
                     sprite_penguin(enemy->size, penguin_frame(enemy)),
                     origin_x + to_pixel(body->pos.x) - PENGUIN_PAD_X,
@@ -702,6 +763,7 @@ static void draw_enemies(SDL_Renderer *renderer, const SpriteSheet *sheet,
         if (enemy->state == ENEMY_DAZED) {
             draw_daze_stars(renderer, enemy, origin_x);
         }
+        lift_end(renderer, ride);
     }
 }
 
@@ -711,6 +773,8 @@ static void draw_enemies(SDL_Renderer *renderer, const SpriteSheet *sheet,
 static const uint32_t k_tint_rgb[TINT_COUNT] = {
     [TINT_SNOW] = 0xf2f8ff, [TINT_GOLD] = 0xffd84a, [TINT_RED] = 0xff5a4a,
     [TINT_GREEN] = 0x5fe07c, [TINT_ICE] = 0xa6d2ff,
+    /* the colours of the present boxes themselves: their glow and smoke */
+    [TINT_BOX_0] = 0xe0352b, [TINT_BOX_1] = 0x2f9a4a, [TINT_BOX_2] = 0x4a7de0,
 };
 
 /* Fading in whole steps, not smoothly: four levels is plenty at this size. */
@@ -764,6 +828,15 @@ static void draw_particles(SDL_Renderer *renderer, const SpriteSheet *sheet,
         case PARTICLE_BREATH:
             draw_puff(renderer, sheet, p, origin_x, 3, 120);
             break;
+        case PARTICLE_SMOKE: {
+            /* The white puff, tinted to the box it came off. */
+            const uint32_t rgb = k_tint_rgb[p->tint];
+            SDL_SetTextureColorMod(sheet->atlas, (Uint8)rgb_r(rgb),
+                                   (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb));
+            draw_puff(renderer, sheet, p, origin_x, 3, 120);
+            SDL_SetTextureColorMod(sheet->atlas, 255, 255, 255);
+            break;
+        }
         case PARTICLE_FLECK: {
             const int alpha = fade_alpha(t, 240);
             const uint32_t rgb = k_tint_rgb[p->tint];
@@ -882,22 +955,30 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
     if (game->has_goal) {
         draw_goal(renderer, sheet, game, origin_x, time);
     }
-    draw_tiles(renderer, sheet, &game->map, origin_x, view_w, time);
+    draw_present_glows(renderer, sheet, fx, &game->map, origin_x, view_w);
+    draw_tiles(renderer, sheet, fx, &game->map, origin_x, view_w, time);
     draw_player_shadow(renderer, sheet, game, origin_x);
-    draw_enemies(renderer, sheet, game, origin_x, view_w);
+    draw_enemies(renderer, sheet, game, fx, origin_x, view_w);
     draw_projectiles(renderer, sheet, &game->projectiles, origin_x);
     /* Just shoved, he blinks (and cannot be shoved again until it stops). */
     const bool blink = ((int)(game->player.invulnerable_timer * 16.0f) & 1) != 0 &&
                        game->player.invulnerable_timer > 0.0f;
+    const int ride = game->player.on_ground
+        ? to_pixel(fx_support_lift(fx, &game->map,
+                                   body_rect(&game->player.body))) : 0;
     if (!blink) {
+        lift_begin(renderer, ride, view_w);
         draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, true);
         draw_player(renderer, sheet, &game->player, &fx->bernie, origin_x);
+        lift_end(renderer, ride);
     }
     draw_canes(renderer, sheet, &game->canes, origin_x, view_w);
     draw_debris(renderer, sheet, &game->debris, fx, origin_x);
     /* The blade in his hand cuts through the pieces it has just made. */
     if (!blink) {
+        lift_begin(renderer, ride, view_w);
         draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, false);
+        lift_end(renderer, ride);
     }
     draw_particles(renderer, sheet, fx, origin_x);
     if (game->has_goal) {

@@ -27,6 +27,7 @@
 enum {
     FX_MAX_FLAKES = 192,
     FX_MAX_PARTICLES = 160,
+    FX_MAX_DIPS = 12,       /* floating presents bearing a weight at once */
     FX_FLAKE_LAYERS = 3     /* far, middle, near: slower and fainter when far */
 };
 
@@ -41,7 +42,8 @@ typedef enum ParticleKind {
     PARTICLE_PUFF,      /* a ball of snow dust that swells and fades */
     PARTICLE_BREATH,    /* a pale vapour puff in the cold air */
     PARTICLE_SPARKLE,   /* a twinkling cross, tinted by `tint` */
-    PARTICLE_FLECK      /* a bit of snow thrown by a burst; falls */
+    PARTICLE_FLECK,     /* a bit of snow thrown by a burst; falls */
+    PARTICLE_SMOKE      /* a faint wisp off a floating present, in its colour */
 } ParticleKind;
 
 /* What colour a sparkle takes; the renderer owns the actual values. */
@@ -51,6 +53,9 @@ typedef enum Tint {
     TINT_RED,
     TINT_GREEN,
     TINT_ICE,
+    TINT_BOX_0,         /* the box colours of the present variants */
+    TINT_BOX_1 = TINT_BOX_0 + 1,
+    TINT_BOX_2 = TINT_BOX_0 + 2,
     TINT_COUNT
 } Tint;
 
@@ -70,6 +75,18 @@ typedef struct ShootingStar {
     Vec2 vel;       /* px/s */
     float age;
 } ShootingStar;
+
+/* A floating present that has someone standing on it (or just had). */
+typedef struct PresentDip {
+    bool active;
+    int col, row;
+    bool loaded;        /* someone stands on it now */
+    bool was_loaded;    /* ...and did a tick ago: stepping on is the change */
+    float target;       /* how far down the weight pushes it, px */
+    float depth;        /* how far down it is, px (springs about the target) */
+    float vel;          /* px/s */
+    float calm;         /* 0..1: how much the hover is held still by the load */
+} PresentDip;
 
 typedef struct Fx {
     BernieAnim bernie;                  /* his frame and his scarf */
@@ -98,6 +115,7 @@ typedef struct Fx {
     ProjectileState last_projectile[MAX_PROJECTILES];
     bool cane_standing[MAX_CANES];      /* which canes stood last tick */
     int8_t enemy_state[MAX_ENEMIES];    /* each penguin's EnemyState last tick, -1 if none */
+    PresentDip dips[FX_MAX_DIPS];
     uint8_t debris_look[MAX_DEBRIS];    /* wrapping a shattered present wore */
     int trail_ticks[MAX_PROJECTILES];
 } Fx;
@@ -109,6 +127,27 @@ void fx_init(Fx *fx, int view_w, uint32_t seed);
 void fx_update(Fx *fx, const Game *game);
 
 int fx_particle_count(const Fx *fx);
+
+/*
+ * A present floats when nothing solid is under it. Only those hover, glow and
+ * give off smoke; the ones sitting on the ground or on other blocks stay put.
+ */
+bool fx_present_floats(const TileMap *map, int col, int row);
+
+/*
+ * How far down, in pixels (negative: up), the floating present at (col, row)
+ * is drawn from where it is in the map: a slow hover of a pixel or so, plus a
+ * dip while something heavy stands on it. Purely visual; it never moves the
+ * collision box.
+ */
+float fx_present_lift(const Fx *fx, int col, int row);
+
+/*
+ * The same offset for whatever stands on `body`'s underside: the lift of the
+ * floating present under it (the greater if two), or 0 on anything else, so
+ * Bernie and the penguins ride their present down and up.
+ */
+float fx_support_lift(const Fx *fx, const TileMap *map, Rect body);
 
 /* The present variant (see tilestyle.h) debris piece `index` came from. */
 int fx_debris_look(const Fx *fx, int index);

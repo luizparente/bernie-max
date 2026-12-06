@@ -17,6 +17,9 @@ typedef enum GlowKind {
     GLOW_WARM,      /* lit windows */
     GLOW_GOLD,      /* the goal's star */
     GLOW_ICE,       /* a flying snowball */
+    GLOW_PRESENT_0, /* a floating present: one per wrapping (PRESENT_VARIANTS) */
+    GLOW_PRESENT_1,
+    GLOW_PRESENT_2,
     GLOW_COUNT
 } GlowKind;
 

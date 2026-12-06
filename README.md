@@ -267,6 +267,23 @@ Bayer matrix, the way 8/16-bit hardware did it (`paint.c`).
   and ice, a blob shadow under Bernie that shows where a jump will end, and a
   shooting star every so often.
 
+### Floating presents
+
+A present with nothing solid under it (the ones in the overhead rows, not the
+ones in a stack or a mesa) is a little alive. All of it is presentation, in
+`fx.c` and the renderer, and none of it moves the collision box.
+
+- **Hover:** it drifts about a pixel up and down, slowly (about 3.4 s a beat),
+  each present on its own beat. Pixels stay square, so it moves in whole steps.
+- **Glow and smoke:** a faint dithered halo, and a thin wisp of smoke rising off
+  the top every so often, both in the colour of that box (red, green or blue).
+- **Weight:** when Bernie or a penguin stands on one it sinks about 2 px (a
+  taller penguin weighs more), with a small bounce as it is stepped on, and stops
+  hovering while it is held. Whoever stands on it is drawn riding it down and
+  back up. It rises again when they step off.
+
+`make shots` writes `73_floating_presents` and `74_present_weight`.
+
 ### Evil penguins
 
 `enemy.[ch]`, with the shove in `player.c` and the hits in `game.c`.

@@ -5,6 +5,7 @@
 
 #include "config.h"
 #include "paint.h"
+#include "tilestyle.h"
 
 typedef struct GlowSpec {
     int radius;
@@ -18,6 +19,10 @@ static const GlowSpec k_glows[GLOW_COUNT] = {
     [GLOW_WARM] = { 15, 4, 0xff9a40, 1.6f },
     [GLOW_GOLD] = { 14, 4, 0xffd55a, 1.6f },
     [GLOW_ICE]  = { 11, 3, 0xa6ccff, 1.8f },
+    /* A floating present's glow is the colour of its box. */
+    [GLOW_PRESENT_0] = { 18, 3, 0xe0352b, 1.3f },
+    [GLOW_PRESENT_1] = { 18, 3, 0x2f9a4a, 1.3f },
+    [GLOW_PRESENT_2] = { 18, 3, 0x4a7de0, 1.3f },
 };
 
 static SDL_Texture *make_glow(SDL_Renderer *renderer, const GlowSpec *spec)

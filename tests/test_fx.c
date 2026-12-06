@@ -1,3 +1,4 @@
+#include <math.h>
 #include <string.h>
 
 #include "config.h"
@@ -284,6 +285,303 @@ static void test_progress_runs_from_zero_to_one(void)
     CHECK_NEAR(particle_progress(&p), 1.0f, 1e-6);
 }
 
+/* ---- Floating presents ------------------------------------------------ */
+
+/* A test room with three presents hanging in the air, at columns 6..8 of a
+ * row well above the floor; returns that row and the first column. */
+static void hang_presents(Game *game, int *col, int *row)
+{
+    /* An empty room (floor only): the test room's own blocks are in the way. */
+    for (int r = 0; r < game->map.rows; r++) {
+        for (int c = 0; c < game->map.cols; c++) {
+            if (tilemap_get(&game->map, c, r) != TILE_GROUND) {
+                tilemap_set(&game->map, c, r, TILE_EMPTY);
+            }
+        }
+    }
+    canes_clear(&game->canes);
+    *col = (int)(game->spawn.x / (float)TILE_SIZE) + 4;
+    *row = game->map.rows - 2 - 5;          /* the floor's top row, less five */
+    for (int i = 0; i < 3; i++) {
+        tilemap_set(&game->map, *col + i, *row, TILE_PRESENT);
+        tilemap_set(&game->map, *col + i, *row + 1, TILE_EMPTY);
+    }
+}
+
+static void put_bernie_above(Game *game, int col, int row, float gap)
+{
+    game->player.body.pos = (Vec2){ (float)(col * TILE_SIZE) + 2.0f,
+                                    (float)(row * TILE_SIZE) -
+                                    game->player.body.size.y - gap };
+    game->player.body.vel = (Vec2){ 0.0f, 0.0f };
+}
+
+static void test_only_presents_with_air_under_them_float(void)
+{
+    Game game;
+    CHECK(game_init_test_room(&game, VIEW_W));
+    int col, row;
+    hang_presents(&game, &col, &row);
+    CHECK(fx_present_floats(&game.map, col, row));
+    tilemap_set(&game.map, col, row + 1, TILE_BRICK);       /* now it rests on one */
+    CHECK(!fx_present_floats(&game.map, col, row));
+    tilemap_set(&game.map, col, row + 1, TILE_EMPTY);
+    tilemap_set(&game.map, col, row, TILE_BRICK);           /* not a present at all */
+    CHECK(!fx_present_floats(&game.map, col, row));
+    CHECK(!fx_present_floats(&game.map, 0, 0));
+    game_free(&game);
+}
+
+static void test_a_floating_present_hovers_only_a_little(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 3);
+    int col, row;
+    hang_presents(&game, &col, &row);
+
+    float lowest = 0.0f;
+    float highest = 0.0f;
+    float other_lowest = 0.0f;
+    float other_highest = 0.0f;
+    for (int i = 0; i < 60 * 12; i++) {
+        step(&game, &fx, &input, 0, 1);
+        const float lift = fx_present_lift(&fx, col, row);
+        lowest = lift < lowest ? lift : lowest;
+        highest = lift > highest ? lift : highest;
+        const float next = fx_present_lift(&fx, col + 1, row);
+        other_lowest = next < other_lowest ? next : other_lowest;
+        other_highest = next > other_highest ? next : other_highest;
+    }
+    CHECK(highest > 1.0f && lowest < -1.0f);                /* it does move... */
+    CHECK(highest <= 1.5f && lowest >= -1.5f);              /* ...very little */
+    CHECK(other_highest > 1.0f && other_lowest < -1.0f);
+    /* Each on its own beat: neighbours are not in step. */
+    CHECK(fabsf(fx_present_lift(&fx, col, row) -
+                fx_present_lift(&fx, col + 1, row)) > 0.01f ||
+          fabsf(fx_present_lift(&fx, col, row) -
+                fx_present_lift(&fx, col + 2, row)) > 0.01f);
+    game_free(&game);
+}
+
+static void test_standing_on_a_floating_present_presses_it_down(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 4);
+    int col, row;
+    hang_presents(&game, &col, &row);
+
+    put_bernie_above(&game, col, row, 4.0f);
+    step(&game, &fx, &input, 0, 90);                        /* he lands and settles */
+    CHECK(game.player.on_ground);
+    CHECK_NEAR(game.player.body.pos.y + game.player.body.size.y,
+               (float)(row * TILE_SIZE), 0.6);              /* physics unmoved */
+
+    const float pressed = fx_present_lift(&fx, col, row);
+    CHECK(pressed > 1.5f && pressed < 2.6f);                /* sunk a little... */
+    CHECK(fx_present_lift(&fx, col + 2, row) > -1.5f &&
+          fx_present_lift(&fx, col + 2, row) < 1.5f);       /* ...and only it */
+    /* He rides it: what he stands on is what he is drawn on. */
+    CHECK_NEAR(fx_support_lift(&fx, &game.map, body_rect(&game.player.body)),
+               pressed, 0.5);
+
+    /* While held, it stops hovering. */
+    const float a = fx_present_lift(&fx, col, row);
+    step(&game, &fx, &input, 0, 50);
+    CHECK_NEAR(fx_present_lift(&fx, col, row), a, 0.1);
+
+    /* He steps off (sideways into the air): it comes back up. */
+    game.player.body.pos.x += 60.0f;
+    step(&game, &fx, &input, 0, 120);
+    CHECK(fx_present_lift(&fx, col, row) > -1.5f &&
+          fx_present_lift(&fx, col, row) < 1.5f);
+    game_free(&game);
+}
+
+static void test_stepping_on_gives_a_little_bounce_then_it_settles(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 5);
+    int col, row;
+    hang_presents(&game, &col, &row);
+    put_bernie_above(&game, col, row, 3.0f);
+
+    float deepest = 0.0f;
+    for (int i = 0; i < 120; i++) {
+        step(&game, &fx, &input, 0, 1);
+        for (int j = 0; j < FX_MAX_DIPS; j++) {
+            if (fx.dips[j].active && fx.dips[j].col == col) {
+                deepest = fx.dips[j].depth > deepest ? fx.dips[j].depth : deepest;
+            }
+        }
+    }
+    CHECK(deepest > 2.0f && deepest < 3.2f);                /* a nudge past, never radical */
+    for (int j = 0; j < FX_MAX_DIPS; j++) {
+        if (fx.dips[j].active && fx.dips[j].col == col) {
+            CHECK_NEAR(fx.dips[j].depth, 2.0f, 0.15);
+        }
+    }
+    game_free(&game);
+}
+
+static void test_a_penguin_weighs_down_a_present_by_its_size(void)
+{
+    float sink[2];
+    for (int which = 0; which < 2; which++) {
+        Game game;
+        Fx fx;
+        CHECK(game_init_test_room(&game, VIEW_W));
+        fx_init(&fx, VIEW_W, 6);
+        int col, row;
+        hang_presents(&game, &col, &row);
+        game.player.body.pos.y = -2000.0f;                  /* keep Bernie out of it */
+        game.player.body.pos.x = 5.0f;
+        enemies_clear(&game.enemies);
+        const int at = enemies_add(&game.enemies,
+                                   (Vec2){ (float)(col * TILE_SIZE + 8),
+                                           (float)(row * TILE_SIZE) },
+                                   which == 0 ? 0 : ENEMY_SIZES - 1, FACING_LEFT);
+        CHECK(at >= 0);
+        game.enemies.items[at].home_x = (float)(col * TILE_SIZE + 8);
+        for (int i = 0; i < 60; i++) {                      /* it stands (dazed: no walking off) */
+            game.enemies.items[at].state = ENEMY_DAZED;
+            game.enemies.items[at].timer = 5.0f;
+            fx_update(&fx, &game);
+        }
+        sink[which] = fx_present_lift(&fx, col, row);
+        game_free(&game);
+    }
+    CHECK(sink[0] > 1.0f);                                  /* even a small one weighs */
+    CHECK(sink[1] > sink[0] + 0.5f);                        /* a tall one weighs more */
+}
+
+static void test_floating_presents_smoke_in_their_own_colour(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 7);
+    int col, row;
+    hang_presents(&game, &col, &row);
+    step(&game, &fx, &input, 0, 60 * 6);
+
+    int smoke = 0;
+    for (int i = 0; i < FX_MAX_PARTICLES; i++) {
+        const Particle *p = &fx.particles[i];
+        if (!p->active || p->kind != PARTICLE_SMOKE) {
+            continue;
+        }
+        smoke++;
+        const int c = (int)floorf(p->pos.x / (float)TILE_SIZE);
+        CHECK(c >= col - 1 && c <= col + 3);                /* it comes off the presents */
+        CHECK(p->pos.y < (float)(row * TILE_SIZE) + 2.0f);  /* ...and rises from the top */
+        CHECK(p->vel.y < 0.0f);
+        CHECK(p->tint >= TINT_BOX_0 && p->tint < TINT_BOX_0 + PRESENT_VARIANTS);
+    }
+    CHECK(smoke >= 3);                                      /* a wisp or two each... */
+    CHECK(smoke <= 18);                                     /* ...never a cloud */
+
+    /* Its colour is the colour of the box that made it: the neighbours' own variants. */
+    int seen[PRESENT_VARIANTS] = { 0 };
+    for (int i = 0; i < 3; i++) {
+        seen[tile_variant(col + i, row, PRESENT_VARIANTS)] = 1;
+    }
+    for (int i = 0; i < FX_MAX_PARTICLES; i++) {
+        const Particle *p = &fx.particles[i];
+        if (p->active && p->kind == PARTICLE_SMOKE) {
+            CHECK(seen[p->tint - TINT_BOX_0] == 1);
+        }
+    }
+    game_free(&game);
+}
+
+static void test_presents_that_rest_on_something_make_no_smoke(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 8);
+    int col, row;
+    hang_presents(&game, &col, &row);
+    for (int i = 0; i < 3; i++) {
+        tilemap_set(&game.map, col + i, row + 1, TILE_BRICK);   /* a shelf under them */
+    }
+    step(&game, &fx, &input, 0, 60 * 6);
+    CHECK(count_kind(&fx, PARTICLE_SMOKE) == 0);
+    CHECK_NEAR(fx_present_lift(&fx, col, row) * 0.0f, 0.0f, 1e-6);
+    game_free(&game);
+}
+
+static void test_breaking_a_present_or_dying_lets_go_of_its_dip(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 9);
+    int col, row;
+    hang_presents(&game, &col, &row);
+    put_bernie_above(&game, col, row, 3.0f);
+    step(&game, &fx, &input, 0, 40);
+    int active = 0;
+    for (int j = 0; j < FX_MAX_DIPS; j++) {
+        active += fx.dips[j].active ? 1 : 0;
+    }
+    CHECK(active == 1);
+    tilemap_set(&game.map, col, row, TILE_EMPTY);           /* it is broken */
+    step(&game, &fx, &input, 0, 1);
+    active = 0;
+    for (int j = 0; j < FX_MAX_DIPS; j++) {
+        active += fx.dips[j].active ? 1 : 0;
+    }
+    CHECK(active == 0);
+    game_free(&game);
+}
+
+static void test_the_dip_pool_never_overflows(void)
+{
+    Game game;
+    Fx fx;
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 10);
+    int col, row;
+    hang_presents(&game, &col, &row);
+    for (int i = 0; i < 40; i++) {                          /* a wide shelf of presents */
+        tilemap_set(&game.map, col + i, row, TILE_PRESENT);
+    }
+    for (int i = 0; i < MAX_ENEMIES && i < 30; i++) {
+        (void)enemies_add(&game.enemies,
+                          (Vec2){ (float)((col + i) * TILE_SIZE + 8), (float)(row * TILE_SIZE) },
+                          i % ENEMY_SIZES, FACING_LEFT);
+    }
+    for (int t = 0; t < 120; t++) {
+        for (int i = 0; i < MAX_ENEMIES; i++) {
+            if (game.enemies.items[i].active) {
+                game.enemies.items[i].state = ENEMY_DAZED;
+                game.enemies.items[i].timer = 5.0f;
+            }
+        }
+        fx_update(&fx, &game);
+    }
+    int active = 0;
+    for (int j = 0; j < FX_MAX_DIPS; j++) {
+        active += fx.dips[j].active ? 1 : 0;
+    }
+    CHECK(active <= FX_MAX_DIPS);
+    CHECK(fx_particle_count(&fx) <= FX_MAX_PARTICLES);
+    game_free(&game);
+}
+
 void test_fx(void)
 {
     test_snow_fills_the_screen_in_three_depths();
@@ -298,5 +596,14 @@ void test_fx(void)
     test_a_shooting_star_comes_and_goes();
     test_the_pool_never_overflows();
     test_same_seed_same_effects();
+    test_only_presents_with_air_under_them_float();
+    test_a_floating_present_hovers_only_a_little();
+    test_standing_on_a_floating_present_presses_it_down();
+    test_stepping_on_gives_a_little_bounce_then_it_settles();
+    test_a_penguin_weighs_down_a_present_by_its_size();
+    test_floating_presents_smoke_in_their_own_colour();
+    test_presents_that_rest_on_something_make_no_smoke();
+    test_breaking_a_present_or_dying_lets_go_of_its_dip();
+    test_the_dip_pool_never_overflows();
     test_progress_runs_from_zero_to_one();
 }

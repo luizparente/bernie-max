@@ -1095,6 +1095,7 @@ static const Wrapping k_wrappings[PRESENT_VARIANTS] = {
     { 0x5a1226, 0xff6f60, 0xe0352b, 0xa3212f, 0xfff0a0, 0xffd23f, 0xc8922a },
     { 0x0f3a2a, 0x62d67c, 0x2f9a4a, 0x1f6a3a, 0xff8272, 0xe0352b, 0x9c1f27 },
     { 0x1a2a6a, 0x86b6ff, 0x4a7de0, 0x2f4fa8, 0xffffff, 0xe6eeff, 0xaebfe8 },
+    /* the box colours here must stay equal to present_box_rgb() (tilestyle.h) */
 };
 
 static void paint_present(SDL_Surface *s, int tx, int ty, int arg)

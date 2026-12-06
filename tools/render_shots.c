@@ -674,6 +674,57 @@ static void put_bernie_left_of(Scene *scene, Vec2 feet, float gap)
     scene_ticks(scene, 0, 3);
 }
 
+/* Floating presents: the hover, the glow and smoke, the dip under a weight. */
+static bool shoot_floating_presents(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    const LevelParams gentle = level_params_for_difficulty(0.0f);
+    Scene scene = { .view_w = view.width };
+    scene.input = (Input){ 0, 0, 0 };
+    fx_init(&scene.fx, view.width, SHOT_SEED);
+    bool ok = game_init(&scene.game, view.width, SHOT_SEED, &gentle);
+    Game *game = &scene.game;
+    enemies_clear(&game->enemies);
+
+    int col = -1;
+    int row = -1;
+    for (int c = 0; c < game->map.cols && col < 0; c++) {
+        for (int r = 0; r < game->map.rows && col < 0; r++) {
+            if (fx_present_floats(&game->map, c, r) &&
+                fx_present_floats(&game->map, c + 1, r)) {
+                col = c;
+                row = r;
+            }
+        }
+    }
+    ok = ok && col >= 0;
+    if (ok) {
+        /* Bernie waits on the ground a little way off; let the smoke build. */
+        Player *player = &game->player;
+        player->body.pos = (Vec2){ (float)((col - 6) * TILE_SIZE),
+                                   (float)(surface_row(&game->map, col - 6) * TILE_SIZE) -
+                                   player->body.size.y };
+        scene_ticks(&scene, 0, 240);
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene,
+                             false, dir, "73_floating_presents");
+
+        /* The hover over a few seconds: the same box, a frame every 0.3 s. */
+        /* Then onto it: the weight sinks it. */
+        player->body.pos = (Vec2){ (float)(col * TILE_SIZE + 2),
+                                   (float)(row * TILE_SIZE) - player->body.size.y - 6.0f };
+        scene_ticks(&scene, 0, 40);
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene,
+                             false, dir, "74_present_weight");
+    }
+    game_free(&scene.game);
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 /* Evil penguins: the sizes, patrolling, chasing, being struck and thrown. */
 static bool shoot_penguin_scenes(const char *dir)
 {
@@ -841,6 +892,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_wide_scene(dir, 1920, 1080, "16_wide_1920x1080", false);
     ok = ok && shoot_level_scenes(dir);
     ok = ok && shoot_penguin_scenes(dir);
+    ok = ok && shoot_floating_presents(dir);
 
     SDL_Quit();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
