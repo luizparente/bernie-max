@@ -210,4 +210,27 @@
 #define SNOWBALL_LIFETIME        3.0f
 #define SNOWBALL_BURST_TIME      0.15f
 
+/*
+ * ---- Pine trees -----------------------------------------------------------
+ * Snowy pines stand here and there on the same ground Bernie walks on (see
+ * tree.h). They are scenery, with no collision: he walks in front of some and
+ * behind others, picked at random for each tree.
+ */
+#define MAX_TREES                400
+#define TREE_SIZES                 8    /* random heights, shortest to tallest... */
+#define TREE_MIN_HEIGHT           36.0f /* ...from about 1.6 times Bernie... */
+#define TREE_MAX_HEIGHT           72.0f /* ...to over three times him */
+#define TREE_WIDTH_RATIO          0.58f /* width over height, before the boughs droop */
+#define TREE_LOOKS                 3    /* snow and bough patterns, per size */
+#define TREE_GAP_MIN_COLS         10    /* tiles between trees: a random... */
+#define TREE_GAP_MAX_COLS         36    /* ...stretch, scaled by the level's own density */
+#define TREE_DENSITY_MIN           0.55f/* a level's trees are this much sparser... */
+#define TREE_DENSITY_MAX           1.6f /* ...or denser than average */
+#define TREE_CLUSTER_PERCENT      28    /* chance that the next tree is close by */
+#define TREE_CLUSTER_MIN_COLS      3
+#define TREE_CLUSTER_MAX_COLS      6
+#define TREE_FRONT_PERCENT        45    /* chance a tree is in front of Bernie */
+#define TREE_EDGE_START_COLS       6    /* none this close to the spawn... */
+#define TREE_EDGE_END_COLS         6    /* ...or the goal */
+
 #endif /* BERNIE_TUNING_H */

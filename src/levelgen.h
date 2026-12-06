@@ -30,6 +30,7 @@
 #include "enemy.h"
 #include "geometry.h"
 #include "tilemap.h"
+#include "tree.h"
 
 /* Height of the goal pole above the ground, in tiles. */
 #define LEVEL_GOAL_POLE_ROWS 5
@@ -88,6 +89,7 @@ int level_limit_recovery_cols(void);    /* flat needed to land and steady himsel
 typedef struct Level {
     TileMap map;
     CaneField canes;            /* candy canes planted in the snow */
+    TreeField trees;            /* pine trees standing on the ground */
     EnemyField enemies;         /* evil penguins on the flat ground */
     Vec2 spawn;                 /* where Bernie's feet start */
     int goal_col;               /* column of the goal pole */

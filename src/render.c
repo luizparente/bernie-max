@@ -206,6 +206,113 @@ static void lift_end(SDL_Renderer *renderer, int dy)
     }
 }
 
+/*
+ * The snow at the foot of a tree in front is the ground's own: its top rows
+ * are drawn again over the tree's footprint, tile by tile, so the trunk sinks
+ * into the snow with no seam, and the shadow of whoever stands behind the tree
+ * (drawn on that snow) is covered as it would be by the tree's own shade.
+ */
+#define TREE_SNOW_ROWS 4        /* a shadow is three rows tall */
+#define TREE_SNOW_INSET 2       /* the footprint is the boughs, less their tips */
+#define TREE_SNOW_FADE 7        /* pixels over which the cover thins out at each end */
+
+/* Draws the ground's top rows again over world pixels [from_x, to_x) of `row`,
+ * keeping only the pixels the dither lets through when `thin` (the fraction
+ * of pixels kept, 0..1, falling away from the tree). */
+static void redraw_snow_pixel_column(SDL_Renderer *renderer,
+                                     const SpriteSheet *sheet,
+                                     const TileMap *map, int row, int x,
+                                     float keep, int origin_x)
+{
+    const int col = x >= 0 ? x / TILE_SIZE : -1;
+    const SpriteId id = tile_sprite(map, col, row);
+    if (id == SPRITE_COUNT || tilemap_get(map, col, row) != TILE_GROUND) {
+        return;
+    }
+    const SDL_Rect *tile = &sheet->rects[id];
+    for (int dy = 0; dy < TREE_SNOW_ROWS; dy++) {
+        if (keep < 1.0f && bayer4(x, row * TILE_SIZE + dy) >= (int)(keep * 16.0f)) {
+            continue;
+        }
+        const SDL_Rect part = { tile->x + (x - col * TILE_SIZE), tile->y + dy, 1, 1 };
+        const SDL_Rect dst = { origin_x + x, row * TILE_SIZE + dy, 1, 1 };
+        SDL_RenderCopy(renderer, sheet->atlas, &part, &dst);
+    }
+}
+
+static void plant_tree_in_snow(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                               const TileMap *map, const Tree *tree,
+                               int origin_x)
+{
+    const int row = (int)floorf(tree->base.y / (float)TILE_SIZE);
+    const int half = (tree_width(tree->size) - 1) / 2 - TREE_SNOW_INSET;
+    const int left = to_pixel(tree->base.x) - half;
+    const int right = to_pixel(tree->base.x) + half + 1;     /* exclusive */
+
+    /* Solid cover over the boughs, a tile at a time. */
+    for (int col = left / TILE_SIZE - (left < 0 ? 1 : 0);
+         col * TILE_SIZE < right; col++) {
+        const SpriteId id = tile_sprite(map, col, row);
+        if (id == SPRITE_COUNT || tilemap_get(map, col, row) != TILE_GROUND) {
+            continue;
+        }
+        const int from_x = left > col * TILE_SIZE ? left : col * TILE_SIZE;
+        const int to_x = right < (col + 1) * TILE_SIZE ? right
+                                                       : (col + 1) * TILE_SIZE;
+        if (to_x <= from_x) {
+            continue;
+        }
+        const SDL_Rect *tile = &sheet->rects[id];
+        const SDL_Rect part = { tile->x + (from_x - col * TILE_SIZE), tile->y,
+                                to_x - from_x, TREE_SNOW_ROWS };
+        const SDL_Rect dst = { origin_x + from_x, row * TILE_SIZE, to_x - from_x,
+                               TREE_SNOW_ROWS };
+        SDL_RenderCopy(renderer, sheet->atlas, &part, &dst);
+    }
+    /*
+     * Past each end the cover thins out in a dither (the ground's pixels over
+     * the shadow's, fewer and fewer), so a shadow running out from under the
+     * tree fades away in the snow instead of being cut off.
+     */
+    for (int i = 0; i < TREE_SNOW_FADE; i++) {
+        const float keep = (float)(TREE_SNOW_FADE - i) / (float)(TREE_SNOW_FADE + 1);
+        redraw_snow_pixel_column(renderer, sheet, map, row, left - 1 - i, keep,
+                                 origin_x);
+        redraw_snow_pixel_column(renderer, sheet, map, row, right + i, keep,
+                                 origin_x);
+    }
+}
+
+/*
+ * Pines: those whose `in_front` is `front`, culled to the screen. A tree's
+ * sprite has the trunk on its middle column and the snow line TREE_PAD_BELOW
+ * rows above its bottom; the ones behind Bernie are drawn before the ground,
+ * which covers the foot of the trunk, the ones in front after him.
+ */
+static void draw_trees(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                       const TileMap *map, const TreeField *trees, int origin_x,
+                       int view_w, bool front)
+{
+    for (int i = 0; i < MAX_TREES; i++) {
+        const Tree *tree = &trees->items[i];
+        if (!tree->active || tree->in_front != front) {
+            continue;
+        }
+        const SpriteId id = sprite_tree(tree->size, tree->look);
+        const SDL_Rect *src = &sheet->rects[id];
+        const int x = origin_x + to_pixel(tree->base.x) - src->w / 2;
+        if (x > view_w || x + src->w < 0) {
+            continue;
+        }
+        draw_sprite(renderer, sheet, id, x,
+                    to_pixel(tree->base.y) - (src->h - TREE_PAD_BELOW),
+                    tree->mirrored);
+        if (front) {
+            plant_tree_in_snow(renderer, sheet, map, tree, origin_x);
+        }
+    }
+}
+
 /* The candy-cane pole that ends the level, standing on the ground. */
 static void draw_goal(SDL_Renderer *renderer, const SpriteSheet *sheet,
                       const Game *game, int origin_x, float time)
@@ -956,6 +1063,7 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_goal(renderer, sheet, game, origin_x, time);
     }
     draw_present_glows(renderer, sheet, fx, &game->map, origin_x, view_w);
+    draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, false);
     draw_tiles(renderer, sheet, fx, &game->map, origin_x, view_w, time);
     draw_player_shadow(renderer, sheet, game, origin_x);
     draw_enemies(renderer, sheet, game, fx, origin_x, view_w);
@@ -972,7 +1080,6 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_player(renderer, sheet, &game->player, &fx->bernie, origin_x);
         lift_end(renderer, ride);
     }
-    draw_canes(renderer, sheet, &game->canes, origin_x, view_w);
     draw_debris(renderer, sheet, &game->debris, fx, origin_x);
     /* The blade in his hand cuts through the pieces it has just made. */
     if (!blink) {
@@ -980,6 +1087,13 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, false);
         lift_end(renderer, ride);
     }
+    /* A cane planted in the snow is in front of him and of the one in his hand. */
+    draw_canes(renderer, sheet, &game->canes, origin_x, view_w);
+    /*
+     * Trees in front go over everything of his, the cane in his hand and the
+     * pieces his blows make included: all of it is behind the tree with him.
+     */
+    draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, true);
     draw_particles(renderer, sheet, fx, origin_x);
     if (game->has_goal) {
         draw_goal_glow(renderer, sheet, game, origin_x, time);

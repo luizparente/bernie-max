@@ -198,6 +198,7 @@ src/
   projectile.[ch] snowball and thrown-cane pool
   candycane.[ch] candy canes planted in the snow, and standing in front of one
   enemy.[ch]     evil penguins: placement, walking, chasing, being thrown
+  tree.[ch]      pines on the ground: random placement, size, snow, depth
   debris.[ch]    fragments of broken blocks (visual only)
   levels.[ch]    the hand-made test room, built to any width
   levelgen.[ch]  random level generator, parameters and physical limits
@@ -266,6 +267,29 @@ Bayer matrix, the way 8/16-bit hardware did it (`paint.c`).
   for a present, ice-blue for a brick), a rippling goal flag, glints on snow
   and ice, a blob shadow under Bernie that shows where a jump will end, and a
   shooting star every so often.
+
+### Pine trees
+
+`tree.[ch]` places them, the sprite painter draws them, the renderer sorts them.
+Scenery only: they have no collision and never get in Bernie's way.
+
+- **Where:** here and there on the flat snowy ground he walks on, never under a
+  floating platform, never within 6 tiles of the start or the goal. They use a
+  random stream of their own, so they never change a level's tiles.
+- **Random in every way:** each level has its own density (some are woodier, some
+  sparse), the gaps between trees are random, now and then the next one stands
+  just a few tiles away, and every tree draws its own height (eight steps, 36 to
+  72 px: from a bit over one and a half Bernies to over three), snow pattern
+  (three), mirroring, and side.
+- **In front or behind:** 45% are in front of Bernie (he walks behind them and
+  is hidden for the moment he passes), the rest are behind him. Trees behind are
+  drawn before the ground, which hides the foot of the trunk; trees in front
+  after him, the penguins and the canes.
+- **Snow:** along the upper edge of every bough, brighter on the moonlit side,
+  with clumps on the tiers, a cap on the tip and a mound round the trunk.
+
+`make shots` writes `75_tree_sheet` (every size and pattern beside Bernie),
+`76_trees_in_level` and `77`-`79_tree_depth_*` (walking in front of and behind).
 
 ### Floating presents
 

@@ -674,6 +674,163 @@ static void put_bernie_left_of(Scene *scene, Vec2 feet, float gap)
     scene_ticks(scene, 0, 3);
 }
 
+/* Writes the canvas as it is, scaled up like every other shot. */
+static bool save_canvas(Canvas *canvas, const char *dir, const char *name)
+{
+    SDL_RenderPresent(canvas->renderer);
+    SDL_Surface *scaled = SDL_CreateRGBSurfaceWithFormat(
+        0, canvas->target->w * SHOT_SCALE, canvas->target->h * SHOT_SCALE, 32,
+        SDL_PIXELFORMAT_RGBA32);
+    if (scaled == NULL || SDL_BlitScaled(canvas->target, NULL, scaled, NULL) != 0) {
+        SDL_FreeSurface(scaled);
+        return false;
+    }
+    char path[512];
+    snprintf(path, sizeof path, "%s/%s.bmp", dir, name);
+    const bool ok = SDL_SaveBMP(scaled, path) == 0;
+    printf(ok ? "wrote %s\n" : "could not write %s\n", path);
+    SDL_FreeSurface(scaled);
+    return ok;
+}
+
+/* Pines: every size and snow pattern beside Bernie, then in the level. */
+static bool shoot_tree_scenes(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    SDL_Renderer *r = canvas.renderer;
+    bool ok = true;
+
+    /* The sheet: sizes in three rows, the three snow patterns side by side. */
+    SDL_SetRenderDrawColor(r, 52, 62, 98, 255);
+    SDL_RenderClear(r);
+    static const int k_first[3] = { 0, 3, 6 };
+    static const int k_last[3] = { 2, 5, 7 };
+    static const int k_base[3] = { 54, 128, 214 };
+    for (int row = 0; row < 3; row++) {
+        int x = 4;
+        if (row == 0) {
+            const SDL_Rect bernie = canvas.sheet.rects[PF_IDLE_0];
+            const SDL_Rect to = { x, k_base[0] - bernie.h, bernie.w, bernie.h };
+            SDL_RenderCopy(r, canvas.sheet.atlas, &bernie, &to);
+            x += bernie.w + 6;
+        }
+        for (int size = k_first[row]; size <= k_last[row]; size++) {
+            for (int look = 0; look < TREE_LOOKS; look++) {
+                const SDL_Rect from = canvas.sheet.rects[sprite_tree(size, look)];
+                const SDL_Rect to = { x, k_base[row] - (from.h - TREE_PAD_BELOW),
+                                      from.w, from.h };
+                SDL_RenderCopy(r, canvas.sheet.atlas, &from, &to);
+                x += from.w;
+            }
+            x += 4;
+        }
+        SDL_SetRenderDrawColor(r, 235, 240, 255, 255);          /* the snow line */
+        SDL_RenderDrawLine(r, 0, k_base[row], view.width, k_base[row]);
+    }
+    ok = ok && save_canvas(&canvas, dir, "75_tree_sheet");
+
+    /* In the level: the first stretch with a few trees in view. */
+    const LevelParams params = level_params_for_difficulty(0.3f);
+    Scene scene = { .view_w = view.width };
+    scene.input = (Input){ 0, 0, 0 };
+    fx_init(&scene.fx, view.width, SHOT_SEED);
+    ok = ok && game_init(&scene.game, view.width, SHOT_SEED, &params);
+    if (ok) {
+        Game *game = &scene.game;
+        enemies_clear(&game->enemies);
+        int best_col = -1;
+        int best = 0;
+        const int span = view.width / TILE_SIZE;
+        for (int col = 0; col + span < game->map.cols; col += 4) {
+            int here = 0;
+            for (int i = 0; i < MAX_TREES; i++) {
+                const Tree *t = &game->trees.items[i];
+                const int c = (int)(t->base.x / (float)TILE_SIZE);
+                here += (t->active && c >= col && c < col + span) ? 1 : 0;
+            }
+            if (here > best) {
+                best = here;
+                best_col = col;
+            }
+        }
+        printf("trees: %d in the level, %d on the busiest screen\n",
+               trees_count(&game->trees), best);
+        ok = ok && best_col >= 0;
+        if (ok) {
+            stand_before(&scene, best_col + span / 2, 0);
+            scene_ticks(&scene, 0, 30);
+            ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                                 &scene, false, dir, "76_trees_in_level");
+        }
+    }
+    game_free(&scene.game);
+
+    /* Walking in front of one tree and behind another. */
+    ok = ok && game_init(&scene.game, view.width,SHOT_SEED, &params);
+    fx_init(&scene.fx, view.width, SHOT_SEED);
+    if (ok) {
+        Game *game = &scene.game;
+        enemies_clear(&game->enemies);
+        trees_clear(&game->trees);
+        const float y = game->spawn.y;
+        const float x = game->player.body.pos.x;
+        trees_add(&game->trees, (Vec2){ x - 34.0f, y }, 6, 1, false, false);
+        trees_add(&game->trees, (Vec2){ x + 4.0f, y }, 4, 0, true, true);
+        trees_add(&game->trees, (Vec2){ x + 52.0f, y }, 7, 2, false, false);
+        trees_add(&game->trees, (Vec2){ x + 96.0f, y }, 2, 1, true, true);
+        scene_ticks(&scene, 0, 20);
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                             &scene, false, dir, "77_tree_depth_a");
+        scene.game.player.body.pos.x = x + 52.0f - 6.0f;     /* in front of the tall one */
+        scene_ticks(&scene, 0, 10);
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                             &scene, false, dir, "78_tree_depth_b");
+        scene.game.player.body.pos.x = x + 96.0f - 6.0f;     /* behind the little one */
+        scene_ticks(&scene, 0, 10);
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                             &scene, false, dir, "79_tree_depth_c");
+
+        /* Carrying a cane (and swinging it) behind a tree in front: all hidden together. */
+        scene.game.player.sword_hits = PLAYER_SWORD_HITS;
+        scene.game.player.body.pos.x = x + 96.0f - 14.0f;   /* half out from behind it */
+        scene_ticks(&scene, 0, 10);
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                             &scene, false, dir, "80_tree_hides_cane");
+
+        /* Walking past a cane in the snow with one in his hand: the planted one is in front. */
+        trees_clear(&game->trees);
+        canes_clear(&game->canes);
+        canes_add(&game->canes, (Vec2){ x + 150.0f, y }, true);
+        scene.game.player.body.pos.x = x + 150.0f - 8.0f;
+        scene_ticks(&scene, 0, 10);
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                             &scene, false, dir, "81_cane_in_front_of_cane");
+
+        /* Standing at the edge of a tree in front: his shadow fades out under it. */
+        canes_clear(&game->canes);
+        trees_clear(&game->trees);
+        trees_add(&game->trees, (Vec2){ x + 200.0f, y }, 5, 1, false, true);
+        trees_add(&game->trees, (Vec2){ x + 290.0f, y }, 2, 0, true, true);
+        scene.game.player.sword_hits = 0;
+        for (int step = 0; step < 4; step++) {
+            static const float k_at[4] = { -14.0f, -8.0f, 6.0f, 80.0f };
+            scene.game.player.body.pos.x = x + (step < 3 ? 200.0f : 290.0f) + k_at[step] - 6.0f;
+            scene_ticks(&scene, 0, 8);
+            static const char *const k_names[4] = { "82_tree_shadow_a",
+                "83_tree_shadow_b", "84_tree_shadow_c", "85_tree_shadow_d" };
+            ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
+                                 &scene, false, dir, k_names[step]);
+        }
+    }
+    game_free(&scene.game);
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 /* Floating presents: the hover, the glow and smoke, the dip under a weight. */
 static bool shoot_floating_presents(const char *dir)
 {
@@ -893,6 +1050,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_level_scenes(dir);
     ok = ok && shoot_penguin_scenes(dir);
     ok = ok && shoot_floating_presents(dir);
+    ok = ok && shoot_tree_scenes(dir);
 
     SDL_Quit();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

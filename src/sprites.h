@@ -73,6 +73,10 @@ typedef enum SpriteId {
     SPRITE_PENGUIN_0,
     SPRITE_PENGUIN_LAST = SPRITE_PENGUIN_0 + ENEMY_SIZES * PENGUIN_FRAMES - 1,
 
+    /* Snowy pines: TREE_SIZES heights, TREE_LOOKS snow patterns each. */
+    SPRITE_TREE_0,
+    SPRITE_TREE_LAST = SPRITE_TREE_0 + TREE_SIZES * TREE_LOOKS - 1,
+
     SPRITE_SHADOW_0,            /* a blob shadow: large, medium, small */
     SPRITE_PUFF_0 = SPRITE_SHADOW_0 + SHADOW_SIZES,    /* dust balls, small to large */
 
@@ -101,6 +105,19 @@ enum {
  * mirrored sprite leans the other way, so this picks the opposite one.
  */
 SpriteId sprite_cane_stand(float tilt, bool flipped);
+
+/*
+ * A tree sprite is its tree's height and width plus a margin: TREE_PAD_X on
+ * each side (drooping boughs, snow, the outline), TREE_PAD_TOP above, and
+ * TREE_PAD_BELOW rows under the snow line (the foot of the trunk, sunk into
+ * the ground; for a tree in front the renderer draws the ground over them). The tip stands on the sprite's middle column; to place one,
+ * the sprite's width / 2 is the column of the trunk and the snow line is
+ * TREE_PAD_BELOW rows above its bottom.
+ */
+enum { TREE_PAD_X = 3, TREE_PAD_TOP = 1, TREE_PAD_BELOW = 2 };
+
+/* The sprite for a tree of size step `size` and snow pattern `look`. */
+SpriteId sprite_tree(int size, int look);
 
 typedef enum PenguinFrame {
     PENGUIN_STAND,
