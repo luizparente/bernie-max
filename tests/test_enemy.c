@@ -713,16 +713,6 @@ static void step(Game *game, uint32_t buttons, int count)
     }
 }
 
-static int flying_count(const Game *game)
-{
-    int count = 0;
-    for (int i = 0; i < MAX_ENEMIES; i++) {
-        count += game->enemies.items[i].active &&
-                 game->enemies.items[i].state == ENEMY_FLYING;
-    }
-    return count;
-}
-
 static void test_a_level_has_penguins_and_the_throw_fits_its_screen(void)
 {
     const LevelParams params = level_params_for_difficulty(0.5f);
@@ -874,9 +864,10 @@ static void test_a_thrown_penguin_leaves_the_screen_and_comes_back(void)
     (void)last;
 }
 
-static void test_a_death_brings_banished_penguins_back(void)
+static void test_a_fall_leaves_the_penguins_as_they_were(void)
 {
-    /* "For good" means for this go at the level: a rebuilt level has them all. */
+    /* The level is not rebuilt when he falls into a pit: what he has thrown
+     * out of the screen stays out, and the rest go on as they were. */
     const LevelParams params = level_params_for_difficulty(0.5f);
     Game game;
     CHECK(game_init(&game, 480, 9, &params));
@@ -887,32 +878,15 @@ static void test_a_death_brings_banished_penguins_back(void)
     CHECK(game.enemies.items[0].banished);
     game.enemies.items[0].active = false;               /* it has left */
     CHECK(enemies_count(&game.enemies) == count - 1);
-    game.player.body.pos.y = tilemap_pixel_height(&game.map) + 500.0f;
-    step(&game, 0, 1);
-    CHECK(enemies_count(&game.enemies) == count);
-    CHECK(game.enemies.items[0].active && !game.enemies.items[0].banished);
-    game_free(&game);
-}
 
-static void test_a_death_brings_the_penguins_back(void)
-{
-    const LevelParams params = level_params_for_difficulty(0.5f);
-    Game game;
-    CHECK(game_init(&game, 480, 9, &params));
-    Enemy first_at_start = game.enemies.items[0];
-    const int count = enemies_count(&game.enemies);
-
-    CHECK(enemies_throw(&game.enemies, 0, 1));
-    game.enemies.items[0].body.pos.x += 500.0f;
-    CHECK(flying_count(&game) == 1);
+    const Enemy second = game.enemies.items[1];
     game.player.body.pos.y = tilemap_pixel_height(&game.map) + 500.0f;  /* a pit */
     step(&game, 0, 1);
     CHECK(game.deaths == 1);
-    CHECK(flying_count(&game) == 0);
-    CHECK(enemies_count(&game.enemies) == count);
-    CHECK(game.enemies.items[0].state == ENEMY_WALKING);
-    CHECK(game.enemies.items[0].body.pos.x == first_at_start.body.pos.x);
-    CHECK(game.enemies.items[0].size == first_at_start.size);
+    CHECK(enemies_count(&game.enemies) == count - 1);
+    CHECK(!game.enemies.items[0].active);
+    CHECK(game.enemies.items[1].active == second.active);
+    CHECK(game.enemies.items[1].size == second.size);
     game_free(&game);
 }
 
@@ -923,8 +897,7 @@ void test_enemy(void)
     test_a_snowball_throws_a_penguin();
     test_a_thrown_cane_throws_a_penguin_and_shatters();
     test_a_thrown_penguin_leaves_the_screen_and_comes_back();
-    test_a_death_brings_the_penguins_back();
-    test_a_death_brings_banished_penguins_back();
+    test_a_fall_leaves_the_penguins_as_they_were();
     test_penguins_come_in_sizes_around_bernies();
     test_a_penguin_stands_where_it_is_put();
     test_penguins_are_scattered_over_flat_open_ground();

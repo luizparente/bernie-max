@@ -1,9 +1,11 @@
 #include "game.h"
 
+#include <math.h>
 #include <string.h>
 
 #include "config.h"
 #include "levels.h"
+#include "tuning.h"
 
 /* How far below the map Bernie may fall before it counts as a death. */
 #define DEATH_MARGIN_PX 64.0f
@@ -31,6 +33,9 @@ static void reset_run(Game *game)
     projectile_pool_clear(&game->foe_balls);
     debris_pool_clear(&game->debris);
     game->level_ticks = 0;
+    game->respawn_ticks = 0;
+    game->safe_feet = game->spawn;
+    game->safe_row = (int)floorf((game->spawn.y + 0.5f) / (float)TILE_SIZE);
     camera_snap(&game->camera, player_center_x(game), game->view_w,
                 game->map.cols * TILE_SIZE);
     show_screen_to_penguins(game);
@@ -111,14 +116,162 @@ float game_goal_x(const Game *game)
     return ((float)game->goal_col + 0.5f) * (float)TILE_SIZE;
 }
 
-/* A death restarts the same level, rebuilt so broken presents come back. */
-static void handle_death(Game *game)
+bool game_player_down(const Game *game)
+{
+    return game->respawn_ticks > 0;
+}
+
+int game_respawn_seconds(const Game *game)
+{
+    return (game->respawn_ticks + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND;
+}
+
+/* ---- Falling into a pit and coming back --------------------------------- */
+
+static int col_of(float x)
+{
+    return (int)floorf(x / (float)TILE_SIZE);
+}
+
+/*
+ * Is there flat ground at `row` under the span [left, right], with the whole
+ * column above it open (nothing to land on first, nothing to hit his head on)?
+ */
+static bool open_ground(const TileMap *map, float left, float right, int row)
+{
+    if (left < 0.0f || right >= (float)(map->cols * TILE_SIZE)) {
+        return false;
+    }
+    for (int col = col_of(left); col <= col_of(right); col++) {
+        if (!tilemap_is_solid(map, col, row)) {
+            return false;
+        }
+        for (int r = 0; r < row; r++) {
+            if (tilemap_is_solid(map, col, r)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+/* The first solid row going down the column of x, or -1 (a pit all the way). */
+static int first_solid_row(const TileMap *map, float x)
+{
+    for (int row = 0; row < map->rows; row++) {
+        if (tilemap_is_solid(map, col_of(x), row)) {
+            return row;
+        }
+    }
+    return -1;
+}
+
+/*
+ * Where he comes down: the spot nearest to where he last stood (outward in
+ * steps, either side) with firm ground, wider than he is by an edge margin on
+ * both sides and open all the way up to the top of the screen. The ground
+ * he stood on is wanted first (not a platform over his head); failing that,
+ * any ground; failing that, the start of the level.
+ */
+static Vec2 find_landing(const Game *game)
+{
+    const float half = PLAYER_WIDTH / 2.0f + RESPAWN_EDGE_MARGIN_PX;
+
+    for (int any_row = 0; any_row < 2; any_row++) {
+        for (float d = 0.0f; d <= RESPAWN_SEARCH_PX; d += 2.0f) {
+            for (int side = 0; side < 2; side++) {
+                if (d == 0.0f && side == 1) {
+                    continue;
+                }
+                const float x = game->safe_feet.x + (side == 0 ? d : -d);
+                const int row = any_row ? first_solid_row(&game->map, x)
+                                        : game->safe_row;
+                if (row >= 0 &&
+                    open_ground(&game->map, x - half, x + half - 0.01f, row)) {
+                    return (Vec2){ x, (float)(row * TILE_SIZE) };
+                }
+            }
+        }
+    }
+    return game->spawn;
+}
+
+/* Remembers where he stands while that is firm ground all under his feet. */
+static void note_safe_ground(Game *game)
+{
+    const Player *player = &game->player;
+    if (!player->on_ground || player->climbing) {
+        return;
+    }
+    const Body *body = &player->body;
+    const float feet = body->pos.y + body->size.y;
+    const int row = (int)floorf((feet + 0.5f) / (float)TILE_SIZE);
+    if (tilemap_is_solid(&game->map, col_of(body->pos.x + 1.0f), row) &&
+        tilemap_is_solid(&game->map, col_of(body->pos.x + body->size.x - 1.0f), row)) {
+        game->safe_feet = (Vec2){ body->pos.x + body->size.x / 2.0f, feet };
+        game->safe_row = row;
+    }
+}
+
+/*
+ * He has fallen out of the world. The level stays as it is; he waits out the
+ * countdown out of sight, parked above the screen where he will land.
+ */
+/* Is there room for the boomerang to stand with its foot at `x`, on the line of `base`? */
+static bool boomerang_spot_is_free(const Game *game, float x, float y)
+{
+    const TileMap *map = &game->map;
+    const int row = (int)floorf(y / (float)TILE_SIZE + 0.5f);
+    const int col = col_of(x);
+    if (col < 0 || col >= map->cols || !tilemap_is_solid(map, col, row) ||
+        tilemap_is_solid(map, col, row - 1) || tilemap_is_solid(map, col, row - 2)) {
+        return false;
+    }
+    for (int i = 0; i < MAX_CANES; i++) {
+        const Cane *cane = &game->canes.items[i];
+        if (cane->active && fabsf(cane->base.x - x) < (float)TILE_SIZE * 0.75f &&
+            fabsf(cane->base.y - y) < 4.0f) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/*
+ * He has lost the boomerang in the fall: it stands again where it was taken
+ * from (the item keeps its place when it is taken). If a cane has been stuck
+ * there since (swapped for it), the boomerang goes on the nearest free stone
+ * beside the spot, on the same line.
+ */
+static void return_boomerang(Game *game)
+{
+    BoomerangPickup *item = &game->boomerang_item;
+    const Vec2 home = item->base;
+    for (int step = 0; step <= 4; step++) {
+        for (int side = 0; side < 2; side++) {
+            if (step == 0 && side == 1) {
+                continue;
+            }
+            const float x = home.x + (float)((side == 0 ? step : -step) * TILE_SIZE);
+            if (boomerang_spot_is_free(game, x, home.y)) {
+                boomerang_pickup_set(item, (Vec2){ x, home.y }, item->flipped,
+                                     item->tilt);
+                return;
+            }
+        }
+    }
+    boomerang_pickup_set(item, home, item->flipped, item->tilt);   /* no room: as it was */
+}
+
+static void begin_fall(Game *game)
 {
     game->deaths++;
-    if (game->generated) {
-        (void)load_generated_level(game);   /* on failure keep the old map */
+    if (game->player.has_boomerang) {
+        return_boomerang(game);
     }
-    reset_run(game);
+    game->respawn_feet = find_landing(game);
+    game->respawn_ticks = RESPAWN_COUNTDOWN_SECONDS * TICKS_PER_SECOND;
+    player_respawn(&game->player, (Vec2){ game->respawn_feet.x, -4.0f });
 }
 
 static void handle_goal(Game *game)
@@ -187,30 +340,40 @@ static void hit_player_with_snowballs(Game *game)
 
 void game_update(Game *game, const Input *input)
 {
+    const bool down = game_player_down(game);
     show_screen_to_penguins(game);
-    player_update(&game->player, input, &game->map, &game->canes,
-                  &game->boomerang_item, &game->enemies, &game->projectiles,
-                  &game->debris);
-    player_update_boomerang(&game->player, &game->map, &game->enemies,
-                            &game->debris);
+    if (!down) {
+        player_update(&game->player, input, &game->map, &game->canes,
+                      &game->boomerang_item, &game->enemies, &game->projectiles,
+                      &game->debris);
+        player_update_boomerang(&game->player, &game->map, &game->enemies,
+                                &game->debris);
+        note_safe_ground(game);
+    }
     const Body *body = &game->player.body;
-    enemies_update(&game->enemies, &game->map,
-                   (Vec2){ player_center_x(game), body->pos.y + body->size.y });
-    snowmen_update(&game->snowmen, &game->map, &game->foe_balls,
-                   (Vec2){ player_center_x(game),
-                           body->pos.y + body->size.y / 2.0f },
+    /* While he is down the others look at the place where he will land. */
+    const Vec2 feet = down ? game->respawn_feet
+                           : (Vec2){ player_center_x(game), body->pos.y + body->size.y };
+    const Vec2 middle = down ? (Vec2){ feet.x, feet.y - body->size.y / 2.0f }
+                             : (Vec2){ feet.x, body->pos.y + body->size.y / 2.0f };
+    enemies_update(&game->enemies, &game->map, feet);
+    snowmen_update(&game->snowmen, &game->map, &game->foe_balls, middle,
                    body->size, body->vel, (float)game->view_w);
     projectile_pool_update(&game->projectiles, &game->map, &game->debris);
     projectile_pool_update(&game->foe_balls, &game->map, &game->debris);
     (void)projectile_clash(&game->projectiles, &game->foe_balls, &game->debris);
-    burst_snowballs_with_boomerang(game);
-    hit_player_with_snowballs(game);
+    if (!down) {
+        burst_snowballs_with_boomerang(game);
+        hit_player_with_snowballs(game);
+    }
     strike_penguins_with_projectiles(game);
-    shove_player_from_penguins(game);
+    if (!down) {
+        shove_player_from_penguins(game);
+    }
     debris_pool_update(&game->debris);
     game->level_ticks++;
 
-    camera_follow(&game->camera, player_center_x(game), game->view_w,
+    camera_follow(&game->camera, feet.x, game->view_w,
                   game->map.cols * TILE_SIZE);
     projectile_pool_cull(&game->projectiles,
                          game->camera.x - PROJECTILE_CULL_MARGIN_PX,
@@ -221,9 +384,11 @@ void game_update(Game *game, const Input *input)
                          game->camera.x + (float)game->view_w +
                              PROJECTILE_CULL_MARGIN_PX);
 
-    if (game->player.body.pos.y >
-        tilemap_pixel_height(&game->map) + DEATH_MARGIN_PX) {
-        handle_death(game);
+    if (down) {
+        game->respawn_ticks--;      /* at zero he is let go, and falls in */
+    } else if (game->player.body.pos.y >
+               tilemap_pixel_height(&game->map) + DEATH_MARGIN_PX) {
+        begin_fall(game);
     } else if (game->has_goal && player_center_x(game) >= game_goal_x(game)) {
         handle_goal(game);
     }

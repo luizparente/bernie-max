@@ -50,8 +50,24 @@ Every level is **generated at random** and is exactly `LEVEL_LENGTH_COLS`
 that never stops running finishes one in about 4.7 minutes; a player who jumps,
 ducks and punches presents along the way should take five to seven.
 
-- Falling into a pit is a death: the **same** level restarts (rebuilt, so
-  broken presents come back) and `deaths` goes up.
+- Falling into a pit does **not** restart the level: `deaths` goes up and the
+  game carries on exactly as it was (broken presents stay broken, penguins where
+  they are, the clock running). A **5-second countdown** (`RESPAWN_COUNTDOWN_SECONDS`)
+  shows in the middle of the screen, in big arcade digits, while the world goes
+  on without him; then Bernie **falls in from the top of the screen**, flashing
+  like after a shove (`RESPAWN_INVULNERABLE_TIME`, 2.5 s: nothing can shove him),
+  empty-handed: **a cane in his hand is lost for good** (the level has plenty
+  more, so it goes back nowhere). **The boomerang is lost in the
+  fall** too (in his hand or in the air): it **reappears where he collected it from**
+  (`return_boomerang` in `game.c`), or, if a cane has been stuck there since
+  (swapped for it), on the nearest free stone of the same platform beside the
+  spot, within four tiles. Input is ignored while he waits. He lands on
+  the nearest firm ground to where he last stood (`game.c: find_landing`): the
+  ground he was on, flat, wider than he is by `RESPAWN_EDGE_MARGIN_PX` each side
+  (never right on an edge) and open all the way up, so he never comes down
+  inside a pit or under a platform; failing that any ground within
+  `RESPAWN_SEARCH_PX`, failing that the start of the level. While he waits the
+  snowmen aim at where he will land.
 - Touching the candy-cane pole at the end builds a **new** level from a seed
   derived from the last one.
 - The camera scrolls through a dead zone (`CAMERA_ZONE_*` in `tuning.h`) and the
@@ -184,7 +200,7 @@ else) and must finish every level at every difficulty.
   no bouncing. **A ball that bursts against a
   present breaks it** (as a punch does); bricks and ground stay. Thrown from
   point blank, the ball breaks the block it starts inside.
-- Falling out of the world is a death (see Levels).
+- Falling out of the world costs a death, a countdown and a drop back in (see Levels).
 
 ## Layout
 
@@ -218,7 +234,7 @@ src/
   player_frames.h  the list of Bernie's frames (shared by anim and sprites)
   camera.[ch]    scrolling camera with a dead zone
   view.[ch]      fits the logical screen to the display (whole-number scale)
-  game.[ch]      whole simulation state (level, deaths, goal); game_update(input)
+  game.[ch]      whole simulation state (level, deaths, goal, the wait after a fall); game_update(input)
   --- platform (SDL2) ---
   platform.[ch]  window, event loop, keyboard -> buttons
   audio.[ch]     sound output: a small voice mixer (pan, pitch) over the synth samples, plus loops that follow something
@@ -453,8 +469,8 @@ ones in a stack or a mesa) is a little alive. All of it is presentation, in
   it into a pit it is put back where it last stood.
 - **Struck again while dazed:** the second blow banishes it. It is sent off the
   screen in the same arc, through walls, with a bigger burst of sparks, and is
-  gone for good: it does not land and does not come back. (Only rebuilding the
-  level, after Bernie falls in a pit, brings every penguin back.) The 1.8 s of
+  gone for good: it does not land and does not come back. (Falling in a pit does
+  not rebuild the level, so it stays gone.) The 1.8 s of
   stun is what gives Bernie time to run up to one that landed half a screen
   away; a sword hit on the finishing blow counts toward the cane's five.
 - **Touching:** a walking penguin that touches Bernie shoves him up and away and
@@ -508,7 +524,8 @@ fall back to the snow of the ground, in the same stretch. Checked over 2000
 generated levels: always beside a snowman, always between 10% and 30%. Duck in
 front of it to pick it up; from then on Shift throws it
 instead of snow or a cane, over and over, and it always comes back to his hand.
-Dying leaves the level rebuilt with the boomerang back in the snow. It can be
+Falling into a pit loses it: it reappears in the snow where he collected it.
+It can be
 thrown in **mid-air** as well (the wind-up without the crouch, over the legs of a
 jump, `PF_BOOM_AIR_*`); a throw begun in the air never plants him.
 
@@ -635,6 +652,7 @@ that is quiet until the first jump made that jump seem to have no sound.
 | The golden boomerang lands in his hand | a leathery slap and a quick two-note chime, G6-D7, with a glitter |
 | The golden boomerang is in the air (a loop, not an event) | a 7.5 Hz chopping hum of its two blades with a rush of air and a thin gold shimmer; louder near him, a little Doppler in the pitch |
 | An item is picked up (a planted candy cane or the boomerang; one chime for every kind of item) | a bright three-note "got it" chime, G-C-E |
+| A number of the countdown after a fall appears (5, 4, 3, 2, 1; the 5 the instant he falls) | a short, clean arcade "bleep": a C6 square wave with a quieter octave-below square, 0.13 s, always from the middle of the screen at full volume (`SOUND_COUNTDOWN`, `observe_countdown` in `sfx.c`). The fall itself also plays the "hurt" sound, since the flashing grace period begins then |
 | Bernie is hit (a penguin's shove or a snowman's ball) | a crunch and thud, then a wobbling square wave sagging from a yelp to a groan |
 
 Sounds pan toward where they happen and fade once off screen; the breaking
@@ -682,6 +700,6 @@ game does not wait for it; it fades in over a quarter of a second when ready).
 ## Suggested next steps
 
 Enemies and damage/lives (the fist hitbox and `rect_overlaps` are ready for
-it), a death animation and a level-complete moment, a bitmap font and HUD
-(level time and deaths are already tracked), more sound (landings, footsteps, ladders, the goal), gamepad input, a title
+it), a death animation and a level-complete moment, a full bitmap font and HUD
+(level time and deaths are already tracked; only the countdown's digits exist), more sound (landings, footsteps, ladders, the goal), gamepad input, a title
 screen, and more hazard types for the generator.

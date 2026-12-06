@@ -77,6 +77,7 @@ typedef struct Sfx {
     bool was_hurt;                      /* ...and in the grace period after a shove */
     bool cane_standing[MAX_CANES];      /* which canes stood */
     int8_t enemy_state[MAX_ENEMIES];    /* each penguin's EnemyState, -1 if none */
+    int last_countdown;                 /* the number counted down last tick (0: none) */
     int last_deaths;                    /* the level being listened to: a new... */
     int last_levels;                    /* ...one is a cut, not pickups */
     SoundEvent events[SFX_MAX_EVENTS];  /* the sounds of the tick just seen */

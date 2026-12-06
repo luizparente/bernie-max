@@ -1558,6 +1558,84 @@ static void draw_shooting_star(SDL_Renderer *renderer, const ShootingStar *s)
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 }
 
+/*
+ * ---- The countdown after a fall ----------------------------------------------
+ * Big arcade digits in the middle of the screen: a 5x7 bitmap font drawn with
+ * a dark outline and a bright face under a lighter top edge. Each number pops
+ * in a little larger and settles. (Only digits: there is no other text.)
+ */
+static const char *const k_digit_rows[10][7] = {
+    { "01110", "10001", "10011", "10101", "11001", "10001", "01110" },
+    { "00100", "01100", "00100", "00100", "00100", "00100", "01110" },
+    { "01110", "10001", "00001", "00010", "00100", "01000", "11111" },
+    { "11110", "00001", "00001", "01110", "00001", "00001", "11110" },
+    { "00010", "00110", "01010", "10010", "11111", "00010", "00010" },
+    { "11111", "10000", "11110", "00001", "00001", "10001", "01110" },
+    { "00110", "01000", "10000", "11110", "10001", "10001", "01110" },
+    { "11111", "00001", "00010", "00100", "01000", "01000", "01000" },
+    { "01110", "10001", "10001", "01110", "10001", "10001", "01110" },
+    { "01110", "10001", "10001", "01111", "00001", "00010", "01100" }
+};
+
+enum { DIGIT_COLS = 5, DIGIT_ROWS = 7 };
+
+/* One digit with its top-left at (x, y), each bitmap pixel `scale` px square. */
+static void draw_digit(SDL_Renderer *renderer, int digit, int x, int y, int scale,
+                       uint32_t outline, uint32_t face, uint32_t top)
+{
+    for (int pass = 0; pass < 2; pass++) {
+        for (int row = 0; row < DIGIT_ROWS; row++) {
+            for (int col = 0; col < DIGIT_COLS; col++) {
+                if (k_digit_rows[digit][row][col] != '1') {
+                    continue;
+                }
+                if (pass == 0) {
+                    /* The outline: the pixel grown by one screen pixel all round. */
+                    SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(outline),
+                                           (Uint8)rgb_g(outline),
+                                           (Uint8)rgb_b(outline), 255);
+                    const SDL_Rect grown = { x + col * scale - 2, y + row * scale - 2,
+                                             scale + 4, scale + 4 };
+                    SDL_RenderFillRect(renderer, &grown);
+                } else {
+                    const bool edge = row == 0 || k_digit_rows[digit][row - 1][col] != '1';
+                    const uint32_t colour = edge ? top : face;
+                    SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(colour),
+                                           (Uint8)rgb_g(colour), (Uint8)rgb_b(colour),
+                                           255);
+                    const SDL_Rect box = { x + col * scale, y + row * scale, scale,
+                                           scale };
+                    SDL_RenderFillRect(renderer, &box);
+                }
+            }
+        }
+    }
+}
+
+static void draw_respawn_countdown(SDL_Renderer *renderer, const Game *game,
+                                   int view_w)
+{
+    const int seconds = game_respawn_seconds(game);
+    if (seconds <= 0) {
+        return;
+    }
+    /* Ticks since this number appeared: it pops in larger and settles. */
+    const int into = TICKS_PER_SECOND - 1 -
+                     (game->respawn_ticks - 1) % TICKS_PER_SECOND;
+    const int scale = into < 4 ? 8 : (into < 8 ? 7 : 6);
+
+    char text[12];
+    const int length = SDL_snprintf(text, sizeof text, "%d", seconds);
+    const int gap = scale;
+    const int width = length * DIGIT_COLS * scale + (length - 1) * gap;
+    const int x0 = (view_w - width) / 2;
+    const int y0 = (SCREEN_H - DIGIT_ROWS * scale) / 2 - 8;
+    for (int i = 0; i < length; i++) {
+        draw_digit(renderer, text[i] - '0', x0 + i * (DIGIT_COLS * scale + gap), y0,
+                   scale, 0x1a1033u, 0xffc83au, 0xfff3a8u);
+    }
+}
+
 void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
                  const Game *game, const Fx *fx, bool debug_overlay)
 {
@@ -1590,13 +1668,17 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, false);
     draw_tiles(renderer, sheet, fx, &game->map, origin_x, view_w, time);
     draw_snowmen(renderer, sheet, fx, &game->snowmen, origin_x, view_w);
-    draw_player_shadow(renderer, sheet, game, origin_x);
+    const bool down = game_player_down(game);      /* fallen: out of the game */
+    if (!down) {
+        draw_player_shadow(renderer, sheet, game, origin_x);
+    }
     draw_enemies(renderer, sheet, game, fx, origin_x, view_w);
     draw_projectiles(renderer, sheet, &game->projectiles, origin_x);
     draw_projectiles(renderer, sheet, &game->foe_balls, origin_x);
     /* Just shoved, he blinks (and cannot be shoved again until it stops). */
-    const bool blink = ((int)(game->player.invulnerable_timer * 16.0f) & 1) != 0 &&
-                       game->player.invulnerable_timer > 0.0f;
+    const bool blink = down ||
+                       (((int)(game->player.invulnerable_timer * 16.0f) & 1) != 0 &&
+                        game->player.invulnerable_timer > 0.0f);
     const int ride = game->player.on_ground
         ? to_pixel(fx_support_lift(fx, &game->map,
                                    body_rect(&game->player.body))) : 0;
@@ -1632,6 +1714,7 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
     }
 
     draw_snowfall(renderer, fx, camera_px, SNOW_IN_FRONT);
+    draw_respawn_countdown(renderer, game, view_w);
 
     if (debug_overlay) {
         draw_debug(renderer, game, origin_x, view_w);

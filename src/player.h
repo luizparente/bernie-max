@@ -103,6 +103,16 @@ typedef struct Player {
 void player_init(Player *player, Vec2 feet);
 
 /*
+ * Parks Bernie for a drop in from above, with his feet at `feet` (above the
+ * screen): standing, nothing under way, and empty-handed: he loses a cane he
+ * wields (there are plenty more) and the boomerang, in his hand or in the air
+ * (whoever called this sticks that back in the ground).
+ * He flashes (invulnerable) for RESPAWN_INVULNERABLE_TIME once he is released
+ * by player_update again.
+ */
+void player_respawn(Player *player, Vec2 feet);
+
+/*
  * Advances one tick. Punching, or bumping a head against a ceiling, may
  * destroy breakable tiles in `map` (their fragments go to `debris`);
  * the snow cycle adds snowballs to `projectiles`. Standing in front of a

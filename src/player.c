@@ -16,6 +16,15 @@ void player_init(Player *player, Vec2 feet)
     player->facing = FACING_RIGHT;
 }
 
+void player_respawn(Player *player, Vec2 feet)
+{
+    const Facing facing = player->facing;
+
+    player_init(player, feet);
+    player->facing = facing;
+    player->invulnerable_timer = RESPAWN_INVULNERABLE_TIME;
+}
+
 static float feet_y(const Player *player)
 {
     return player->body.pos.y + player->body.size.y;

@@ -564,6 +564,21 @@ static float voice_boomerang_whirr(Chip *chip, float t)
     return swell * (0.55f * hum + air) + 0.07f * shimmer * (0.4f + 0.6f * pass);
 }
 
+/*
+ * Countdown: a short clean arcade "bleep": a square wave at C6 with a quiet
+ * square an octave below for body, a hard attack, held a moment and cut off
+ * quickly, so that five in a row stay distinct.
+ */
+static float voice_countdown(Chip *chip, float t)
+{
+    (void)chip;
+    const float hold = 0.07f;
+    const float gate = t < hold ? 1.0f : fade_out(t - hold, 0.05f);
+    const float tone = 0.7f * pulse_at(1046.5f, t, 0.5f) +
+                       0.3f * pulse_at(523.25f, t, 0.5f);
+    return tone * fade_in(t, 0.002f) * gate;
+}
+
 /* ---- Rendering ------------------------------------------------------------- */
 
 /* Indexed by SoundId. */
@@ -583,7 +598,8 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_SNOWBALL_HIT]  = { 0.14f, 0.38f, 23u, voice_snowball_hit },
     [SOUND_BOOMERANG_THROW] = { 0.95f, 0.72f, 24u, voice_boomerang_throw, false },
     [SOUND_BOOMERANG_CATCH] = { 0.34f, 0.62f, 25u, voice_boomerang_catch, false },
-    [SOUND_BOOMERANG_WHIRR] = { 0.80f, 0.50f, 26u, voice_boomerang_whirr, true }
+    [SOUND_BOOMERANG_WHIRR] = { 0.80f, 0.50f, 26u, voice_boomerang_whirr, true },
+    [SOUND_COUNTDOWN]     = { 0.13f, 0.40f, 27u, voice_countdown, false }
 };
 
 static bool known(SoundId id)

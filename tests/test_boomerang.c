@@ -979,20 +979,64 @@ static void test_while_he_has_it_shift_throws_no_snow_or_cane(void)
     game_free(&rig.game);
 }
 
-static void test_dying_gives_the_boomerang_back_to_the_snow(void)
+static void fall_out_of_the_world(Rig *rig)
+{
+    const int deaths = rig->game.deaths;
+    rig->game.player.body.pos.y = (float)(SCREEN_H + 200);
+    for (int i = 0; i < 400 && rig->game.deaths == deaths; i++) {
+        rig_tick(rig, 0);
+    }
+    CHECK(rig->game.deaths == deaths + 1);
+}
+
+static void test_falling_into_a_pit_puts_the_boomerang_back_where_it_was_taken(void)
 {
     Rig rig;
     rig_init(&rig);
+    const BoomerangPickup home = rig.game.boomerang_item;
     take_it(&rig);
-    CHECK(rig.game.player.has_boomerang);
-    const int deaths = rig.game.deaths;
-    rig.game.player.body.pos.y = (float)(SCREEN_H + 200);       /* falls out of the world */
-    for (int i = 0; i < 400 && rig.game.deaths == deaths; i++) {
+    put_bernie(&rig, 40.0f);
+    rig_tick(&rig, BUTTON_SNOW);
+    for (int i = 0; i < 60 && !rig.game.player.boomerang.flying; i++) {
         rig_tick(&rig, 0);
     }
-    CHECK(rig.game.deaths == deaths + 1);
-    CHECK(!rig.game.player.has_boomerang);
+    CHECK(rig.game.player.boomerang.flying);            /* it is out when he falls */
+
+    fall_out_of_the_world(&rig);
+    CHECK(!rig.game.player.has_boomerang);              /* he has lost it... */
     CHECK(!rig.game.player.boomerang.flying);
+    CHECK(rig.game.boomerang_item.active);              /* ...it is back in the snow */
+    CHECK_NEAR(rig.game.boomerang_item.base.x, home.base.x, 0.001f);
+    CHECK_NEAR(rig.game.boomerang_item.base.y, home.base.y, 0.001f);
+
+    /* And he can take it again, as before. */
+    rig_ticks(&rig, 0, 600);
+    put_bernie(&rig, home.base.x - 6.0f);
+    rig_ticks(&rig, BUTTON_DOWN, 6);
+    CHECK(rig.game.player.has_boomerang && !rig.game.boomerang_item.active);
+    game_free(&rig.game);
+}
+
+static void test_the_fallen_boomerang_makes_way_for_the_cane_that_took_its_place(void)
+{
+    /* He swapped a cane for it: the cane stands where it was. After a fall the
+     * boomerang goes on the next stone over rather than on top of the cane. */
+    Rig rig;
+    rig_init(&rig);
+    take_the_cane(&rig);
+    const BoomerangPickup home = rig.game.boomerang_item;
+    put_bernie(&rig, home.base.x - 6.0f);
+    rig_ticks(&rig, BUTTON_DOWN, 6);
+    CHECK(rig.game.player.has_boomerang);
+    CHECK(canes_count(&rig.game.canes) == 1);
+
+    fall_out_of_the_world(&rig);
+    CHECK(rig.game.boomerang_item.active && !rig.game.player.has_boomerang);
+    CHECK(canes_count(&rig.game.canes) == 1);           /* the cane stays */
+    const float apart = fabsf(rig.game.boomerang_item.base.x - home.base.x);
+    CHECK(apart >= (float)TILE_SIZE * 0.75f);
+    CHECK(apart <= (float)(4 * TILE_SIZE));
+    CHECK_NEAR(rig.game.boomerang_item.base.y, home.base.y, 0.001f);
     game_free(&rig.game);
 }
 
@@ -1079,7 +1123,8 @@ void test_boomerang(void)
     test_a_wall_turns_it_back_at_once();
     test_a_snowmans_ball_bursts_on_it();
     test_while_he_has_it_shift_throws_no_snow_or_cane();
-    test_dying_gives_the_boomerang_back_to_the_snow();
+    test_falling_into_a_pit_puts_the_boomerang_back_where_it_was_taken();
+    test_the_fallen_boomerang_makes_way_for_the_cane_that_took_its_place();
     test_a_new_level_has_a_new_boomerang();
     test_its_spin_is_a_loop_that_lasts_while_it_flies();
 }

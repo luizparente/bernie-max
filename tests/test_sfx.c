@@ -58,6 +58,45 @@ static void rig_init(Rig *rig)
     CHECK(rig->game.player.on_ground);
 }
 
+static void test_each_number_of_the_countdown_bleeps(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 120, SOUND_COUNTDOWN) == 0);
+
+    /* The fall: the 5 is heard at once... */
+    rig.game.player.body.pos.y = tilemap_pixel_height(&rig.game.map) + 200.0f;
+    int bleeps = 0;
+    int first_tick = -1;
+    int last_tick = -1;
+    int total = 0;
+    while (game_player_down(&rig.game) || total == 0) {
+        tick(&rig.game, &rig.sfx, &rig.input, BUTTON_RIGHT | BUTTON_JUMP);
+        if (heard(&rig.sfx, SOUND_COUNTDOWN) > 0) {
+            bleeps += heard(&rig.sfx, SOUND_COUNTDOWN);
+            first_tick = first_tick < 0 ? total : first_tick;
+            last_tick = total;
+            /* ...from the middle of the screen, loud, whatever the camera. */
+            for (int i = 0; i < rig.sfx.count; i++) {
+                if (rig.sfx.events[i].sound == SOUND_COUNTDOWN) {
+                    CHECK_NEAR(rig.sfx.events[i].pan, 0.0f, 0.001f);
+                    CHECK(rig.sfx.events[i].gain > 0.9f);
+                }
+            }
+        }
+        total++;
+        CHECK(total < 10 * TICKS_PER_SECOND);
+    }
+    CHECK(bleeps == 5);                                 /* 5, 4, 3, 2, 1 */
+    CHECK(first_tick == 0);
+    CHECK(last_tick == 4 * TICKS_PER_SECOND);           /* a second apart */
+
+    /* None once he is back, nor when he falls again (a new count). */
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 4 * TICKS_PER_SECOND,
+                     SOUND_COUNTDOWN) == 0);
+    game_free(&rig.game);
+}
+
 static void test_a_quiet_game_makes_no_sound(void)
 {
     Rig rig;
@@ -597,6 +636,7 @@ static void test_the_game_is_unaffected_by_listening(void)
 void test_sfx(void)
 {
     test_a_quiet_game_makes_no_sound();
+    test_each_number_of_the_countdown_bleeps();
     test_a_jump_chirps_once_as_he_leaves_the_ground();
     test_the_somersault_is_not_a_second_jump();
     test_a_punch_sounds_when_it_starts_hit_or_miss();

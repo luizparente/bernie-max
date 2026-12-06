@@ -1498,6 +1498,63 @@ static bool shoot_boomerang_levels(const char *dir)
     return ok;
 }
 
+/* After a fall: the countdown in the middle of the screen, then the drop in. */
+static bool shoot_respawn(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    const LevelParams params = level_params_for_difficulty(0.5f);
+    Scene scene = { .view_w = view.width };
+    bool ok = game_init(&scene.game, view.width, 21u, &params);
+    fx_init(&scene.fx, view.width, SHOT_SEED);
+    if (!ok) {
+        canvas_destroy(&canvas);
+        return false;
+    }
+    int pit = 0;
+    while (tilemap_get(&scene.game.map, pit, SCREEN_H / TILE_SIZE - 1) != TILE_EMPTY) {
+        pit++;
+    }
+    int row = 0;
+    while (!tilemap_is_solid(&scene.game.map, pit - 2, row)) {
+        row++;
+    }
+    scene.game.player.body.pos = (Vec2){ (float)((pit - 2) * TILE_SIZE) + 2.0f,
+                                         (float)(row * TILE_SIZE) - PLAYER_HEIGHT };
+    scene_ticks(&scene, 0, 6);
+    scene.game.player.body.pos = (Vec2){ (float)(pit * TILE_SIZE) + 2.0f, 160.0f };
+    scene_ticks(&scene, 0, 70);                     /* in the hole, and gone */
+    static const char *const k_names[] = { "72_respawn_countdown_5", "73_respawn_countdown_3" };
+    ok = save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir,
+                   k_names[0]);
+    scene_ticks(&scene, 0, 2 * TICKS_PER_SECOND);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false,
+                         dir, k_names[1]);
+    /* (He flashes, so wait for a frame in which he is drawn.) */
+    static const char *const k_drop[] = { "74_respawn_dropping_in", "75_respawn_landing" };
+    for (int shot = 0; shot < 2; shot++) {
+        for (int guard = 0; guard < 900; guard++) {
+            scene_ticks(&scene, 0, 1);
+            const Player *player = &scene.game.player;
+            const bool shown = ((int)(player->invulnerable_timer * 16.0f) & 1) == 0;
+            const bool there = shot == 0 ? player->body.pos.y > 60.0f &&
+                                           !game_player_down(&scene.game)
+                                         : player->on_ground && !game_player_down(&scene.game);
+            if (shown && there) {
+                break;
+            }
+        }
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene,
+                             false, dir, k_drop[shot]);
+    }
+    game_free(&scene.game);
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 static bool shoot_level_scenes(const char *dir)
 {
     const ViewSize view = view_fit(1920, 1080);
@@ -1564,6 +1621,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_bernie_sheet(dir);
     ok = ok && shoot_snowmen(dir);
     ok = ok && shoot_boomerang_levels(dir);
+    ok = ok && shoot_respawn(dir);
     ok = ok && shoot_terrace_levels(dir);
     ok = ok && shoot_tree_scenes(dir);
 

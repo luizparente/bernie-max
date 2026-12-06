@@ -315,12 +315,27 @@ static void follow_level(Sfx *sfx, const Game *game)
     }
 }
 
+/*
+ * The countdown after a fall bleeps as each number appears (the 5 at once). It
+ * is the screen's, not a place in the world's: always in the middle, full volume.
+ */
+static void observe_countdown(Sfx *sfx, const Game *game)
+{
+    const int number = game_respawn_seconds(game);
+    if (number > 0 && number != sfx->last_countdown) {
+        emit(sfx, game, SOUND_COUNTDOWN,
+             game->camera.x + (float)game->view_w / 2.0f, 0.0f);
+    }
+    sfx->last_countdown = number;
+}
+
 void sfx_update(Sfx *sfx, const Game *game)
 {
     sfx->count = 0;
     follow_level(sfx, game);
     observe_pickups(sfx, game);
     observe_player(sfx, game);
+    observe_countdown(sfx, game);
     observe_boomerang(sfx, game);
     observe_debris(sfx, game);
     observe_enemies(sfx, game);

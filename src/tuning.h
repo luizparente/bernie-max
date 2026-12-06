@@ -150,6 +150,12 @@
 #define PLAYER_STAGGER_TIME        0.30f /* no steering while he reels */
 #define PLAYER_INVULNERABLE_TIME   1.20f /* no second shove for this long */
 
+/* ---- Falling into a pit ------------------------------------------------- */
+#define RESPAWN_COUNTDOWN_SECONDS  5    /* the wait, counted down mid-screen */
+#define RESPAWN_INVULNERABLE_TIME  2.5f /* flashing, as after a shove, once he drops in */
+#define RESPAWN_SEARCH_PX        320.0f /* how far from where he last stood to look for ground */
+#define RESPAWN_EDGE_MARGIN_PX    10.0f /* ground wanted past each side of him: not on an edge */
+
 /* ---- Breaking blocks ---------------------------------------------------- */
 #define PLAYER_HEAD_BUMP_REACH    1.0f  /* px above the head that count as a hit */
 #define PLAYER_UPPERCUT_REACH    32.0f  /* a present this close above raises the arm */

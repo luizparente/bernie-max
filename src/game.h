@@ -4,7 +4,12 @@
  * Contains no rendering or platform code: feed it Input once per tick.
  *
  * A game plays generated levels (see levelgen.h). Falling into a pit costs a
- * death and restarts the same level; reaching the goal pole builds the next,
+ * death but the level goes on as it is (broken presents stay broken, penguins
+ * where they were): a countdown of RESPAWN_COUNTDOWN_SECONDS runs while the
+ * world carries on without him, and then Bernie drops in from the top of the
+ * screen, flashing, on solid ground as near as can be found to where he last
+ * stood, empty-handed: a cane he held is lost for good, and the golden
+ * boomerang stands again where he took it from. Reaching the goal pole builds the next,
  * different, level from a seed derived from this one.
  */
 #ifndef BERNIE_GAME_H
@@ -49,6 +54,11 @@ typedef struct Game {
     int level_ticks;            /* time spent on this level, in ticks */
     int deaths;                 /* falls into pits, over the whole game */
     int levels_completed;
+
+    int respawn_ticks;          /* ticks left of the wait after a fall; 0 = playing */
+    Vec2 respawn_feet;          /* where he will land (feet) once it is over */
+    Vec2 safe_feet;             /* the last place he stood on firm ground... */
+    int safe_row;               /* ...and the tile row of that ground */
 } Game;
 
 /*
@@ -67,7 +77,14 @@ bool game_init_test_room(Game *game, int view_w);
 
 void game_free(Game *game);
 
-/* Advances the simulation by one fixed tick. */
+/* True while Bernie is out of the game after a fall, waiting to drop back in. */
+bool game_player_down(const Game *game);
+
+/* The countdown to show: whole seconds left, rounded up (5, 4... 1), or 0. */
+int game_respawn_seconds(const Game *game);
+
+/* Advances the simulation by one fixed tick. While he is down the input is
+ * ignored and the rest of the world carries on. */
 void game_update(Game *game, const Input *input);
 
 /* World x of the goal pole's centre; only meaningful when has_goal. */
