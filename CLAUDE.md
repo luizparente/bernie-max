@@ -15,7 +15,7 @@ make test                 unit tests, no display needed     make shots   headles
 make sounds               every sound/the soundtrack as WAV -> build/sounds/
 make dump SEED=n DIFFICULTY=0..1   a level as ASCII  (the build puts objects in build/obj/src/<module>/)
 make BUILD=build-san SAN=1 test    ASan+UBSan run; then `rm -rf build-san`
-./build/bernie-max --seed N --difficulty D --no-menu
+./build/bernie-max --seed N --difficulty D --no-menu     (--map / --no-map: the world map on/off for one run)
 ```
 
 A change is done only when: `make` has **zero warnings**, `make test` passes, the sanitizer
@@ -31,16 +31,16 @@ Tests are flat in `tests/test_<name>.c`; tools in `tools/`.
 
 | Module | Holds | SDL? |
 | --- | --- | --- |
-| `core` | `config.h`, `tuning.h`, `geometry.h`, `mathutil.h`, `rng`, `input`, `camera`, `view` | no |
-| `world` | `tilemap`, `physics`, `levels`, `tree`, `debris`; the generator `levelgen` + `level_*`; the rules between things `game` + `game_*` | no |
+| `core` | `config.h`, `tuning.h`, `geometry.h`, `mathutil.h`, `rng`, `input`, `camera`, `view`, `json` | no |
+| `world` | `tilemap`, `physics`, `levels`, `tree`, `debris`; the generator `levelgen` + `level_*`; the rules between things `game` + `game_*`; stages and the world map as data: `stage`, `worlds`, `progress`, `savefile` | no |
 | `player` | `player` + one `player_<ability>` per thing he does, `player_frames.h`, `projectile` | no |
 | `npc` | `penguin`, `snowman` — anything that acts on its own | no |
 | `items` | `candycane`, `boomerang`, `coins` — anything picked up or collected | no |
 | `sound` | `synth` + `chip` + one `voice_<sound>` each; `sfx` + one `sfx_<thing>` each; `music`, `dsp.h` — samples and decisions, no output | no |
-| `ui` | `font`, `hud`, `menu`, `pause`, `title` — menu/HUD/logo *logic and pixels*, no SDL calls | no |
+| `ui` | `font`, `hud`, `menu`, `pause`, `title`, `worldmap` — menu/HUD/logo/map *logic and pixels*, no SDL calls | no |
 | `presentation` | `fx` + one `fx_<thing>` each, `bernie_anim`, `scarf`, `tilestyle.h` — read-only observers of the game | no |
-| `render` | `sprites` + one `sprite_<thing>` each; `render` + one `draw_<thing>` each; `render_menu`, `backdrop`, `lighting`, `paint`, `text` | **yes** |
-| `platform` | `platform`, `audio`, `keymap` (keymap needs only SDL's scancode header) | **yes** |
+| `render` | `sprites` + one `sprite_<thing>` each; `render` + one `draw_<thing>` each; `render_menu` (+ shared `menu_style`), `render_worldmap`, `backdrop`, `lighting`, `paint`, `text` | **yes** |
+| `platform` | `platform`, `audio`, `keymap` (keymap needs only SDL's scancode header), `basepath` (where the executable is; the save file sits there) | **yes** |
 
 ## One thing, one file (never break this)
 
@@ -73,7 +73,7 @@ Rules that go with it:
   those implementation files (`level_limits.c`, `level_params.c`, `player_pose.c`) have no header of their own.
 - Still single-file because each is *one* thing, not a registry: `sound/music.c` (one soundtrack),
   `render/backdrop.c`, `ui/title.c`, `presentation/bernie_anim.c`, `npc/snowman.c`, `render/render_menu.c`,
-  `platform/audio.c`, `main.c`, and `core/tuning.h` (the one sheet of every gameplay number, by rule 4).
+  `render/render_worldmap.c`, `ui/worldmap.c`, `platform/audio.c`, `main.c`, and `core/tuning.h` (the one sheet of every gameplay number, by rule 4).
   When a second soundtrack/backdrop/menu arrives, first move the shared parts out, then add its file.
 - Splitting a file is a pure move: prove it with the same tests, a byte-identical `make shots`/`make sounds`/
   `make dump`, and a clean sanitizer run (the 2026-12-07 split did exactly that).
@@ -127,6 +127,9 @@ together; `player` ↔ `items` ↔ `npc`), so treat those four as one layer. Nev
    `player_*`); SDL files (`draw_*`, `sprite_*`) are checked with `make shots`. Use `CHECK` / `CHECK_NEAR`.
 8. The test room (`world/levels.c`) has a wall ~34 px from the spawn: for motion/animation/projectile
    tests use a generated level (`game_init`, difficulty 0, a fixed seed) instead.
+9. C conventions live in the `code-quality` skill; read it before writing any `.c`/`.h`. The ones that have
+   bitten before: guard NULL in public functions, give every enum-indexed table its row, and treat files and
+   command-line input as untrusted (parse to a scratch copy, commit on success).
 
 ## How the user works (learned from every session)
 
@@ -202,6 +205,20 @@ End each task with a short, plain summary: what changed (named knobs and files),
 verified (test count, SAN, shots), what could not be verified, and any judgement call the user
 has not confirmed. No recap of the request, no marketing language.
 
+## The world map and stages (2026-12-07)
+
+- START GAME opens a **free-roaming graph map** (`ui/worldmap.c`, `world/worlds.c`) unless it is off: the
+  `"world_map"` key of `.bernie-max.json` (beside the executable, created at first run) or `--map`/`--no-map`.
+  Map off or `--seed` given = the endless run of random levels, exactly as before.
+- A **Stage** (`world/stage.c`) is a key + name + fixed seed + difficulty. Cleared stages are saved *by key*
+  (`world/savefile.c`, atomic write) and can be replayed. One world (NORTH POLE) on one screen, but `worlds.c` is a
+  table: more worlds = more entries. A new stage = a `stage.c` row + a node and path in `worlds.c` (`world_valid` and
+  `test_worlds` check it); the plan for twenty themed stages (cave second) is in the README.
+- Stage mode (`game_init_stage`) never builds a next level: the goal starts `game_finish_stage` (fanfare, fireworks,
+  hops, fade), then main.c returns to the map. The pause menu has STAGE MAP only in a stage.
+- Demo worlds (branching, twenty nodes) exist only in `tests/` and `tools/render_shots.c`, never shipped.
+- Keep to the map's rules: no unrequested keys (the map uses arrows, Enter/Space/Z/X/J/Ctrl/Alt, Esc only).
+
 ## Memory and docs
 
 After each feature update `README.md` (mechanic text, controls table, layout list, sound table)
@@ -217,7 +234,7 @@ index `MEMORY.md`. Record the user's *decisions and corrections* (with dates), n
 | `feature-workflow` | any new feature or change: the standard loop from request to report |
 | `tweak-requests` | small numeric / "only this part" adjustments and visual nitpicks |
 | `bug-reports` | "it's broken / missing / jittery": reproduce, measure, fix, guard with a test |
-| `code-quality` | C conventions, warnings, headers, tests, sanitizers |
+| `code-quality` | C conventions, warnings, headers, NULL guards, enum-parallel tables, untrusted input, tests, sanitizers |
 | `art-style-consistency` | palette, pixel rules, dithering, light, draw order |
 | `sprite-design` | new sprites, props, tiles, terrain pieces |
 | `sprite-animation` | frames, gait, timing, keyframes, smoothing, secondary motion |

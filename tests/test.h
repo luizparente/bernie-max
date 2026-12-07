@@ -62,5 +62,8 @@ void test_menu(void);
 void test_font(void);
 void test_pause(void);
 void test_title(void);
+void test_worlds(void);
+void test_savefile(void);
+void test_worldmap(void);
 
 #endif /* BERNIE_TEST_H */

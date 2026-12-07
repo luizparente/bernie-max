@@ -26,6 +26,7 @@
  *   boomerang throw the throw cycle begins (the charge rises for the wind-up,
  *                   the snap lands as it leaves his hand)
  *   boomerang catch it lands in his hand
+ *   stage clear     Bernie touches the goal pole of a stage chosen from the map
  *   boomerang whirr (a loop, not an event: Sfx.loop) its spin, for as long as
  *                   it is in the air: louder near him and on screen, higher in
  *                   pitch while it flies towards him and lower going away

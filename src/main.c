@@ -9,6 +9,7 @@
 #include <time.h>
 
 #include "platform/audio.h"
+#include "platform/basepath.h"
 #include "core/config.h"
 #include "presentation/fx.h"
 #include "world/game.h"
@@ -16,9 +17,14 @@
 #include "world/levelgen.h"
 #include "ui/menu.h"
 #include "ui/pause.h"
+#include "ui/worldmap.h"
+#include "world/game_stage_clear.h"
+#include "world/savefile.h"
+#include "world/worlds.h"
 #include "platform/platform.h"
 #include "render/render.h"
 #include "render/render_menu.h"
+#include "render/render_worldmap.h"
 #include "core/rng.h"
 #include "sound/sfx.h"
 #include "render/sprites.h"
@@ -32,9 +38,16 @@
 /* The game fades in from black over this long, as the menu fades out. */
 #define GAME_FADE_IN_SECONDS 0.4
 
+typedef enum MapSwitch {
+    MAP_SWITCH_CONFIG,      /* what the config file says */
+    MAP_SWITCH_ON,
+    MAP_SWITCH_OFF
+} MapSwitch;
+
 typedef struct Options {
     bool show_help;
     bool skip_menu;
+    MapSwitch world_map;
     bool have_seed;
     uint32_t seed;
     float difficulty;
@@ -43,13 +56,19 @@ typedef struct Options {
 static void print_usage(const char *program)
 {
     printf("%s\n\n"
-           "usage: %s [--seed N] [--difficulty D] [--no-menu] [--help]\n\n"
-           "Every level is generated at random, so each play is different.\n"
+           "usage: %s [--map | --no-map] [--seed N] [--difficulty D] [--no-menu]\n"
+           "          [--help]\n\n"
+           "START GAME opens the map of the world, to choose a stage (the same\n"
+           "level every time; the stages you clear are saved). Without the map\n"
+           "every level is generated at random, one after another.\n"
            "The game opens on its start menu (arrows, Enter, Esc).\n"
+           "  --map / --no-map use the map / do not (the \"world_map\" setting of\n"
+           "                   %s next to the game says which, default on)\n"
            "  --no-menu        skip the menu and play at once\n"
-           "  --seed N         play the level built from seed N (each level's\n"
-           "                   seed is printed as it starts, to replay it)\n"
-           "  --difficulty D   from 0 (gentle) to 1 (demanding), default %.1f\n"
+           "  --seed N         play the random level built from seed N, with no\n"
+           "                   map (each level's seed is printed as it starts)\n"
+           "  --difficulty D   from 0 (gentle) to 1 (demanding), default %.1f;\n"
+           "                   for the random levels (the stages have their own)\n"
            "The game always runs fullscreen.\n\n"
            "controls:\n"
            "  Left/Right or A/D    move\n"
@@ -71,8 +90,8 @@ static void print_usage(const char *program)
            "                       A held cane or the boomerang may be thrown in\n"
            "                       mid-air too\n"
            "  F1                   show hitboxes\n"
-           "  Esc                  pause (Continue / Main menu)\n",
-           GAME_TITLE, program, (double)DEFAULT_DIFFICULTY);
+           "  Esc                  pause (Continue / Stage map / Main menu)\n",
+           GAME_TITLE, program, SAVEFILE_NAME, (double)DEFAULT_DIFFICULTY);
 }
 
 static bool parse_seed(const char *text, uint32_t *seed)
@@ -111,6 +130,10 @@ static bool parse_args(int argc, char **argv, Options *options)
             options->show_help = true;
         } else if (strcmp(arg, "--no-menu") == 0) {
             options->skip_menu = true;
+        } else if (strcmp(arg, "--map") == 0) {
+            options->world_map = MAP_SWITCH_ON;
+        } else if (strcmp(arg, "--no-map") == 0) {
+            options->world_map = MAP_SWITCH_OFF;
         } else if (strcmp(arg, "--seed") == 0 && has_value) {
             if (!parse_seed(argv[++i], &options->seed)) {
                 fprintf(stderr, "invalid seed: %s\n", argv[i]);
@@ -238,12 +261,17 @@ static bool run_menu(Platform *platform, const SpriteSheet *sheet, Audio *audio,
 
 typedef enum RunEnd {
     RUN_QUIT,           /* the window was closed */
-    RUN_MAIN_MENU       /* back to the start menu from the pause menu */
+    RUN_MAIN_MENU,      /* back to the start menu from the pause menu */
+    RUN_MAP,            /* back to the world map from the pause menu */
+    RUN_CLEARED         /* the stage was won (a single-stage game) */
 } RunEnd;
 
-/* Plays until the window is closed or the player goes back to the main menu. */
+/*
+ * Plays until the window is closed, the player goes back to the main menu or the
+ * map (`has_map`: the pause menu offers it), or wins the stage it was started for.
+ */
 static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
-                  Audio *audio, bool fade_in)
+                  Audio *audio, bool fade_in, bool has_map)
 {
     Fx fx;
     fx_init(&fx, platform->view.width, game->seed);
@@ -272,7 +300,11 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
         debug_overlay ^= events.toggle_debug;
         if (events.escape && !paused) {
             paused = true;
-            pause_open(&pause);
+            if (has_map) {
+                pause_open_with_map(&pause);
+            } else {
+                pause_open(&pause);
+            }
             const SoundLoop silence = { 0 };        /* the boomerang stops whirring */
             audio_set_loop(audio, &silence);
         } else if (events.escape) {
@@ -296,6 +328,9 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
                 } else if (pause.outcome == PAUSE_OUTCOME_MAIN_MENU) {
                     end = RUN_MAIN_MENU;
                     running = false;
+                } else if (pause.outcome == PAUSE_OUTCOME_MAP) {
+                    end = RUN_MAP;
+                    running = false;
                 }
                 continue;
             }
@@ -307,6 +342,10 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
                 audio_play(audio, &sfx.events[i]);
             }
             audio_set_loop(audio, &sfx.loop);
+            if (game_stage_over(game)) {
+                end = RUN_CLEARED;
+                running = false;
+            }
             if (game->seed != announced_seed) {
                 announced_seed = game->seed;
                 printf("level seed: %u\n", (unsigned)announced_seed);
@@ -321,12 +360,179 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
             render_fade(platform->renderer, platform->view.width,
                         (float)(1.0 - since_start / GAME_FADE_IN_SECONDS));
         }
+        if (game_stage_cleared(game)) {
+            render_fade(platform->renderer, platform->view.width, game_stage_fade(game));
+        }
         SDL_RenderPresent(platform->renderer);
         if (!platform->vsync) {
             SDL_Delay(1);   /* do not spin a core when vsync is unavailable */
         }
     }
+    const SoundLoop silence = { 0 };            /* the boomerang stops whirring */
+    audio_set_loop(audio, &silence);
     return end;
+}
+
+/* ---- The world map ------------------------------------------------------------------ */
+
+typedef enum MapEnd {
+    MAP_END_ENTER,      /* a stage was chosen */
+    MAP_END_MENU,       /* back to the start menu */
+    MAP_END_QUIT        /* the window was closed */
+} MapEnd;
+
+/* The map, until a stage is chosen, Esc goes back to the menu, or the window closes. */
+static MapEnd run_map(Platform *platform, const SpriteSheet *sheet, Audio *audio,
+                      WorldMap *map, const WorldMapArt *art, uint32_t seed)
+{
+    Fx fx;
+    fx_init(&fx, platform->view.width, seed);
+    Sfx sfx;
+    sfx_init(&sfx, seed);
+    Clock clock;
+    clock_start(&clock);
+    /* A key still held from before (the one that chose START, or the stage) is not a press. */
+    Input input = { platform_read_buttons(), 0, 0 };
+    bool escape = false;
+    bool window_closed = false;
+    double since_start = 0.0;
+
+    while (map->outcome == WORLDMAP_OUTCOME_NONE && !window_closed) {
+        clock_advance(&clock);
+        const PlatformEvents events = platform_poll_events();
+        window_closed = events.quit;
+        escape = escape || events.escape;
+
+        while (clock_tick(&clock)) {
+            since_start += (double)TICK_DT;
+            input_update(&input, platform_read_buttons());
+            worldmap_update(map, &input, escape);
+            escape = false;
+            fx_update(&fx, &map->world);
+            sfx_update(&sfx, &map->world);         /* his hop: the jump */
+            for (int i = 0; i < sfx.count; i++) {
+                audio_play(audio, &sfx.events[i]);
+            }
+            SoundEvent sounds[SFX_MAX_EVENTS];
+            const int heard = worldmap_event_sounds(map->events, sounds, SFX_MAX_EVENTS);
+            for (int i = 0; i < heard; i++) {
+                audio_play(audio, &sounds[i]);
+            }
+        }
+
+        render_worldmap(platform->renderer, sheet, map, &fx, art);
+        if (since_start < GAME_FADE_IN_SECONDS) {
+            render_fade(platform->renderer, platform->view.width,
+                        (float)(1.0 - since_start / GAME_FADE_IN_SECONDS));
+        }
+        SDL_RenderPresent(platform->renderer);
+        if (!platform->vsync) {
+            SDL_Delay(1);
+        }
+    }
+    if (window_closed) {
+        return MAP_END_QUIT;
+    }
+    return map->outcome == WORLDMAP_OUTCOME_ENTER ? MAP_END_ENTER : MAP_END_MENU;
+}
+
+typedef struct SaveFile {
+    char path[1024];            /* empty: nowhere to keep it */
+    SaveData data;
+} SaveFile;
+
+static void keep_progress(SaveFile *save, const Progress *progress)
+{
+    save->data.progress = *progress;
+    if (save->path[0] == '\0') {
+        return;
+    }
+    const StageList stages = stage_list();
+    if (!save_store(save->path, &stages, &save->data)) {
+        fprintf(stderr, "could not save progress to %s\n", save->path);
+    }
+}
+
+/*
+ * The map and the stages chosen on it, until the player goes back to the menu
+ * (true) or quits (false). Clearing a stage is saved at once.
+ */
+static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *audio,
+                          SaveFile *save, uint32_t seed)
+{
+    const StageList stages = stage_list();
+    const WorldDef *world = world_get(0);
+    WorldMap map;
+    WorldMapArt art;
+    if (world == NULL || !worldmap_art_create(&art, platform->renderer)) {
+        return true;
+    }
+    if (!worldmap_init(&map, world, &stages, &save->data.progress, platform->view.width)) {
+        worldmap_art_destroy(&art);
+        fprintf(stderr, "failed to build the map\n");
+        return true;
+    }
+    bool to_menu = false;
+    bool quit = false;
+    while (!to_menu && !quit) {
+        const MapEnd end = run_map(platform, sheet, audio, &map, &art, seed);
+        if (end == MAP_END_QUIT) {
+            quit = true;
+        } else if (end == MAP_END_MENU) {
+            to_menu = true;
+        } else {
+            const int index = worldmap_stage(&map);
+            const Stage *stage = stage_at(&stages, index);
+            Game game;
+            if (stage == NULL || !game_init_stage(&game, platform->view.width, stage)) {
+                fprintf(stderr, "failed to build the level\n");
+                worldmap_resume(&map);
+                continue;
+            }
+            printf("stage: %s\n", stage->name);
+            const RunEnd result = run(platform, sheet, &game, audio, true, true);
+            game_free(&game);
+            if (result == RUN_CLEARED) {
+                worldmap_stage_cleared(&map, index);
+                keep_progress(save, worldmap_progress(&map));
+            } else if (result == RUN_MAP) {
+                worldmap_resume(&map);
+            } else {
+                to_menu = result == RUN_MAIN_MENU;
+                quit = result == RUN_QUIT;
+            }
+        }
+    }
+    worldmap_free(&map);
+    worldmap_art_destroy(&art);
+    return !quit;
+}
+
+/* Reads the save file beside the executable (making it, with the defaults, if it is not there). */
+static void load_save_file(SaveFile *save)
+{
+    save_defaults(&save->data);
+    if (!platform_path_beside_exe(SAVEFILE_NAME, save->path, sizeof save->path)) {
+        fprintf(stderr, "no place to keep %s: progress will not be saved\n", SAVEFILE_NAME);
+        return;
+    }
+    const StageList stages = stage_list();
+    switch (save_load(save->path, &stages, &save->data)) {
+    case SAVE_LOADED:
+        break;
+    case SAVE_MISSING:
+        (void)save_store(save->path, &stages, &save->data);     /* so the setting can be found */
+        break;
+    case SAVE_UNREADABLE: {
+        /* Not valid JSON: keep what is there for the player to mend, and start afresh. */
+        char kept[1100];
+        (void)snprintf(kept, sizeof kept, "%s.bad", save->path);
+        fprintf(stderr, "%s is not valid; moved to %s and starting afresh\n", save->path, kept);
+        (void)rename(save->path, kept);
+        (void)save_store(save->path, &stages, &save->data);
+        break;
+    }
+    }
 }
 
 int main(int argc, char **argv)
@@ -344,6 +550,12 @@ int main(int argc, char **argv)
     if (!options.have_seed) {
         options.seed = fresh_seed();
     }
+    /* A level asked for by its seed is a random one: it has no place on the map. */
+    SaveFile save;
+    load_save_file(&save);
+    const bool use_map = !options.have_seed &&
+        (options.world_map == MAP_SWITCH_ON ||
+         (options.world_map == MAP_SWITCH_CONFIG && save.data.world_map));
 
     int status = EXIT_FAILURE;
     Platform platform;
@@ -365,12 +577,18 @@ int main(int argc, char **argv)
             if (show_menu && !run_menu(&platform, &sheet, &audio, options.seed)) {
                 break;
             }
+            if (use_map) {
+                /* The map, and the stages on it, until the menu is asked for again. */
+                again = run_world_map(&platform, &sheet, &audio, &save, options.seed);
+                show_menu = true;
+                continue;
+            }
             if (!game_init(&game, platform.view.width, options.seed, &params)) {
                 fprintf(stderr, "failed to build the level\n");
                 status = EXIT_FAILURE;
                 break;
             }
-            again = run(&platform, &sheet, &game, &audio, show_menu) == RUN_MAIN_MENU;
+            again = run(&platform, &sheet, &game, &audio, show_menu, false) == RUN_MAIN_MENU;
             game_free(&game);
             show_menu = true;
             if (!options.have_seed) {

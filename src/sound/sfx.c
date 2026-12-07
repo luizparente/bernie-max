@@ -14,6 +14,7 @@
 #include "sound/sfx_pickups.h"
 #include "sound/sfx_player.h"
 #include "sound/sfx_snowmen.h"
+#include "sound/sfx_stage_clear.h"
 
 /* Sounds panned hard to a side still keep a little of the other speaker. */
 #define SFX_PAN_WIDTH 0.7f
@@ -80,4 +81,5 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_balls(sfx, game, &game->projectiles, 0);
     sfx_observe_balls(sfx, game, &game->foe_balls, MAX_PROJECTILES);
     sfx_observe_snowmen(sfx, game);
+    sfx_observe_stage_clear(sfx, game);
 }

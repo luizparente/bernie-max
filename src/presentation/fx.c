@@ -17,6 +17,7 @@
 #include "presentation/fx_projectiles.h"
 #include "presentation/fx_shooting_star.h"
 #include "presentation/fx_snowmen.h"
+#include "presentation/fx_stage_clear.h"
 
 void fx_init(Fx *fx, int view_w, uint32_t seed)
 {
@@ -93,5 +94,6 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_goal(fx, game);
     fx_observe_snowmen(fx, game);
     fx_observe_coins(fx, game);
+    fx_observe_stage_clear(fx, game);
     fx_update_money(fx, game);
 }

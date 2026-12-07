@@ -9,7 +9,9 @@
 #include "world/game_penguins.h"
 #include "world/game_player.h"
 #include "world/game_snowballs.h"
+#include "world/game_stage_clear.h"
 #include "world/levels.h"
+#include "world/stage.h"
 
 /* How far below the map Bernie may fall before it counts as a death. */
 #define DEATH_MARGIN_PX 64.0f
@@ -26,6 +28,7 @@ static void reset_run(Game *game)
     debris_pool_clear(&game->debris);
     coins_pool_clear(&game->coins);
     game->level_ticks = 0;
+    game->clear_ticks = 0;
     game->respawn_ticks = 0;
     game->safe_feet = game->spawn;
     game->safe_row = (int)floorf((game->spawn.y + 0.5f) / (float)TILE_SIZE);
@@ -71,6 +74,19 @@ bool game_init(Game *game, int view_w, uint32_t seed, const LevelParams *params)
         return false;
     }
     reset_run(game);
+    return true;
+}
+
+bool game_init_stage(Game *game, int view_w, const Stage *stage)
+{
+    if (stage == NULL) {
+        return false;
+    }
+    const LevelParams params = stage_params(stage);
+    if (!game_init(game, view_w, stage->seed, &params)) {
+        return false;
+    }
+    game->single_stage = true;
     return true;
 }
 
@@ -155,9 +171,13 @@ static void handle_goal(Game *game)
 void game_update(Game *game, const Input *input)
 {
     const bool down = game_player_down(game);
+    /* Once the pole is touched his hands are off the controls (see game_stage_clear.h). */
+    const bool cleared = game_stage_cleared(game);
+    const Input finish = game_clear_input(game);
+    const Input *pressed = cleared ? &finish : input;
     game_show_screen_to_penguins(game);
     if (!down) {
-        player_update(&game->player, input, &game->map, &game->canes,
+        player_update(&game->player, pressed, &game->map, &game->canes,
                       &game->boomerang_item, &game->penguins, &game->projectiles,
                       &game->debris);
         player_update_boomerang(&game->player, &game->map, &game->penguins,
@@ -178,10 +198,12 @@ void game_update(Game *game, const Input *input)
     (void)projectile_clash(&game->projectiles, &game->foe_balls, &game->debris);
     if (!down) {
         game_burst_snowballs_with_boomerang(game);
+    }
+    if (!down && !cleared) {
         game_hit_player_with_snowballs(game);
     }
     game_strike_penguins_with_projectiles(game);
-    if (!down) {
+    if (!down && !cleared) {
         game_shove_player_from_penguins(game);
     }
     debris_pool_update(&game->debris);
@@ -192,6 +214,9 @@ void game_update(Game *game, const Input *input)
                        coins_collect(&game->coins, body_rect(&game->player.body));
     }
     game->level_ticks++;
+    if (cleared) {
+        game->clear_ticks++;
+    }
 
     camera_follow(&game->camera, feet.x, game->view_w,
                   game->map.cols * TILE_SIZE);
@@ -206,10 +231,16 @@ void game_update(Game *game, const Input *input)
 
     if (down) {
         game->respawn_ticks--;      /* at zero he is let go, and falls in */
+    } else if (cleared) {
+        return;                     /* the stage is won: nothing more can happen to him */
     } else if (game->player.body.pos.y >
                tilemap_pixel_height(&game->map) + DEATH_MARGIN_PX) {
         game_begin_fall(game);
     } else if (game->has_goal && game_player_center_x(game) >= game_goal_x(game)) {
-        handle_goal(game);
+        if (game->single_stage) {
+            game_finish_stage(game);
+        } else {
+            handle_goal(game);
+        }
     }
 }

@@ -38,6 +38,7 @@ typedef enum SoundId {
                              * (see synth_is_loop; it is played by audio_set_loop) */
     SOUND_COUNTDOWN,        /* a short, clean arcade bleep: one for each number counted down */
     SOUND_COIN,             /* a coin taken: a bright rising two-note "bling", after Sonic's rings */
+    SOUND_STAGE_CLEAR,      /* a stage won: a rising arcade fanfare ending on a held high C */
     SOUND_COUNT
 } SoundId;
 

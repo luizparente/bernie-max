@@ -23,19 +23,14 @@
 #include "render/draw_trees.h"
 #include "render/draw_util.h"
 
-void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                  const Game *game, const Fx *fx)
+void render_sky(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx,
+                int camera_px)
 {
-    const int view_w = sheet->view_w;
-    const int camera_px = to_pixel(game->camera.x);
-    const int origin_x = -camera_px;
-    const float time = fx->time;
-
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
 
     backdrop_draw(renderer, &sheet->backdrop, &sheet->lighting, camera_px,
-                  time);
+                  fx->time);
     /*
      * The vignette is part of the scenery, so it goes here, under the action.
      * Its dither is fixed to the screen: drawn over Bernie it would sit on his
@@ -44,6 +39,17 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     lighting_vignette(renderer, &sheet->lighting);
     draw_shooting_star(renderer, &fx->shooting_star);
     draw_snowfall(renderer, fx, camera_px, SNOW_BEHIND);
+}
+
+void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                  const Game *game, const Fx *fx)
+{
+    const int view_w = sheet->view_w;
+    const int camera_px = to_pixel(game->camera.x);
+    const int origin_x = -camera_px;
+    const float time = fx->time;
+
+    render_sky(renderer, sheet, fx, camera_px);
 
     if (camera_px < 0) {
         draw_side_walls(renderer, sheet, &game->map, origin_x);

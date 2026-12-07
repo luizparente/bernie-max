@@ -24,6 +24,12 @@ demanding, default 0.5) once START GAME is chosen; add `--no-menu` to skip the
 menu and play at once. Without `--seed` every run is different. Each level's
 seed is printed when it starts, so a good one can be replayed.
 
+START GAME opens the **world map** (see "The world map") unless it is switched
+off: `--no-map` for one run, `--map` to force it, or the `"world_map"` setting in
+`.bernie-max.json` (next to the executable, created at the first run; `true` by
+default). With the map off, or with `--seed` (a given level is played as an endless
+run, never as a stage), START GAME plays the endless run of random levels as before.
+
 ## Controls
 
 | Action | Keys |
@@ -35,8 +41,9 @@ seed is printed when it starts, so a good one can be replayed.
 | Punch forward (breaks presents) | X, J, Ctrl, Alt (either side) |
 | Scoop and throw snow (hold; snowy ground only). In front of a candy cane: grab it and throw it instead. With a cane in hand: throw it (press; also in mid-air). With the golden boomerang: throw it (press; also in mid-air) | Shift (either side) |
 | Hitbox / grid overlay | F1 |
-| Pause (the pause menu: Continue / Main menu; Esc again continues) | Esc |
+| Pause (the pause menu: Continue / Stage map / Main menu; Esc again continues; "Stage map" only in a stage chosen from the map) | Esc |
 | In the menu: choose an entry / confirm / back or quit | Up, Down (W, S) / Enter, Space, Z, X, J, Ctrl, Alt / Esc |
+| On the world map: walk along a path / play the stage he stands on / back to the menu | arrows or WASD / Enter, Space, Z, X, J, Ctrl, Alt / Esc |
 
 The game always runs fullscreen. The picture is scaled by a whole number (every
 game pixel is an exact square, nothing is stretched or blurred) and the logical
@@ -222,6 +229,7 @@ core/          constants, maths, input, random numbers, camera, view fitting
   geometry.h     Vec2, Rect, Facing
   mathutil.h     clamp / approach / min helpers
   rng.[ch]       seeded random numbers (levels, particles); rng_hash for per-feature streams
+  json.[ch]      a small JSON reader (cursor; objects, arrays, strings, numbers, bools, skipping what it does not know) and string writer
   input.[ch]     button bitmask + pressed/released edges
   camera.[ch]    scrolling camera with a dead zone
   view.[ch]      fits the logical screen to the display (whole-number scale)
@@ -236,7 +244,12 @@ world/         the level and the simulation that runs it
   level_boomerang.[ch] the guaranteed golden boomerang beside a snowman
   level_limits.c       what the jump can clear (declared in levelgen.h)
   level_params.c       parameters for a difficulty, and clamping edited ones (declared in levelgen.h)
+  stage.[ch]     a Stage (key, name, fixed seed, difficulty): the table of the game's stages and the level parameters of each
+  worlds.[ch]    the world map as a graph: nodes (a stage or a crossing, feet position on a 256 px board), paths, the open/closed rules; the table of worlds
+  progress.[ch]  which stages are cleared (a bit set) and the one played last
+  savefile.[ch]  `.bernie-max.json`: parse, format, load, store (atomic: temporary file + rename); the "world_map" setting and the progress
   game.[ch]      whole simulation state (level, deaths, goal, money, the wait after a fall); game_update(input)
+  game_stage_clear.[ch] finishing a stage chosen from the map: Bernie's hop for joy, the countdown, the fade
   game_fall.[ch]       falling into a pit: safe ground, landing, the boomerang put back
   game_penguins.[ch]   penguins thrown by what strikes them; shoving Bernie
   game_snowballs.[ch]  snowballs bursting on the boomerang or hurting Bernie
@@ -265,7 +278,8 @@ ui/            menus, text, the logo (engine side: no drawing)
   font.[ch]      the 5x7 bitmap font (letters, digits, a few marks)
   hud.[ch]       where the "$ amount" counter sits (shared by render and fx)
   menu.[ch]      the start menu: a world of the game's own parts, entries, Bernie's autopilot
-  pause.[ch]     the in-game pause menu: Continue / Main menu
+  pause.[ch]     the in-game pause menu: Continue / Main menu (and Stage map in a stage chosen from the map)
+  worldmap.[ch]  the world map: Bernie walks the paths of a world, chooses stages, unlocks what he clears (logic, own blank Game for his body and the scenery)
   title.[ch]     the "BERNIE MAX" logo: chrome letters, extrusion, snow, icicles, shine
 sound/         what is heard (engine side: samples and decisions, no output)
   synth.[ch]     the sound effects, painted as samples; the table of every sound; no files
@@ -288,6 +302,8 @@ render/        drawing (SDL2)
   render.[ch]    draws a Game and its effects (render_world: the draw order; render_game adds the overlays)
   draw_<thing>.[ch] one file per thing that is drawn (tiles, trees, snowman, penguins, player, particles, money, ...); draw_util has the shared helpers
   render_menu.[ch] draws the start menu and the pause menu over their worlds; the fade
+  menu_style.[ch]  the menu look shared by every menu screen: colours, gradient, panel, blink
+  render_worldmap.[ch] draws the world map: the snow board, stone slabs, candy-cane trails, flags, padlocks, caption
   backdrop.[ch]  sky, stars, aurora, parallax scenery
   lighting.[ch]  dithered glows and the vignette
   paint.[ch]     pixel painting helpers: colour mixing, Bayer dithering
@@ -296,7 +312,8 @@ platform/      the machine (SDL2)
   platform.[ch]  window, event loop, keyboard -> buttons
   keymap.[ch]    which key is which button (data; tested without SDL)
   audio.[ch]     sound output: a small voice mixer (pan, pitch) over the synth samples, plus loops that follow something
-main.c         (src/main.c) the menu loop, then the fixed-timestep game loop
+  basepath.[ch]  where the executable lives (the save file sits beside it)
+main.c         (src/main.c) the menu loop, the world map and stage loop, then the fixed-timestep game loop
 tests/           unit tests (one suite per thing, or per family: test_fx.c covers every fx_*)
 tools/           render_shots.c: headless screenshots; dump_level.c: ASCII levels;
                  render_sounds.c: the effects as WAV files
@@ -547,7 +564,8 @@ Enter, Space, Z, X, J, Ctrl or Alt choose with the pickup chime.
   staircase is centred and the scenery only appears where there is room.
 - **The pause menu:** in the game Esc freezes everything (the game, its effects
   and the boomerang's whirr; the music goes on) and shows PAUSED over the dimmed
-  frame with CONTINUE and MAIN MENU (`pause.[ch]`, `render_pause`). Up/Down move,
+  frame with CONTINUE and MAIN MENU (and STAGE MAP between them in a stage chosen
+  from the map; `pause.[ch]`, `render_pause`). Up/Down move,
   Enter/jump/punch choose, Esc again is Continue. MAIN MENU drops the game and
   shows the start menu again; START GAME there begins a new game (a new level,
   unless `--seed` was given), and QUIT leaves. Closing the window quits from
@@ -557,6 +575,80 @@ Enter, Space, Z, X, J, Ctrl or Alt choose with the pickup chime.
   `main.c` runs the menu loop, then the game loop. `make shots` writes
   `90_menu_*` (every entry, mid-hop, the controls page, at 1920x1080 and at the
   narrowest 256 px).
+
+### The world map
+
+START GAME opens a **map** to choose the level to play, like Super Mario Bros. 3's:
+a diorama on a snowy board, in the game's own parts. Each stage is a **stone slab**
+(the brick sprites) with its number; **candy-cane trails** join them; a cleared
+stage has a green flag; a stage not yet open is tinted and has a padlock. Bernie
+stands on a slab and **walks** along the trails with the arrow keys (a free-roaming
+graph, not a line: the world is a list of nodes and paths, so it may branch and
+cross). A path in the direction pressed walks him there at `MAP_WALK_SPEED`;
+pressing the other way turns him round mid-path; a closed path bumps him back with
+a low bleep. Enter, jump or punch **plays the stage** he stands on: he hops for joy,
+the screen fades (`MAP_LEAVE_SECONDS`, `MAP_FADE_SECONDS`) and the stage starts.
+Esc goes back to the start menu. Cleared stages can be played again.
+
+- **Stages:** a stage is a fixed seed and difficulty (`stage.c`): it is always the
+  same level. The first is FROZEN FOREST (seed 1, difficulty 0.5), the level the
+  game always had. Touching its goal pole does not build another level: the fanfare
+  (`SOUND_STAGE_CLEAR`) plays, fireworks go off, he hops for joy while penguins and
+  snowmen can no longer hurt him (`STAGE_CLEAR_SECONDS`), the screen fades out and
+  the map comes back: the new path draws itself in and a coin "bling" marks it.
+  In a stage the pause menu has STAGE MAP to leave for the map.
+- **Worlds:** `worlds.c` holds the table of worlds (one, NORTH POLE, so far: one
+  screen, 256 px wide, centred on wider displays with the scenery around it);
+  adding a world is a new entry, adding a stage to it is a node and a path.
+  `world_valid` checks a world (no stage twice, nothing off the board, one path
+  per direction at a node). A stage opens when a path leads to it from a cleared
+  stage; a crossing (a node with no stage) is passed through.
+- **Progress** is kept in `.bernie-max.json` next to the executable (found with
+  `SDL_GetBasePath`), written after each stage is cleared (to a temporary file,
+  then renamed, so a crash cannot leave half a file):
+  `{ "world_map": true, "progress": { "last_stage": "...", "cleared": ["..."] } }`.
+  Stages are kept by key, so reordering the table loses nothing. A damaged file is
+  moved aside as `.bernie-max.json.bad` and a new one begun; unknown keys are not
+  kept when the file is rewritten.
+- **The flag:** `"world_map": false` in that file (or `--no-map`) turns the map
+  off: START GAME then plays the endless run of random levels, exactly as before.
+  `--map` forces it on for one run. `--seed N` plays an endless run of that seed
+  and never uses the map.
+- **Sounds:** every map action has its own: a step and an arrival (soft, high
+  bleeps), a bump on a closed path (low), choosing a stage (the pickup chime), going
+  back, and a path unlocking (a coin "bling"); all reuse existing voices at other
+  pitches. They have not been heard by anyone yet; expect tweaks.
+- `make shots` writes `92_map_*` (at 256 and 1920 px: start, cleared, walking,
+  diagonal path, the reveal, twenty stages on the board, choosing, the shipped world).
+
+#### Planned stages (twenty, each its own theme; only the first exists)
+
+Each is a fixed seed with its own difficulty, tile set, backdrop and music
+variation, to be added as `stage.c` rows plus nodes in `worlds.c`; the order is the
+order of play (difficulty climbing):
+
+| # | Stage | Theme |
+| --- | --- | --- |
+| 1 | Frozen Forest | moonlit pines, the level that exists |
+| 2 | Crystal Cave | an ice cave: stalactites, glowing crystals, drips, a darker palette |
+| 3 | Frozen Lake | thin ice that cracks, skating on slippery ground, fishing holes |
+| 4 | Gingerbread Village | sugar houses, icing roofs, gumdrops, candy-cane fences |
+| 5 | Blizzard Pass | a mountain gap in a whiteout: gusts push Bernie, low visibility |
+| 6 | Elf Workshop | toy factory: conveyor belts, rolling toys, steam pipes |
+| 7 | Aurora Ridge | cliff tops under the northern lights, long jumps over chasms |
+| 8 | Icebound Wreck | a pirate ship frozen in the ice: decks, rigging, barrels |
+| 9 | Abandoned Mine | rails and minecarts, wooden scaffolds, lanterns |
+| 10 | Glacier Slide | steep ice slopes to slide down, blue-white walls |
+| 11 | Reindeer Stables | a hay-and-timber barn, bells, a night of warm lamplight |
+| 12 | Snow Fort | a penguin army's ramparts: crenellations, many penguins |
+| 13 | Frozen Falls | a waterfall caught mid-fall: climbing icicle ladders |
+| 14 | Clocktower | gears, pendulums and moving platforms inside a giant clock |
+| 15 | Hot Springs | steaming pools and geysers: the one warm place, fog and puffs |
+| 16 | Snow Queen's Halls | a mirrored ice palace: reflections, chandeliers |
+| 17 | Cloud Run | a sleigh-ride in the sky: floating islands, cloud platforms |
+| 18 | Midnight Churchyard | spooky bare trees, fog, will-o'-the-wisps, a thin moon |
+| 19 | Krampus Keep | the villain's fortress: iron, red torchlight, the most penguins |
+| 20 | Santa's Cell | the summit tower where Santa is held: the last level |
 
 ### Gold coins and money
 
@@ -819,6 +911,7 @@ that is quiet until the first jump made that jump seem to have no sound.
 | An item is picked up (a planted candy cane or the boomerang; one chime for every kind of item) | a bright three-note "got it" chime, G-C-E |
 | A coin is taken (one for each; alternate ears) | a Sonic-ring "bling": a G6 note then D7 that rings on, with a shimmering detuned twin and a quick high tinkle (`SOUND_COIN`, `observe_coins` in `sfx.c`) |
 | A number of the countdown after a fall appears (5, 4, 3, 2, 1; the 5 the instant he falls) | a short, clean arcade "bleep": a C6 square wave with a quieter octave-below square, 0.13 s, always from the middle of the screen at full volume (`SOUND_COUNTDOWN`, `observe_countdown` in `sfx.c`). The fall itself also plays the "hurt" sound, since the flashing grace period begins then |
+| A stage from the map is won (Bernie touches the goal pole) | a short arcade victory fanfare, 1.9 s: pulse-wave notes G4 C5 E5 G5, then E5 G5 and a held high C over an E-G chord, with a slight shake (`SOUND_STAGE_CLEAR`, `voice_stage_clear.c`, `sfx_stage_clear.c`) |
 | Bernie is hit (a penguin's shove or a snowman's ball) | a crunch and thud, then a wobbling square wave sagging from a yelp to a groan |
 
 Sounds pan toward where they happen and fade once off screen; the breaking
@@ -866,6 +959,6 @@ game does not wait for it; it fades in over 0.1 s when ready (`MUSIC_FADE_IN_SEC
 ## Suggested next steps
 
 Enemies and damage/lives (the fist hitbox and `rect_overlaps` are ready for
-it), a death animation and a level-complete moment, a full bitmap font and HUD
+it), a death animation, a full bitmap font and HUD
 (level time and deaths are already tracked; only the countdown's digits exist), more sound (landings, footsteps, ladders, the goal), gamepad input, a title
 screen, and more hazard types for the generator.

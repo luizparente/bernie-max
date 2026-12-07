@@ -43,6 +43,9 @@ int main(void)
     RUN_SUITE(test_font);
     RUN_SUITE(test_pause);
     RUN_SUITE(test_title);
+    RUN_SUITE(test_worlds);
+    RUN_SUITE(test_savefile);
+    RUN_SUITE(test_worldmap);
 
     printf("\n%d checks, %d failed\n", g_test_checks, g_test_failures);
     return g_test_failures == 0 ? 0 : 1;

@@ -10,7 +10,8 @@
  * screen, flashing, on solid ground as near as can be found to where he last
  * stood, empty-handed: a cane he held is lost for good, and the golden
  * boomerang stands again where he took it from. Reaching the goal pole builds the next,
- * different, level from a seed derived from this one.
+ * different, level from a seed derived from this one, unless the game is one
+ * chosen stage (game_init_stage): then it finishes, see game_stage_clear.h.
  */
 #ifndef BERNIE_GAME_H
 #define BERNIE_GAME_H
@@ -57,6 +58,8 @@ typedef struct Game {
     int level_ticks;            /* time spent on this level, in ticks */
     int deaths;                 /* falls into pits, over the whole game */
     int levels_completed;
+    bool single_stage;          /* one stage of the map: the goal ends the game */
+    int clear_ticks;            /* 0 while playing; counts up from the goal pole */
 
     int respawn_ticks;          /* ticks left of the wait after a fall; 0 = playing */
     Vec2 respawn_feet;          /* where he will land (feet) once it is over */
@@ -71,6 +74,14 @@ typedef struct Game {
  */
 bool game_init(Game *game, int view_w, uint32_t seed,
                const LevelParams *params);
+
+/*
+ * Starts a game that is just `stage` (stage.h): its level, the same every time,
+ * and when Bernie reaches the pole the game finishes (clear_ticks starts to
+ * count) instead of building another level.
+ */
+struct Stage;
+bool game_init_stage(Game *game, int view_w, const struct Stage *stage);
 
 /*
  * Starts on the hand-made single-screen test room instead (see levels.h),

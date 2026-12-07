@@ -55,6 +55,15 @@ and the best possible C code quality". That bar never lapsed.
   file); `const` correctness; `bool`/`stdint` types; no VLAs; no globals except test counters.
 - Ownership explicit: `*_init`/`*_free`, `*_create`/`*_destroy`; functions returning `bool` leave
   outputs empty on failure and own nothing; always handle `malloc` failure.
+- **Public functions guard their arguments.** A pointer a caller may legitimately get wrong (a lookup that
+  can miss, e.g. `stage_at`) is checked for NULL at the top: return `false`/NULL and leave outputs untouched,
+  never dereference. Document it in the header and give it a test (`game_init_stage(NULL)` crashed until one did).
+- **A table parallel to an enum is updated with the enum.** Every new id (`SoundId`, `SpriteId`, a name table
+  such as `tools/render_sounds.c`) gets its row in *every* table indexed by it, in the same change; designated
+  initialisers leave a silent NULL (`(null).wav`) when one is missed. Tests that loop over `*_COUNT` catch some.
+- **Input from outside the program is untrusted** (the save file, JSON, command line): parse into a scratch
+  copy, commit only on success, so a bad file leaves the caller's data untouched; cap every length and depth;
+  test truncated, trailing-garbage, wrong-type, NUL-containing and oversized input (`tests/test_savefile.c`).
 - Units: pixels and seconds. Positions are `float`; convert to pixels once (`to_pixel`) at draw time.
 - Determinism: same seed → same result; no `rand()`, no time sources in the engine; use `rng.h`.
 - Observer-style modules (`presentation/fx`, `sound/sfx`, `presentation/bernie_anim`) take

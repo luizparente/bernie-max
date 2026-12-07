@@ -23,6 +23,7 @@
 #include "sound/voice_snowball_hit.h"
 #include "sound/voice_snowball_throw.h"
 #include "sound/voice_snowman_awake.h"
+#include "sound/voice_stage_clear.h"
 
 /* Samples at the start and end of a sound that are faded in and out, so it
  * never pops: far too short to soften an attack the ear can notice. */
@@ -57,7 +58,8 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_BOOMERANG_CATCH] = { 0.34f, 0.62f, 25u, voice_boomerang_catch, false },
     [SOUND_BOOMERANG_WHIRR] = { 0.80f, 0.50f, 26u, voice_boomerang_whirr, true },
     [SOUND_COUNTDOWN]     = { 0.13f, 0.40f, 27u, voice_countdown, false },
-    [SOUND_COIN]          = { 0.42f, 0.52f, 28u, voice_coin, false }
+    [SOUND_COIN]          = { 0.42f, 0.52f, 28u, voice_coin, false },
+    [SOUND_STAGE_CLEAR]   = { 1.90f, 0.62f, 29u, voice_stage_clear, false }
 };
 
 static bool known(SoundId id)

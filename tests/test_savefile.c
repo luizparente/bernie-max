@@ -1,0 +1,315 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "core/json.h"
+#include "world/savefile.h"
+#include "test.h"
+
+static const Stage k_stages[4] = {
+    { "alpha", "ALPHA", 1u, 0.5f }, { "beta", "BETA", 2u, 0.5f },
+    { "gamma", "GAMMA", 3u, 0.5f }, { "delta", "DELTA", 4u, 0.5f },
+};
+static const StageList k_list = { k_stages, 4 };
+
+#define PATH "build/test-savefile.json"
+
+/* ---- The JSON reader ------------------------------------------------------------- */
+
+static void test_json_reads_what_it_is_told_to(void)
+{
+    JsonCursor c;
+    char key[16];
+    char text[16];
+    double number = 0.0;
+    bool flag = false;
+    json_start(&c, " { \"a\" : [ 1, -2.5e1 , \"x\\n\\\"y\" ] , \"b\":true,\"c\" : { } } ");
+    CHECK(json_object_begin(&c));
+    CHECK(json_object_next(&c, key, sizeof key) && strcmp(key, "a") == 0);
+    CHECK(json_array_begin(&c));
+    CHECK(json_array_next(&c) && json_read_number(&c, &number) && number == 1.0);
+    CHECK(json_array_next(&c) && json_read_number(&c, &number) && number == -25.0);
+    CHECK(json_array_next(&c) && json_read_string(&c, text, sizeof text));
+    CHECK(strcmp(text, "x\n\"y") == 0);
+    CHECK(!json_array_next(&c));
+    CHECK(json_object_next(&c, key, sizeof key) && strcmp(key, "b") == 0);
+    CHECK(json_read_bool(&c, &flag) && flag);
+    CHECK(json_object_next(&c, key, sizeof key) && strcmp(key, "c") == 0);
+    CHECK(json_object_begin(&c) && !json_object_next(&c, key, sizeof key));
+    CHECK(!json_object_next(&c, key, sizeof key));
+    CHECK(json_ok(&c) && json_at_end(&c));
+}
+
+static void test_json_skips_any_value(void)
+{
+    JsonCursor c;
+    char key[8];
+    json_start(&c, "{\"x\":{\"y\":[1,[2,{\"z\":null}],\"s\",false]},\"k\":7}");
+    CHECK(json_object_begin(&c));
+    CHECK(json_object_next(&c, key, sizeof key));
+    CHECK(json_skip(&c));
+    CHECK(json_object_next(&c, key, sizeof key) && strcmp(key, "k") == 0);
+    double number;
+    CHECK(json_read_number(&c, &number) && number == 7.0);
+    CHECK(!json_object_next(&c, key, sizeof key));
+    CHECK(json_at_end(&c));
+}
+
+static bool parses_as_one_skip(const char *text)
+{
+    JsonCursor c;
+    json_start(&c, text);
+    return json_skip(&c) && json_at_end(&c);
+}
+
+static void test_json_refuses_what_is_not_json(void)
+{
+    CHECK(parses_as_one_skip("{\"a\":[1,2,3]}"));
+    CHECK(!parses_as_one_skip(""));
+    CHECK(!parses_as_one_skip("{"));
+    CHECK(!parses_as_one_skip("{\"a\":1,}"));            /* a trailing comma */
+    CHECK(!parses_as_one_skip("{\"a\" 1}"));
+    CHECK(!parses_as_one_skip("{\"a\":1 \"b\":2}"));     /* a missing comma */
+    CHECK(!parses_as_one_skip("[1,2"));
+    CHECK(!parses_as_one_skip("\"unterminated"));
+    CHECK(!parses_as_one_skip("tru"));
+    CHECK(!parses_as_one_skip("{\"a\":1} extra"));       /* text after the value */
+    CHECK(!parses_as_one_skip("nul"));
+    CHECK(!parses_as_one_skip("'single'"));
+    CHECK(!parses_as_one_skip("\"bad \\q escape\""));
+
+    /* Nesting past the limit fails instead of running away. */
+    char deep[256];
+    memset(deep, '[', 100);
+    deep[100] = '\0';
+    CHECK(!parses_as_one_skip(deep));
+    memset(deep, '[', 8);
+    memset(deep + 8, ']', 8);
+    deep[16] = '\0';
+    CHECK(parses_as_one_skip(deep));
+
+    /* Once it has failed, it stays failed. */
+    JsonCursor c;
+    char text[8];
+    json_start(&c, "x");
+    CHECK(!json_read_string(&c, text, sizeof text));
+    CHECK(!json_ok(&c));
+    CHECK(!json_skip(&c) && !json_at_end(&c));
+}
+
+static void test_json_writes_strings_it_can_read_back(void)
+{
+    char out[64];
+    CHECK(json_write_string(out, sizeof out, "a\"b\\c") == 9);
+    CHECK(strcmp(out, "\"a\\\"b\\\\c\"") == 0);
+    JsonCursor c;
+    char back[16];
+    json_start(&c, out);
+    CHECK(json_read_string(&c, back, sizeof back) && strcmp(back, "a\"b\\c") == 0);
+    /* A short buffer is cut and terminated, and the length is what it needed. */
+    char small[4];
+    CHECK(json_write_string(small, sizeof small, "abcdef") == 8);
+    CHECK(strlen(small) == 3);
+}
+
+/* ---- The save data ------------------------------------------------------------------ */
+
+static void test_the_defaults_have_the_map_on_and_nothing_cleared(void)
+{
+    SaveData data;
+    memset(&data, 0xAB, sizeof data);
+    save_defaults(&data);
+    CHECK(data.world_map);
+    CHECK(data.progress.cleared == 0 && data.progress.last_stage == -1);
+}
+
+static void test_what_is_written_reads_back_the_same(void)
+{
+    SaveData data;
+    save_defaults(&data);
+    data.world_map = false;
+    progress_clear_stage(&data.progress, 2);
+    progress_clear_stage(&data.progress, 0);                    /* the last one played */
+
+    char text[512];
+    const size_t length = save_format(&data, &k_list, text, sizeof text);
+    CHECK(length > 0 && length < sizeof text && strlen(text) == length);
+    CHECK(strstr(text, "\"world_map\": false") != NULL);
+    CHECK(strstr(text, "\"last_stage\": \"alpha\"") != NULL);
+    CHECK(strstr(text, "[\"alpha\", \"gamma\"]") != NULL);      /* by key, in table order */
+
+    SaveData back;
+    save_defaults(&back);
+    CHECK(save_parse(text, &k_list, &back));
+    CHECK(back.world_map == false);
+    CHECK(back.progress.cleared == data.progress.cleared);
+    CHECK(back.progress.last_stage == 0);
+
+    /* Nothing cleared, nothing played, the map on. */
+    save_defaults(&data);
+    (void)save_format(&data, &k_list, text, sizeof text);
+    CHECK(strstr(text, "last_stage") == NULL);
+    CHECK(strstr(text, "\"cleared\": []") != NULL);
+    CHECK(save_parse(text, &k_list, &back));
+    CHECK(back.world_map && back.progress.cleared == 0 && back.progress.last_stage == -1);
+}
+
+static void test_a_short_buffer_gets_a_cut_but_terminated_text(void)
+{
+    SaveData data;
+    save_defaults(&data);
+    char text[16];
+    const size_t needed = save_format(&data, &k_list, text, sizeof text);
+    CHECK(needed > sizeof text);
+    CHECK(strlen(text) == sizeof text - 1);
+}
+
+static void test_a_hand_edited_file_is_read_forgivingly(void)
+{
+    SaveData data;
+    save_defaults(&data);
+    const char *text =
+        "\n\t{ \"extra\": {\"deep\": [1, 2, {\"x\": null}]},\n"
+        "  \"progress\": { \"cleared\": [ \"delta\" , \"no-such-stage\", \"beta\" ],\n"
+        "                  \"last_stage\": \"delta\", \"other\": 5 },\n"
+        "  \"world_map\" :  false }  \n";
+    CHECK(save_parse(text, &k_list, &data));
+    CHECK(!data.world_map);
+    CHECK(progress_cleared(&data.progress, 1) && progress_cleared(&data.progress, 3));
+    CHECK(progress_cleared_count(&data.progress) == 2);          /* the unknown key is dropped */
+    CHECK(data.progress.last_stage == 3);
+
+    /* A last stage it does not know is no last stage. */
+    CHECK(save_parse("{\"progress\":{\"last_stage\":\"zeta\"}}", &k_list, &data));
+    CHECK(data.progress.last_stage == -1);
+}
+
+static void test_missing_keys_keep_what_was_there(void)
+{
+    SaveData data;
+    save_defaults(&data);
+    data.world_map = false;
+    CHECK(save_parse("{}", &k_list, &data));
+    CHECK(!data.world_map);                                      /* not mentioned: unchanged */
+    CHECK(save_parse("{\"world_map\": true}", &k_list, &data));
+    CHECK(data.world_map);
+    progress_clear_stage(&data.progress, 1);
+    CHECK(save_parse("{\"world_map\": false}", &k_list, &data));
+    CHECK(progress_cleared(&data.progress, 1));
+}
+
+static void test_a_bad_file_is_refused_and_changes_nothing(void)
+{
+    const char *bad[] = {
+        "", "not json", "[]", "{", "{\"world_map\": 1}", "{\"world_map\": \"yes\"}",
+        "{\"progress\": []}", "{\"progress\": {\"cleared\": \"alpha\"}}",
+        "{\"progress\": {\"cleared\": [1]}}", "{\"progress\": {\"last_stage\": 3}}",
+        "{\"world_map\": false,}", "{\"world_map\": false} {}",
+    };
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        SaveData data;
+        save_defaults(&data);
+        data.world_map = true;
+        progress_clear_stage(&data.progress, 2);
+        const SaveData before = data;
+        CHECK(!save_parse(bad[i], &k_list, &data));
+        CHECK(memcmp(&data, &before, sizeof data) == 0);
+    }
+}
+
+static void test_stage_keys_with_odd_characters_survive(void)
+{
+    static const Stage odd[1] = { { "a\"b\\c", "ODD", 1u, 0.5f } };
+    const StageList list = { odd, 1 };
+    SaveData data;
+    save_defaults(&data);
+    progress_clear_stage(&data.progress, 0);
+    char text[256];
+    (void)save_format(&data, &list, text, sizeof text);
+    SaveData back;
+    save_defaults(&back);
+    CHECK(save_parse(text, &list, &back));
+    CHECK(progress_cleared(&back.progress, 0));
+}
+
+/* ---- The file --------------------------------------------------------------------------- */
+
+static void test_the_file_is_kept_and_found_again(void)
+{
+    (void)remove(PATH);
+    SaveData data;
+    save_defaults(&data);
+    CHECK(save_load(PATH, &k_list, &data) == SAVE_MISSING);
+    CHECK(data.world_map);                                       /* untouched */
+
+    data.world_map = false;
+    progress_clear_stage(&data.progress, 1);
+    CHECK(save_store(PATH, &k_list, &data));
+    FILE *temporary = fopen(PATH ".tmp", "rb");
+    CHECK(temporary == NULL);                                    /* no temporary left behind */
+    if (temporary != NULL) {
+        fclose(temporary);
+    }
+
+    SaveData back;
+    save_defaults(&back);
+    CHECK(save_load(PATH, &k_list, &back) == SAVE_LOADED);
+    CHECK(!back.world_map && progress_cleared(&back.progress, 1));
+
+    /* Written again, it replaces the file whole. */
+    progress_clear_stage(&data.progress, 3);
+    CHECK(save_store(PATH, &k_list, &data));
+    save_defaults(&back);
+    CHECK(save_load(PATH, &k_list, &back) == SAVE_LOADED);
+    CHECK(progress_cleared_count(&back.progress) == 2);
+    (void)remove(PATH);
+}
+
+static void test_a_file_that_is_not_a_save_is_reported(void)
+{
+    FILE *file = fopen(PATH, "wb");
+    CHECK(file != NULL);
+    if (file == NULL) {
+        return;
+    }
+    fputs("this is not json at all", file);
+    fclose(file);
+    SaveData data;
+    save_defaults(&data);
+    const SaveData before = data;
+    CHECK(save_load(PATH, &k_list, &data) == SAVE_UNREADABLE);
+    CHECK(memcmp(&data, &before, sizeof data) == 0);
+
+    /* So is one with a NUL in it, which no hand-edit would put there. */
+    file = fopen(PATH, "wb");
+    if (file != NULL) {
+        fwrite("{\"world_map\":\0 false}", 1, 20, file);
+        fclose(file);
+        CHECK(save_load(PATH, &k_list, &data) == SAVE_UNREADABLE);
+    }
+    (void)remove(PATH);
+}
+
+static void test_storing_to_a_place_that_does_not_exist_fails_cleanly(void)
+{
+    SaveData data;
+    save_defaults(&data);
+    CHECK(!save_store("build/no-such-folder/x.json", &k_list, &data));
+}
+
+void test_savefile(void)
+{
+    test_json_reads_what_it_is_told_to();
+    test_json_skips_any_value();
+    test_json_refuses_what_is_not_json();
+    test_json_writes_strings_it_can_read_back();
+    test_the_defaults_have_the_map_on_and_nothing_cleared();
+    test_what_is_written_reads_back_the_same();
+    test_a_short_buffer_gets_a_cut_but_terminated_text();
+    test_a_hand_edited_file_is_read_forgivingly();
+    test_missing_keys_keep_what_was_there();
+    test_a_bad_file_is_refused_and_changes_nothing();
+    test_stage_keys_with_odd_characters_survive();
+    test_the_file_is_kept_and_found_again();
+    test_a_file_that_is_not_a_save_is_reported();
+    test_storing_to_a_place_that_does_not_exist_fails_cleanly();
+}

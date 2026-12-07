@@ -23,6 +23,14 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
                  const Game *game, const Fx *fx, bool debug_overlay);
 
 /*
+ * The scenery behind everything: clears the screen and draws the backdrop, the
+ * screen's vignette, the shooting star and the snow far behind, for a camera
+ * `camera_px` pixels along. render_world() starts with it, and so does the map.
+ */
+void render_sky(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx,
+                int camera_px);
+
+/*
  * Just the world of render_game(): the clear, backdrop, tiles, characters,
  * effects and lighting, but none of the game's own overlays (the countdown after
  * a fall, the money counter, the hitboxes). The menu draws its world with this.

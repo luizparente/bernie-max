@@ -1,5 +1,9 @@
 #include <math.h>
 
+#include "world/game_stage_clear.h"
+#include "world/stage.h"
+#include "core/tuning.h"
+#include <string.h>
 #include "core/config.h"
 #include "world/game.h"
 #include "world/debris.h"
@@ -552,6 +556,126 @@ static void test_distant_snowballs_are_removed(void)
     game_free(&game);
 }
 
+
+/* ---- A single stage (chosen from the map) ------------------------------------------------ */
+
+static void stand_before_the_pole(Game *game)
+{
+    game->player.body.pos = (Vec2){ game_goal_x(game) - 12.0f,
+                                    (float)(game->goal_row * TILE_SIZE) -
+                                    game->player.body.size.y };
+}
+
+static void test_a_stage_is_its_fixed_level_and_does_not_start_another(void)
+{
+    const StageList list = stage_list();
+    const Stage *stage = stage_at(&list, 0);
+    Game game;
+    Game same;
+    CHECK(stage != NULL);
+    CHECK(game_init_stage(&game, VIEW_W, stage));
+    CHECK(game_init_stage(&same, VIEW_W, stage));
+    CHECK(game.single_stage && game.clear_ticks == 0);
+    CHECK(game.seed == stage->seed);
+    CHECK(maps_equal(&game.map, &same.map));                 /* a stage is always the same level */
+
+    Game plain;
+    const LevelParams params = stage_params(stage);
+    CHECK(game_init(&plain, VIEW_W, stage->seed, &params));
+    CHECK(!plain.single_stage);
+
+    stand_before_the_pole(&game);
+    CHECK(tick_until_up(&game, BUTTON_RIGHT, &game.clear_ticks, 30));
+    CHECK(game_stage_cleared(&game) && game.clear_ticks == 1);
+    CHECK(game.levels_completed == 0 && game.seed == stage->seed);   /* no next level */
+    CHECK(maps_equal(&game.map, &same.map));
+    game_free(&game);
+    game_free(&same);
+    game_free(&plain);
+}
+
+static void test_a_won_stage_takes_the_hands_off_the_controls_and_hops_for_joy(void)
+{
+    const StageList list = stage_list();
+    const Stage *stage = stage_at(&list, 0);
+    Game game;
+    CHECK(game_init_stage(&game, VIEW_W, stage));
+    stand_before_the_pole(&game);
+    CHECK(tick_until_up(&game, BUTTON_RIGHT, &game.clear_ticks, 30));
+
+    /* He is let go of the keys: holding Right takes him nowhere. */
+    Input input = { 0, 0, 0 };
+    float x = game.player.body.pos.x;
+    int hops = 0;
+    bool was_airborne = false;
+    while (!game_stage_over(&game) && game.clear_ticks < 600) {
+        const Input hands = game_clear_input(&game);
+        CHECK((hands.held & ~(uint32_t)BUTTON_JUMP) == 0u);  /* only ever the jump button */
+        input_update(&input, BUTTON_RIGHT | BUTTON_PUNCH);   /* the real keys are ignored */
+        game_update(&game, &input);
+        const bool airborne = !game.player.on_ground;
+        hops += airborne && !was_airborne ? 1 : 0;
+        was_airborne = airborne;
+        CHECK(fabsf(game.player.body.pos.x - x) < 2.0f);
+        x = game.player.body.pos.x;
+    }
+    CHECK(hops >= 2);
+    CHECK(game_stage_over(&game));
+    CHECK_NEAR(game.clear_ticks, STAGE_CLEAR_SECONDS * TICKS_PER_SECOND, 1.0);
+    CHECK(game.deaths == 0 && game.levels_completed == 0);
+    game_free(&game);
+}
+
+static void test_the_fade_comes_only_at_the_end_of_the_finish(void)
+{
+    Game game;
+    memset(&game, 0, sizeof game);
+    CHECK(!game_stage_cleared(&game) && !game_stage_over(&game));
+    CHECK(game_stage_fade(&game) == 0.0f);
+    game_finish_stage(&game);
+    CHECK(game.clear_ticks == 1);
+    game_finish_stage(&game);                                /* once only */
+    CHECK(game.clear_ticks == 1);
+    float fade = 0.0f;
+    for (game.clear_ticks = 1; game.clear_ticks <= 200; game.clear_ticks++) {
+        CHECK(game_stage_fade(&game) >= fade);
+        fade = game_stage_fade(&game);
+    }
+    game.clear_ticks = 1;
+    CHECK(game_stage_fade(&game) == 0.0f);
+    game.clear_ticks = (int)(STAGE_CLEAR_SECONDS * TICKS_PER_SECOND + 0.5f);
+    CHECK(game_stage_fade(&game) == 1.0f && game_stage_over(&game));
+    game.clear_ticks--;
+    CHECK(!game_stage_over(&game));
+    /* No hop in the first moments, then one every period. */
+    game.clear_ticks = 1;
+    CHECK(game_clear_input(&game).held == 0u);
+}
+
+static void test_nothing_can_hurt_him_once_the_stage_is_won(void)
+{
+    const StageList list = stage_list();
+    const Stage *stage = stage_at(&list, 0);
+    Game game;
+    CHECK(game_init_stage(&game, VIEW_W, stage));
+    stand_before_the_pole(&game);
+    CHECK(tick_until_up(&game, BUTTON_RIGHT, &game.clear_ticks, 30));
+
+    /* Off the edge of the world: no fall, no death, no new run. */
+    game.player.body.pos.y = tilemap_pixel_height(&game.map) + 200.0f;
+    tick(&game, 0, 5);
+    CHECK(game.deaths == 0);
+    CHECK(game.player.body.pos.y > tilemap_pixel_height(&game.map));
+    game_free(&game);
+}
+
+static void test_a_stage_that_is_given_nothing_cannot_start(void)
+{
+    Game game;
+    CHECK(!game_init_stage(&game, VIEW_W, NULL));
+}
+
+
 void test_game(void)
 {
     test_a_new_game_starts_at_the_beginning();
@@ -572,4 +696,9 @@ void test_game(void)
     test_reaching_the_goal_starts_a_different_level();
     test_the_test_room_has_no_goal_and_brings_him_back();
     test_distant_snowballs_are_removed();
+    test_a_stage_is_its_fixed_level_and_does_not_start_another();
+    test_a_won_stage_takes_the_hands_off_the_controls_and_hops_for_joy();
+    test_the_fade_comes_only_at_the_end_of_the_finish();
+    test_nothing_can_hurt_him_once_the_stage_is_won();
+    test_a_stage_that_is_given_nothing_cannot_start();
 }

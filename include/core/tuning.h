@@ -381,6 +381,28 @@
 #define PLAYER_BOOM_HAND_DUCK_Y    8.0f
 
 /*
+ * ---- Finishing a stage -----------------------------------------------------
+ * In a stage chosen from the map, touching the goal pole does not start another
+ * level: he stops, hops for joy now and then, the fanfare plays, and after a
+ * moment the screen fades back to the map (see game_stage_clear.h).
+ */
+#define STAGE_CLEAR_SECONDS         2.6f    /* from the pole to the cut back to the map */
+#define STAGE_CLEAR_FADE_SECONDS    0.7f    /* ...the last of it fading to black */
+#define STAGE_CLEAR_CHEER_DELAY     0.30f   /* he stops running first, then hops */
+#define STAGE_CLEAR_CHEER_PERIOD    0.62f   /* a hop every so often... */
+#define STAGE_CLEAR_CHEER_HOLD      0.20f   /* ...the jump key held this long (a short hop) */
+
+/*
+ * ---- The world map ------------------------------------------------------------
+ * Bernie walks the paths between the nodes of a world (worlds.h, ui/worldmap.h).
+ */
+#define MAP_WALK_SPEED              84.0f   /* px/s along a path (a brisk walk, not his run) */
+#define MAP_LEAVE_SECONDS           0.70f   /* from choosing a stage (or Esc) to the cut... */
+#define MAP_FADE_SECONDS            0.38f   /* ...the last of it fading to black */
+#define MAP_REVEAL_SECONDS          0.80f   /* a newly opened path draws itself in this long */
+#define MAP_ARRIVE_PAUSE_SECONDS    0.55f   /* back from a stage: the pause before it opens up */
+
+/*
  * ---- Pine trees -----------------------------------------------------------
  * Snowy pines stand here and there on the same ground Bernie walks on (see
  * tree.h). They are scenery, with no collision: he walks in front of some and

@@ -72,6 +72,7 @@ PENGUIN_BANISH, BOOMERANG_THROW / CATCH / WHIRR (loop), COUNTDOWN, COIN. Table w
 | Part | Files |
 | --- | --- |
 | id + table row | `include/sound/synth.h`, `src/sound/synth.c` (`specs[]`) |
+| WAV name for `make sounds` | the name table in `tools/render_sounds.c` (a missing name prints `(null).wav`) |
 | the voice | `src/sound/voice_<name>.c` (+ header); building blocks `src/sound/chip.c` |
 | trigger/pan/gain | `src/sound/sfx_<thing>.c` (`sfx_observe_<thing>`), `sfx_emit.c`, sequence + `sfx_place` in `src/sound/sfx.c`, API `include/sound/sfx.h` |
 | mixer/device/loops | `include/platform/audio.h`, `src/platform/audio.c` |

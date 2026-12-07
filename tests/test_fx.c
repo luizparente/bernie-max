@@ -1,6 +1,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "world/stage.h"
 #include "core/config.h"
 #include "presentation/fx.h"
 #include "world/game.h"
@@ -793,6 +794,36 @@ static void test_the_boomerang_sparkles_and_leaves_a_streak(void)
     game_free(&game);
 }
 
+static void test_fireworks_go_off_while_the_stage_is_won(void)
+{
+    const StageList list = stage_list();
+    const Stage *stage = stage_at(&list, 0);
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init_stage(&game, VIEW_W, stage));
+    fx_init(&fx, VIEW_W, 1u);
+    step(&game, &fx, &input, 0, 30);
+    CHECK(count_kind(&fx, PARTICLE_SPARKLE) == 0 || count_kind(&fx, PARTICLE_SPARKLE) < 4);
+
+    game.player.body.pos = (Vec2){ game_goal_x(&game) - 12.0f,
+                                   (float)(game.goal_row * TILE_SIZE) -
+                                   game.player.body.size.y };
+    int most = 0;
+    for (int i = 0; i < 60 && game.clear_ticks == 0; i++) {
+        step(&game, &fx, &input, BUTTON_RIGHT, 1);
+    }
+    CHECK(game.clear_ticks >= 1);
+    for (int i = 0; i < 90; i++) {
+        step(&game, &fx, &input, 0, 1);
+        const int now = count_kind(&fx, PARTICLE_SPARKLE);
+        most = now > most ? now : most;
+    }
+    CHECK(most >= 9);                                        /* at least a whole burst at once */
+    game_free(&game);
+}
+
+
 void test_fx(void)
 {
     test_snow_fills_the_screen_in_three_depths();
@@ -822,4 +853,5 @@ void test_fx(void)
     test_breaking_a_present_or_dying_lets_go_of_its_dip();
     test_the_dip_pool_never_overflows();
     test_progress_runs_from_zero_to_one();
+    test_fireworks_go_off_while_the_stage_is_won();
 }

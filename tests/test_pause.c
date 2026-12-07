@@ -88,6 +88,52 @@ static void test_a_decision_is_final(void)
     CHECK(pause.selected == PAUSE_ITEM_CONTINUE);
 }
 
+static void test_with_a_map_there_is_a_third_choice_in_the_middle(void)
+{
+    Pause pause;
+    Input input = { 0, 0, 0 };
+    pause_open_with_map(&pause);
+    CHECK(pause.count == 3 && pause.selected == PAUSE_ITEM_CONTINUE);
+    CHECK(pause.items[0] == PAUSE_ITEM_CONTINUE && pause.items[1] == PAUSE_ITEM_MAP &&
+          pause.items[2] == PAUSE_ITEM_MAIN_MENU);
+    CHECK(font_can_write(pause_label(PAUSE_ITEM_MAP)));
+
+    tick(&pause, &input, BUTTON_DOWN, false);
+    CHECK(pause.selected == PAUSE_ITEM_MAP);
+    tick(&pause, &input, 0, false);
+    tick(&pause, &input, BUTTON_DOWN, false);
+    CHECK(pause.selected == PAUSE_ITEM_MAIN_MENU);
+    tick(&pause, &input, 0, false);
+    tick(&pause, &input, BUTTON_DOWN, false);
+    CHECK(pause.selected == PAUSE_ITEM_CONTINUE);            /* wraps over three */
+    tick(&pause, &input, 0, false);
+    tick(&pause, &input, BUTTON_UP, false);
+    CHECK(pause.selected == PAUSE_ITEM_MAIN_MENU);
+}
+
+static void test_choosing_the_map_leaves_for_it(void)
+{
+    Pause pause;
+    Input input = { 0, 0, 0 };
+    pause_open_with_map(&pause);
+    tick(&pause, &input, BUTTON_DOWN, false);
+    tick(&pause, &input, 0, false);
+    tick(&pause, &input, BUTTON_CONFIRM, false);
+    CHECK(pause.outcome == PAUSE_OUTCOME_MAP);
+
+    /* Without a map, the choice is not there to be made. */
+    pause_open(&pause);
+    CHECK(pause.count == 2);
+    for (int i = 0; i < pause.count; i++) {
+        CHECK(pause.items[i] != PAUSE_ITEM_MAP);
+    }
+    tick(&pause, &input, 0, false);
+    tick(&pause, &input, BUTTON_DOWN, false);
+    tick(&pause, &input, 0, false);
+    tick(&pause, &input, BUTTON_CONFIRM, false);
+    CHECK(pause.outcome == PAUSE_OUTCOME_MAIN_MENU);
+}
+
 void test_pause(void)
 {
     test_it_opens_on_continue();
@@ -95,4 +141,6 @@ void test_pause(void)
     test_choosing_continue_and_main_menu();
     test_escape_continues();
     test_a_decision_is_final();
+    test_with_a_map_there_is_a_third_choice_in_the_middle();
+    test_choosing_the_map_leaves_for_it();
 }

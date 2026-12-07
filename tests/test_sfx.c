@@ -1,6 +1,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "world/stage.h"
 #include "items/coins.h"
 #include "core/config.h"
 #include "world/game.h"
@@ -711,6 +712,27 @@ static void test_the_game_is_unaffected_by_listening(void)
     game_free(&without);
 }
 
+static void test_the_fanfare_plays_once_when_the_stage_is_won(void)
+{
+    const StageList list = stage_list();
+    const Stage *stage = stage_at(&list, 0);
+    Game game;
+    Sfx sfx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init_stage(&game, VIEW_W, stage));
+    sfx_init(&sfx, 1);
+    for (int i = 0; i < 30; i++) {
+        tick(&game, &sfx, &input, 0);
+    }
+    game.player.body.pos = (Vec2){ game_goal_x(&game) - 12.0f,
+                                   (float)(game.goal_row * TILE_SIZE) -
+                                   game.player.body.size.y };
+    CHECK(heard_over(&game, &sfx, &input, BUTTON_RIGHT, 30, SOUND_STAGE_CLEAR) == 1);
+    CHECK(heard_over(&game, &sfx, &input, 0, 200, SOUND_STAGE_CLEAR) == 0);
+    game_free(&game);
+}
+
+
 void test_sfx(void)
 {
     test_a_quiet_game_makes_no_sound();
@@ -742,4 +764,5 @@ void test_sfx(void)
     test_being_shoved_yelps_once_per_hit();
     test_a_snowmans_ball_hurts_him_out_loud();
     test_the_game_is_unaffected_by_listening();
+    test_the_fanfare_plays_once_when_the_stage_is_won();
 }

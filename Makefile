@@ -45,17 +45,18 @@ SDL_LIBS   := $(shell $(PKG_CONFIG) --libs sdl2)
 # level_* files are picked up by wildcard, so a new thing needs no Makefile edit.
 
 # Engine: pure C, no SDL. Everything the unit tests link against.
-CORE_SRC   := src/core/rng.c src/core/input.c src/core/camera.c src/core/view.c
+CORE_SRC   := src/core/rng.c src/core/input.c src/core/camera.c src/core/view.c src/core/json.c
 GAME_SRC   := $(wildcard src/world/game_*.c)               # the rules between things
 LEVEL_SRC  := $(wildcard src/world/level_*.c)              # the parts of the level generator
 WORLD_SRC  := src/world/tilemap.c src/world/physics.c src/world/levels.c \
               src/world/levelgen.c src/world/game.c src/world/tree.c src/world/debris.c \
+              src/world/stage.c src/world/worlds.c src/world/progress.c src/world/savefile.c \
               $(LEVEL_SRC) $(GAME_SRC)
 ABILITY_SRC := $(wildcard src/player/player_*.c)            # one file per thing Bernie does
 PLAYER_SRC := src/player/player.c src/player/projectile.c $(ABILITY_SRC)
 NPC_SRC    := src/npc/penguin.c src/npc/snowman.c
 ITEMS_SRC  := src/items/candycane.c src/items/boomerang.c src/items/coins.c
-UI_SRC     := src/ui/font.c src/ui/hud.c src/ui/menu.c src/ui/pause.c src/ui/title.c
+UI_SRC     := src/ui/font.c src/ui/hud.c src/ui/menu.c src/ui/pause.c src/ui/title.c src/ui/worldmap.c
 VOICE_SRC  := src/sound/chip.c $(wildcard src/sound/voice_*.c)   # one file per sound
 SFX_SRC    := $(wildcard src/sound/sfx_*.c)                 # one file per thing that is heard
 SOUND_SRC  := src/sound/synth.c src/sound/music.c src/sound/sfx.c $(VOICE_SRC) $(SFX_SRC)
@@ -68,8 +69,9 @@ ENGINE_SRC := $(CORE_SRC) $(WORLD_SRC) $(PLAYER_SRC) $(NPC_SRC) $(ITEMS_SRC) \
 # Platform layer: window, input sampling, sprites, drawing, audio output (SDL).
 SPRITE_SRC := $(wildcard src/render/sprite_*.c)             # one file per painted thing
 DRAW_SRC   := $(wildcard src/render/draw_*.c)    # one file per thing that is drawn
-PLATFORM_SRC := src/platform/platform.c src/platform/audio.c \
+PLATFORM_SRC := src/platform/platform.c src/platform/audio.c src/platform/basepath.c \
                 src/render/sprites.c src/render/render.c src/render/render_menu.c \
+                src/render/menu_style.c src/render/render_worldmap.c \
                 src/render/backdrop.c src/render/lighting.c src/render/paint.c \
                 src/render/text.c $(DRAW_SRC) $(SPRITE_SRC)
 
