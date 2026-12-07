@@ -2,8 +2,10 @@
 
 #include "config.h"
 #include "game.h"
+#include "debris.h"
 #include "input.h"
 #include "levelgen.h"
+#include "levels.h"
 #include "test.h"
 
 #define VIEW_W 480
@@ -86,6 +88,40 @@ static void test_the_camera_follows_bernie_through_the_level(void)
     CHECK(game.camera.x > 0.0f);
     CHECK_NEAR(center - game.camera.x, 216.0f, 0.5f);
     game_free(&game);
+}
+
+/* Puts a coin lying at `centre`, old enough to be taken. */
+static void lay_coin(Game *game, Vec2 centre)
+{
+    for (int i = 0; i < MAX_COINS; i++) {
+        if (!game->coins.items[i].active) {
+            game->coins.items[i] = (Coin){ 0 };
+            Coin *coin = &game->coins.items[i];
+            coin->active = true;
+            coin->resting = true;
+            coin->age = 1.0f;
+            coin->spin_dir = 1.0f;
+            coin->body.size = (Vec2){ COIN_SIZE, COIN_SIZE };
+            coin->body.pos = (Vec2){ centre.x - COIN_SIZE / 2.0f,
+                                     centre.y - COIN_SIZE / 2.0f };
+            return;
+        }
+    }
+}
+
+/* A pool state whose next present gives exactly `wanted` coins. */
+static void next_present_gives(Game *game, int wanted)
+{
+    for (uint32_t seed = 1; seed < 5000; seed++) {
+        CoinPool probe = game->coins;
+        probe.rng.state = seed * 2654435761u + 12345u;
+        CoinPool trial = probe;
+        if (coins_burst(&trial, (Vec2){ 0.0f, 0.0f }) == wanted) {
+            game->coins.rng.state = probe.rng.state;
+            return;
+        }
+    }
+    CHECK(false);
 }
 
 /* Row of the first solid tile going down column `col`. */
@@ -359,6 +395,100 @@ static void test_he_can_fall_again_and_again(void)
     game_free(&game);
 }
 
+static void test_a_broken_present_throws_out_coins(void)
+{
+    Game game;
+    CHECK(game_init_test_room(&game, VIEW_W));
+    const int pad = (game.map.cols - TEST_ROOM_COLS) / 2;
+    const int col = pad + 12;
+    CHECK(tilemap_get(&game.map, col, 11) == TILE_PRESENT);
+    next_present_gives(&game, 5);
+    game.canes.items[0].active = false;
+    game.player.body.pos.x = (float)(col * TILE_SIZE) - 15.0f;
+    tick(&game, 0, 8);
+    CHECK(coins_pool_active_count(&game.coins) == 0);
+
+    tick(&game, BUTTON_PUNCH, 12);
+    CHECK(tilemap_get(&game.map, col, 11) == TILE_EMPTY);       /* it broke... */
+    CHECK(coins_pool_active_count(&game.coins) + game.money / COIN_VALUE == 5);
+    /* ...and the coins came out of it, not out of nowhere. */
+    for (int i = 0; i < MAX_COINS; i++) {
+        const Coin *coin = &game.coins.items[i];
+        if (coin->active) {
+            CHECK(fabsf(coin->body.pos.x - (float)(col * TILE_SIZE)) < 200.0f);
+        }
+    }
+    game_free(&game);
+
+    /* A present can give none. */
+    CHECK(game_init_test_room(&game, VIEW_W));
+    for (uint32_t seed = 1; seed < 999; seed++) {
+        game.coins.rng.state = seed * 2654435761u + 5u;
+        CoinPool trial = game.coins;
+        if (coins_burst(&trial, (Vec2){ 0.0f, 0.0f }) == 0) {
+            break;
+        }
+    }
+    game.debris.present_count = 0;
+    (void)debris_burst_tile(&game.debris, col, 11, TILE_PRESENT);
+    tick(&game, 0, 1);
+    CHECK(coins_pool_active_count(&game.coins) == 0);
+    game_free(&game);
+}
+
+static void test_walking_past_a_coin_takes_it_and_adds_to_the_money(void)
+{
+    Game game;
+    CHECK(game_init_test_room(&game, VIEW_W));
+    game.canes.items[0].active = false;
+    const float feet = game.player.body.pos.y + game.player.body.size.y;
+    lay_coin(&game, (Vec2){ game.player.body.pos.x + 70.0f, feet - COIN_SIZE / 2.0f });
+    lay_coin(&game, (Vec2){ game.player.body.pos.x + 110.0f, feet - COIN_SIZE / 2.0f });
+    tick(&game, 0, 5);
+    CHECK(game.money == 0 && coins_pool_active_count(&game.coins) == 2);
+
+    tick(&game, BUTTON_RIGHT | BUTTON_DOWN, 240);       /* duck-walk under the bar */
+    CHECK(game.money == 2 * COIN_VALUE);
+    CHECK(coins_pool_active_count(&game.coins) == 0);   /* both gone */
+    game_free(&game);
+}
+
+static void test_a_coin_that_is_high_above_him_stays_where_it_is(void)
+{
+    Game game;
+    CHECK(game_init_test_room(&game, VIEW_W));
+    game.canes.items[0].active = false;
+    lay_coin(&game, (Vec2){ game.player.body.pos.x + 20.0f, 40.0f });
+    tick(&game, BUTTON_RIGHT, 20);
+    CHECK(game.money == 0);
+    game_free(&game);
+}
+
+static void test_money_and_coins_go_on_through_a_fall_and_money_through_a_level(void)
+{
+    const LevelParams params = level_params_for_difficulty(0.5f);
+    Game game;
+    CHECK(game_init(&game, VIEW_W, 21, &params));
+    game.money = 7;
+    const int pit = stand_before_the_pit(&game);
+    lay_coin(&game, (Vec2){ 30.0f * (float)TILE_SIZE, 100.0f });
+    fall_into_the_pit(&game, pit);
+    CHECK(game.money == 7);                             /* nothing is lost in a hole */
+    CHECK(coins_pool_active_count(&game.coins) == 1);   /* nor does the level restart */
+    tick(&game, 0, 8 * TICKS_PER_SECOND);
+    CHECK(game.money == 7);
+
+    /* A new level starts with no coins about but keeps what he has. */
+    const float goal = game_goal_x(&game);
+    game.player.body.pos = (Vec2){ goal - 12.0f,
+                                   (float)(game.goal_row * TILE_SIZE) -
+                                   game.player.body.size.y };
+    CHECK(tick_until_up(&game, BUTTON_RIGHT, &game.levels_completed, 30));
+    CHECK(game.money == 7);
+    CHECK(coins_pool_active_count(&game.coins) == 0);
+    game_free(&game);
+}
+
 static void test_reaching_the_goal_starts_a_different_level(void)
 {
     const LevelParams params = level_params_for_difficulty(0.5f);
@@ -435,6 +565,10 @@ void test_game(void)
     test_the_boomerang_reappears_where_it_was_collected();
     test_he_comes_down_where_the_air_is_open();
     test_he_can_fall_again_and_again();
+    test_a_broken_present_throws_out_coins();
+    test_walking_past_a_coin_takes_it_and_adds_to_the_money();
+    test_a_coin_that_is_high_above_him_stays_where_it_is();
+    test_money_and_coins_go_on_through_a_fall_and_money_through_a_level();
     test_reaching_the_goal_starts_a_different_level();
     test_the_test_room_has_no_goal_and_brings_him_back();
     test_distant_snowballs_are_removed();

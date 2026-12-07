@@ -78,6 +78,8 @@ typedef struct Sfx {
     bool cane_standing[MAX_CANES];      /* which canes stood */
     int8_t enemy_state[MAX_ENEMIES];    /* each penguin's EnemyState, -1 if none */
     int last_countdown;                 /* the number counted down last tick (0: none) */
+    int last_money;                     /* what he had last tick: a rise is a coin taken */
+    int coin_side;                      /* -1 or +1: the ear the next bling is heard in */
     int last_deaths;                    /* the level being listened to: a new... */
     int last_levels;                    /* ...one is a cut, not pickups */
     SoundEvent events[SFX_MAX_EVENTS];  /* the sounds of the tick just seen */

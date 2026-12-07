@@ -156,6 +156,29 @@
 #define RESPAWN_SEARCH_PX        320.0f /* how far from where he last stood to look for ground */
 #define RESPAWN_EDGE_MARGIN_PX    10.0f /* ground wanted past each side of him: not on an edge */
 
+/*
+ * ---- Gold coins ---------------------------------------------------------
+ * A broken present throws out 0 to COIN_MAX_PER_PRESENT of them in a fan,
+ * like its debris. They bounce a couple of times, lie there, then blink and go.
+ */
+#define MAX_COINS                  96
+#define COIN_SIZE                  11.0f /* the box: half of Bernie's height */
+#define COIN_MAX_PER_PRESENT        5
+#define COIN_VALUE                  1    /* dollars each */
+#define COIN_POP_SPEED_MIN        270.0f /* thrown up this fast... */
+#define COIN_POP_SPEED_MAX        345.0f
+#define COIN_FAN_DEGREES           68.0f /* ...fanned out this far either side of straight up */
+#define COIN_SIDE_SPEED           105.0f /* sideways px/s at the edge of the fan */
+#define COIN_BOUNCE                 0.55f /* of the speed it lands with, thrown back up */
+#define COIN_REST_SPEED            46.0f /* landing slower than this, it stays down */
+#define COIN_SKID                   0.80f /* sideways speed kept at each bounce */
+#define COIN_ROLL_DAMP              0.90f /* sideways speed kept each tick lying down */
+#define COIN_STAY_TIME             10.0f /* seconds it lies there before blinking... */
+#define COIN_BLINK_TIME             2.5f /* ...and blinks, faster and faster, until it is gone */
+#define COIN_PICKUP_DELAY           0.35f /* seconds before it can be taken (to see it leave) */
+#define COIN_SPIN_AIR               2.8f /* turns/s of its spin about the upright axis in the air... */
+#define COIN_SPIN_REST              1.1f /* ...and lying down */
+
 /* ---- Breaking blocks ---------------------------------------------------- */
 #define PLAYER_HEAD_BUMP_REACH    1.0f  /* px above the head that count as a hit */
 #define PLAYER_UPPERCUT_REACH    32.0f  /* a present this close above raises the arm */

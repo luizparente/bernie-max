@@ -4,6 +4,7 @@
 #include "config.h"
 #include "fx.h"
 #include "game.h"
+#include "hud.h"
 #include "input.h"
 #include "test.h"
 
@@ -17,6 +18,33 @@ static void step(Game *game, Fx *fx, Input *input, uint32_t buttons, int count)
         game_update(game, input);
         fx_update(fx, game);
     }
+}
+
+
+/* Puts a coin lying at `centre`, old enough to be taken. */
+static void lay_coin(Game *game, Vec2 centre)
+{
+    for (int i = 0; i < MAX_COINS; i++) {
+        if (!game->coins.items[i].active) {
+            game->coins.items[i] = (Coin){ 0 };
+            Coin *coin = &game->coins.items[i];
+            coin->active = true;
+            coin->resting = true;
+            coin->age = 1.0f;
+            coin->spin_dir = 1.0f;
+            coin->body.size = (Vec2){ COIN_SIZE, COIN_SIZE };
+            coin->body.pos = (Vec2){ centre.x - COIN_SIZE / 2.0f,
+                                     centre.y - COIN_SIZE / 2.0f };
+            return;
+        }
+    }
+}
+
+/* The middle of Bernie's box. */
+static Vec2 bernie_middle(const Game *game)
+{
+    return (Vec2){ game->player.body.pos.x + game->player.body.size.x / 2.0f,
+                   game->player.body.pos.y + game->player.body.size.y / 2.0f };
 }
 
 static int count_kind(const Fx *fx, ParticleKind kind)
@@ -191,6 +219,139 @@ static void test_shattering_a_present_throws_sparkles(void)
     fx_update(&fx, &game);
     CHECK(count_kind(&fx, PARTICLE_SPARKLE) > 0);
     (void)input;
+    game_free(&game);
+}
+
+static int flyers_in_flight(const Fx *fx)
+{
+    int count = 0;
+    for (int i = 0; i < FX_MAX_FLYERS; i++) {
+        count += fx->flyers[i].active ? 1 : 0;
+    }
+    return count;
+}
+
+static void test_a_coin_taken_flies_to_the_counter_which_then_counts_it(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 3);
+    step(&game, &fx, &input, 0, 30);
+    CHECK(fx.money_shown == 0 && flyers_in_flight(&fx) == 0);
+
+    lay_coin(&game, bernie_middle(&game));
+    step(&game, &fx, &input, 0, 1);
+    CHECK(game.money == COIN_VALUE);                    /* his at once... */
+    CHECK(fx.money_shown == 0);                         /* ...the counter not yet */
+    CHECK(flyers_in_flight(&fx) == 1);
+    CHECK(count_kind(&fx, PARTICLE_SPARKLE) >= 6);      /* a burst where it was */
+
+    /* It sets off from where the coin was and ends on the "$". */
+    const MoneyFlyer *flyer = NULL;
+    for (int i = 0; i < FX_MAX_FLYERS; i++) {
+        flyer = fx.flyers[i].active ? &fx.flyers[i] : flyer;
+    }
+    Vec2 at;
+    CHECK(fx_flyer_position(&fx, flyer, &at));
+    const Vec2 middle = bernie_middle(&game);
+    CHECK_NEAR(at.x, middle.x - game.camera.x, 6.0f);
+    CHECK_NEAR(at.y, middle.y, 6.0f);
+    float best_gap = 1e9f;
+    int landed_at = -1;
+    for (int tick = 0; tick < 90 && landed_at < 0; tick++) {
+        const HudMoney hud = hud_money_layout(VIEW_W, fx.money_shown, HUD_SCALE);
+        if (fx_flyer_position(&fx, flyer, &at)) {
+            best_gap = fminf(best_gap, fabsf(at.x - (float)hud.dollar_cx) +
+                                           fabsf(at.y - (float)hud.dollar_cy));
+        }
+        step(&game, &fx, &input, 0, 1);
+        landed_at = fx.money_shown == COIN_VALUE ? tick : -1;
+    }
+    CHECK(landed_at >= (int)(0.5f * TICKS_PER_SECOND));     /* about 0.6 s of flight */
+    CHECK(landed_at <= (int)(0.75f * TICKS_PER_SECOND));
+    CHECK(best_gap < 14.0f);                                /* it arrived on the "$" */
+    CHECK(flyers_in_flight(&fx) == 0);
+    CHECK(fx.money_pop > 0.9f);                             /* the counter swells... */
+    step(&game, &fx, &input, 0, 30);
+    CHECK(fx.money_pop == 0.0f);                            /* ...and settles */
+    CHECK(fx.money_shown == game.money);
+    game_free(&game);
+}
+
+static void test_coins_taken_together_land_one_after_another(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 3);
+    step(&game, &fx, &input, 0, 30);
+    for (int i = 0; i < 4; i++) {
+        lay_coin(&game, bernie_middle(&game));
+    }
+    step(&game, &fx, &input, 0, 1);
+    CHECK(game.money == 4 * COIN_VALUE);
+    CHECK(flyers_in_flight(&fx) == 4);
+
+    int last = 0;
+    int distinct = 0;
+    for (int tick = 0; tick < 120; tick++) {
+        step(&game, &fx, &input, 0, 1);
+        CHECK(fx.money_shown >= last && fx.money_shown - last <= 1 * COIN_VALUE);
+        if (fx.money_shown != last) {
+            distinct++;
+        }
+        last = fx.money_shown;
+    }
+    CHECK(distinct == 4);                               /* a step for each coin */
+    CHECK(fx.money_shown == game.money);
+    game_free(&game);
+}
+
+static void test_a_new_coin_throws_glitter_and_a_bounce_a_glint(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 3);
+    step(&game, &fx, &input, 0, 5);
+    const int before = fx_particle_count(&fx);
+    (void)coins_burst(&game.coins, (Vec2){ 100.0f, 150.0f });
+    for (uint32_t seed = 1; coins_pool_active_count(&game.coins) < 3 && seed < 999; seed++) {
+        game.coins.rng.state = seed * 2654435761u + 3u;
+        (void)coins_burst(&game.coins, (Vec2){ 100.0f, 150.0f });
+    }
+    step(&game, &fx, &input, 0, 1);
+    CHECK(fx_particle_count(&fx) > before + 5);
+    CHECK(count_kind(&fx, PARTICLE_FLECK) > 0);
+
+    /* Bouncing it kicks up more as it lands. */
+    int peak_after_landing = 0;
+    for (int i = 0; i < 90; i++) {
+        step(&game, &fx, &input, 0, 1);
+        peak_after_landing = fx_particle_count(&fx) > peak_after_landing
+                                 ? fx_particle_count(&fx) : peak_after_landing;
+    }
+    CHECK(peak_after_landing > 0);
+    game_free(&game);
+}
+
+static void test_the_counter_never_reads_more_than_he_has(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 3);
+    game.money = 12;                                    /* from before (a new Fx) */
+    step(&game, &fx, &input, 0, 2);
+    CHECK(fx.money_shown == 12);
+    game.money = 3;
+    step(&game, &fx, &input, 0, 2);
+    CHECK(fx.money_shown == 3);
     game_free(&game);
 }
 
@@ -643,6 +804,10 @@ void test_fx(void)
     test_standing_still_breathes_out();
     test_running_on_snow_kicks_up_snow();
     test_shattering_a_present_throws_sparkles();
+    test_a_coin_taken_flies_to_the_counter_which_then_counts_it();
+    test_coins_taken_together_land_one_after_another();
+    test_a_new_coin_throws_glitter_and_a_bounce_a_glint();
+    test_the_counter_never_reads_more_than_he_has();
     test_a_death_clears_the_air();
     test_a_shooting_star_comes_and_goes();
     test_the_pool_never_overflows();

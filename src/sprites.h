@@ -27,6 +27,8 @@ enum {
     BOOMERANG_TILT_STEP_DEGREES = 5,
     BOOMERANG_STAND_W = 25,     /* ...in a sprite with its foot in the middle column */
     BOOMERANG_STAND_H = 26,
+    COIN_SPIN_FRAMES = 16,      /* a gold coin turning about its upright axis, a full turn */
+    COIN_SPRITE_SIZE = 11,      /* ...in square sprites: half of Bernie's height */
     PENGUIN_FRAMES = 4,         /* stand, two waddle steps, thrown or dazed */
     PENGUIN_PAD_X = 3,          /* a penguin sprite reaches this far past its box */
     PENGUIN_PAD_Y = 1,          /* ...sideways and up (a beak, a flipper, the outline) */
@@ -84,6 +86,11 @@ typedef enum SpriteId {
     SPRITE_BOOMERANG_SPIN_LAST = SPRITE_BOOMERANG_SPIN_0 + BOOMERANG_SPIN_FRAMES - 1,
     SPRITE_BOOMERANG_STAND_0,
     SPRITE_BOOMERANG_STAND_LAST = SPRITE_BOOMERANG_STAND_0 + BOOMERANG_TILT_VARIANTS - 1,
+
+    /* A gold coin, seen from a little in front as it spins: the face, then turning
+     * edge-on (a milled rim with thickness) and round to its back. A full turn. */
+    SPRITE_COIN_0,
+    SPRITE_COIN_LAST = SPRITE_COIN_0 + COIN_SPIN_FRAMES - 1,
 
     /* Evil penguins: ENEMY_SIZES heights, PENGUIN_FRAMES frames each, painted
      * for their box (never scaled), facing right. */
@@ -207,6 +214,9 @@ SpriteId sprite_cane_slash(float degrees);
  */
 SpriteId sprite_boomerang_spin(float degrees);
 SpriteId sprite_boomerang_stand(float tilt, bool flipped);
+
+/* The coin sprite `turn` of a full turn round (0..1, wrapping; 0 shows its face). */
+SpriteId sprite_coin(float turn);
 
 typedef struct SpriteSheet {
     SDL_Texture *atlas;

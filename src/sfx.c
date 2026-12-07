@@ -329,6 +329,31 @@ static void observe_countdown(Sfx *sfx, const Game *game)
     sfx->last_countdown = number;
 }
 
+/*
+ * Each coin taken blings, as Sonic's rings do: heard in alternate ears, left,
+ * right, left, so a handful gathered at a run sound like a handful (several in
+ * one tick take turns too). They come from where he is: a coin is taken by
+ * touching it.
+ */
+#define SFX_COIN_SPREAD 0.35f           /* how far to either side of him each is heard */
+#define SFX_COIN_MAX_PER_TICK 4
+
+static void observe_coins(Sfx *sfx, const Game *game)
+{
+    const int taken = (game->money - sfx->last_money) / (COIN_VALUE > 0 ? COIN_VALUE : 1);
+    sfx->last_money = game->money;
+    for (int i = 0; i < taken && i < SFX_COIN_MAX_PER_TICK; i++) {
+        const int before = sfx->count;
+        emit(sfx, game, SOUND_COIN, player_x(game), 0.0f);
+        if (sfx->count > before) {
+            SoundEvent *event = &sfx->events[before];
+            sfx->coin_side = sfx->coin_side == 0 ? -1 : -sfx->coin_side;
+            event->pan = clampf(event->pan + (float)sfx->coin_side * SFX_COIN_SPREAD,
+                                -1.0f, 1.0f);
+        }
+    }
+}
+
 void sfx_update(Sfx *sfx, const Game *game)
 {
     sfx->count = 0;
@@ -336,6 +361,7 @@ void sfx_update(Sfx *sfx, const Game *game)
     observe_pickups(sfx, game);
     observe_player(sfx, game);
     observe_countdown(sfx, game);
+    observe_coins(sfx, game);
     observe_boomerang(sfx, game);
     observe_debris(sfx, game);
     observe_enemies(sfx, game);

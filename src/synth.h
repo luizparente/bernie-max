@@ -37,6 +37,7 @@ typedef enum SoundId {
     SOUND_BOOMERANG_WHIRR,  /* a LOOP: the spin of it in the air, a steady chopping hum
                              * (see synth_is_loop; it is played by audio_set_loop) */
     SOUND_COUNTDOWN,        /* a short, clean arcade bleep: one for each number counted down */
+    SOUND_COIN,             /* a coin taken: a bright rising two-note "bling", after Sonic's rings */
     SOUND_COUNT
 } SoundId;
 

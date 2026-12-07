@@ -21,6 +21,7 @@
 #include "boomerang.h"
 #include "camera.h"
 #include "candycane.h"
+#include "coins.h"
 #include "debris.h"
 #include "enemy.h"
 #include "geometry.h"
@@ -45,6 +46,8 @@ typedef struct Game {
     ProjectilePool projectiles;
     ProjectilePool foe_balls;   /* snowballs the snowmen have thrown at him */
     DebrisPool debris;
+    CoinPool coins;             /* gold thrown out of broken presents */
+    int money;                  /* dollars: coins taken, over the whole game */
     Camera camera;
     int view_w;                 /* logical screen width, in pixels */
 

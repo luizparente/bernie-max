@@ -57,5 +57,6 @@ void test_music(void);
 void test_sfx(void);
 void test_player(void);
 void test_boomerang(void);
+void test_coins(void);
 
 #endif /* BERNIE_TEST_H */

@@ -12,6 +12,7 @@
 #include "config.h"
 #include "fx.h"
 #include "game.h"
+#include "levels.h"
 #include "input.h"
 #include "render.h"
 #include "sprites.h"
@@ -981,6 +982,27 @@ static bool shoot_climb_sheet(const char *dir)
 
 /* Every frame of Bernie, ten to a row on the night-blue of the scene, with the
  * ground line under his feet, for a close look at the drawing. */
+/* Every frame of the spinning coin, on a night-blue ground, next to Bernie's size. */
+static bool shoot_coin_sheet(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    SDL_Renderer *r = canvas.renderer;
+    SDL_SetRenderDrawColor(r, 52, 62, 98, 255);
+    SDL_RenderClear(r);
+    for (int i = 0; i < COIN_SPIN_FRAMES; i++) {
+        const SDL_Rect from = canvas.sheet.rects[SPRITE_COIN_0 + i];
+        const SDL_Rect to = { 6 + i * 14, 6, from.w, from.h };
+        SDL_RenderCopy(r, canvas.sheet.atlas, &from, &to);
+    }
+    const bool ok = save_canvas(&canvas, dir, "76_coin_sheet");
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 static bool shoot_bernie_sheet(const char *dir)
 {
     const ViewSize view = view_fit(1920, 1080);
@@ -1498,6 +1520,88 @@ static bool shoot_boomerang_levels(const char *dir)
     return ok;
 }
 
+/* A present broken: the coins burst out, bounce, lie spinning, and are taken. */
+static bool shoot_coins(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    Scene scene = { .view_w = view.width };
+    bool ok = scene_init(&scene);
+    if (!ok) {
+        canvas_destroy(&canvas);
+        return false;
+    }
+    /* Bernie beside a present at his fist's height; a fixed pool seed that gives five. */
+    const int pad = (scene.game.map.cols - TEST_ROOM_COLS) / 2;
+    scene.game.player.body.pos.x = (float)((pad + 12) * TILE_SIZE) - 15.0f;
+    scene.game.canes.items[0].active = false;
+    for (uint32_t seed = 1; seed < 400; seed++) {
+        CoinPool probe;
+        coins_pool_clear(&probe);
+        probe.rng.state = seed;
+        if (coins_burst(&probe, (Vec2){ 0.0f, 0.0f }) == 5) {
+            scene.game.coins.rng.state = seed;
+            break;
+        }
+    }
+    scene_ticks(&scene, 0, 6);
+    scene_ticks(&scene, BUTTON_PUNCH, 3);
+    static const struct { int wait; const char *name; } k_shots[] = {
+        { 2, "76_coins_burst_a" }, { 5, "76_coins_burst_b" }, { 8, "76_coins_burst_c" },
+        { 12, "76_coins_burst_d" }, { 20, "76_coins_burst_e" }, { 90, "76_coins_resting" }
+    };
+    for (size_t i = 0; ok && i < sizeof k_shots / sizeof k_shots[0]; i++) {
+        scene_ticks(&scene, 0, k_shots[i].wait);
+        ok = save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false,
+                       dir, k_shots[i].name);
+    }
+    /* Walking past them: they fly up to the counter. */
+    for (int i = 0; ok && i < 3; i++) {
+        scene_ticks(&scene, BUTTON_RIGHT, i == 0 ? 20 : 7);
+        char name[48];
+        snprintf(name, sizeof name, "77_coins_taken_%d", i);
+        ok = save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false,
+                       dir, name);
+    }
+    printf("money %d shown %d coins %d\n", scene.game.money, scene.fx.money_shown,
+           coins_pool_active_count(&scene.game.coins));
+    game_free(&scene.game);
+
+    /* The same again, to catch the first of them on its way to the counter. */
+    scene = (Scene){ .view_w = view.width };
+    ok = ok && scene_init(&scene);
+    scene.game.player.body.pos.x = (float)((pad + 12) * TILE_SIZE) - 15.0f;
+    scene.game.canes.items[0].active = false;
+    scene.game.coins.rng.state = scene.game.coins.rng.state;
+    for (uint32_t seed = 1; seed < 400; seed++) {
+        CoinPool probe;
+        coins_pool_clear(&probe);
+        probe.rng.state = seed;
+        if (coins_burst(&probe, (Vec2){ 0.0f, 0.0f }) == 5) {
+            scene.game.coins.rng.state = seed;
+            break;
+        }
+    }
+    scene_ticks(&scene, 0, 6);
+    scene_ticks(&scene, BUTTON_PUNCH, 3);
+    for (int guard = 0; guard < 300 && scene.game.money == 0; guard++) {
+        scene_ticks(&scene, 0, 1);
+    }
+    static const char *const k_flight[] = { "77_flight_a", "77_flight_b", "77_flight_c",
+                                            "77_flight_d" };
+    for (int i = 0; ok && i < 4; i++) {
+        scene_ticks(&scene, 0, i == 0 ? 3 : 6);
+        ok = save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false,
+                       dir, k_flight[i]);
+    }
+    game_free(&scene.game);
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 /* After a fall: the countdown in the middle of the screen, then the drop in. */
 static bool shoot_respawn(const char *dir)
 {
@@ -1622,6 +1726,8 @@ int main(int argc, char **argv)
     ok = ok && shoot_snowmen(dir);
     ok = ok && shoot_boomerang_levels(dir);
     ok = ok && shoot_respawn(dir);
+    ok = ok && shoot_coins(dir);
+    ok = ok && shoot_coin_sheet(dir);
     ok = ok && shoot_terrace_levels(dir);
     ok = ok && shoot_tree_scenes(dir);
 

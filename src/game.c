@@ -32,6 +32,7 @@ static void reset_run(Game *game)
     projectile_pool_clear(&game->projectiles);
     projectile_pool_clear(&game->foe_balls);
     debris_pool_clear(&game->debris);
+    coins_pool_clear(&game->coins);
     game->level_ticks = 0;
     game->respawn_ticks = 0;
     game->safe_feet = game->spawn;
@@ -338,6 +339,17 @@ static void hit_player_with_snowballs(Game *game)
     }
 }
 
+/* Every present that broke this tick throws out its coins. */
+static void drop_coins_from_presents(Game *game)
+{
+    Vec2 broken[DEBRIS_PRESENT_LOG];
+    const int count = debris_take_present_breaks(&game->debris, broken,
+                                                 DEBRIS_PRESENT_LOG);
+    for (int i = 0; i < count; i++) {
+        (void)coins_burst(&game->coins, broken[i]);
+    }
+}
+
 void game_update(Game *game, const Input *input)
 {
     const bool down = game_player_down(game);
@@ -371,6 +383,12 @@ void game_update(Game *game, const Input *input)
         shove_player_from_penguins(game);
     }
     debris_pool_update(&game->debris);
+    drop_coins_from_presents(game);
+    coins_pool_update(&game->coins, &game->map);
+    if (!down) {
+        game->money += COIN_VALUE *
+                       coins_collect(&game->coins, body_rect(&game->player.body));
+    }
     game->level_ticks++;
 
     camera_follow(&game->camera, feet.x, game->view_w,

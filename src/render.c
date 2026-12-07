@@ -6,6 +6,7 @@
 #include "candycane.h"
 #include "config.h"
 #include "debris.h"
+#include "hud.h"
 #include "mathutil.h"
 #include "paint.h"
 #include "player.h"
@@ -1564,7 +1565,9 @@ static void draw_shooting_star(SDL_Renderer *renderer, const ShootingStar *s)
  * a dark outline and a bright face under a lighter top edge. Each number pops
  * in a little larger and settles. (Only digits: there is no other text.)
  */
-static const char *const k_digit_rows[10][7] = {
+enum { GLYPH_DOLLAR = 10 };         /* after the ten digits */
+
+static const char *const k_digit_rows[11][7] = {
     { "01110", "10001", "10011", "10101", "11001", "10001", "01110" },
     { "00100", "01100", "00100", "00100", "00100", "00100", "01110" },
     { "01110", "10001", "00001", "00010", "00100", "01000", "11111" },
@@ -1574,12 +1577,14 @@ static const char *const k_digit_rows[10][7] = {
     { "00110", "01000", "10000", "11110", "10001", "10001", "01110" },
     { "11111", "00001", "00010", "00100", "01000", "01000", "01000" },
     { "01110", "10001", "10001", "01110", "10001", "10001", "01110" },
-    { "01110", "10001", "10001", "01111", "00001", "00010", "01100" }
+    { "01110", "10001", "10001", "01111", "00001", "00010", "01100" },
+    { "00100", "01111", "10100", "01110", "00101", "11110", "00100" }   /* $ */
 };
 
 enum { DIGIT_COLS = 5, DIGIT_ROWS = 7 };
 
-/* One digit with its top-left at (x, y), each bitmap pixel `scale` px square. */
+/* One glyph (a digit, or GLYPH_DOLLAR) with its top-left at (x, y), each bitmap
+ * pixel `scale` px square. */
 static void draw_digit(SDL_Renderer *renderer, int digit, int x, int y, int scale,
                        uint32_t outline, uint32_t face, uint32_t top)
 {
@@ -1594,8 +1599,10 @@ static void draw_digit(SDL_Renderer *renderer, int digit, int x, int y, int scal
                     SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(outline),
                                            (Uint8)rgb_g(outline),
                                            (Uint8)rgb_b(outline), 255);
-                    const SDL_Rect grown = { x + col * scale - 2, y + row * scale - 2,
-                                             scale + 4, scale + 4 };
+                    const int grow = scale >= 5 ? 2 : 1;
+                    const SDL_Rect grown = { x + col * scale - grow,
+                                             y + row * scale - grow,
+                                             scale + 2 * grow, scale + 2 * grow };
                     SDL_RenderFillRect(renderer, &grown);
                 } else {
                     const bool edge = row == 0 || k_digit_rows[digit][row - 1][col] != '1';
@@ -1634,6 +1641,148 @@ static void draw_respawn_countdown(SDL_Renderer *renderer, const Game *game,
         draw_digit(renderer, text[i] - '0', x0 + i * (DIGIT_COLS * scale + gap), y0,
                    scale, 0x1a1033u, 0xffc83au, 0xfff3a8u);
     }
+}
+
+/*
+ * ---- Gold coins and the money counter ---------------------------------------
+ * A coin is a little solid thing: a warm glow round it, a shadow on whatever it
+ * will land on (smaller and fainter the higher it is, which is what makes the
+ * bounce read as depth), its spin drawn as the cylinder turning (see
+ * sprites.c), and a twinkle on its face each time it comes round. Blinking, it
+ * goes on and off ever quicker.
+ */
+static void draw_coin_shadow(SDL_Renderer *renderer, const TileMap *map, float x,
+                             float feet_y, int origin_x)
+{
+    const int col = (int)floorf(x / (float)TILE_SIZE);
+    int row = (int)floorf(feet_y / (float)TILE_SIZE);
+    while (row < map->rows && !tilemap_is_solid(map, col, row)) {
+        row++;
+    }
+    const float height = (float)(row * TILE_SIZE) - feet_y;
+    if (row >= map->rows || height < -1.0f || height > 70.0f) {
+        return;
+    }
+    const int alpha = 120 - (int)(height * 1.4f);
+    const int half = 5 - (int)(height / 22.0f);
+    if (alpha <= 8 || half < 2) {
+        return;
+    }
+    const int cx = origin_x + to_pixel(x);
+    const int ground = row * TILE_SIZE;
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer, 10, 12, 40, (Uint8)alpha);
+    const SDL_Rect wide = { cx - half, ground - 1, 2 * half, 1 };
+    const SDL_Rect narrow = { cx - half + 1, ground - 2, 2 * half - 2, 1 };
+    SDL_RenderFillRect(renderer, &wide);
+    SDL_RenderFillRect(renderer, &narrow);
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+}
+
+static void draw_coins(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                       const Game *game, const Fx *fx, int origin_x, int view_w)
+{
+    for (int i = 0; i < MAX_COINS; i++) {
+        const Coin *coin = &game->coins.items[i];
+        if (!coin->active || coin->taken) {
+            continue;
+        }
+        const int cx = origin_x + to_pixel(coin->body.pos.x + coin->body.size.x / 2.0f);
+        if (cx < -16 || cx > view_w + 16) {
+            continue;
+        }
+        draw_coin_shadow(renderer, &game->map,
+                         coin->body.pos.x + coin->body.size.x / 2.0f,
+                         coin->body.pos.y + coin->body.size.y, origin_x);
+        if (!coin_is_shown(coin)) {
+            continue;
+        }
+        const int cy = to_pixel(coin->body.pos.y + coin->body.size.y / 2.0f);
+        const float shine = 0.5f + 0.5f * sinf(fx->time * 5.0f + (float)i * 1.7f);
+        lighting_glow(renderer, &sheet->lighting, GLOW_GOLD, cx, cy,
+                      (int)(52.0f + 22.0f * shine));
+        const float turn = coin_turn(coin);
+        draw_sprite(renderer, sheet, sprite_coin(turn),
+                    cx - COIN_SPRITE_SIZE / 2, cy - COIN_SPRITE_SIZE / 2, false);
+
+        /* A four-point twinkle on it as its face comes round to the light. */
+        const int step = (int)floorf(turn * (float)COIN_SPIN_FRAMES);
+        if (step == COIN_SPIN_FRAMES - 1 || step == 0 ||
+            step == COIN_SPIN_FRAMES / 2 - 1 || step == COIN_SPIN_FRAMES / 2) {
+            const int sx = cx - 3;
+            const int sy = cy - 4;
+            const int arm = (step == 0 || step == COIN_SPIN_FRAMES / 2) ? 2 : 1;
+            SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_ADD);
+            SDL_SetRenderDrawColor(renderer, 255, 250, 210, 230);
+            put_dot(renderer, sx, sy, 1);
+            for (int a = 1; a <= arm; a++) {
+                put_dot(renderer, sx - a, sy, 1);
+                put_dot(renderer, sx + a, sy, 1);
+                put_dot(renderer, sx, sy - a, 1);
+                put_dot(renderer, sx, sy + a, 1);
+            }
+            SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+        }
+    }
+}
+
+/* "$ 123" in the top-right corner, and the coins flying into it. */
+static void draw_money(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                       const Fx *fx, int view_w)
+{
+    /* The counter swells as each coin lands, and flashes white. */
+    const int scale = fx->money_pop > 0.55f ? HUD_SCALE + 1 : HUD_SCALE;
+    const bool flash = fx->money_pop > 0.3f;
+    const uint32_t face = flash ? 0xffffffu : 0xffc83au;
+    const uint32_t top = flash ? 0xffffffu : 0xfff3a8u;
+    const HudMoney hud = hud_money_layout(view_w, fx->money_shown, scale);
+
+    draw_digit(renderer, GLYPH_DOLLAR, hud.dollar_x, hud.y, scale, 0x1a1033u, face, top);
+    char text[16];
+    (void)SDL_snprintf(text, sizeof text, "%d", fx->money_shown);
+    for (int i = 0; text[i] != '\0'; i++) {
+        draw_digit(renderer, text[i] - '0', hud.number_x + i * (HUD_GLYPH_W + 1) * scale,
+                   hud.y, scale, 0x1a1033u, face, top);
+    }
+
+    /* Glints orbiting the "$" as a coin lands. */
+    if (fx->money_pop > 0.15f) {
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_ADD);
+        SDL_SetRenderDrawColor(renderer, 255, 244, 190, (Uint8)(fx->money_pop * 255.0f));
+        for (int k = 0; k < 4; k++) {
+            const float angle = fx->time * 9.0f + (float)k * 1.5707963f;
+            const float reach = 7.0f + 5.0f * (1.0f - fx->money_pop);
+            put_dot(renderer, hud.dollar_cx + (int)(cosf(angle) * reach),
+                    hud.dollar_cy + (int)(sinf(angle) * reach), 1);
+        }
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+    }
+
+    /* The coins on their way: spinning, with a streak of gold behind each. */
+    for (int i = 0; i < FX_MAX_FLYERS; i++) {
+        const MoneyFlyer *flyer = &fx->flyers[i];
+        Vec2 at;
+        if (!fx_flyer_position(fx, flyer, &at)) {
+            continue;
+        }
+        for (int k = 4; k >= 1; k--) {
+            MoneyFlyer earlier = *flyer;
+            earlier.age -= (float)k * 0.022f;
+            Vec2 back;
+            if (!fx_flyer_position(fx, &earlier, &back)) {
+                continue;
+            }
+            SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_ADD);
+            SDL_SetRenderDrawColor(renderer, 255, 200, 60, (Uint8)(200 - k * 40));
+            put_dot(renderer, (int)back.x - (k < 3 ? 1 : 0), (int)back.y - (k < 3 ? 1 : 0),
+                    k < 3 ? 3 : 2);
+        }
+        lighting_glow(renderer, &sheet->lighting, GLOW_GOLD, (int)at.x, (int)at.y, 90);
+        draw_sprite(renderer, sheet, sprite_coin(flyer->age * 3.4f + (float)i * 0.37f),
+                    (int)at.x - COIN_SPRITE_SIZE / 2, (int)at.y - COIN_SPRITE_SIZE / 2,
+                    false);
+    }
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 }
 
 void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
@@ -1689,6 +1838,7 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
         lift_end(renderer, ride);
     }
     draw_debris(renderer, sheet, &game->debris, fx, origin_x);
+    draw_coins(renderer, sheet, game, fx, origin_x, view_w);
     /* The blade in his hand cuts through the pieces it has just made. */
     if (!blink) {
         lift_begin(renderer, ride, view_w);
@@ -1715,6 +1865,7 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
 
     draw_snowfall(renderer, fx, camera_px, SNOW_IN_FRONT);
     draw_respawn_countdown(renderer, game, view_w);
+    draw_money(renderer, sheet, fx, view_w);
 
     if (debug_overlay) {
         draw_debug(renderer, game, origin_x, view_w);

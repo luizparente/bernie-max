@@ -579,6 +579,37 @@ static float voice_countdown(Chip *chip, float t)
     return tone * fade_in(t, 0.002f) * gate;
 }
 
+/*
+ * Coin: the "bling" of a ring in Sonic the Hedgehog: a bright note, then a
+ * fifth higher that rings on. Each note is a pure tone with a little edge to
+ * it (a thin pulse and the octave), and the long one has a detuned twin that
+ * beats against it, a shimmer, and a tinkle two octaves up that dies fast.
+ */
+static float voice_coin(Chip *chip, float t)
+{
+    (void)chip;
+    const float duration = 0.42f;
+    const float f1 = 1568.0f;                       /* G6 */
+    const float f2 = 2349.3f;                       /* D7 */
+    const float change = 0.058f;
+    float sum;
+
+    if (t < change) {
+        sum = (0.55f * sinf(TAU * f1 * t) + 0.22f * sinf(TAU * 2.0f * f1 * t) +
+               0.14f * pulse_at(f1, t, 0.25f)) *
+              fade_in(t, 0.002f) * expf(-t / 0.09f);
+    } else {
+        const float local = t - change;
+        const float body = 0.55f * sinf(TAU * f2 * local) +
+                           0.30f * sinf(TAU * f2 * 1.006f * local) +
+                           0.16f * pulse_at(f2, local, 0.25f);
+        const float tinkle = 0.22f * sinf(TAU * 4.0f * f2 * local) * expf(-local / 0.04f);
+        sum = (body * expf(-local / 0.13f) + tinkle) * fade_in(local, 0.002f);
+    }
+    /* A short tail so it ends on silence. */
+    return sum * minf((duration - t) / 0.06f, 1.0f);
+}
+
 /* ---- Rendering ------------------------------------------------------------- */
 
 /* Indexed by SoundId. */
@@ -599,7 +630,8 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_BOOMERANG_THROW] = { 0.95f, 0.72f, 24u, voice_boomerang_throw, false },
     [SOUND_BOOMERANG_CATCH] = { 0.34f, 0.62f, 25u, voice_boomerang_catch, false },
     [SOUND_BOOMERANG_WHIRR] = { 0.80f, 0.50f, 26u, voice_boomerang_whirr, true },
-    [SOUND_COUNTDOWN]     = { 0.13f, 0.40f, 27u, voice_countdown, false }
+    [SOUND_COUNTDOWN]     = { 0.13f, 0.40f, 27u, voice_countdown, false },
+    [SOUND_COIN]          = { 0.42f, 0.52f, 28u, voice_coin, false }
 };
 
 static bool known(SoundId id)

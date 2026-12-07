@@ -1,5 +1,7 @@
+#include <math.h>
 #include <string.h>
 
+#include "coins.h"
 #include "config.h"
 #include "game.h"
 #include "input.h"
@@ -56,6 +58,82 @@ static void rig_init(Rig *rig)
         tick(&rig->game, &rig->sfx, &rig->input, 0);
     }
     CHECK(rig->game.player.on_ground);
+}
+
+/* Puts a coin lying at `centre`, old enough to be taken. */
+static void lay_coin(Game *game, Vec2 centre)
+{
+    for (int i = 0; i < MAX_COINS; i++) {
+        if (!game->coins.items[i].active) {
+            game->coins.items[i] = (Coin){ 0 };
+            Coin *coin = &game->coins.items[i];
+            coin->active = true;
+            coin->resting = true;
+            coin->age = 1.0f;
+            coin->spin_dir = 1.0f;
+            coin->body.size = (Vec2){ COIN_SIZE, COIN_SIZE };
+            coin->body.pos = (Vec2){ centre.x - COIN_SIZE / 2.0f,
+                                     centre.y - COIN_SIZE / 2.0f };
+            return;
+        }
+    }
+}
+
+/* The middle of Bernie's box. */
+static Vec2 bernie_middle(const Game *game)
+{
+    return (Vec2){ game->player.body.pos.x + game->player.body.size.x / 2.0f,
+                   game->player.body.pos.y + game->player.body.size.y / 2.0f };
+}
+
+
+static void test_each_coin_taken_blings_in_alternate_ears(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 60, SOUND_COIN) == 0);
+
+    /* One coin: one bling. */
+    lay_coin(&rig.game, bernie_middle(&rig.game));
+    tick(&rig.game, &rig.sfx, &rig.input, 0);
+    CHECK(rig.game.money == COIN_VALUE);
+    CHECK(heard(&rig.sfx, SOUND_COIN) == 1);
+    float first_pan = 0.0f;
+    for (int i = 0; i < rig.sfx.count; i++) {
+        if (rig.sfx.events[i].sound == SOUND_COIN) {
+            first_pan = rig.sfx.events[i].pan;
+            CHECK(rig.sfx.events[i].gain > 0.9f);
+        }
+    }
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 60, SOUND_COIN) == 0);
+
+    /* Three at once: three blings, and the next ear each time, like Sonic's rings. */
+    for (int i = 0; i < 3; i++) {
+        lay_coin(&rig.game, bernie_middle(&rig.game));
+    }
+    tick(&rig.game, &rig.sfx, &rig.input, 0);
+    CHECK(heard(&rig.sfx, SOUND_COIN) == 3);
+    float pans[3];
+    int n = 0;
+    for (int i = 0; i < rig.sfx.count && n < 3; i++) {
+        if (rig.sfx.events[i].sound == SOUND_COIN) {
+            pans[n++] = rig.sfx.events[i].pan;
+        }
+    }
+    CHECK(n == 3);
+    CHECK((pans[0] < pans[1]) != (pans[1] < pans[2]));      /* left, right, left... */
+    CHECK(fabsf(pans[0] - pans[1]) > 0.3f);
+    CHECK((first_pan < pans[0]) != (first_pan < pans[1]));  /* and on from the last one */
+    game_free(&rig.game);
+}
+
+static void test_a_coin_that_is_not_taken_makes_no_sound(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    lay_coin(&rig.game, (Vec2){ rig.game.player.body.pos.x + 150.0f, 100.0f });
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 120, SOUND_COIN) == 0);
+    game_free(&rig.game);
 }
 
 static void test_each_number_of_the_countdown_bleeps(void)
@@ -637,6 +715,8 @@ void test_sfx(void)
 {
     test_a_quiet_game_makes_no_sound();
     test_each_number_of_the_countdown_bleeps();
+    test_each_coin_taken_blings_in_alternate_ears();
+    test_a_coin_that_is_not_taken_makes_no_sound();
     test_a_jump_chirps_once_as_he_leaves_the_ground();
     test_the_somersault_is_not_a_second_jump();
     test_a_punch_sounds_when_it_starts_hit_or_miss();

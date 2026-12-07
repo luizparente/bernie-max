@@ -36,9 +36,13 @@ typedef struct Debris {
     float age;          /* seconds since the block broke */
 } Debris;
 
+enum { DEBRIS_PRESENT_LOG = 16 };
+
 typedef struct DebrisPool {
     Debris items[MAX_DEBRIS];
     Rng rng;
+    Vec2 presents[DEBRIS_PRESENT_LOG];  /* where presents have broken, not yet taken */
+    int present_count;
 } DebrisPool;
 
 /* Empties the pool and reseeds its generator. */
@@ -55,6 +59,14 @@ int debris_burst_tile(DebrisPool *pool, int col, int row, TileType type);
  * CANE_PIECE_COLS x CANE_PIECE_ROWS pieces. Returns how many were created.
  */
 int debris_burst_cane(DebrisPool *pool, Vec2 centre);
+
+/*
+ * Shattering a present is also written down, for whoever has to act on it (the
+ * game drops coins): the middle of the block. Writes up to `capacity` of the
+ * presents broken since the last call into `out`, forgets them and returns how
+ * many. (A full log forgets the newest.)
+ */
+int debris_take_present_breaks(DebrisPool *pool, Vec2 *out, int capacity);
 
 int debris_pool_active_count(const DebrisPool *pool);
 

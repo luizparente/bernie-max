@@ -28,6 +28,10 @@ int debris_burst_tile(DebrisPool *pool, int col, int row, TileType type)
     const float piece = tile / (float)DEBRIS_GRID;
     int created = 0;
 
+    if (type == TILE_PRESENT && pool->present_count < DEBRIS_PRESENT_LOG) {
+        pool->presents[pool->present_count++] =
+            (Vec2){ ((float)col + 0.5f) * tile, ((float)row + 0.5f) * tile };
+    }
     for (int pr = 0; pr < DEBRIS_GRID; pr++) {
         for (int pc = 0; pc < DEBRIS_GRID; pc++) {
             Debris *d = find_free_slot(pool);
@@ -93,6 +97,16 @@ int debris_burst_cane(DebrisPool *pool, Vec2 centre)
         }
     }
     return created;
+}
+
+int debris_take_present_breaks(DebrisPool *pool, Vec2 *out, int capacity)
+{
+    int taken = 0;
+    for (; taken < pool->present_count && taken < capacity; taken++) {
+        out[taken] = pool->presents[taken];
+    }
+    pool->present_count = 0;
+    return taken;
 }
 
 int debris_pool_active_count(const DebrisPool *pool)

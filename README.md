@@ -218,6 +218,8 @@ src/
   projectile.[ch] snowball and thrown-cane pool
   candycane.[ch] candy canes planted in the snow, and standing in front of one
   boomerang.[ch] the golden boomerang: the one in the snow, and its flight
+  coins.[ch]     gold coins thrown out of broken presents: burst, bounce, blink
+  hud.[ch]       where the "$ amount" counter sits (shared by render and fx)
   enemy.[ch]     evil penguins: placement, walking, chasing, being thrown
   tree.[ch]      pines on the ground: random placement, size, snow, depth
   debris.[ch]    fragments of broken blocks (visual only)
@@ -446,6 +448,56 @@ ones in a stack or a mesa) is a little alive. All of it is presentation, in
 
 `make shots` writes `73_floating_presents` and `74_present_weight`.
 
+### Gold coins and money
+
+Every present Bernie breaks (a punch, a head bump, a sword, a thrown snowball
+or cane, the boomerang, a somersault landing) throws out a random number of
+**gold coins, 0 to 5** (`COIN_MAX_PER_PRESENT`, uniform), `coins.[ch]`.
+
+- **Burst:** like the present's debris they explode out of it in a fan, up and to
+  the sides (`COIN_POP_SPEED_*`, `COIN_FAN_DEGREES`), never straight down, rising
+  about 60 px before they fall under the world's gravity.
+- **Bounce:** they land on any solid thing (ground, platform, brick) and bounce
+  a couple of times (`COIN_BOUNCE` 0.55 of the landing speed: 2 to 4 bounces,
+  each lower, skidding a little sideways) before lying still. Walls bounce them
+  back; a coin that falls out of the world is forgotten.
+- **Stay:** they lie there `COIN_STAY_TIME` (10 s) and then **blink**, faster and
+  faster (6 to 14 times a second, `COIN_BLINK_TIME` 2.5 s), and are gone. **From
+  the moment they land until they vanish or are taken they keep spinning**
+  (`COIN_SPIN_REST`).
+- **Size:** the box is `COIN_SIZE` = 11 px, half of Bernie's 22.
+- **Taking:** he only has to walk (or run, or duck, or jump) into one; it counts
+  `COIN_VALUE` ($1) toward his money straight away, whatever he is doing and
+  whatever he holds. Not within `COIN_PICKUP_DELAY` (0.35 s) of leaving the
+  present, so the burst is seen. Money is kept through falls into pits and from
+  level to level; the coins are not (a new level starts with none; a fall does
+  not touch them).
+- **The counter:** `$ <amount>`, top-right of the screen, in the same 5x7
+  arcade digits as the countdown (`hud.[ch]` is its layout, shared with `fx.c`).
+  It reads the money the coins have *delivered*: a coin taken bursts into
+  sparkles and **flies, spinning, in an arc up to the counter** with a gold
+  streak behind it, and only when it lands does the number tick up, the
+  counter swelling a size and flashing white for a moment with glints orbiting
+  the `$` (`MoneyFlyer`, `fx_flyer_position`; presentation only: the real
+  `Game.money` is counted at once).
+- **Look:** `sprites.c: paint_coin`, 16 frames of a real little cylinder turning
+  about its upright axis: a bevelled face lit from the top left with an embossed
+  slot that narrows as it turns, a milled rim (light and dark rows) showing its
+  thickness, a thin edge-on frame, its back, a diagonal glint sweeping the
+  face, a four-point twinkle each time it comes round (`draw_coins` in
+  `render.c`), a warm glow, and a shadow on whatever it will land on that
+  shrinks and fades with its height (so each bounce reads as depth). In the
+  air they trail glitter; each bounce kicks up a glint and a puff; one that
+  times out goes with a little pop. `make shots` writes `76_coin_sheet.bmp`
+  (every frame), `76_coins_*` (the burst) and `77_flight_*` (flying to the counter).
+- **Sound:** each coin taken makes a "bling" like Sonic's rings (`SOUND_COIN`):
+  a G6 note, then a fifth higher (D7) that rings on, with a detuned twin that
+  shimmers and a quick tinkle two octaves up (0.42 s). Heard in alternate
+  ears, left, right, left, as the rings are, so a handful sounds like a handful.
+- **In the code:** `debris_burst_tile` also writes where a present broke into a
+  small log (`debris_take_present_breaks`), which `game_update` empties each tick
+  into `coins_burst`; no breaker needs to know about coins.
+
 ### Evil penguins
 
 `enemy.[ch]`, with the shove in `player.c` and the hits in `game.c`.
@@ -652,6 +704,7 @@ that is quiet until the first jump made that jump seem to have no sound.
 | The golden boomerang lands in his hand | a leathery slap and a quick two-note chime, G6-D7, with a glitter |
 | The golden boomerang is in the air (a loop, not an event) | a 7.5 Hz chopping hum of its two blades with a rush of air and a thin gold shimmer; louder near him, a little Doppler in the pitch |
 | An item is picked up (a planted candy cane or the boomerang; one chime for every kind of item) | a bright three-note "got it" chime, G-C-E |
+| A coin is taken (one for each; alternate ears) | a Sonic-ring "bling": a G6 note then D7 that rings on, with a shimmering detuned twin and a quick high tinkle (`SOUND_COIN`, `observe_coins` in `sfx.c`) |
 | A number of the countdown after a fall appears (5, 4, 3, 2, 1; the 5 the instant he falls) | a short, clean arcade "bleep": a C6 square wave with a quieter octave-below square, 0.13 s, always from the middle of the screen at full volume (`SOUND_COUNTDOWN`, `observe_countdown` in `sfx.c`). The fall itself also plays the "hurt" sound, since the flashing grace period begins then |
 | Bernie is hit (a penguin's shove or a snowman's ball) | a crunch and thud, then a wobbling square wave sagging from a yelp to a groan |
 

@@ -18,6 +18,7 @@
 
 #include "bernie_anim.h"
 #include "candycane.h"
+#include "coins.h"
 #include "game.h"
 #include "geometry.h"
 #include "projectile.h"
@@ -29,7 +30,8 @@ enum {
     FX_MAX_PARTICLES = 160,
     FX_MAX_DIPS = 12,       /* floating presents bearing a weight at once */
     FX_FLAKE_LAYERS = 3,    /* far, middle, near: slower and fainter when far */
-    FX_BOOM_TRAIL = 9       /* where the boomerang was, tick by tick, for its streak */
+    FX_BOOM_TRAIL = 9,      /* where the boomerang was, tick by tick, for its streak */
+    FX_MAX_FLYERS = 32      /* coins on their way to the money counter */
 };
 
 typedef struct Flake {
@@ -95,6 +97,20 @@ typedef struct SnowmanScarf {
     ScarfNode nodes[SNOWMAN_SCARF_NODES];
 } SnowmanScarf;
 
+/*
+ * A coin Bernie has just taken, flying up to the money counter in the corner
+ * of the screen (in screen pixels, not the world's). The money he has is
+ * counted at once; what the counter shows catches up as each one lands.
+ */
+typedef struct MoneyFlyer {
+    bool active;
+    Vec2 from;          /* where the coin was, on screen, when it was taken */
+    float delay;        /* seconds before it sets off (coins taken together stagger) */
+    float age;          /* seconds since it set off */
+    float life;         /* seconds the flight takes */
+    float bend;         /* -1 or +1: which way its path swings out */
+} MoneyFlyer;
+
 typedef struct Fx {
     BernieAnim bernie;                  /* his frame and his scarf */
     SnowmanScarf snow_scarves[MAX_SNOWMEN];   /* by snowman index */
@@ -133,6 +149,16 @@ typedef struct Fx {
     int boom_ticks;                     /* ticks it has been in the air */
     bool boom_item_standing;            /* it was stuck in the snow last tick */
     bool boom_was_throwing;             /* ...and he was in the throw */
+
+    /* Coins and the money counter. */
+    MoneyFlyer flyers[FX_MAX_FLYERS];
+    int money_shown;                    /* what the counter reads: lags the real sum */
+    float money_pop;                    /* 1 as a coin lands, fading to 0: swells the counter */
+    uint8_t coin_bounces[MAX_COINS];    /* bounces seen of the coin in each slot */
+    bool coin_was_active[MAX_COINS];
+    bool coin_was_taken[MAX_COINS];
+    uint8_t coin_trail[MAX_COINS];      /* ticks in the air, for the sparkle trail's rhythm */
+    Vec2 coin_last[MAX_COINS];          /* where each was last tick */
 } Fx;
 
 /* Starts the effects for a screen `view_w` pixels wide, from `seed`. */
@@ -163,6 +189,12 @@ float fx_present_lift(const Fx *fx, int col, int row);
  * Bernie and the penguins ride their present down and up.
  */
 float fx_support_lift(const Fx *fx, const TileMap *map, Rect body);
+
+/*
+ * Where `flyer` is now on the screen (pixels), on its way to the "$" of the
+ * money counter; false while it is still waiting to set off.
+ */
+bool fx_flyer_position(const Fx *fx, const MoneyFlyer *flyer, Vec2 *out);
 
 /* The present variant (see tilestyle.h) debris piece `index` came from. */
 int fx_debris_look(const Fx *fx, int index);
