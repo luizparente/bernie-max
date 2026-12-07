@@ -120,7 +120,7 @@ void platform_shutdown(Platform *platform)
 
 PlatformEvents platform_poll_events(void)
 {
-    PlatformEvents result = { false, false };
+    PlatformEvents result = { false, false, false };
     SDL_Event event;
 
     while (SDL_PollEvent(&event)) {
@@ -129,7 +129,7 @@ PlatformEvents platform_poll_events(void)
         } else if (event.type == SDL_KEYDOWN && event.key.repeat == 0) {
             switch (event.key.keysym.scancode) {
             case SDL_SCANCODE_ESCAPE:
-                result.quit = true;
+                result.escape = true;
                 break;
             case SDL_SCANCODE_F1:
                 result.toggle_debug = true;

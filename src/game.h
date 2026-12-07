@@ -78,6 +78,14 @@ bool game_init(Game *game, int view_w, uint32_t seed,
  */
 bool game_init_test_room(Game *game, int view_w);
 
+/*
+ * Starts on a world laid out by hand (the menu's): the game takes over the tiles
+ * of `map` (which is left empty) and puts Bernie's feet at `spawn`. Nothing is
+ * in it but Bernie and the tiles: the caller adds trees, snowmen, canes and the
+ * rest to the fields of the returned game.
+ */
+bool game_init_blank(Game *game, int view_w, TileMap *map, Vec2 spawn);
+
 void game_free(Game *game);
 
 /* True while Bernie is out of the game after a fall, waiting to drop back in. */

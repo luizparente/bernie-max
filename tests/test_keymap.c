@@ -38,6 +38,13 @@ static void test_modifiers_punch(void)
     }
 }
 
+/* Enter, either one, is the menu's confirm button and nothing in the game. */
+static void test_enter_confirms(void)
+{
+    CHECK(buttons_for(SDL_SCANCODE_RETURN) == (uint32_t)BUTTON_CONFIRM);
+    CHECK(buttons_for(SDL_SCANCODE_KP_ENTER) == (uint32_t)BUTTON_CONFIRM);
+}
+
 /* Holding several punch keys is still just one punch button. */
 static void test_several_punch_keys_are_one_button(void)
 {
@@ -96,6 +103,7 @@ void test_keymap(void)
 {
     test_nothing_pressed();
     test_modifiers_punch();
+    test_enter_confirms();
     test_several_punch_keys_are_one_button();
     test_shift_is_the_snow_button();
     test_modifiers_combine_with_other_buttons();

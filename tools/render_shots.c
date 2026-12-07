@@ -15,6 +15,9 @@
 #include "levels.h"
 #include "input.h"
 #include "render.h"
+#include "render_menu.h"
+#include "menu.h"
+#include "pause.h"
 #include "sprites.h"
 #include "view.h"
 
@@ -54,13 +57,20 @@ static bool scene_init(Scene *scene)
 }
 
 /* Renders the scene scaled up by SHOT_SCALE with nearest-neighbour. */
+static bool write_scaled(SDL_Surface *target, const char *dir, const char *name);
+
 static bool save_shot(SDL_Renderer *renderer, SDL_Surface *target,
                       const SpriteSheet *sheet, const Scene *scene, bool debug,
                       const char *dir, const char *name)
 {
     render_game(renderer, sheet, &scene->game, &scene->fx, debug);
     SDL_RenderPresent(renderer);
+    return write_scaled(target, dir, name);
+}
 
+/* Writes what is on the target, scaled up by SHOT_SCALE. */
+static bool write_scaled(SDL_Surface *target, const char *dir, const char *name)
+{
     SDL_Surface *scaled = SDL_CreateRGBSurfaceWithFormat(
         0, target->w * SHOT_SCALE, target->h * SHOT_SCALE, 32,
         SDL_PIXELFORMAT_RGBA32);
@@ -1701,6 +1711,138 @@ static bool shoot_level_scenes(const char *dir)
     return ok;
 }
 
+/* ---- The start menu ------------------------------------------------------------ */
+
+typedef struct MenuScene {
+    Menu menu;
+    Fx fx;
+    Input input;
+    MenuArt art;
+} MenuScene;
+
+static void menu_scene_ticks(MenuScene *scene, uint32_t buttons, bool escape, int count)
+{
+    for (int i = 0; i < count; i++) {
+        input_update(&scene->input, buttons);
+        menu_update(&scene->menu, &scene->input, escape);
+        fx_update(&scene->fx, &scene->menu.world);
+    }
+}
+
+static bool save_menu(const Canvas *canvas, MenuScene *scene, const char *dir,
+                      const char *name)
+{
+    render_menu(canvas->renderer, &canvas->sheet, &scene->menu, &scene->fx, &scene->art);
+    SDL_RenderPresent(canvas->renderer);
+    return write_scaled(canvas->target, dir, name);
+}
+
+static bool shoot_menu_at(int display_w, int display_h, const char *tag, const char *dir)
+{
+    const ViewSize view = view_fit(display_w, display_h);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    MenuScene scene;
+    memset(&scene, 0, sizeof scene);
+    bool ok = menu_init(&scene.menu, view.width, SHOT_SEED);
+    if (!ok) {
+        canvas_destroy(&canvas);
+        return false;
+    }
+    fx_init(&scene.fx, view.width, SHOT_SEED);
+    if (!menu_art_create(&scene.art, canvas.renderer, view.width)) {
+        menu_free(&scene.menu);
+        canvas_destroy(&canvas);
+        return false;
+    }
+    char name[64];
+
+    /* The title dropping in, then Bernie climbing the staircase, then settled. */
+    menu_scene_ticks(&scene, 0, false, 14);
+    snprintf(name, sizeof name, "90_menu_%s_a0_drop", tag);
+    ok = ok && save_menu(&canvas, &scene, dir, name);
+    menu_scene_ticks(&scene, 0, false, 12);
+    snprintf(name, sizeof name, "90_menu_%s_a_intro", tag);
+    ok = ok && save_menu(&canvas, &scene, dir, name);
+    menu_scene_ticks(&scene, 0, false, 70);
+    snprintf(name, sizeof name, "90_menu_%s_b_climbing", tag);
+    ok = ok && save_menu(&canvas, &scene, dir, name);
+    menu_scene_ticks(&scene, 0, false, 400);
+    snprintf(name, sizeof name, "90_menu_%s_c_start", tag);
+    ok = ok && save_menu(&canvas, &scene, dir, name);
+
+    /* Down to the middle entry, mid-hop and settled. */
+    menu_scene_ticks(&scene, BUTTON_DOWN, false, 1);
+    menu_scene_ticks(&scene, 0, false, 22);
+    snprintf(name, sizeof name, "90_menu_%s_d_hop", tag);
+    ok = ok && save_menu(&canvas, &scene, dir, name);
+    menu_scene_ticks(&scene, 0, false, 200);
+    snprintf(name, sizeof name, "90_menu_%s_e_how_to", tag);
+    ok = ok && save_menu(&canvas, &scene, dir, name);
+
+    menu_scene_ticks(&scene, BUTTON_DOWN, false, 1);
+    menu_scene_ticks(&scene, 0, false, 200);
+    snprintf(name, sizeof name, "90_menu_%s_f_quit", tag);
+    ok = ok && save_menu(&canvas, &scene, dir, name);
+
+    /* The controls page. */
+    menu_scene_ticks(&scene, BUTTON_UP, false, 1);
+    menu_scene_ticks(&scene, 0, false, 200);
+    menu_scene_ticks(&scene, BUTTON_CONFIRM, false, 1);
+    menu_scene_ticks(&scene, 0, false, 30);
+    snprintf(name, sizeof name, "90_menu_%s_g_controls", tag);
+    ok = ok && save_menu(&canvas, &scene, dir, name);
+
+    menu_art_destroy(&scene.art);
+    menu_free(&scene.menu);
+    canvas_destroy(&canvas);
+    return ok;
+}
+
+/* The pause menu over the game, on each entry. */
+static bool shoot_pause(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    Scene scene = { .view_w = view.width };
+    bool ok = scene_init(&scene);
+    if (ok) {
+        scene_ticks(&scene, BUTTON_RIGHT, 40);
+        Pause pause;
+        pause_open(&pause);
+        Input input = { 0, 0, 0 };
+        for (int i = 0; i < 30; i++) {
+            input_update(&input, 0);
+            pause_update(&pause, &input, false);
+        }
+        render_game(canvas.renderer, &canvas.sheet, &scene.game, &scene.fx, false);
+        render_pause(canvas.renderer, view.width, &pause);
+        SDL_RenderPresent(canvas.renderer);
+        ok = write_scaled(canvas.target, dir, "91_pause_continue");
+        input_update(&input, BUTTON_DOWN);
+        pause_update(&pause, &input, false);
+        render_game(canvas.renderer, &canvas.sheet, &scene.game, &scene.fx, false);
+        render_pause(canvas.renderer, view.width, &pause);
+        SDL_RenderPresent(canvas.renderer);
+        ok = ok && write_scaled(canvas.target, dir, "91_pause_main_menu");
+        game_free(&scene.game);
+    }
+    canvas_destroy(&canvas);
+    return ok;
+}
+
+static bool shoot_menus(const char *dir)
+{
+    return shoot_menu_at(1920, 1080, "1920", dir) &&
+           shoot_menu_at(MIN_SCREEN_W * 4, SCREEN_H * 4, "256", dir) &&
+           shoot_pause(dir);
+}
+
 int main(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : "build/shots";
@@ -1735,6 +1877,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_coin_sheet(dir);
     ok = ok && shoot_terrace_levels(dir);
     ok = ok && shoot_tree_scenes(dir);
+    ok = ok && shoot_menus(dir);
 
     SDL_Quit();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

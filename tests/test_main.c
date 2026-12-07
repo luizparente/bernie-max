@@ -39,6 +39,10 @@ int main(void)
     RUN_SUITE(test_player);
     RUN_SUITE(test_boomerang);
     RUN_SUITE(test_coins);
+    RUN_SUITE(test_menu);
+    RUN_SUITE(test_font);
+    RUN_SUITE(test_pause);
+    RUN_SUITE(test_title);
 
     printf("\n%d checks, %d failed\n", g_test_checks, g_test_failures);
     return g_test_failures == 0 ? 0 : 1;

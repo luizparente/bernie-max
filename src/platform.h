@@ -22,7 +22,8 @@ typedef struct Platform {
 
 /* One-shot requests collected while draining the OS event queue. */
 typedef struct PlatformEvents {
-    bool quit;
+    bool quit;          /* the window was closed */
+    bool escape;        /* Esc went down: what it means is up to the screen */
     bool toggle_debug;
 } PlatformEvents;
 

@@ -24,6 +24,7 @@ static const Binding k_bindings[] = {
                       SDL_SCANCODE_LCTRL, SDL_SCANCODE_RCTRL,
                       SDL_SCANCODE_LALT, SDL_SCANCODE_RALT } },
     { BUTTON_SNOW,  { SDL_SCANCODE_LSHIFT, SDL_SCANCODE_RSHIFT } },
+    { BUTTON_CONFIRM, { SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER } },
 };
 
 static bool any_key_down(const uint8_t *keys, const Binding *binding)

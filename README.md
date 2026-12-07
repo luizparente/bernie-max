@@ -18,10 +18,11 @@ make SAN=1 test   # same, under AddressSanitizer + UBSan
 make dump SEED=7 DIFFICULTY=0.5   # print a generated level as ASCII
 ```
 
-`./build/bernie-max --seed N --difficulty D` plays a given level at a given
-difficulty (0 gentle, 1 demanding, default 0.5). Without `--seed` every run is
-different. Each level's seed is printed when it starts, so a good one can be
-replayed.
+The game opens on its **start menu** (see below). `./build/bernie-max --seed N
+--difficulty D` plays a given level at a given difficulty (0 gentle, 1
+demanding, default 0.5) once START GAME is chosen; add `--no-menu` to skip the
+menu and play at once. Without `--seed` every run is different. Each level's
+seed is printed when it starts, so a good one can be replayed.
 
 ## Controls
 
@@ -34,7 +35,8 @@ replayed.
 | Punch forward (breaks presents) | X, J, Ctrl, Alt (either side) |
 | Scoop and throw snow (hold; snowy ground only). In front of a candy cane: grab it and throw it instead. With a cane in hand: throw it (press; also in mid-air). With the golden boomerang: throw it (press; also in mid-air) | Shift (either side) |
 | Hitbox / grid overlay | F1 |
-| Quit | Esc |
+| Pause (the pause menu: Continue / Main menu; Esc again continues) | Esc |
+| In the menu: choose an entry / confirm / back or quit | Up, Down (W, S) / Enter, Space, Z, X, J, Ctrl, Alt / Esc |
 
 The game always runs fullscreen. The picture is scaled by a whole number (every
 game pixel is an exact square, nothing is stretched or blurred) and the logical
@@ -220,6 +222,10 @@ src/
   boomerang.[ch] the golden boomerang: the one in the snow, and its flight
   coins.[ch]     gold coins thrown out of broken presents: burst, bounce, blink
   hud.[ch]       where the "$ amount" counter sits (shared by render and fx)
+  font.[ch]      the 5x7 bitmap font (letters, digits, a few marks)
+  title.[ch]     the "BERNIE MAX" logo: chrome letters, extrusion, snow, icicles, shine
+  pause.[ch]     the in-game pause menu: Continue / Main menu
+  menu.[ch]      the start menu: a world of the game's own parts, entries, Bernie's autopilot
   enemy.[ch]     evil penguins: placement, walking, chasing, being thrown
   tree.[ch]      pines on the ground: random placement, size, snow, depth
   debris.[ch]    fragments of broken blocks (visual only)
@@ -244,8 +250,10 @@ src/
   sprites.[ch]   ASCII pixel art + painted terrain -> texture atlas
   backdrop.[ch]  sky, stars, aurora, parallax scenery
   lighting.[ch]  dithered glows and the vignette
-  render.[ch]    draws a Game and its effects
-  main.c         fixed-timestep loop
+  render.[ch]    draws a Game and its effects (render_world: just the world)
+  text.[ch]      draws the bitmap font: outline, shaded face, extrusion
+  render_menu.[ch] draws the start menu over its world; the fade
+  main.c         the menu loop, then the fixed-timestep game loop
 tests/           unit tests (one suite per module)
 tools/           render_shots.c: headless screenshots; dump_level.c: ASCII levels;
                  render_sounds.c: the effects as WAV files
@@ -447,6 +455,59 @@ ones in a stack or a mesa) is a little alive. All of it is presentation, in
   back up. It rises again when they step off.
 
 `make shots` writes `73_floating_presents` and `74_present_weight`.
+
+### The start menu
+
+The game opens on a menu built from the game's own parts, so none of its art is
+redrawn (`menu.[ch]`, `render_menu.c`). Its world is a real `Game`
+(`game_init_blank`) drawn by the game's own renderer (`render_world`): the
+night-sky backdrop, the brick tiles, a friendly snowman, a candy cane, a pile of
+presents, pines, and **Bernie himself**, with his own frames, jump, landing
+squash and flapping scarf. The three entries, START GAME, HOW TO PLAY and QUIT,
+are a staircase of brick slabs climbing to the right, each carrying its label;
+Bernie stands on the chosen one and, as the choice moves, **hops there by
+himself**: a small autopilot presses his buttons (walk to the foot of the next
+slab, jump straight up, then over onto it; off the end to go down), so what is
+on screen is the real jump physics, and his jumps and landings make the game's
+own sounds. Up/Down (wrapping) move the choice with a bleep (the countdown's);
+Enter, Space, Z, X, J, Ctrl or Alt choose with the pickup chime.
+
+- **START GAME:** Bernie jumps for joy, the screen fades to black (about 0.9 s),
+  and the game starts, fading in. Whatever key chose it is not counted as a first
+  jump.
+- **HOW TO PLAY:** the controls over the dimmed scene; Enter or Esc closes it.
+- **QUIT** (or Esc on the first page): fades and exits (Esc in the game pauses instead).
+- **The logo:** "BERNIE MAX" is not in the 5x7 font (that is for the counters and
+  labels: `font.[ch]`, drawn by `text.[ch]`) but in a display face of its own,
+  built pixel by pixel (`title.[ch]`, no SDL; `render_menu.c` puts it on screen).
+  Each letter is a few rounded boxes and thick strokes rasterised at the size the
+  screen allows (28, 34 or 38 px tall) and dressed like an 80s arcade logo: a
+  **chrome face** (bright sky, a hard horizon half way down, a light reflection
+  under it, a bevel catching the light on the upper left; BERNIE in ice, MAX in
+  red-hot metal), a **solid extrusion** (crimson under the ice, deep blue under
+  the fire), **snow piled on every top** (drifting in height) and **icicles**
+  hanging from the undersides, a dark outline and a dithered coloured halo. The
+  letters **rain down one after another**, bounce twice and each lands in a burst
+  of snow; a **double-stripe shine sweeps across it** every five seconds and
+  glints twinkle on the tops. Under it "AND THE RESCUE OF SANTA CLAUS" is in the
+  5x7 font made italic (`TextStyle.slant`), in gold, climbing a little to the
+  right. Bernie drops in from the top of the screen onto the lowest slab, and the
+  chosen slab takes a breathing gold wash, a glow
+  and blinking arrowheads (there is no caption: the entries speak for
+  themselves). All of it is real game assets. It fits any screen width: the
+  staircase is centred and the scenery only appears where there is room.
+- **The pause menu:** in the game Esc freezes everything (the game, its effects
+  and the boomerang's whirr; the music goes on) and shows PAUSED over the dimmed
+  frame with CONTINUE and MAIN MENU (`pause.[ch]`, `render_pause`). Up/Down move,
+  Enter/jump/punch choose, Esc again is Continue. MAIN MENU drops the game and
+  shows the start menu again; START GAME there begins a new game (a new level,
+  unless `--seed` was given), and QUIT leaves. Closing the window quits from
+  anywhere. A key still held from the choice is not counted as a new press by the
+  menu or the game.
+- **No menu logic in the game:** `menu_update` only needs `Input` and Esc;
+  `main.c` runs the menu loop, then the game loop. `make shots` writes
+  `90_menu_*` (every entry, mid-hop, the controls page, at 1920x1080 and at the
+  narrowest 256 px).
 
 ### Gold coins and money
 

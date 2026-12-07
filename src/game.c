@@ -107,6 +107,26 @@ bool game_init_test_room(Game *game, int view_w)
     return true;
 }
 
+bool game_init_blank(Game *game, int view_w, TileMap *map, Vec2 spawn)
+{
+    if (map->tiles == NULL) {
+        return false;
+    }
+    memset(game, 0, sizeof *game);
+    game->view_w = view_w;
+    game->map = *map;
+    map->tiles = NULL;
+    map->cols = 0;
+    map->rows = 0;
+    game->spawn = spawn;
+    enemies_clear(&game->enemies);
+    canes_clear(&game->canes);
+    snowmen_clear(&game->snowmen);
+    trees_clear(&game->trees);
+    reset_run(game);
+    return true;
+}
+
 void game_free(Game *game)
 {
     tilemap_free(&game->map);

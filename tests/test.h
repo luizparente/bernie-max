@@ -58,5 +58,9 @@ void test_sfx(void);
 void test_player(void);
 void test_boomerang(void);
 void test_coins(void);
+void test_menu(void);
+void test_font(void);
+void test_pause(void);
+void test_title(void);
 
 #endif /* BERNIE_TEST_H */

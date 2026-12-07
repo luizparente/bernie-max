@@ -11,6 +11,7 @@
 #include "paint.h"
 #include "player.h"
 #include "projectile.h"
+#include "text.h"
 #include "tilemap.h"
 
 /* How strong (of 255) a floating present's glow is: a hint, not a lamp. */
@@ -1565,66 +1566,17 @@ static void draw_shooting_star(SDL_Renderer *renderer, const ShootingStar *s)
  * a dark outline and a bright face under a lighter top edge. Each number pops
  * in a little larger and settles. (Only digits: there is no other text.)
  */
+/* One counter glyph (a digit, or GLYPH_DOLLAR) with its top-left at (x, y), each
+ * bitmap pixel `scale` px square: the font of font.h, an outline, a face and a
+ * lighter top edge. */
 enum { GLYPH_DOLLAR = 10 };         /* after the ten digits */
 
-static const char *const k_digit_rows[11][7] = {
-    { "01110", "10001", "10011", "10101", "11001", "10001", "01110" },
-    { "00100", "01100", "00100", "00100", "00100", "00100", "01110" },
-    { "01110", "10001", "00001", "00010", "00100", "01000", "11111" },
-    { "11110", "00001", "00001", "01110", "00001", "00001", "11110" },
-    { "00010", "00110", "01010", "10010", "11111", "00010", "00010" },
-    { "11111", "10000", "11110", "00001", "00001", "10001", "01110" },
-    { "00110", "01000", "10000", "11110", "10001", "10001", "01110" },
-    { "11111", "00001", "00010", "00100", "01000", "01000", "01000" },
-    { "01110", "10001", "10001", "01110", "10001", "10001", "01110" },
-    { "01110", "10001", "10001", "01111", "00001", "00010", "01100" },
-    { "00100", "01111", "10100", "01110", "00101", "11110", "00100" }   /* $ */
-};
-
-enum { DIGIT_COLS = 5, DIGIT_ROWS = 7 };
-
-/* One glyph (a digit, or GLYPH_DOLLAR) with its top-left at (x, y), each bitmap
- * pixel `scale` px square. */
 static void draw_digit(SDL_Renderer *renderer, int digit, int x, int y, float scale,
                        uint32_t outline, uint32_t face, uint32_t top)
 {
-    for (int pass = 0; pass < 2; pass++) {
-        for (int row = 0; row < DIGIT_ROWS; row++) {
-            for (int col = 0; col < DIGIT_COLS; col++) {
-                if (k_digit_rows[digit][row][col] != '1') {
-                    continue;
-                }
-                if (pass == 0) {
-                    /* The outline: the pixel grown by one screen pixel all round. */
-                    SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(outline),
-                                           (Uint8)rgb_g(outline),
-                                           (Uint8)rgb_b(outline), 255);
-                    const int grow = scale >= 5.0f ? 2 : 1;
-                    const int left = x + (int)lroundf((float)col * scale);
-                    const int top_edge = y + (int)lroundf((float)row * scale);
-                    const int right = x + (int)lroundf((float)(col + 1) * scale);
-                    const int bottom = y + (int)lroundf((float)(row + 1) * scale);
-                    const SDL_Rect grown = { left - grow, top_edge - grow,
-                                             right - left + 2 * grow,
-                                             bottom - top_edge + 2 * grow };
-                    SDL_RenderFillRect(renderer, &grown);
-                } else {
-                    const bool edge = row == 0 || k_digit_rows[digit][row - 1][col] != '1';
-                    const uint32_t colour = edge ? top : face;
-                    SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(colour),
-                                           (Uint8)rgb_g(colour), (Uint8)rgb_b(colour),
-                                           255);
-                    const int left = x + (int)lroundf((float)col * scale);
-                    const int top_edge = y + (int)lroundf((float)row * scale);
-                    const SDL_Rect box = {
-                        left, top_edge,
-                        x + (int)lroundf((float)(col + 1) * scale) - left,
-                        y + (int)lroundf((float)(row + 1) * scale) - top_edge };
-                    SDL_RenderFillRect(renderer, &box);
-                }
-            }
-        }
-    }
+    const TextStyle style = text_style_plain(outline, face, top);
+    text_draw_glyph(renderer, digit == GLYPH_DOLLAR ? '$' : (char)('0' + digit), x,
+                    y, scale, &style);
 }
 
 static void draw_respawn_countdown(SDL_Renderer *renderer, const Game *game,
@@ -1642,11 +1594,11 @@ static void draw_respawn_countdown(SDL_Renderer *renderer, const Game *game,
     char text[12];
     const int length = SDL_snprintf(text, sizeof text, "%d", seconds);
     const int gap = scale;
-    const int width = length * DIGIT_COLS * scale + (length - 1) * gap;
+    const int width = length * FONT_W * scale + (length - 1) * gap;
     const int x0 = (view_w - width) / 2;
-    const int y0 = (SCREEN_H - DIGIT_ROWS * scale) / 2 - 8;
+    const int y0 = (SCREEN_H - FONT_H * scale) / 2 - 8;
     for (int i = 0; i < length; i++) {
-        draw_digit(renderer, text[i] - '0', x0 + i * (DIGIT_COLS * scale + gap), y0,
+        draw_digit(renderer, text[i] - '0', x0 + i * (FONT_W * scale + gap), y0,
                    (float)scale, 0x1a1033u, 0xffc83au, 0xfff3a8u);
     }
 }
@@ -1793,8 +1745,8 @@ static void draw_money(SDL_Renderer *renderer, const SpriteSheet *sheet,
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 }
 
-void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                 const Game *game, const Fx *fx, bool debug_overlay)
+void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                  const Game *game, const Fx *fx)
 {
     const int view_w = sheet->view_w;
     const int camera_px = to_pixel(game->camera.x);
@@ -1872,6 +1824,15 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
     }
 
     draw_snowfall(renderer, fx, camera_px, SNOW_IN_FRONT);
+}
+
+void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                 const Game *game, const Fx *fx, bool debug_overlay)
+{
+    const int view_w = sheet->view_w;
+    const int origin_x = -to_pixel(game->camera.x);
+
+    render_world(renderer, sheet, game, fx);
     draw_respawn_countdown(renderer, game, view_w);
     draw_money(renderer, sheet, fx, view_w);
 

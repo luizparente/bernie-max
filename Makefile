@@ -32,10 +32,10 @@ SDL_LIBS   := $(shell $(PKG_CONFIG) --libs sdl2)
 ENGINE_SRC := src/rng.c src/input.c src/tilemap.c src/physics.c src/projectile.c \
               src/debris.c src/player.c src/levels.c src/levelgen.c src/camera.c \
               src/game.c src/view.c src/fx.c src/bernie_anim.c src/candycane.c src/enemy.c src/tree.c src/scarf.c src/snowman.c \
-              src/synth.c src/sfx.c src/music.c src/boomerang.c src/coins.c src/hud.c
+              src/synth.c src/sfx.c src/music.c src/boomerang.c src/coins.c src/hud.c src/font.c src/menu.c src/pause.c src/title.c
 # Platform layer: window, input sampling, sprites, drawing.
 PLATFORM_SRC := src/platform.c src/sprites.c src/render.c src/backdrop.c \
-                src/lighting.c src/paint.c src/audio.c
+                src/lighting.c src/paint.c src/audio.c src/text.c src/render_menu.c
 
 # The key bindings are data that needs only SDL's scancode header, so the tests
 # can cover them without linking SDL.
