@@ -801,7 +801,7 @@ static void test_fireworks_go_off_while_the_stage_is_won(void)
     Game game;
     Fx fx;
     Input input = { 0, 0, 0 };
-    CHECK(game_init_stage(&game, VIEW_W, stage));
+    CHECK(game_init_stage(&game, VIEW_W, stage, 1u));
     fx_init(&fx, VIEW_W, 1u);
     step(&game, &fx, &input, 0, 30);
     CHECK(count_kind(&fx, PARTICLE_SPARKLE) == 0 || count_kind(&fx, PARTICLE_SPARKLE) < 4);

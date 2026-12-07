@@ -17,8 +17,8 @@ static const MapNode k_nodes[] = {
 static const MapPath k_paths[] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 2, 4 }, { 2, 5 } };
 static const WorldDef k_world = { "test", "TEST", k_nodes, 6, k_paths, 5, 0 };
 static const Stage k_stages[5] = {
-    { "a", "ONE", 1u, 0.0f }, { "b", "TWO", 2u, 0.5f }, { "c", "THREE", 3u, 1.0f },
-    { "d", "FOUR", 4u, 0.5f }, { "e", "FIVE", 5u, 0.5f },
+    { "a", "ONE", 0.0f, false }, { "b", "TWO", 0.5f, false }, { "c", "THREE", 1.0f, false },
+    { "d", "FOUR", 0.5f, false }, { "e", "FIVE", 0.5f, false },
 };
 static const StageList k_list = { k_stages, 5 };
 
@@ -147,28 +147,20 @@ static void test_he_waits_where_he_last_played(void)
     worldmap_free(&rig.map);
 }
 
-static void test_the_map_is_dressed_only_where_there_is_room(void)
+static void test_the_map_needs_no_scenery_of_its_own_at_any_width(void)
 {
-    Rig narrow;
-    Progress progress;
-    progress_init(&progress);
-    rig_init(&narrow, 256, &progress);
-    CHECK(narrow.map.world.trees.items[0].active == false);
-    CHECK(narrow.map.world.snowmen.items[0].active == false);
-    worldmap_free(&narrow.map);
-
-    Rig wide;
-    rig_init(&wide, 480, &progress);
-    CHECK(wide.map.world.trees.items[0].active);
-    /* Nothing stands on the board itself. */
-    for (int i = 0; i < MAX_TREES; i++) {
-        const Tree *tree = &wide.map.world.trees.items[i];
-        if (tree->active) {
-            CHECK(tree->base.x < (float)wide.map.offset_x ||
-                  tree->base.x > (float)(wide.map.offset_x + MAP_BOARD_W));
+    /* The sea fills a wide screen, so there is nothing to place: the world stays blank. */
+    for (size_t w = 0; w < sizeof k_widths / sizeof k_widths[0]; w++) {
+        Rig rig;
+        Progress progress;
+        progress_init(&progress);
+        rig_init(&rig, k_widths[w], &progress);
+        for (int i = 0; i < MAX_TREES; i++) {
+            CHECK(!rig.map.world.trees.items[i].active);
         }
+        CHECK(!rig.map.world.snowmen.items[0].active);
+        worldmap_free(&rig.map);
     }
-    worldmap_free(&wide.map);
 }
 
 /* ---- Walking --------------------------------------------------------------------------- */
@@ -574,6 +566,158 @@ static void test_leaving_a_stage_for_the_map_puts_him_back_where_he_chose_it(voi
     worldmap_free(&rig.map);
 }
 
+/* ---- Bends, heading, stages not built yet --------------------------------------------------- */
+
+/* 0 - 1 - bend - bend - 2, with the bends turning the road up and across. */
+static const MapNode k_bend_nodes[] = {
+    { 0, 40, 150 }, { 1, 90, 150 }, { MAP_NO_STAGE, 130, 150 }, { MAP_NO_STAGE, 130, 100 },
+    { 2, 190, 100 },
+};
+static const MapPath k_bend_paths[] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 } };
+static const WorldDef k_bend_world = { "bends", "BENDS", k_bend_nodes, 5, k_bend_paths, 4, 0 };
+
+static void test_a_bend_is_walked_through_without_stopping(void)
+{
+    CHECK(world_valid(&k_bend_world, &k_list));
+    CHECK(world_bend_onward(&k_bend_world, 2, 1) == 3);
+    CHECK(world_bend_onward(&k_bend_world, 2, 3) == 1);
+    CHECK(world_bend_onward(&k_bend_world, 3, 2) == 4);
+    CHECK(world_bend_onward(&k_bend_world, 1, 0) == MAP_NO_NODE);    /* a stage is no bend */
+    CHECK(world_bend_onward(&k_world, 2, 1) == MAP_NO_NODE);         /* a four-way crossing is none */
+    CHECK(world_bend_onward(&k_bend_world, 9, 0) == MAP_NO_NODE);
+
+    Progress progress = cleared(0, 1);
+    WorldMap map;
+    CHECK(worldmap_init(&map, &k_bend_world, &k_list, &progress, 480));
+    Input input = { 0, 0, 0 };
+    map.node = 1;
+    input_update(&input, BUTTON_RIGHT);
+    worldmap_update(&map, &input, false);
+    CHECK(map.to == 2);
+    CHECK(worldmap_focus_node(&map) == 4);                           /* the caption looks through both bends */
+    CHECK(worldmap_heading(&map) == MAP_DIR_RIGHT);
+
+    int arrivals = 0;
+    bool turned_up = false;
+    int ticks = 0;
+    while (!worldmap_standing(&map) && ticks < 1000) {
+        input_update(&input, 0);
+        worldmap_update(&map, &input, false);
+        arrivals += (map.events & WORLDMAP_EVENT_ARRIVE) != 0u ? 1 : 0;
+        turned_up = turned_up || worldmap_heading(&map) == MAP_DIR_UP;
+        ticks++;
+    }
+    CHECK(worldmap_standing(&map) && map.node == 4);                 /* one key took him all the way */
+    CHECK(arrivals == 1);                                            /* and he arrived only once */
+    CHECK(turned_up);
+    CHECK(worldmap_heading(&map) == MAP_DIR_RIGHT);
+    const Vec2 at = worldmap_bernie_feet(&map);
+    const Vec2 spot = worldmap_node_feet(&map, 4);
+    CHECK(at.x == spot.x && at.y == spot.y);
+    /* The same length of road takes the same time as walking each bit. */
+    const float total = 40.0f + 50.0f + 60.0f;
+    CHECK_NEAR((float)ticks + 1.0f, total / (MAP_WALK_SPEED * TICK_DT), 3.0);
+    worldmap_free(&map);
+}
+
+static void test_he_stops_at_a_bend_when_the_road_beyond_is_closed(void)
+{
+    /* Everything is open, but say the end of the road were shut (an edited save): he stops at the bend. */
+    Progress progress = cleared(0, 1);
+    WorldMap map;
+    CHECK(worldmap_init(&map, &k_bend_world, &k_list, &progress, 480));
+    map.open[4] = false;
+    Input input = { 0, 0, 0 };
+    map.node = 1;
+    input_update(&input, BUTTON_RIGHT);
+    worldmap_update(&map, &input, false);
+    CHECK(map.to == 2);
+    for (int i = 0; i < 600 && !worldmap_standing(&map); i++) {
+        input_update(&input, 0);
+        worldmap_update(&map, &input, false);
+    }
+    CHECK(worldmap_standing(&map));
+    CHECK(map.node == 3);                                            /* the last bend before the shut road */
+    worldmap_free(&map);
+}
+
+static void test_he_turns_back_through_a_bend(void)
+{
+    Progress progress = cleared(0, 1);
+    WorldMap map;
+    CHECK(worldmap_init(&map, &k_bend_world, &k_list, &progress, 480));
+    Input input = { 0, 0, 0 };
+    map.node = 1;
+    input_update(&input, BUTTON_RIGHT);
+    worldmap_update(&map, &input, false);
+    for (int i = 0; i < 8; i++) {
+        input_update(&input, 0);
+        worldmap_update(&map, &input, false);
+    }
+    input_update(&input, BUTTON_LEFT);                               /* change of mind on the first road */
+    worldmap_update(&map, &input, false);
+    CHECK(map.to == 1 && worldmap_heading(&map) == MAP_DIR_LEFT);
+    for (int i = 0; i < 400 && !worldmap_standing(&map); i++) {
+        input_update(&input, 0);
+        worldmap_update(&map, &input, false);
+    }
+    CHECK(worldmap_standing(&map) && map.node == 1);
+    worldmap_free(&map);
+}
+
+static void test_he_faces_the_way_he_last_walked_and_front_when_he_has_not(void)
+{
+    Rig rig;
+    rig_fresh(&rig);
+    CHECK(worldmap_heading(&rig.map) == MAP_DIR_DOWN);
+    worldmap_free(&rig.map);
+    Progress progress = cleared(0, 1);
+    rig_init(&rig, 480, &progress);                                  /* on node 1 with everything open */
+    wait(&rig, 3);
+    tap(&rig, BUTTON_UP);
+    CHECK(worldmap_heading(&rig.map) == MAP_DIR_UP);
+    wait_to_arrive(&rig, 1000);
+    tap(&rig, BUTTON_RIGHT);
+    CHECK(worldmap_heading(&rig.map) == MAP_DIR_RIGHT);
+    worldmap_free(&rig.map);
+}
+
+static void test_a_stage_that_is_not_built_yet_can_be_walked_to_but_not_entered(void)
+{
+    static const Stage soon[2] = {
+        { "a", "ONE", 0.0f, false }, { "b", "TWO", 0.5f, true },
+    };
+    static const MapNode nodes[] = { { 0, 40, 100 }, { 1, 100, 100 } };
+    static const MapPath paths[] = { { 0, 1 } };
+    static const WorldDef world = { "soon", "SOON", nodes, 2, paths, 1, 0 };
+    const StageList list = { soon, 2 };
+    Progress progress = cleared(0, -1);
+    WorldMap map;
+    CHECK(worldmap_init(&map, &world, &list, &progress, 480));
+    Input input = { 0, 0, 0 };
+    input_update(&input, BUTTON_RIGHT);
+    worldmap_update(&map, &input, false);
+    for (int i = 0; i < 300 && !worldmap_standing(&map); i++) {
+        input_update(&input, 0);
+        worldmap_update(&map, &input, false);
+    }
+    CHECK(worldmap_standing(&map) && map.node == 1);                 /* he can walk to it */
+
+    input_update(&input, 0);
+    worldmap_update(&map, &input, false);
+    input_update(&input, BUTTON_CONFIRM);
+    worldmap_update(&map, &input, false);
+    CHECK((map.events & WORLDMAP_EVENT_BLOCKED) != 0u);              /* the "not yet" bleep */
+    CHECK((map.events & WORLDMAP_EVENT_ENTER) == 0u);
+    CHECK(map.leaving == WORLDMAP_OUTCOME_NONE && map.leaving_ticks == 0);
+    for (int i = 0; i < 100; i++) {
+        input_update(&input, 0);
+        worldmap_update(&map, &input, false);
+    }
+    CHECK(map.outcome == WORLDMAP_OUTCOME_NONE);
+    worldmap_free(&map);
+}
+
 static void test_the_map_is_deterministic(void)
 {
     Rig a;
@@ -622,7 +766,7 @@ void test_worldmap(void)
 {
     test_it_builds_at_every_screen_width();
     test_he_waits_where_he_last_played();
-    test_the_map_is_dressed_only_where_there_is_room();
+    test_the_map_needs_no_scenery_of_its_own_at_any_width();
     test_a_closed_path_bumps_him_back_once_per_press();
     test_an_open_path_is_walked_at_the_walking_speed();
     test_he_looks_and_walks_the_way_he_goes();
@@ -641,6 +785,11 @@ void test_worldmap(void)
     test_the_unlock_sound_comes_once_when_the_path_starts_to_draw();
     test_clearing_a_stage_again_opens_nothing_new();
     test_leaving_a_stage_for_the_map_puts_him_back_where_he_chose_it();
+    test_a_bend_is_walked_through_without_stopping();
+    test_he_stops_at_a_bend_when_the_road_beyond_is_closed();
+    test_he_turns_back_through_a_bend();
+    test_he_faces_the_way_he_last_walked_and_front_when_he_has_not();
+    test_a_stage_that_is_not_built_yet_can_be_walked_to_but_not_entered();
     test_the_map_is_deterministic();
     test_the_sounds_are_each_their_own();
     test_every_caption_can_be_written();

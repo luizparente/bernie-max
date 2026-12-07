@@ -244,7 +244,7 @@ world/         the level and the simulation that runs it
   level_boomerang.[ch] the guaranteed golden boomerang beside a snowman
   level_limits.c       what the jump can clear (declared in levelgen.h)
   level_params.c       parameters for a difficulty, and clamping edited ones (declared in levelgen.h)
-  stage.[ch]     a Stage (key, name, fixed seed, difficulty): the table of the game's stages and the level parameters of each
+  stage.[ch]     a Stage (key, name, difficulty, coming_soon; its seed is rolled on every entry): the table of the game's stages and the level parameters of each
   worlds.[ch]    the world map as a graph: nodes (a stage or a crossing, feet position on a 256 px board), paths, the open/closed rules; the table of worlds
   progress.[ch]  which stages are cleared (a bit set) and the one played last
   savefile.[ch]  `.bernie-max.json`: parse, format, load, store (atomic: temporary file + rename); the "world_map" setting and the progress
@@ -303,7 +303,11 @@ render/        drawing (SDL2)
   draw_<thing>.[ch] one file per thing that is drawn (tiles, trees, snowman, penguins, player, particles, money, ...); draw_util has the shared helpers
   render_menu.[ch] draws the start menu and the pause menu over their worlds; the fade
   menu_style.[ch]  the menu look shared by every menu screen: colours, gradient, panel, blink
-  render_worldmap.[ch] draws the world map: the snow board, stone slabs, candy-cane trails, flags, padlocks, caption
+  map_land.[ch]  the world map's island, sea, cliff and ground patches, painted once
+  map_props.[ch] the world map's atlas: procedural landmarks, trees, markers, flag
+  map_scenery.[ch] where the map's props stand (kept clear of roads and markers)
+  map_bernie.[ch] mini Bernie, 12x12 frames for the map only
+  render_worldmap.[ch] draws the world map (land, sea, roads, props and markers sorted by their feet, mini Bernie, caption)
   backdrop.[ch]  sky, stars, aurora, parallax scenery
   lighting.[ch]  dithered glows and the vignette
   paint.[ch]     pixel painting helpers: colour mixing, Bayer dithering
@@ -564,7 +568,7 @@ Enter, Space, Z, X, J, Ctrl or Alt choose with the pickup chime.
   staircase is centred and the scenery only appears where there is room.
 - **The pause menu:** in the game Esc freezes everything (the game, its effects
   and the boomerang's whirr; the music goes on) and shows PAUSED over the dimmed
-  frame with CONTINUE and MAIN MENU (and STAGE MAP between them in a stage chosen
+  frame with CONTINUE and MAIN MENU (and MAP between them in a stage chosen
   from the map; `pause.[ch]`, `render_pause`). Up/Down move,
   Enter/jump/punch choose, Esc again is Continue. MAIN MENU drops the game and
   shows the start menu again; START GAME there begins a new game (a new level,
@@ -578,25 +582,48 @@ Enter, Space, Z, X, J, Ctrl or Alt choose with the pickup chime.
 
 ### The world map
 
-START GAME opens a **map** to choose the level to play, like Super Mario Bros. 3's:
-a diorama on a snowy board, in the game's own parts. Each stage is a **stone slab**
-(the brick sprites) with its number; **candy-cane trails** join them; a cleared
-stage has a green flag; a stage not yet open is tinted and has a padlock. Bernie
-stands on a slab and **walks** along the trails with the arrow keys (a free-roaming
-graph, not a line: the world is a list of nodes and paths, so it may branch and
-cross). A path in the direction pressed walks him there at `MAP_WALK_SPEED`;
-pressing the other way turns him round mid-path; a closed path bumps him back with
-a low bleep. Enter, jump or punch **plays the stage** he stands on: he hops for joy,
-the screen fades (`MAP_LEAVE_SECONDS`, `MAP_FADE_SECONDS`) and the stage starts.
-Esc goes back to the start menu. Cleared stages can be played again.
+START GAME opens a **map** to choose the level to play, in the spirit of Super Mario
+World's overworld: a snowy island floating in a dithered arctic sea (the sea fills the
+whole screen, whatever its width; the island is a 256 px board in the middle), with a
+landmark for each of the twenty stages (an ice cave, gingerbread houses, the elf
+workshop, a frozen wreck, a clocktower, a frozen waterfall, a keep, Santa's tower in
+the middle ...). Each stage is a flat **marker** on a sand road: green with a red flag
+when it is open, a dim stone disc when it is not yet; roads draw themselves in when a
+stage is cleared. Bernie is shown as a **mini Bernie, half his size** (12x12,
+`render/map_bernie.c`), seen from the front, back or side according to the way he walks,
+with a walk cycle, and a hop when he is cheering. He **walks** along the roads with the
+arrow keys (a free-roaming graph: the world is a list of nodes and paths). A road in
+the direction pressed walks him there at `MAP_WALK_SPEED`; pressing the other way turns
+him round mid-road; a closed road bumps him back with a low bleep. A **bend** (a node
+with no stage and exactly two roads) is walked through without stopping, like a corner
+in SMW. Enter, jump or punch **plays the stage** he stands on: he hops for joy, the
+screen fades (`MAP_LEAVE_SECONDS`, `MAP_FADE_SECONDS`) and the stage starts. A caption
+panel at the bottom shows the number and name of the stage he is on, CLEARED once done,
+and COMING SOON in grey for a stage not built yet. Esc goes back to the start menu.
+Cleared stages can be played again.
 
-- **Stages:** a stage is a fixed seed and difficulty (`stage.c`): it is always the
-  same level. The first is FROZEN FOREST (seed 1, difficulty 0.5), the level the
-  game always had. Touching its goal pole does not build another level: the fanfare
+**Only stage 1 is built.** The other nineteen are on the map (`coming_soon` in their
+`stage.c` row): he can walk to them, but Enter only plays the low "not yet" bleep. To
+build one, give its row a real difficulty and drop `coming_soon`.
+
+The map's art is all code: `map_land.c` paints the island, sea, cliff, surf and ground
+patches once; `map_props.c` is an atlas of procedural props and markers (one painter
+each, with an automatic outline pass); `map_scenery.c` places them (only where no road
+or marker is, a landmark standing on a node owns it); `render_worldmap.c` sorts props,
+markers and Bernie by their feet and draws them with the snowfall, title and caption.
+
+- **Stages:** a stage is a name, a difficulty and (later) a theme (`stage.c`), **not
+  one fixed level**: the game is always random, so every time a stage is entered a
+  fresh seed is rolled and the generator builds a different level from the same
+  construction elements, familiar but new on every play. The first stage is FROZEN
+  FOREST (difficulty 0.5), the game's original kind of level (the other nineteen
+  are `coming_soon` placeholders at difficulty 0.5 until each is built). The seed
+  of each entry is printed as `level seed:`, so a level can be replayed with
+  `--seed N` (an endless run that starts on it). Touching its goal pole does not build another level: the fanfare
   (`SOUND_STAGE_CLEAR`) plays, fireworks go off, he hops for joy while penguins and
   snowmen can no longer hurt him (`STAGE_CLEAR_SECONDS`), the screen fades out and
   the map comes back: the new path draws itself in and a coin "bling" marks it.
-  In a stage the pause menu has STAGE MAP to leave for the map.
+  In a stage the pause menu has MAP to leave for the map.
 - **Worlds:** `worlds.c` holds the table of worlds (one, NORTH POLE, so far: one
   screen, 256 px wide, centred on wider displays with the scenery around it);
   adding a world is a new entry, adding a stage to it is a node and a path.
@@ -619,12 +646,12 @@ Esc goes back to the start menu. Cleared stages can be played again.
   back, and a path unlocking (a coin "bling"); all reuse existing voices at other
   pitches. They have not been heard by anyone yet; expect tweaks.
 - `make shots` writes `92_map_*` (at 256 and 1920 px: start, cleared, walking,
-  diagonal path, the reveal, twenty stages on the board, choosing, the shipped world).
+  walking, the fork, the far east, the reveal, every stage open).
 
 #### Planned stages (twenty, each its own theme; only the first exists)
 
-Each is a fixed seed with its own difficulty, tile set, backdrop and music
-variation, to be added as `stage.c` rows plus nodes in `worlds.c`; the order is the
+Each has its own difficulty, tile set, backdrop and music variation (and, like every
+level in the game, a new random level on each play), to be added as `stage.c` rows plus nodes in `worlds.c`; the order is the
 order of play (difficulty climbing):
 
 | # | Stage | Theme |

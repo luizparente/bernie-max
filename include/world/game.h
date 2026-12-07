@@ -76,12 +76,15 @@ bool game_init(Game *game, int view_w, uint32_t seed,
                const LevelParams *params);
 
 /*
- * Starts a game that is just `stage` (stage.h): its level, the same every time,
- * and when Bernie reaches the pole the game finishes (clear_ticks starts to
+ * Starts a game that is just `stage` (stage.h): a level of its difficulty built
+ * from `seed`, which the caller rolls afresh at every entry so that no two plays
+ * are the same level (the same seed gives the same level, for tests and bug
+ * reports). When Bernie reaches the pole the game finishes (clear_ticks starts to
  * count) instead of building another level.
  */
 struct Stage;
-bool game_init_stage(Game *game, int view_w, const struct Stage *stage);
+bool game_init_stage(Game *game, int view_w, const struct Stage *stage,
+                     uint32_t seed);
 
 /*
  * Starts on the hand-made single-screen test room instead (see levels.h),

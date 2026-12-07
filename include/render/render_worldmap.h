@@ -1,9 +1,11 @@
 /*
- * render_worldmap.h - Draws the world map: a framed board of moonlit snow under
- * the night sky, the paths across it as candy-cane trails, each stage a brick
- * slab with its number (a flag when it is cleared, a padlock while it is
- * closed), Bernie on his node or walking between two, the world's name above
- * and what the node under him is called below.
+ * render_worldmap.h - Draws the world map, in the manner of Super Mario World's
+ * overworld: an island of snow in a sparkling sea, a cliff along its south side,
+ * a landmark for every stage, tan roads between round level markers (gold to
+ * play, green with a flag when cleared, grey while the level is not built yet,
+ * a dark, dim one while closed), and Bernie as a little half-size walker
+ * who faces the way he goes. The world's name is on top and what the marker
+ * under him is called is in a panel below.
  */
 #ifndef BERNIE_RENDER_WORLDMAP_H
 #define BERNIE_RENDER_WORLDMAP_H
@@ -12,18 +14,28 @@
 #include <stdbool.h>
 
 #include "presentation/fx.h"
+#include "render/map_bernie.h"
+#include "render/map_land.h"
+#include "render/map_props.h"
+#include "render/map_scenery.h"
 #include "render/sprites.h"
 #include "ui/worldmap.h"
 
-/* What the map draws that is not in the sprite atlas: the snow of the board. */
+/* What the map draws that is not in the sprite atlas: its land, its props, its little Bernie. */
 typedef struct WorldMapArt {
-    SDL_Texture *board;
-    int board_w;
-    int board_h;
+    SDL_Texture *land;              /* the sea and the island, as wide as the screen */
+    SDL_Texture *atlas;             /* the props and markers, then the mini Bernie frames */
+    MapPropRect props[MAP_PROP_COUNT];
+    SDL_Rect mini[MINI_FRAMES];
+    MapPlacement scenery[MAP_SCENERY_MAX];
+    int scenery_count;
+    MapSparkle sparkles[MAP_SEA_SPARKLES];
+    int view_w;
 } WorldMapArt;
 
-/* Paints the board. False on failure (nothing owned). */
-bool worldmap_art_create(WorldMapArt *art, SDL_Renderer *renderer);
+/* Paints everything for `world` on a screen `view_w` wide. False on failure (nothing owned). */
+bool worldmap_art_create(WorldMapArt *art, SDL_Renderer *renderer, const WorldDef *world,
+                         int view_w);
 void worldmap_art_destroy(WorldMapArt *art);
 
 /*

@@ -719,7 +719,7 @@ static void test_the_fanfare_plays_once_when_the_stage_is_won(void)
     Game game;
     Sfx sfx;
     Input input = { 0, 0, 0 };
-    CHECK(game_init_stage(&game, VIEW_W, stage));
+    CHECK(game_init_stage(&game, VIEW_W, stage, 1u));
     sfx_init(&sfx, 1);
     for (int i = 0; i < 30; i++) {
         tick(&game, &sfx, &input, 0);

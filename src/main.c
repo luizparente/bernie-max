@@ -464,7 +464,7 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
     const WorldDef *world = world_get(0);
     WorldMap map;
     WorldMapArt art;
-    if (world == NULL || !worldmap_art_create(&art, platform->renderer)) {
+    if (world == NULL || !worldmap_art_create(&art, platform->renderer, world, platform->view.width)) {
         return true;
     }
     if (!worldmap_init(&map, world, &stages, &save->data.progress, platform->view.width)) {
@@ -484,7 +484,7 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
             const int index = worldmap_stage(&map);
             const Stage *stage = stage_at(&stages, index);
             Game game;
-            if (stage == NULL || !game_init_stage(&game, platform->view.width, stage)) {
+            if (stage == NULL || !game_init_stage(&game, platform->view.width, stage, fresh_seed())) {
                 fprintf(stderr, "failed to build the level\n");
                 worldmap_resume(&map);
                 continue;

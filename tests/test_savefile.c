@@ -6,8 +6,8 @@
 #include "test.h"
 
 static const Stage k_stages[4] = {
-    { "alpha", "ALPHA", 1u, 0.5f }, { "beta", "BETA", 2u, 0.5f },
-    { "gamma", "GAMMA", 3u, 0.5f }, { "delta", "DELTA", 4u, 0.5f },
+    { "alpha", "ALPHA", 0.5f, false }, { "beta", "BETA", 0.5f, false },
+    { "gamma", "GAMMA", 0.5f, false }, { "delta", "DELTA", 0.5f, false },
 };
 static const StageList k_list = { k_stages, 4 };
 
@@ -218,7 +218,7 @@ static void test_a_bad_file_is_refused_and_changes_nothing(void)
 
 static void test_stage_keys_with_odd_characters_survive(void)
 {
-    static const Stage odd[1] = { { "a\"b\\c", "ODD", 1u, 0.5f } };
+    static const Stage odd[1] = { { "a\"b\\c", "ODD", 0.5f, false } };
     const StageList list = { odd, 1 };
     SaveData data;
     save_defaults(&data);

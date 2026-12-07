@@ -64,6 +64,6 @@ void pause_update(Pause *pause, const Input *input, bool escape)
 const char *pause_label(int item)
 {
     static const char *const k_labels[PAUSE_ITEM_COUNT] = { "CONTINUE", "MAIN MENU",
-                                                           "STAGE MAP" };
+                                                           "MAP" };
     return item >= 0 && item < PAUSE_ITEM_COUNT ? k_labels[item] : "";
 }

@@ -24,8 +24,8 @@ static const MapPath k_paths[] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 2, 4 }, { 2, 
 static const WorldDef k_world = { "test", "TEST", k_nodes, 6, k_paths, 5, 0 };
 
 static const Stage k_stages[5] = {
-    { "a", "ONE", 1u, 0.0f }, { "b", "TWO", 2u, 0.5f }, { "c", "THREE", 3u, 1.0f },
-    { "d", "FOUR", 4u, 0.5f }, { "e", "FIVE", 5u, 0.5f },
+    { "a", "ONE", 0.0f, false }, { "b", "TWO", 0.5f, false }, { "c", "THREE", 1.0f, false },
+    { "d", "FOUR", 0.5f, false }, { "e", "FIVE", 0.5f, false },
 };
 static const StageList k_list = { k_stages, 5 };
 
@@ -245,7 +245,7 @@ static void test_a_board_holds_twenty_stages(void)
     static MapPath paths[19];
     for (int i = 0; i < 20; i++) {
         (void)snprintf(keys[i], sizeof keys[i], "s%d", i);
-        stages[i] = (Stage){ keys[i], "S", (uint32_t)i, 0.5f };
+        stages[i] = (Stage){ keys[i], "S", 0.5f, false };
         const int row = i / 5;
         const int col = row % 2 == 0 ? i % 5 : 4 - i % 5;
         nodes[i] = (MapNode){ i, 28 + col * 48, MAP_NODE_BOTTOM - row * 38 };

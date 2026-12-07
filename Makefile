@@ -72,6 +72,8 @@ DRAW_SRC   := $(wildcard src/render/draw_*.c)    # one file per thing that is dr
 PLATFORM_SRC := src/platform/platform.c src/platform/audio.c src/platform/basepath.c \
                 src/render/sprites.c src/render/render.c src/render/render_menu.c \
                 src/render/menu_style.c src/render/render_worldmap.c \
+                src/render/map_bernie.c src/render/map_props.c src/render/map_land.c \
+                src/render/map_scenery.c \
                 src/render/backdrop.c src/render/lighting.c src/render/paint.c \
                 src/render/text.c $(DRAW_SRC) $(SPRITE_SRC)
 

@@ -1850,55 +1850,14 @@ static bool shoot_menus(const char *dir)
 /* ---- The world map ------------------------------------------------------------- */
 
 /*
- * The real world has one stage so far, so the map is shot with two made-up ones:
- * a small graph with a crossing, a diagonal path, a branch and a locked end, and
- * a full board of twenty stages in a snake (the most a board is meant to hold).
+ * The map as shipped (twenty stages, only the first built) in several states of
+ * play: just begun, walking, a long way in, and everything cleared.
  */
-static const Stage k_demo_stages[20] = {
-    { "s1", "FROZEN FOREST", 1u, 0.5f }, { "s2", "CRYSTAL CAVE", 2u, 0.5f },
-    { "s3", "ICE BRIDGE", 3u, 0.5f }, { "s4", "SANTAS VILLAGE", 4u, 0.5f },
-    { "s5", "FROZEN LAKE", 5u, 0.5f }, { "s6", "SNOWDRIFT HILLS", 6u, 0.5f },
-    { "s7", "GINGERBREAD ROW", 7u, 0.5f }, { "s8", "CANDY CANE WOODS", 8u, 0.5f },
-    { "s9", "NORTHERN LIGHTS", 9u, 0.5f }, { "s10", "TOY FACTORY", 10u, 0.5f },
-    { "s11", "AVALANCHE PASS", 11u, 0.5f }, { "s12", "FROZEN HARBOUR", 12u, 0.5f },
-    { "s13", "ICE CASTLE", 13u, 0.5f }, { "s14", "BLIZZARD RIDGE", 14u, 0.5f },
-    { "s15", "SLEIGH DEPOT", 15u, 0.5f }, { "s16", "ELF WORKSHOP", 16u, 0.5f },
-    { "s17", "AURORA PEAK", 17u, 0.5f }, { "s18", "WINTER MARKET", 18u, 0.5f },
-    { "s19", "CLOUD SLEIGH", 19u, 0.5f }, { "s20", "SANTAS PRISON", 20u, 0.5f },
-};
-
-static const MapNode k_branch_nodes[] = {
-    { 0, 36, 150 }, { 1, 92, 150 }, { MAP_NO_STAGE, 132, 118 }, { 2, 180, 150 },
-    { 3, 180, 90 }, { 4, 224, 118 }, { 5, 92, 78 },
-};
-static const MapPath k_branch_paths[] = {
-    { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 2, 5 }, { 4, 5 }, { 2, 6 },
-};
-static const WorldDef k_branch_world = { "demo", "NORTH POLE", k_branch_nodes, 7,
-                                         k_branch_paths, 7, 0 };
-
-static MapNode k_grid_nodes[20];
-static MapPath k_grid_paths[19];
-static WorldDef k_grid_world = { "grid", "NORTH POLE", k_grid_nodes, 20, k_grid_paths, 19, 0 };
-
-static void build_grid_world(void)
-{
-    for (int i = 0; i < 20; i++) {
-        const int row = i / 5;
-        const int col = row % 2 == 0 ? i % 5 : 4 - i % 5;
-        k_grid_nodes[i] = (MapNode){ i, 28 + col * 48, MAP_NODE_BOTTOM - row * 38 };
-        if (i > 0) {
-            k_grid_paths[i - 1] = (MapPath){ i - 1, i };
-        }
-    }
-}
-
 typedef struct MapScene {
     WorldMap map;
     Fx fx;
     Input input;
     WorldMapArt art;
-    StageList stages;
 } MapScene;
 
 static void map_scene_ticks(MapScene *scene, uint32_t buttons, int count)
@@ -1917,6 +1876,24 @@ static bool save_map(const Canvas *canvas, MapScene *scene, const char *dir, con
     return write_scaled(canvas->target, dir, name);
 }
 
+/* Opens the map with the first `cleared` stages done and Bernie on `stage` (-1: where he starts). */
+static bool open_map(MapScene *scene, const StageList *stages, int cleared, int stage, int view_w)
+{
+    Progress progress;
+    progress_init(&progress);
+    for (int i = 0; i < cleared; i++) {
+        progress_clear_stage(&progress, i);
+    }
+    progress.last_stage = stage;
+    if (!worldmap_init(&scene->map, world_get(0), stages, &progress, view_w)) {
+        return false;
+    }
+    fx_init(&scene->fx, view_w, SHOT_SEED);
+    memset(&scene->input, 0, sizeof scene->input);
+    map_scene_ticks(scene, 0, 30);
+    return true;
+}
+
 static bool shoot_map_at(int display_w, int display_h, const char *tag, const char *dir)
 {
     const ViewSize view = view_fit(display_w, display_h);
@@ -1924,86 +1901,58 @@ static bool shoot_map_at(int display_w, int display_h, const char *tag, const ch
     if (!canvas_create(&canvas, view.width)) {
         return false;
     }
-    build_grid_world();
-    const StageList stages = { k_demo_stages, 20 };
+    const StageList stages = stage_list();
     MapScene scene;
     memset(&scene, 0, sizeof scene);
-    scene.stages = stages;
     char name[64];
-    bool ok = worldmap_art_create(&scene.art, canvas.renderer);
+    bool ok = worldmap_art_create(&scene.art, canvas.renderer, world_get(0), view.width);
 
-    /* The branching world: just begun, Bernie on 1 and the first path closed to 2. */
-    Progress progress;
-    progress_init(&progress);
-    ok = ok && worldmap_init(&scene.map, &k_branch_world, &stages, &progress, view.width);
-    if (!ok) {
-        canvas_destroy(&canvas);
-        return false;
-    }
-    fx_init(&scene.fx, view.width, SHOT_SEED);
-    map_scene_ticks(&scene, 0, 30);
+    /* Just begun: Bernie on the forest, the first road not yet there. */
+    ok = ok && open_map(&scene, &stages, 0, -1, view.width);
     snprintf(name, sizeof name, "92_map_%s_a_start", tag);
     ok = ok && save_map(&canvas, &scene, dir, name);
-    map_scene_ticks(&scene, BUTTON_RIGHT, 1);                   /* closed: it bumps */
-    map_scene_ticks(&scene, 0, 20);
+    map_scene_ticks(&scene, BUTTON_CONFIRM, 1);                 /* the hop for joy */
+    map_scene_ticks(&scene, 0, 7);
+    snprintf(name, sizeof name, "92_map_%s_b_hop", tag);
+    ok = ok && save_map(&canvas, &scene, dir, name);
     worldmap_free(&scene.map);
 
-    /* Two cleared, walking on to the crossing, and the diagonal to the third. */
-    progress_clear_stage(&progress, 0);
-    progress_clear_stage(&progress, 1);
-    ok = ok && worldmap_init(&scene.map, &k_branch_world, &stages, &progress, view.width);
-    fx_init(&scene.fx, view.width, SHOT_SEED);
-    map_scene_ticks(&scene, 0, 30);
-    snprintf(name, sizeof name, "92_map_%s_b_cleared", tag);
-    ok = ok && save_map(&canvas, &scene, dir, name);
-    map_scene_ticks(&scene, BUTTON_RIGHT, 22);
+    /* The first stage done: walking east along the south coast. */
+    ok = ok && open_map(&scene, &stages, 1, 0, view.width);
+    map_scene_ticks(&scene, BUTTON_RIGHT, 12);
     snprintf(name, sizeof name, "92_map_%s_c_walking", tag);
     ok = ok && save_map(&canvas, &scene, dir, name);
-    map_scene_ticks(&scene, BUTTON_RIGHT, 40);
-    map_scene_ticks(&scene, BUTTON_RIGHT | BUTTON_UP, 24);      /* up to the stage 6 branch */
-    snprintf(name, sizeof name, "92_map_%s_d_diagonal", tag);
+    worldmap_free(&scene.map);
+
+    /* Eight done, on the fork: the way over the top is a pair of bends. */
+    ok = ok && open_map(&scene, &stages, 8, 3, view.width);
+    map_scene_ticks(&scene, BUTTON_UP, 40);                     /* up through the bend */
+    snprintf(name, sizeof name, "92_map_%s_d_fork", tag);
     ok = ok && save_map(&canvas, &scene, dir, name);
     worldmap_free(&scene.map);
 
-    /* Coming back from a stage: the node flips to cleared and its paths draw in. */
-    progress_init(&progress);
-    progress_clear_stage(&progress, 0);
-    ok = ok && worldmap_init(&scene.map, &k_branch_world, &stages, &progress, view.width);
-    fx_init(&scene.fx, view.width, SHOT_SEED);
-    scene.map.chosen = 1;
-    worldmap_stage_cleared(&scene.map, 1);
+    /* Fourteen done, climbing the east coast. */
+    ok = ok && open_map(&scene, &stages, 14, 10, view.width);
+    map_scene_ticks(&scene, BUTTON_UP, 22);
+    snprintf(name, sizeof name, "92_map_%s_e_east", tag);
+    ok = ok && save_map(&canvas, &scene, dir, name);
+    worldmap_free(&scene.map);
+
+    /* Coming back from clearing a stage: the new road draws itself in. */
+    ok = ok && open_map(&scene, &stages, 0, -1, view.width);
+    scene.map.chosen = 0;
+    worldmap_stage_cleared(&scene.map, 0);
     map_scene_ticks(&scene, 0, 55);
-    snprintf(name, sizeof name, "92_map_%s_e_reveal_a", tag);
+    snprintf(name, sizeof name, "92_map_%s_f_reveal_a", tag);
     ok = ok && save_map(&canvas, &scene, dir, name);
     map_scene_ticks(&scene, 0, 20);
-    snprintf(name, sizeof name, "92_map_%s_f_reveal_b", tag);
+    snprintf(name, sizeof name, "92_map_%s_g_reveal_b", tag);
     ok = ok && save_map(&canvas, &scene, dir, name);
     worldmap_free(&scene.map);
 
-    /* The full board: twenty stages, eleven cleared. */
-    progress_init(&progress);
-    for (int i = 0; i < 11; i++) {
-        progress_clear_stage(&progress, i);
-    }
-    ok = ok && worldmap_init(&scene.map, &k_grid_world, &stages, &progress, view.width);
-    fx_init(&scene.fx, view.width, SHOT_SEED);
-    map_scene_ticks(&scene, 0, 30);
-    snprintf(name, sizeof name, "92_map_%s_g_twenty", tag);
-    ok = ok && save_map(&canvas, &scene, dir, name);
-    /* Choosing: the hop and the fade. */
-    map_scene_ticks(&scene, BUTTON_CONFIRM, 1);
-    map_scene_ticks(&scene, 0, 8);
-    snprintf(name, sizeof name, "92_map_%s_h_choose", tag);
-    ok = ok && save_map(&canvas, &scene, dir, name);
-    worldmap_free(&scene.map);
-
-    /* The world as shipped: one stage. */
-    const StageList real = stage_list();
-    progress_init(&progress);
-    ok = ok && worldmap_init(&scene.map, world_get(0), &real, &progress, view.width);
-    fx_init(&scene.fx, view.width, SHOT_SEED);
-    map_scene_ticks(&scene, 0, 30);
-    snprintf(name, sizeof name, "92_map_%s_i_shipped", tag);
+    /* Everything cleared, on Santa's Cell. */
+    ok = ok && open_map(&scene, &stages, 20, 19, view.width);
+    snprintf(name, sizeof name, "92_map_%s_h_all", tag);
     ok = ok && save_map(&canvas, &scene, dir, name);
     worldmap_free(&scene.map);
 

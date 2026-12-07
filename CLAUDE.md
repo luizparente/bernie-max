@@ -39,7 +39,7 @@ Tests are flat in `tests/test_<name>.c`; tools in `tools/`.
 | `sound` | `synth` + `chip` + one `voice_<sound>` each; `sfx` + one `sfx_<thing>` each; `music`, `dsp.h` — samples and decisions, no output | no |
 | `ui` | `font`, `hud`, `menu`, `pause`, `title`, `worldmap` — menu/HUD/logo/map *logic and pixels*, no SDL calls | no |
 | `presentation` | `fx` + one `fx_<thing>` each, `bernie_anim`, `scarf`, `tilestyle.h` — read-only observers of the game | no |
-| `render` | `sprites` + one `sprite_<thing>` each; `render` + one `draw_<thing>` each; `render_menu` (+ shared `menu_style`), `render_worldmap`, `backdrop`, `lighting`, `paint`, `text` | **yes** |
+| `render` | `sprites` + one `sprite_<thing>` each; `render` + one `draw_<thing>` each; `render_menu` (+ shared `menu_style`), `render_worldmap` (+ `map_land`, `map_props`, `map_scenery`, `map_bernie`: the map's island, prop atlas, placements and mini Bernie), `backdrop`, `lighting`, `paint`, `text` | **yes** |
 | `platform` | `platform`, `audio`, `keymap` (keymap needs only SDL's scancode header), `basepath` (where the executable is; the save file sits there) | **yes** |
 
 ## One thing, one file (never break this)
@@ -210,13 +210,20 @@ has not confirmed. No recap of the request, no marketing language.
 - START GAME opens a **free-roaming graph map** (`ui/worldmap.c`, `world/worlds.c`) unless it is off: the
   `"world_map"` key of `.bernie-max.json` (beside the executable, created at first run) or `--map`/`--no-map`.
   Map off or `--seed` given = the endless run of random levels, exactly as before.
-- A **Stage** (`world/stage.c`) is a key + name + fixed seed + difficulty. Cleared stages are saved *by key*
+- A **Stage** (`world/stage.c`) is a key + name + difficulty (+ `coming_soon`), **never a fixed level**: the game is random on purpose (2026-12-07,
+  "familiar but new with every play"), so `main.c` rolls `fresh_seed()` each time a stage is entered and passes it to
+  `game_init_stage`. Cleared stages are saved *by key*
   (`world/savefile.c`, atomic write) and can be replayed. One world (NORTH POLE) on one screen, but `worlds.c` is a
   table: more worlds = more entries. A new stage = a `stage.c` row + a node and path in `worlds.c` (`world_valid` and
   `test_worlds` check it); the plan for twenty themed stages (cave second) is in the README.
+- The map is drawn **Super Mario World style** (2026-12-07): full-bleed sea, a 256 px island, a landmark per stage
+  (`render/map_*`), a half-size **mini Bernie** for the map only. All twenty stages are on it, but only stage 1 is
+  built: the rest have `coming_soon` in `stage.c` (walkable, caption COMING SOON, Enter = "not yet" bleep). Levels are
+  built one by one later: give the row a real difficulty and drop `coming_soon`. A node with no stage and two
+  paths is a **bend**, walked through without stopping.
 - Stage mode (`game_init_stage`) never builds a next level: the goal starts `game_finish_stage` (fanfare, fireworks,
-  hops, fade), then main.c returns to the map. The pause menu has STAGE MAP only in a stage.
-- Demo worlds (branching, twenty nodes) exist only in `tests/` and `tools/render_shots.c`, never shipped.
+  hops, fade), then main.c returns to the map. The pause menu has MAP only in a stage.
+- Demo worlds exist only in `tests/`; the map shots use the real world.
 - Keep to the map's rules: no unrequested keys (the map uses arrows, Enter/Space/Z/X/J/Ctrl/Alt, Esc only).
 
 ## Memory and docs

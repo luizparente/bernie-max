@@ -1,6 +1,6 @@
 /*
  * pause.h - The in-game pause menu: Esc stops the game and offers CONTINUE or MAIN
- * MENU (and, when the game has a world map, STAGE MAP in between: leave this
+ * MENU (and, when the game has a world map, MAP in between: leave this
  * stage and choose another). It is just a choice and a counter; the game is simply not advanced while
  * it is open (main.c), and render_menu.c draws it over the frozen frame. Sounds
  * and keys are the start menu's (menu.h). No SDL.
@@ -36,7 +36,7 @@ typedef struct Pause {
 /* Opens it, on CONTINUE: CONTINUE and MAIN MENU. */
 void pause_open(Pause *pause);
 
-/* ...with STAGE MAP between them, for a game that was started from the map. */
+/* ...with MAP between them, for a game that was started from the map. */
 void pause_open_with_map(Pause *pause);
 
 /*

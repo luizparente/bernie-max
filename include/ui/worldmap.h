@@ -9,10 +9,15 @@
  * WORLDMAP_OUTCOME_ENTER with worldmap_stage() saying which. Esc goes back to the
  * start menu. Nothing else is on the map: no keys that the menu does not have.
  *
- * Like the menu, Bernie is the game's own Player in a Game of blank tiles (so
- * the gait, the scarf and the snow he kicks up are the real ones), but here his
- * position is set by the map, not by physics: game_update() is never run on it.
- * The board is MAP_BOARD_W wide and sits centred on the screen.
+ * Bernie is the game's own Player in a Game of blank tiles (so the hop for joy
+ * and its sound and dust are the real ones), but here his position is set by the
+ * map, not by physics: game_update() is never run on it. The map draws him as
+ * the little half-size Bernie, facing the way he walks (worldmap_heading). The
+ * board is MAP_BOARD_W wide and sits centred on the screen; the sea runs on to
+ * the edges of a wider one.
+ *
+ * Bends (worlds.h) are walked through without stopping. A stage that is
+ * `coming_soon` can be walked to but not chosen.
  *
  * When he comes back from a stage the caller says what happened
  * (worldmap_stage_cleared): the node turns to "cleared" and the paths it opens
@@ -40,7 +45,7 @@ typedef enum WorldMapOutcome {
 enum {
     WORLDMAP_EVENT_STEP = 1,        /* he sets off along a path */
     WORLDMAP_EVENT_ARRIVE = 2,      /* ...and reaches a node */
-    WORLDMAP_EVENT_BLOCKED = 4,     /* he tried a path that is still closed */
+    WORLDMAP_EVENT_BLOCKED = 4,     /* a path that is still closed, or a stage not built yet */
     WORLDMAP_EVENT_ENTER = 8,       /* a stage was chosen */
     WORLDMAP_EVENT_BACK = 16,       /* Esc: leaving for the menu */
     WORLDMAP_EVENT_UNLOCK = 32      /* a path starts to open */
@@ -62,6 +67,7 @@ typedef struct WorldMap {
     int view_w;
     int offset_x;                   /* screen x of the board's left edge */
 
+    MapDir heading;                 /* the way he last walked (down while he has not) */
     int node;                       /* where he stands, or the node he set off from */
     int to;                         /* the node he is walking to, or MAP_NO_NODE */
     float walked;                   /* px along the path to `to` */
@@ -111,7 +117,13 @@ Vec2 worldmap_node_feet(const WorldMap *map, int node);
 /* Where Bernie's feet are now: on a node, or part way along a path. */
 Vec2 worldmap_bernie_feet(const WorldMap *map);
 
-/* The node the screen's caption is about: where he stands, or is heading. */
+/* The way he walks now, or last walked: the little Bernie faces that way. */
+MapDir worldmap_heading(const WorldMap *map);
+
+/*
+ * The node the screen's caption is about: where he stands, or the stage he is
+ * heading for (bends on the way are looked through).
+ */
 int worldmap_focus_node(const WorldMap *map);
 
 /* How much of a node (and of the path that leads to it) shows, 0..1. */

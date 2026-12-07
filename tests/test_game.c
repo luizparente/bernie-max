@@ -573,21 +573,26 @@ static void test_a_stage_is_its_fixed_level_and_does_not_start_another(void)
     Game game;
     Game same;
     CHECK(stage != NULL);
-    CHECK(game_init_stage(&game, VIEW_W, stage));
-    CHECK(game_init_stage(&same, VIEW_W, stage));
+    CHECK(game_init_stage(&game, VIEW_W, stage, 1u));
+    CHECK(game_init_stage(&same, VIEW_W, stage, 1u));
     CHECK(game.single_stage && game.clear_ticks == 0);
-    CHECK(game.seed == stage->seed);
-    CHECK(maps_equal(&game.map, &same.map));                 /* a stage is always the same level */
+    CHECK(game.seed == 1u);
+    CHECK(maps_equal(&game.map, &same.map));                 /* the same seed is the same level... */
+
+    Game other;
+    CHECK(game_init_stage(&other, VIEW_W, stage, 2u));
+    CHECK(other.seed == 2u && !maps_equal(&game.map, &other.map));   /* ...a new seed is a new one */
+    game_free(&other);
 
     Game plain;
     const LevelParams params = stage_params(stage);
-    CHECK(game_init(&plain, VIEW_W, stage->seed, &params));
+    CHECK(game_init(&plain, VIEW_W, 1u, &params));
     CHECK(!plain.single_stage);
 
     stand_before_the_pole(&game);
     CHECK(tick_until_up(&game, BUTTON_RIGHT, &game.clear_ticks, 30));
     CHECK(game_stage_cleared(&game) && game.clear_ticks == 1);
-    CHECK(game.levels_completed == 0 && game.seed == stage->seed);   /* no next level */
+    CHECK(game.levels_completed == 0 && game.seed == 1u);   /* no next level */
     CHECK(maps_equal(&game.map, &same.map));
     game_free(&game);
     game_free(&same);
@@ -599,7 +604,7 @@ static void test_a_won_stage_takes_the_hands_off_the_controls_and_hops_for_joy(v
     const StageList list = stage_list();
     const Stage *stage = stage_at(&list, 0);
     Game game;
-    CHECK(game_init_stage(&game, VIEW_W, stage));
+    CHECK(game_init_stage(&game, VIEW_W, stage, 1u));
     stand_before_the_pole(&game);
     CHECK(tick_until_up(&game, BUTTON_RIGHT, &game.clear_ticks, 30));
 
@@ -657,7 +662,7 @@ static void test_nothing_can_hurt_him_once_the_stage_is_won(void)
     const StageList list = stage_list();
     const Stage *stage = stage_at(&list, 0);
     Game game;
-    CHECK(game_init_stage(&game, VIEW_W, stage));
+    CHECK(game_init_stage(&game, VIEW_W, stage, 1u));
     stand_before_the_pole(&game);
     CHECK(tick_until_up(&game, BUTTON_RIGHT, &game.clear_ticks, 30));
 
@@ -672,7 +677,7 @@ static void test_nothing_can_hurt_him_once_the_stage_is_won(void)
 static void test_a_stage_that_is_given_nothing_cannot_start(void)
 {
     Game game;
-    CHECK(!game_init_stage(&game, VIEW_W, NULL));
+    CHECK(!game_init_stage(&game, VIEW_W, NULL, 1u));
 }
 
 

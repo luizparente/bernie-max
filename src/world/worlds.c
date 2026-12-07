@@ -3,20 +3,65 @@
 #include <stdlib.h>
 
 /*
- * World 1, the north pole. Today it has the one stage; the next stages are new
- * nodes here (and rows in stage.c), joined to this one by paths:
+ * World 1, the north pole: all twenty planned stages (stage.c), laid out as an
+ * island to walk round. Stage numbers below are the 1-based ones the map shows.
  *
- *     { 2, 176, 132 },             node 1: the cave
- *     ...  and in k_paths: { 0, 1 }
+ *   - the south coast, west to east: 1 Frozen Forest, 2 Crystal Cave, 3 Frozen
+ *     Lake, 4 Gingerbread Village, then a fork: straight on to 5 Blizzard Pass or
+ *     up and over 6 Elf Workshop (two bends), the two meeting again at 7 Aurora
+ *     Ridge; 8 Icebound Wreck is the south-east corner;
+ *   - the east coast, going up: 9 Abandoned Mine, 10 Glacier Slide, 11 Reindeer
+ *     Stables, 12 Snow Fort in the corner;
+ *   - the north coast, east to west: 13 Frozen Falls, 14 Clocktower, 15 Hot
+ *     Springs, 16 Snow Queen's Halls, 17 Cloud Run, 18 Midnight Churchyard;
+ *   - the west coast, down to 19 Krampus Keep, where a road with two bends runs
+ *     inland to 20 Santa's Cell in the middle of the island.
+ *
+ * A node with no stage is a bend: Bernie walks through it without stopping
+ * (worldmap.c). Columns sit 35 px apart from x 22, rows 29 px apart from y 56,
+ * so every path leaves its nodes along one clear axis (world_valid).
  */
+#define N(stage, x, y) { (stage), (x), (y) }
+#define BEND MAP_NO_STAGE
+
 static const MapNode k_nodes_north_pole[] = {
-    { 0, 128, 132 },
+    N(0, 22, 172),      /*  0: 1 Frozen Forest */
+    N(1, 57, 172),      /*  1: 2 Crystal Cave */
+    N(2, 92, 172),      /*  2: 3 Frozen Lake */
+    N(3, 127, 172),     /*  3: 4 Gingerbread Village */
+    N(4, 162, 172),     /*  4: 5 Blizzard Pass */
+    N(BEND, 127, 143),  /*  5: the way over the top of 5, up from 4... */
+    N(5, 162, 143),     /*  6: 6 Elf Workshop */
+    N(BEND, 197, 143),  /*  7: ...and down to 7 */
+    N(6, 197, 172),     /*  8: 7 Aurora Ridge */
+    N(7, 232, 172),     /*  9: 8 Icebound Wreck */
+    N(8, 232, 143),     /* 10: 9 Abandoned Mine */
+    N(9, 232, 114),     /* 11: 10 Glacier Slide */
+    N(10, 232, 85),     /* 12: 11 Reindeer Stables */
+    N(11, 232, 56),     /* 13: 12 Snow Fort */
+    N(12, 197, 56),     /* 14: 13 Frozen Falls */
+    N(13, 162, 56),     /* 15: 14 Clocktower */
+    N(14, 127, 56),     /* 16: 15 Hot Springs */
+    N(15, 92, 56),      /* 17: 16 Snow Queen's Halls */
+    N(16, 57, 56),      /* 18: 17 Cloud Run */
+    N(17, 22, 56),      /* 19: 18 Midnight Churchyard */
+    N(18, 22, 108),     /* 20: 19 Krampus Keep */
+    N(BEND, 64, 108),   /* 21: the road inland... */
+    N(BEND, 64, 94),    /* 22: ...with a kink in it... */
+    N(19, 127, 94),     /* 23: 20 Santa's Cell */
+};
+
+static const MapPath k_paths_north_pole[] = {
+    { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 3, 5 }, { 5, 6 }, { 6, 7 }, { 7, 8 },
+    { 4, 8 }, { 8, 9 }, { 9, 10 }, { 10, 11 }, { 11, 12 }, { 12, 13 }, { 13, 14 },
+    { 14, 15 }, { 15, 16 }, { 16, 17 }, { 17, 18 }, { 18, 19 }, { 19, 20 },
+    { 20, 21 }, { 21, 22 }, { 22, 23 },
 };
 
 static const WorldDef k_worlds[] = {
     { "north-pole", "NORTH POLE",
       k_nodes_north_pole, (int)(sizeof k_nodes_north_pole / sizeof k_nodes_north_pole[0]),
-      NULL, 0, 0 },
+      k_paths_north_pole, (int)(sizeof k_paths_north_pole / sizeof k_paths_north_pole[0]), 0 },
 };
 
 int worlds_count(void)
@@ -180,4 +225,25 @@ int world_node_of_stage(const WorldDef *world, int stage)
         }
     }
     return MAP_NO_NODE;
+}
+
+int world_bend_onward(const WorldDef *world, int node, int from)
+{
+    if (node < 0 || node >= world->node_count || world->nodes[node].stage != MAP_NO_STAGE) {
+        return MAP_NO_NODE;
+    }
+    int count = 0;
+    int onward = MAP_NO_NODE;
+    for (int i = 0; i < world->path_count; i++) {
+        const MapPath *path = &world->paths[i];
+        const int other = path->a == node ? path->b : (path->b == node ? path->a : -1);
+        if (other < 0) {
+            continue;
+        }
+        count++;
+        if (other != from) {
+            onward = other;
+        }
+    }
+    return count == 2 ? onward : MAP_NO_NODE;
 }

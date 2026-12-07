@@ -77,13 +77,13 @@ bool game_init(Game *game, int view_w, uint32_t seed, const LevelParams *params)
     return true;
 }
 
-bool game_init_stage(Game *game, int view_w, const Stage *stage)
+bool game_init_stage(Game *game, int view_w, const Stage *stage, uint32_t seed)
 {
     if (stage == NULL) {
         return false;
     }
     const LevelParams params = stage_params(stage);
-    if (!game_init(game, view_w, stage->seed, &params)) {
+    if (!game_init(game, view_w, seed, &params)) {
         return false;
     }
     game->single_stage = true;

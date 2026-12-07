@@ -7,13 +7,10 @@
 #include "core/tuning.h"
 #include "sound/sfx.h"
 #include "ui/menu.h"
-#include "world/tree.h"
 
 enum {
     HOP_TICKS = 24,             /* his hop for joy when a stage is chosen */
-    HOP_HEIGHT = 14,            /* px at the top of it */
-    GROUND_ROWS = 2,            /* the strip of snow along the bottom of the screen */
-    SIDE_ROOM = 64              /* px beside the board it takes to dress the scenery */
+    HOP_HEIGHT = 10             /* px at the top of it (the little Bernie is half his size) */
 };
 
 static int ticks_of(float seconds)
@@ -38,9 +35,27 @@ Vec2 worldmap_bernie_feet(const WorldMap *map)
     return (Vec2){ from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t };
 }
 
+MapDir worldmap_heading(const WorldMap *map)
+{
+    return map->heading;
+}
+
 int worldmap_focus_node(const WorldMap *map)
 {
-    return map->to != MAP_NO_NODE ? map->to : map->node;
+    if (map->to == MAP_NO_NODE) {
+        return map->node;
+    }
+    int from = map->node;
+    int at = map->to;
+    for (int guard = 0; guard < MAP_MAX_NODES; guard++) {
+        const int onward = world_bend_onward(map->def, at, from);
+        if (onward == MAP_NO_NODE) {
+            break;
+        }
+        from = at;
+        at = onward;
+    }
+    return at;
 }
 
 bool worldmap_standing(const WorldMap *map)
@@ -111,44 +126,11 @@ static int start_node(const WorldMap *map)
     return played != MAP_NO_NODE && map->open[played] ? played : map->def->start;
 }
 
-/*
- * The scenery beside the board, only where the screen is wider than it: pines
- * and a pile of presents with a candy cane on the left, a pine and a friendly
- * snowman on the right, all standing on the strip of snow at the bottom.
- */
-static void dress_the_world(WorldMap *map)
-{
-    Game *world = &map->world;
-    const int rows = world->map.rows;
-    const float ground = (float)((rows - GROUND_ROWS) * TILE_SIZE);
-    const int left = map->offset_x;
-    const int right = map->offset_x + MAP_BOARD_W;
-    if (left < SIDE_ROOM / 2) {
-        return;
-    }
-    (void)trees_add(&world->trees, (Vec2){ (float)left - 30.0f, ground },
-                    TREE_SIZES - 1, 1, false, false);
-    (void)trees_add(&world->trees, (Vec2){ (float)right + 30.0f, ground },
-                    TREE_SIZES - 3, 0, true, false);
-    const int col = (left - 52) / TILE_SIZE;
-    if (col >= 0) {
-        tilemap_set(&world->map, col, rows - GROUND_ROWS - 1, TILE_PRESENT);
-        tilemap_set(&world->map, col + 1, rows - GROUND_ROWS - 1, TILE_PRESENT);
-        tilemap_set(&world->map, col, rows - GROUND_ROWS - 2, TILE_PRESENT);
-        (void)canes_add(&world->canes, (Vec2){ (float)(col + 3) * (float)TILE_SIZE, ground },
-                        false);
-    }
-    if (right + SIDE_ROOM <= map->view_w) {
-        (void)snowmen_add(&world->snowmen, (Vec2){ (float)right + 14.0f, ground },
-                          true, 0, 0, 0, 0, 0);
-    }
-}
-
 bool worldmap_init(WorldMap *map, const WorldDef *def, const StageList *stages,
                    const Progress *progress, int view_w)
 {
     *map = (WorldMap){ .def = def, .stages = *stages, .progress = *progress,
-                       .view_w = view_w, .to = MAP_NO_NODE };
+                       .view_w = view_w, .to = MAP_NO_NODE, .heading = MAP_DIR_DOWN };
     map->offset_x = (view_w - MAP_BOARD_W) / 2;
     for (int i = 0; i < MAP_MAX_NODES; i++) {
         map->reveal[i] = WORLDMAP_REVEAL_DONE;
@@ -165,12 +147,6 @@ bool worldmap_init(WorldMap *map, const WorldDef *def, const StageList *stages,
         return false;
     }
     map->world.camera.x = 0.0f;
-    for (int col = 0; col < map->world.map.cols; col++) {
-        for (int row = map->world.map.rows - GROUND_ROWS; row < map->world.map.rows; row++) {
-            tilemap_set(&map->world.map, col, row, TILE_GROUND);
-        }
-    }
-    dress_the_world(map);
     return true;
 }
 
@@ -245,11 +221,19 @@ static float length_between(const WorldMap *map, int a, int b)
     return hypotf(to.x - from.x, to.y - from.y);
 }
 
+static MapDir heading_between(const WorldMap *map, int from, int to)
+{
+    const Vec2 a = worldmap_node_feet(map, from);
+    const Vec2 b = worldmap_node_feet(map, to);
+    return map_dir_between((int)a.x, (int)a.y, (int)b.x, (int)b.y);
+}
+
 static void set_off(WorldMap *map, int next)
 {
     map->to = next;
     map->walked = 0.0f;
     map->path_length = length_between(map, map->node, next);
+    map->heading = heading_between(map, map->node, next);
     map->events |= WORLDMAP_EVENT_STEP;
 }
 
@@ -280,6 +264,7 @@ static void read_keys(WorldMap *map, const Input *input, bool escape)
                 map->node = map->to;
                 map->to = back;
                 map->walked = map->path_length - map->walked;
+                map->heading = heading_between(map, map->node, map->to);
                 break;
             }
         }
@@ -299,7 +284,13 @@ static void read_keys(WorldMap *map, const Input *input, bool escape)
         }
         /* No path that way: a key held on the side does not stop him choosing. */
     }
-    if (menu_input_chooses(input) && map->def->nodes[map->node].stage != MAP_NO_STAGE) {
+    const Stage *stage = stage_at(&map->stages, map->def->nodes[map->node].stage);
+    const bool chooses = menu_input_chooses(input);
+    if (chooses && stage != NULL && stage->coming_soon) {
+        map->events |= WORLDMAP_EVENT_BLOCKED;         /* its level is not built yet */
+        return;
+    }
+    if (chooses && stage != NULL) {
         map->chosen = map->node;
         map->leaving = WORLDMAP_OUTCOME_ENTER;
         map->leaving_ticks = 1;
@@ -315,9 +306,22 @@ static void walk(WorldMap *map)
     }
     map->walked += MAP_WALK_SPEED * TICK_DT;
     if (map->walked >= map->path_length) {
-        map->node = map->to;
+        const int from = map->node;
+        const int arrived = map->to;
+        const float over = map->walked - map->path_length;
+        map->node = arrived;
         map->to = MAP_NO_NODE;
         map->walked = 0.0f;
+        /* A bend is walked through: on along its other path, if that is open. */
+        const int onward = world_bend_onward(map->def, arrived, from);
+        if (onward != MAP_NO_NODE && map->open[onward] &&
+            world_path_open(map->def, &map->progress, map->open, arrived, onward)) {
+            map->to = onward;
+            map->path_length = length_between(map, arrived, onward);
+            map->walked = over;
+            map->heading = heading_between(map, arrived, onward);
+            return;
+        }
         map->events |= WORLDMAP_EVENT_ARRIVE;
     }
 }

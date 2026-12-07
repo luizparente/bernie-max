@@ -1,15 +1,22 @@
 /*
  * stage.h - The stages of the game: the levels a player can choose to play.
  *
- * A stage is a *name for one level*: a fixed seed and a difficulty, so that it
- * is the same level every time it is played (levelgen.h makes a level a pure
- * function of both). The generated "endless" mode, where every level is a new
- * random one, does not use stages at all.
+ * A stage is a *kind of level*: a name, a difficulty and (later) a theme. It is
+ * NOT one fixed level: the game's promise is a map that feels familiar but is new
+ * with every play, so each time a stage is entered the caller rolls a fresh seed
+ * and the generator (levelgen.h, a pure function of seed and parameters) builds a
+ * different level from the same construction elements. The seed is therefore an
+ * argument of game_init_stage, never a field here.
  *
  * The table lives in stage.c. A new stage is one more row there, and one more
  * node on the map of its world (worlds.h). The `key` is what the save file
  * stores (savefile.h), so it must never change once a stage has shipped; the
  * stage's position in the table may.
+ *
+ * The map shows every planned stage from the start; those whose level has not
+ * been made yet are `coming_soon`: Bernie can walk to them, the caption says so,
+ * and choosing one does nothing. Building a stage is giving its row a difficulty
+ * (and later a theme) and dropping the flag.
  *
  * Later a stage will also carry its theme (the cave's tiles, backdrop and
  * music); the generator and the renderer will read it from here.
@@ -17,6 +24,7 @@
 #ifndef BERNIE_STAGE_H
 #define BERNIE_STAGE_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "world/levelgen.h"
@@ -24,8 +32,8 @@
 typedef struct Stage {
     const char *key;        /* stable id for the save file: "frozen-forest" */
     const char *name;       /* what the map calls it, in the font's capitals */
-    uint32_t seed;          /* the level is built from this... */
-    float difficulty;       /* ...and this (0 gentle .. 1 demanding) */
+    float difficulty;       /* 0 gentle .. 1 demanding: the level parameters of every play */
+    bool coming_soon;       /* on the map, but its level is not built yet: it cannot be entered */
 } Stage;
 
 /* A table of stages: the real one, or any other (tests make their own). */

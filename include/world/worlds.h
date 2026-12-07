@@ -13,10 +13,13 @@
  * is passed through as if cleared. Cleared stages stay open, to be played again.
  *
  * A world is one screen. Its nodes sit on a board MAP_BOARD_W pixels wide, and
- * the screen shows that board centred (wider screens get more snow at the
- * sides), so a map is laid out once for every display. `y` is where Bernie's
- * feet stand on top of the brick slab that marks the node, so a node needs
- * MAP_NODE_TOP pixels above it for his head and the board's top edge.
+ * the screen shows that board centred (wider screens get more sea at the
+ * sides), so a map is laid out once for every display. (x, y) is where Bernie's
+ * feet stand, in the middle of the node's marker, so a node needs MAP_NODE_TOP
+ * pixels above it for his head and the title.
+ *
+ * A *bend* is a crossing that exactly two paths meet at: it only makes a road
+ * turn, and Bernie walks through it without stopping.
  *
  * A second world is one more WorldDef in worlds.c, and a way to choose it
  * (nothing selects between worlds yet: the game plays world 0).
@@ -33,7 +36,7 @@
 enum {
     MAP_BOARD_W = MIN_SCREEN_W,     /* the width every map is laid out in */
     MAP_NODE_TOP = 50,              /* no node's feet are higher than this... */
-    MAP_NODE_BOTTOM = 164,          /* ...or lower (a slab is a tile thick under it), nor closer to the sides than: */
+    MAP_NODE_BOTTOM = 176,          /* ...or lower, nor closer to the sides than: */
     MAP_NODE_SIDE = 20,
     MAP_MAX_NODES = 64,
     MAP_NO_STAGE = -1,              /* the stage of a crossing */
@@ -107,6 +110,13 @@ int world_open_nodes(const WorldDef *world, const Progress *progress,
 /* A path can be walked when both its ends are open and one of them is done. */
 bool world_path_open(const WorldDef *world, const Progress *progress,
                      const bool open[MAP_MAX_NODES], int a, int b);
+
+/*
+ * Where a walker who has just come to `node` from `from` goes on without
+ * stopping: if `node` is a bend (no stage, exactly two paths) the node at its
+ * other end, else MAP_NO_NODE.
+ */
+int world_bend_onward(const WorldDef *world, int node, int from);
 
 /* The node that carries `stage`, or MAP_NO_NODE. */
 int world_node_of_stage(const WorldDef *world, int stage);
