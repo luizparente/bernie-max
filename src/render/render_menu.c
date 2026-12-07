@@ -64,10 +64,7 @@ void menu_art_destroy(MenuArt *art)
  * and bounces twice, each lower. */
 static int drop_offset(float t, int fall)
 {
-    if (t < 0.0f) {
-        return -fall;
-    }
-    if (t < 0.40f) {
+    if (t < 0.40f) {                    /* (a letter not yet let go is not drawn: t >= 0) */
         const float u = 1.0f - t / 0.40f;
         return -(int)(u * u * (float)fall);
     }

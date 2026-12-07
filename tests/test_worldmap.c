@@ -762,6 +762,15 @@ static void test_every_caption_can_be_written(void)
     }
 }
 
+static void test_the_caption_follows_the_stage_he_stands_on_when_he_stands(void)
+{
+    Rig rig;
+    rig_fresh(&rig);
+    CHECK(worldmap_standing(&rig.map));
+    CHECK(worldmap_focus_node(&rig.map) == rig.map.node);
+    worldmap_free(&rig.map);
+}
+
 void test_worldmap(void)
 {
     test_it_builds_at_every_screen_width();
@@ -793,4 +802,5 @@ void test_worldmap(void)
     test_the_map_is_deterministic();
     test_the_sounds_are_each_their_own();
     test_every_caption_can_be_written();
+    test_the_caption_follows_the_stage_he_stands_on_when_he_stands();
 }

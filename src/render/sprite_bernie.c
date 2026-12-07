@@ -835,7 +835,11 @@ bool sprite_head_crown(SpriteId id, int *x, int *y)
     if (id < 0 || (size_t)id >= sizeof k_sprite_defs / sizeof k_sprite_defs[0]) {
         return false;
     }
-    const SpriteDef *def = &k_sprite_defs[id];
+    return sprite_def_head_crown(&k_sprite_defs[id], x, y);
+}
+
+bool sprite_def_head_crown(const SpriteDef *def, int *x, int *y)
+{
     for (int i = 0; i < def->layer_count; i++) {
         if (def->layers[i].bitmap == &k_head || def->layers[i].bitmap == &k_head_back) {
             *x = def->layers[i].x;

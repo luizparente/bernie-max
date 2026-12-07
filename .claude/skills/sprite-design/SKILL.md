@@ -58,3 +58,7 @@ Sprites are packed into one atlas at start-up, with ids in the `SpriteId` enum (
 | drawing it in the world | its own `src/render/draw_<thing>.c` + one line in `render_world` (order per `art-style-consistency`) |
 | which variant/frame an entity shows | the entity's struct in its engine module (`npc/`, `items/`, `world/tree`) + presentation state in `presentation/fx_<thing>.c` if it animates |
 | shot | `tools/render_shots.c` (unique number prefix) |
+
+## Coverage (project rule: 100%, new code included)
+
+New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): a new sprite/tile/prop needs a `tools/render_shots.c` scene that paints every branch of its `sprite_<thing>.c` and `draw_<thing>.c` (each size, flip, state), and a failure test if it can fail.

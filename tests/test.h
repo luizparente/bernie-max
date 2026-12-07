@@ -35,6 +35,8 @@ extern int g_test_failures;
 
 /* Suites, one per test_*.c file. */
 void test_rng(void);
+void test_json(void);
+void test_alloc(void);
 void test_input(void);
 void test_tilemap(void);
 void test_physics(void);

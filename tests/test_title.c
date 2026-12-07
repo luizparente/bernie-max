@@ -164,6 +164,25 @@ static void test_the_shine_sweeps_now_and_then(void)
     title_free(&title);
 }
 
+static void test_any_text_builds_skipping_letters_without_a_glyph(void)
+{
+    Title title;
+    CHECK(title_build_text(&title, 60, "BE#RNIE MAX"));
+    CHECK(title.count == 9);                            /* the # has no glyph: it is left out */
+    title_free(&title);
+
+    CHECK(title_build_text(&title, 60, "BERNIE MAX BERNIE MAX"));
+    CHECK(title.count == TITLE_MAX_LETTERS);            /* and no more than fit */
+    title_free(&title);
+
+    CHECK(title_build_text(&title, 60, ""));
+    CHECK(title.count == 0);
+    title_free(&title);
+
+    CHECK(!title_build_text(&title, 60, NULL));
+    CHECK(!title_build_text(NULL, 60, "A"));
+}
+
 void test_title(void)
 {
     test_the_logo_builds_at_every_size_and_fits_the_narrowest_screen();
@@ -172,4 +191,5 @@ void test_title(void)
     test_letters_differ_and_the_look_is_deterministic();
     test_the_two_words_have_their_own_colours();
     test_the_shine_sweeps_now_and_then();
+    test_any_text_builds_skipping_letters_without_a_glyph();
 }

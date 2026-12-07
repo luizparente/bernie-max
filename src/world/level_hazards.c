@@ -74,20 +74,14 @@ static int hazard_weight(const Builder *b, HazardKind kind)
 {
     const LevelParams *p = b->params;
 
-    switch (kind) {
-    case HAZARD_PIT:
-        /* Only on the base floor: that is where the pit's dark backdrop is. */
-        return b->elevation == 0 ? p->pit_weight : 0;
-    case HAZARD_STEP:
-        return step_up_limit(b) > 0 || step_down_limit(b) > 0 ? p->step_weight
-                                                              : 0;
-    case HAZARD_BLOCK:
-        return p->block_weight;
-    case HAZARD_BAR:
-        return p->bar_weight;
-    default:
-        return 0;
-    }
+    const int weights[HAZARD_KIND_COUNT] = {
+        /* Pits only on the base floor: that is where the pit's dark backdrop is. */
+        [HAZARD_PIT] = b->elevation == 0 ? p->pit_weight : 0,
+        [HAZARD_STEP] = step_up_limit(b) > 0 || step_down_limit(b) > 0 ? p->step_weight : 0,
+        [HAZARD_BLOCK] = p->block_weight,
+        [HAZARD_BAR] = p->bar_weight,
+    };
+    return kind >= 0 && kind < HAZARD_KIND_COUNT ? weights[kind] : 0;
 }
 
 static HazardKind pick_hazard_kind(Builder *b)
@@ -100,14 +94,17 @@ static HazardKind pick_hazard_kind(Builder *b)
         return HAZARD_NONE;
     }
 
+    /* The kind whose weight the roll falls in; the last one takes what is left (roll < total). */
     int roll = rng_range(&b->rng, 0, total - 1);
-    for (int kind = 0; kind < HAZARD_KIND_COUNT; kind++) {
+    int kind = 0;
+    while (kind < HAZARD_KIND_COUNT - 1) {
         roll -= hazard_weight(b, (HazardKind)kind);
         if (roll < 0) {
-            return (HazardKind)kind;
+            break;
         }
+        kind++;
     }
-    return HAZARD_NONE;     /* unreachable: roll < total */
+    return (HazardKind)kind;
 }
 
 Hazard plan_hazard(Builder *b)
@@ -147,6 +144,7 @@ void emit_hazard(Builder *b, const Hazard *h)
 {
     switch (h->kind) {
     case HAZARD_PIT:
+    default:                                /* (HAZARD_NONE builds nothing either) */
         break;                              /* the floor simply stops */
     case HAZARD_STEP:
         b->elevation += h->delta;           /* the floor changes from here on */
@@ -163,8 +161,6 @@ void emit_hazard(Builder *b, const Hazard *h)
                 tilemap_set(b->map, b->col + i, top + r, h->tile);
             }
         }
-        break;
-    default:
         break;
     }
     b->col += h->cols;

@@ -87,6 +87,16 @@ static void test_hash_scrambles(void)
     CHECK(rng_hash(1) == rng_hash(1));
 }
 
+static void test_the_one_seed_that_hashes_to_zero_still_gives_a_stream(void)
+{
+    /* rng_hash is a bijection with rng_hash(0) == 0, so exactly one seed would leave xorshift stuck. */
+    Rng rng;
+    rng_seed(&rng, 0x61C88647u);
+    CHECK(rng.state != 0);
+    CHECK(rng_next(&rng) != 0);
+    CHECK(rng_next(&rng) != rng_next(&rng));
+}
+
 void test_rng(void)
 {
     test_same_seed_same_stream();
@@ -96,4 +106,5 @@ void test_rng(void)
     test_percent_extremes_and_rate();
     test_float_range();
     test_hash_scrambles();
+    test_the_one_seed_that_hashes_to_zero_still_gives_a_stream();
 }

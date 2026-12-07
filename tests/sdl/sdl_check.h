@@ -1,0 +1,30 @@
+/*
+ * sdl_check.h - CHECK for the headless SDL tests (the engine's own is tests/test.h).
+ */
+#ifndef BERNIE_TEST_SDL_CHECK_H
+#define BERNIE_TEST_SDL_CHECK_H
+
+#include <stdio.h>
+
+extern int g_checks;
+extern int g_failures;
+
+#define CHECK(condition)                                                     \
+    do {                                                                     \
+        g_checks++;                                                          \
+        if (!(condition)) {                                                  \
+            g_failures++;                                                    \
+            fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__,        \
+                    #condition);                                             \
+        }                                                                    \
+    } while (0)
+
+#define COUNT(a) ((int)(sizeof (a) / sizeof (a)[0]))
+
+/* The suites of the other files. */
+void test_draw_states(void);
+void test_the_art_that_is_wrong(void);
+void test_the_screens_that_fail_to_build(void);
+void test_the_map_drawn_in_every_state(void);
+
+#endif /* BERNIE_TEST_SDL_CHECK_H */

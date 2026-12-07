@@ -59,3 +59,7 @@ description: Design or redesign a character: Bernie Max (the player), evil pengu
 | effects | `src/presentation/fx_<thing>.c` |
 | sounds | `src/sound/voice_<sound>.c`, `src/sound/sfx_<thing>.c` |
 | tests | `tests/test_<name>.c` |
+
+## Coverage (project rule: 100%, new code included)
+
+New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): a new creature ships with its unit tests (every state and transition), its `fx_`/`sfx_` observers tested in `test_fx.c`/`test_sfx.c`, and its shots.

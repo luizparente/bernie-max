@@ -636,8 +636,8 @@ _Static_assert(LAYER_NEAR_PINES + 1 == BACKDROP_LAYERS, "layer list mismatch");
 static bool build_layers(Backdrop *bd, SDL_Renderer *renderer)
 {
     BackdropLight window = { LAYER_FAR_FOREST, 0, 0 };
-    SDL_Surface *forest = build_far_forest(&window);
 
+    /* Each surface is made as its layer is reached: a layer that fails leaves no later picture unclaimed. */
     const bool ok =
         make_layer(&bd->layers[LAYER_CLOUDS], renderer, build_clouds(), 4,
                    2.2f) &&
@@ -648,7 +648,8 @@ static bool build_layers(Backdrop *bd, SDL_Renderer *renderer)
                    3.0f) &&
         make_layer(&bd->layers[LAYER_NEAR_MOUNTAINS], renderer,
                    build_near_mountains(), 20, 0.0f) &&
-        make_layer(&bd->layers[LAYER_FAR_FOREST], renderer, forest, 34, 0.0f) &&
+        make_layer(&bd->layers[LAYER_FAR_FOREST], renderer,
+                   build_far_forest(&window), 34, 0.0f) &&
         make_layer(&bd->layers[LAYER_LOW_MIST], renderer,
                    build_mist(HORIZON_Y - 6, 13, 0xb4c8ee, 130, 2.0f), 44,
                    -2.0f) &&

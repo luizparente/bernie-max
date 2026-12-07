@@ -10,11 +10,15 @@ levels with pits and obstacles.
 Requires a C11 compiler, `make`, `pkg-config` and SDL2 development files.
 
 ```sh
-make run          # build and play
+make              # build, then the gate: fails unless every unit test passes and coverage is 100% (about 5 minutes)
+make build/bernie-max   # only build the game (no gate)
+make run          # the same build and gate, then play
 make test         # engine unit tests (headless, no display needed)
 make shots        # render reference screenshots to build/shots/*.bmp
 make sounds       # write every sound effect and the soundtrack as WAVs to build/sounds/
 make SAN=1 test   # same, under AddressSanitizer + UBSan
+make sdltest      # the real game played headless on SDL's dummy drivers (key script, forced failures)
+make coverage     # THE GATE: instrumented build, runs everything, fails below 100% line/function coverage
 make dump SEED=7 DIFFICULTY=0.5   # print a generated level as ASCII
 ```
 
@@ -29,6 +33,18 @@ off: `--no-map` for one run, `--map` to force it, or the `"world_map"` setting i
 `.bernie-max.json` (next to the executable, created at the first run; `true` by
 default). With the map off, or with `--seed` (a given level is played as an endless
 run, never as a stage), START GAME plays the endless run of random levels as before.
+
+### Code coverage: 100%, a standing rule
+
+Every line and function of `src/` and `include/` must run in the tests; `make coverage` fails and lists
+the lines that did not. The engine (everything but `main.c`, `render/` and `platform/` apart from the key
+map) must reach 100% from the unit tests (`make test`) alone; the SDL layer is covered by `tools/render_shots.c` (a scene
+for each thing drawn) and `tests/sdl/test_sdl.c` (the real game, driven by a script of key presses, with SDL
+calls failed on demand by `tests/sdl/sdl_harness.c`). Failed allocations are run by `tests/alloc_fault.h`
+(`alloc_sweep`: fail each `malloc` in turn). Branch coverage is reported but not gated. Lines that truly cannot run
+without a device are marked `cov-exempt: reason` in the source and listed by `make coverage` on every run; there
+are none for engine code. **All new code added from now on must be covered 100% in the same change**; the gate is
+absolute, so any uncovered new line fails it. See `CLAUDE.md` ("Code coverage") and the `code-quality` skill.
 
 ## Controls
 
@@ -318,9 +334,14 @@ platform/      the machine (SDL2)
   audio.[ch]     sound output: a small voice mixer (pan, pitch) over the synth samples, plus loops that follow something
   basepath.[ch]  where the executable lives (the save file sits beside it)
 main.c         (src/main.c) the menu loop, the world map and stage loop, then the fixed-timestep game loop
-tests/           unit tests (one suite per thing, or per family: test_fx.c covers every fx_*)
+tests/           unit tests (one suite per thing, or per family: test_fx.c covers every fx_*);
+                 alloc_fault.[ch]: fails the nth malloc (test_alloc.c sweeps every allocating function);
+                 test_json.c: the JSON reader's bad input
+tests/sdl/       test_sdl.c: the real game (main.c as app_main) played headless from a key script;
+                 test_draw.c / test_map_draw.c: the rarer draw states, wrong art, screens that cannot be built;
+                 sdl_harness.[ch]: scripted clock, keys and window events, and SDL calls that fail on demand
 tools/           render_shots.c: headless screenshots; dump_level.c: ASCII levels;
-                 render_sounds.c: the effects as WAV files
+                 render_sounds.c: the effects as WAV files; coverage.py: the 100% coverage gate
 ```
 
 Includes only point one way: `core` includes nothing from the other modules; the

@@ -77,3 +77,7 @@ snow-capped brick terraces; pines with snow and blended bases; floating presents
 | a draw call | its own `src/render/draw_<thing>.c` (shared helpers in `draw_util.c`) |
 | draw order | `render_world` in `src/render/render.c` |
 | moving/effect state behind the visuals | `src/presentation/fx_<thing>.c` (state fields in `fx.h`) |
+
+## Coverage (project rule: 100%, new code included)
+
+New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every new draw branch has a shot that paints it.

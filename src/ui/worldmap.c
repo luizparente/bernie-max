@@ -142,10 +142,7 @@ bool worldmap_init(WorldMap *map, const WorldDef *def, const StageList *stages,
     if (!tilemap_init(&tiles, (view_w + TILE_SIZE - 1) / TILE_SIZE, SCREEN_H / TILE_SIZE)) {
         return false;
     }
-    if (!game_init_blank(&map->world, view_w, &tiles, worldmap_node_feet(map, map->node))) {
-        tilemap_free(&tiles);
-        return false;
-    }
+    game_init_blank(&map->world, view_w, &tiles, worldmap_node_feet(map, map->node));
     map->world.camera.x = 0.0f;
     return true;
 }

@@ -21,6 +21,10 @@ Describe the **rule** and the **knob name**, not the code. Remove text for super
   and the Makefile header comment in the same change.
 - Skills describe *procedure and judgement*; keep numbers that are already in code to those the user decided.
 
+When a file or module is added: README Layout, the CLAUDE.md tables, **and the test that covers it** (`make coverage` fails on
+a file nothing runs: "NOT MEASURED"). Every change carries 100% coverage of the code it adds or touches (user's order, 2026-12-07). The coverage rule itself (CLAUDE.md "Code coverage", skill `code-quality`) is the user's,
+never to be weakened; do not describe a shortfall as acceptable in any document.
+
 ## Project memory (`~/.claude/projects/-home-luiz-code-bernie-max/memory/`)
 
 Files: `project-bernie-max-vision.md` (design decisions by date, judgement calls, corrections), `project-bernie-max-audio.md`,
@@ -40,5 +44,6 @@ structure that the repo already shows. Update rather than duplicate; mark supers
 
 ## End-of-task report (what the user reads)
 
-Plain and short: what changed and which knobs; what was verified (checks, SAN, shots) and what was not (audio, live play);
+Plain and short: what changed and which knobs; what was verified (checks, SAN, coverage figures, shots; list every `cov-exempt`
+as a deviation) and what was not (audio, live play);
 judgement calls to confirm; nothing about process.

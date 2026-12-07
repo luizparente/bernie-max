@@ -176,10 +176,7 @@ bool menu_init(Menu *menu, int view_w, uint32_t seed)
     build_the_map(menu, &map);
     /* He drops in from above the screen onto the lowest slab, and climbs from there. */
     const Vec2 first_stand = menu_stand(menu, MENU_ITEM_COUNT - 1);
-    if (!game_init_blank(&menu->world, view_w, &map, (Vec2){ first_stand.x, -30.0f })) {
-        tilemap_free(&map);
-        return false;
-    }
+    game_init_blank(&menu->world, view_w, &map, (Vec2){ first_stand.x, -30.0f });
     menu->world.camera.x = menu->camera_x;
     dress_the_world(menu);
     return true;

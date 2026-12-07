@@ -57,6 +57,13 @@ typedef struct Title {
  * False when out of memory (nothing is owned then).
  */
 bool title_build(Title *title, int height);
+
+/*
+ * The same for any `text` (capitals A-Z that have a glyph and spaces; a letter
+ * with no glyph is skipped, and at most TITLE_MAX_LETTERS are built). False for
+ * a NULL title or text as well as out of memory.
+ */
+bool title_build_text(Title *title, int height, const char *text);
 void title_free(Title *title);
 
 /*

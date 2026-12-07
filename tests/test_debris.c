@@ -116,6 +116,20 @@ static void test_quarter_turns_stay_in_range(void)
     }
 }
 
+static void test_a_cane_that_breaks_into_a_full_pool_makes_what_fits(void)
+{
+    DebrisPool pool;
+    debris_pool_clear(&pool);
+    for (int i = 0; i < 100 && debris_pool_active_count(&pool) < MAX_DEBRIS; i++) {
+        (void)debris_burst_tile(&pool, i % 20, 2, TILE_PRESENT);
+    }
+    CHECK(debris_pool_active_count(&pool) > MAX_DEBRIS - 4);
+    const int before = debris_pool_active_count(&pool);
+    const int made = debris_burst_cane(&pool, (Vec2){ 50.0f, 50.0f });
+    CHECK(made >= 0 && before + made <= MAX_DEBRIS);
+    CHECK(made < CANE_PIECE_ROWS * CANE_PIECE_COLS);    /* not all of it fitted */
+}
+
 void test_debris(void)
 {
     test_burst_creates_every_piece();
@@ -124,4 +138,5 @@ void test_debris(void)
     test_full_pool_is_handled();
     test_is_deterministic();
     test_quarter_turns_stay_in_range();
+    test_a_cane_that_breaks_into_a_full_pool_makes_what_fits();
 }

@@ -1011,6 +1011,34 @@ static void test_the_chances_are_level_parameters(void)
     }
 }
 
+static void test_a_snowman_with_no_stone_under_it_still_throws_and_its_balls_pass_nothing(void)
+{
+    TileMap map;
+    CHECK(tilemap_init(&map, 80, 40));
+    for (int col = 0; col < 80; col++) {                /* only the ground, far below */
+        tilemap_set(&map, col, 30, TILE_GROUND);
+    }
+    SnowmanField field;
+    snowmen_clear(&field);
+    const Vec2 base = { 27.5f * (float)TILE_SIZE, 20.0f * (float)TILE_SIZE + 1.0f };
+    CHECK(snowmen_add(&field, base, false, 0, 0, 100, 0, 50));
+    field.items[0].wake_range = SNOWMAN_WAKE_RANGE;
+    const Vec2 him = { base.x + 40.0f, 30.0f * (float)TILE_SIZE - 11.0f };
+    ProjectilePool pool;
+    projectile_pool_clear(&pool);
+    DebrisPool debris;
+    memset(&debris, 0, sizeof debris);
+    int thrown = 0;
+    for (int t = 0; t < 60 * 8; t++) {
+        snowmen_update(&field, &map, &pool, him, (Vec2){ PLAYER_WIDTH, PLAYER_HEIGHT },
+                       (Vec2){ 0.0f, 0.0f }, VIEW_W);
+        projectile_pool_update(&pool, &map, &debris);
+        thrown = flying(&pool) > thrown ? flying(&pool) : thrown;
+    }
+    CHECK(thrown > 0);
+    tilemap_free(&map);
+}
+
 void test_snowman(void)
 {
     test_built_bigger_than_the_biggest_penguin();
@@ -1050,4 +1078,5 @@ void test_snowman(void)
     test_balls_meet_and_burst_each_other();
     test_the_whole_game_throws_balls_that_knock_him_back();
     test_the_effects_dress_up_the_wake_and_the_throw();
+    test_a_snowman_with_no_stone_under_it_still_throws_and_its_balls_pass_nothing();
 }

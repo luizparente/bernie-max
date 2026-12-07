@@ -67,3 +67,7 @@ Frames are `PF_*` ids in `include/player/player_frames.h`, composed in `src/rend
 | drawing the overlays (tuft, streak, scarf) | `src/render/draw_tuft.c`, `draw_held_cane.c`, `draw_scarf.c` |
 | NPC pose function | `src/npc/snowman.c` / `src/npc/penguin.c` |
 | strips | `tools/render_shots.c` |
+
+## Coverage (project rule: 100%, new code included)
+
+New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every new frame, pose and timing branch is hit by `tests/test_bernie_anim.c` / `test_player.c` (engine side) and a shot (draw side).

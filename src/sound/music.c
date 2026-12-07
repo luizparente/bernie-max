@@ -75,6 +75,12 @@ static int wrap(long position)
     return (int)m;
 }
 
+/* The position after `at`, back at the start of the loop past its end. */
+static int next_position(int at)
+{
+    return at + 1 == LOOP ? 0 : at + 1;
+}
+
 static inline void put(Mix *mix, int at, float left, float right, float send)
 {
     mix->l[at] += left;
@@ -360,9 +366,7 @@ static void place(Mix *mix, long start, const Tone *tone, float gain, float pan,
     for (int i = 0; i < tone->length; i++) {
         const float v = tone->data[i] * gain;
         put(mix, at, v * gl, v * gr, send);
-        if (++at == LOOP) {
-            at = 0;
-        }
+        at = next_position(at);
     }
 }
 
@@ -404,9 +408,7 @@ static void pad_note(Mix *mix, long start, int midi, float gain, float bright,
         r1 += a * (dsp_saw(&phase_r, freq * 1.0045f, RATE) + c - r1);
         r2 += a * (r1 - r2);
         put(mix, at, l2 * env, r2 * env, send);
-        if (++at == LOOP) {
-            at = 0;
-        }
+        at = next_position(at);
     }
 }
 
@@ -450,9 +452,7 @@ static void choir_note(Mix *mix, long start, int midi, float gain, float send,
         }
         const float env = rise * fall * gain;
         put(mix, at, out[0] * env * gl * 1.4f, out[1] * env * gr * 1.4f, send);
-        if (++at == LOOP) {
-            at = 0;
-        }
+        at = next_position(at);
     }
 }
 
@@ -484,9 +484,7 @@ static void cello_note(Mix *mix, long start, float beats, int midi, float gain,
                         dsp_saw(&phase[1], freq * vib * 1.002f, RATE);
         const float y = biquad_run(&lp, x) * attack * tail * gain;
         put(mix, at, y * 0.85f, y * 0.55f, send);
-        if (++at == LOOP) {
-            at = 0;
-        }
+        at = next_position(at);
     }
 }
 
@@ -519,9 +517,7 @@ static void lead_note(Mix *mix, long start, float beats, int midi, float gain,
         const float x = sinf(DSP_TAU * phase) + 0.14f * sinf(DSP_TAU * 2.0f * phase);
         const float y = x * attack * tail * gain;
         put(mix, at, y * gl, y * gr, send);
-        if (++at == LOOP) {
-            at = 0;
-        }
+        at = next_position(at);
     }
 }
 

@@ -54,3 +54,7 @@ that has effects: after each `game_update`, `fx_update(fx, game)` runs the `fx_o
 | dither/colour helpers | `src/render/paint.c` |
 | debris pieces | `include/world/debris.h`, `src/world/debris.c` |
 | tests | `tests/test_fx.c` |
+
+## Coverage (project rule: 100%, new code included)
+
+New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every new particle/glow branch (spawn, expiry, each trigger) is run by `test_fx.c`, and its draw by a shot.

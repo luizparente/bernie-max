@@ -211,6 +211,22 @@ static void test_a_game_plays_with_its_levels_canes(void)
     game_free(&game);
 }
 
+static void test_the_slot_to_avoid_is_used_only_when_it_is_the_last_one_free(void)
+{
+    CaneField canes;
+    canes_clear(&canes);
+    for (int i = 0; i < MAX_CANES; i++) {
+        CHECK(canes_plant(&canes, (Vec2){ (float)i * 20.0f, 100.0f }, false, 0.0f, 0, -1) == i);
+    }
+    canes.items[3].active = false;
+    CHECK(canes_plant(&canes, (Vec2){ 5.0f, 100.0f }, false, 0.0f, 0, 3) == 3);   /* the only one left */
+    CHECK(canes_plant(&canes, (Vec2){ 5.0f, 100.0f }, false, 0.0f, 0, 3) == -1);  /* now full */
+
+    canes.items[3].active = false;
+    canes.items[7].active = false;
+    CHECK(canes_plant(&canes, (Vec2){ 5.0f, 100.0f }, false, 0.0f, 0, 3) == 7);   /* it prefers another */
+}
+
 void test_candycane(void)
 {
     test_a_cane_stands_where_it_is_put();
@@ -223,4 +239,5 @@ void test_candycane(void)
     test_the_same_seed_plants_the_same_canes();
     test_canes_never_change_the_shape_of_a_level();
     test_a_game_plays_with_its_levels_canes();
+    test_the_slot_to_avoid_is_used_only_when_it_is_the_last_one_free();
 }

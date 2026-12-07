@@ -58,8 +58,8 @@ static void print_usage(const char *program)
     printf("%s\n\n"
            "usage: %s [--map | --no-map] [--seed N] [--difficulty D] [--no-menu]\n"
            "          [--help]\n\n"
-           "START GAME opens the map of the world, to choose a stage (the same\n"
-           "level every time; the stages you clear are saved). Without the map\n"
+           "START GAME opens the map of the world, to choose a stage (a new\n"
+           "random level each time; the stages you clear are saved). Without the map\n"
            "every level is generated at random, one after another.\n"
            "The game opens on its start menu (arrows, Enter, Esc).\n"
            "  --map / --no-map use the map / do not (the \"world_map\" setting of\n"
@@ -90,7 +90,7 @@ static void print_usage(const char *program)
            "                       A held cane or the boomerang may be thrown in\n"
            "                       mid-air too\n"
            "  F1                   show hitboxes\n"
-           "  Esc                  pause (Continue / Stage map / Main menu)\n",
+           "  Esc                  pause (Continue / Map / Main menu)\n",
            GAME_TITLE, program, SAVEFILE_NAME, (double)DEFAULT_DIFFICULTY);
 }
 

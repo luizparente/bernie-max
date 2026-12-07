@@ -789,6 +789,39 @@ static void test_a_long_wait_in_the_cold_brings_a_shiver_that_never_moves_him(vo
     game_free(&rig.game);
 }
 
+static void test_throwing_snow_uses_the_snowball_frames(void)
+{
+    Rig rig;
+    rig_init(&rig, 16);
+    rig_step(&rig, 0, 10);
+    CHECK(rig.game.player.on_snow);
+    bool wind = false;
+    bool swing = false;
+    for (int i = 0; i < 40; i++) {
+        rig_step(&rig, BUTTON_SNOW, 1);
+        wind = wind || rig.anim.frame == PF_SNOW_WIND;
+        swing = swing || rig.anim.frame == PF_SNOW_SWING;
+    }
+    CHECK(wind && swing);
+    game_free(&rig.game);
+}
+
+static void test_a_scarf_whose_links_sit_on_each_other_does_not_blow_up(void)
+{
+    ScarfNode nodes[3];
+    const Vec2 anchor = { 50.0f, 60.0f };
+    for (int i = 0; i < 3; i++) {
+        nodes[i].pos = anchor;
+        nodes[i].prev = anchor;
+    }
+    /* A flutter that exactly cancels the sag leaves the first link a zero length long. */
+    const float flutter = -0.075f / sinf(0.9f);
+    scarf_step(nodes, 3, anchor, flutter, 0.0f, 0.0f);
+    for (int i = 0; i < 3; i++) {
+        CHECK(isfinite(nodes[i].pos.x) && isfinite(nodes[i].pos.y));
+    }
+}
+
 void test_bernie_anim(void)
 {
     test_the_scarf_hangs_down_his_back_on_a_ladder_and_sways();
@@ -819,4 +852,6 @@ void test_bernie_anim(void)
     test_no_cowlick_while_he_is_tucked_in_a_somersault();
     test_the_wind_stirs_the_scarf_and_the_cowlick_at_rest();
     test_a_long_wait_in_the_cold_brings_a_shiver_that_never_moves_him();
+    test_throwing_snow_uses_the_snowball_frames();
+    test_a_scarf_whose_links_sit_on_each_other_does_not_blow_up();
 }

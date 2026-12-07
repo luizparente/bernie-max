@@ -299,6 +299,27 @@ static void test_progress_counts_and_remembers(void)
     CHECK(progress_cleared(&progress, PROGRESS_MAX_STAGES - 1));
 }
 
+static void test_asking_about_nodes_that_are_not_there_is_safe(void)
+{
+    Progress progress;
+    progress_init(&progress);
+    CHECK(!world_node_done(&k_world, &progress, -1));
+    CHECK(!world_node_done(&k_world, &progress, k_world.node_count));
+
+    WorldDef broken = k_world;
+    bool open[MAP_MAX_NODES];
+    broken.start = -1;                                  /* no start */
+    CHECK(world_open_nodes(&broken, &progress, open) == 0);
+    broken.start = broken.node_count;
+    CHECK(world_open_nodes(&broken, &progress, open) == 0);
+    broken = k_world;
+    broken.node_count = MAP_MAX_NODES + 1;              /* more than the map can hold */
+    CHECK(world_open_nodes(&broken, &progress, open) == 0);
+    for (int i = 0; i < MAP_MAX_NODES; i++) {
+        CHECK(!open[i]);
+    }
+}
+
 void test_worlds(void)
 {
     test_the_stage_table_is_well_formed();
@@ -311,4 +332,5 @@ void test_worlds(void)
     test_a_badly_made_world_is_refused();
     test_a_board_holds_twenty_stages();
     test_progress_counts_and_remembers();
+    test_asking_about_nodes_that_are_not_there_is_safe();
 }

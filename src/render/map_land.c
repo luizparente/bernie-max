@@ -159,6 +159,9 @@ static uint32_t ground_at(const Patch *patch, uint32_t snow, float bx, float by,
     case GROUND_KEEP:
         return tinted(snow, (h & 7u) == 0u ? 0x6f6590 : 0x8c81ac, depth, x, y);
     case GROUND_SPRING:
+    case GROUND_FLOE:           /* (the floes are painted on the sea, never through here) */
+    case GROUND_COUNT:
+    default:
         return tinted(snow, 0xd9f2ee, depth, x, y);
     case GROUND_LAKE: {
         /* Frozen water: banded blues with streaks of light across it, and a pale bank round it. */
@@ -177,10 +180,6 @@ static uint32_t ground_at(const Patch *patch, uint32_t snow, float bx, float by,
         }
         return rgb;
     }
-    case GROUND_FLOE:
-    case GROUND_COUNT:
-    default:
-        return snow;
     }
 }
 
@@ -307,7 +306,10 @@ void map_land_paint(SDL_Surface *surface, int view_w, int offset_x,
         }
     }
 
-    /* Where the sea sparkles: open water only, spread by hashing. */
+    /* Where the sea sparkles: open water only, spread by hashing (the rest sit off the board). */
+    for (int i = 0; i < MAP_SEA_SPARKLES; i++) {
+        sparkles[i] = (MapSparkle){ -10, -10, 0.0f };
+    }
     int n = 0;
     for (uint32_t i = 0; n < MAP_SEA_SPARKLES && i < 4000u; i++) {
         const int x = (int)(hash2((int)i, 1, 0x5eau) % (uint32_t)view_w);
@@ -316,9 +318,6 @@ void map_land_paint(SDL_Surface *surface, int view_w, int offset_x,
             continue;
         }
         sparkles[n++] = (MapSparkle){ x, y, (float)(hash2((int)i, 3, 0x5ecu) & 1023u) / 1024.0f };
-    }
-    for (; n < MAP_SEA_SPARKLES; n++) {
-        sparkles[n] = (MapSparkle){ -10, -10, 0.0f };
     }
     SDL_free(land);
     SDL_free(distance);

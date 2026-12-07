@@ -67,3 +67,7 @@ The boomerang sits beside a snowman. Canes, trees and penguins are on the ground
 | backdrop/lighting | `src/render/backdrop.c`, `src/render/lighting.c` |
 | tile art | `src/render/sprite_tiles.c`, `include/presentation/tilestyle.h` |
 | level tests | `tests/test_levelgen.c`, `tests/test_tree.c`, `tests/test_levels.c` |
+
+## Coverage (project rule: 100%, new code included)
+
+New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every generator part and every parameter extreme (weights 0, empty ranges, edge of world) is run by `test_levelgen.c` / `test_game.c`.

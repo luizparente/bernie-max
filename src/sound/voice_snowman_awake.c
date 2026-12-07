@@ -22,16 +22,14 @@ static float zaps(float t)
     static const float freqs[3] = { 2300.0f, 1500.0f, 3100.0f };
     const float length = 0.04f;
 
-    for (int k = 2; k >= 0; k--) {
-        if (t >= starts[k]) {
-            const float local = t - starts[k];
-            return local < length
-                       ? 0.5f * pulse_at(freqs[k], local, 0.125f) *
-                             fade_out(local, length)
-                       : 0.0f;
-        }
+    int k = 2;                                      /* the latest blip that has begun by `t` */
+    while (k > 0 && t < starts[k]) {
+        k--;
     }
-    return 0.0f;
+    const float local = t - starts[k];
+    return local >= 0.0f && local < length
+               ? 0.5f * pulse_at(freqs[k], local, 0.125f) * fade_out(local, length)
+               : 0.0f;
 }
 
 static float growl(Chip *chip, float t)

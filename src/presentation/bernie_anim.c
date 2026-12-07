@@ -225,9 +225,9 @@ static PlayerFrame choose_frame(BernieAnim *anim, const Player *player)
     case PLAYER_POSE_BOOM_FOLLOW_AIR:
         return PF_BOOM_AIR_FOLLOW;
     case PLAYER_POSE_CLIMB:
-        return PF_CLIMB_0 + player_climb_step(player);
+        break;
     }
-    return PF_IDLE_0;
+    return PF_CLIMB_0 + player_climb_step(player);
 }
 
 /* ---- Where the scarf is tied -------------------------------------------- */

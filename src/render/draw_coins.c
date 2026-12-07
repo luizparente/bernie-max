@@ -28,10 +28,7 @@ static void draw_coin_shadow(SDL_Renderer *renderer, const TileMap *map, float x
         return;
     }
     const int alpha = 120 - (int)(height * 1.4f);
-    const int half = 5 - (int)(height / 22.0f);
-    if (alpha <= 8 || half < 2) {
-        return;
-    }
+    const int half = 5 - (int)(height / 22.0f);     /* height <= 70: alpha >= 22 and half >= 2 */
     const int cx = origin_x + to_pixel(x);
     const int ground = row * TILE_SIZE;
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);

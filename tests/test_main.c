@@ -16,6 +16,8 @@ int g_test_failures;
 int main(void)
 {
     RUN_SUITE(test_rng);
+    RUN_SUITE(test_json);
+    RUN_SUITE(test_alloc);
     RUN_SUITE(test_input);
     RUN_SUITE(test_tilemap);
     RUN_SUITE(test_physics);

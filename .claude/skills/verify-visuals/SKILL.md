@@ -27,6 +27,9 @@ Then `Read` the PNG. Use the scratchpad directory given in the environment, full
   when the user says "changed/missing/decreased".
 - Check **both widths**: 256 (narrowest) and 1920x1080 (480 wide). Menu shots exist for both (`90_menu_256_*`, `90_menu_1920_*`).
 - **Pixel measurement** with PIL (counts of colours, bounding boxes, alpha) when an artefact is subtle (grey spots, seams, stray pixels).
+- **Every draw state must have a shot** (100% coverage rule): `make coverage` fails for a `draw_*` branch no scene
+  in `tools/render_shots.c` ever paints (a counter at a given value, a projectile bursting, a menu arrow blinking
+  on). A new draw call comes with the scenes that put each of its branches on screen.
 - For layering bugs render one shot per overlap pair (`art-style-consistency` draw order).
 - For animation: look at consecutive frames for pops, wrong direction, frozen poses, mirrored lighting.
 

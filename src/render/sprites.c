@@ -61,8 +61,8 @@ static char swap_leg_glyph(char glyph)
     }
 }
 
-static bool blit_bitmap(SDL_Surface *surface, const Bitmap *bitmap,
-                        int dst_x, int dst_y, bool swap_legs)
+bool sprites_blit_bitmap(SDL_Surface *surface, const Bitmap *bitmap,
+                         int dst_x, int dst_y, bool swap_legs)
 {
     const size_t width = strlen(bitmap->lines[0]);
 
@@ -195,14 +195,14 @@ static void polish_sprite(SDL_Surface *s, SDL_Rect r)
 }
 
 /* Places every sprite left-to-right, wrapping rows; returns atlas height. */
-static int layout_atlas(SDL_Rect rects[SPRITE_COUNT])
+static int layout_atlas(const SpriteDef defs[SPRITE_COUNT], SDL_Rect rects[SPRITE_COUNT])
 {
     int x = 0;
     int y = 0;
     int row_height = 0;
 
     for (int id = 0; id < SPRITE_COUNT; id++) {
-        const SpriteDef *def = &g_defs[id];
+        const SpriteDef *def = &defs[id];
         if (x + def->w > ATLAS_WIDTH) {
             x = 0;
             y += row_height;
@@ -215,38 +215,40 @@ static int layout_atlas(SDL_Rect rects[SPRITE_COUNT])
     return y + row_height;
 }
 
-static SDL_Surface *build_atlas_surface(SDL_Rect rects[SPRITE_COUNT])
+bool sprites_paint_def(SDL_Surface *surface, SDL_Rect rect, SpriteId id, const SpriteDef *def)
 {
-    define_sprites();
-    SDL_Surface *surface = paint_surface(ATLAS_WIDTH, layout_atlas(rects));
+    if (def->paint != NULL) {
+        def->paint(surface, rect.x, rect.y, def->arg);
+    } else {
+        if (def->layer_count == 0) {
+            fprintf(stderr, "sprite %d has no definition\n", (int)id);
+            return false;
+        }
+        for (int i = 0; i < def->layer_count; i++) {
+            const Layer *layer = &def->layers[i];
+            if (!sprites_blit_bitmap(surface, layer->bitmap, rect.x + layer->x,
+                                     rect.y + layer->y, layer->swap_legs)) {
+                return false;
+            }
+        }
+    }
+    if (wants_polish(id)) {
+        polish_sprite(surface, rect);
+    }
+    return true;
+}
+
+SDL_Surface *sprites_build_atlas(const SpriteDef defs[SPRITE_COUNT], SDL_Rect rects[SPRITE_COUNT])
+{
+    SDL_Surface *surface = paint_surface(ATLAS_WIDTH, layout_atlas(defs, rects));
     if (surface == NULL) {
         return NULL;
     }
 
     for (int id = 0; id < SPRITE_COUNT; id++) {
-        const SpriteDef *def = &g_defs[id];
-        if (def->paint != NULL) {
-            def->paint(surface, rects[id].x, rects[id].y, def->arg);
-            if (wants_polish((SpriteId)id)) {
-                polish_sprite(surface, rects[id]);
-            }
-            continue;
-        }
-        if (def->layer_count == 0) {
-            fprintf(stderr, "sprite %d has no definition\n", id);
+        if (!sprites_paint_def(surface, rects[id], (SpriteId)id, &defs[id])) {
             SDL_FreeSurface(surface);
             return NULL;
-        }
-        for (int i = 0; i < def->layer_count; i++) {
-            const Layer *layer = &def->layers[i];
-            if (!blit_bitmap(surface, layer->bitmap, rects[id].x + layer->x,
-                             rects[id].y + layer->y, layer->swap_legs)) {
-                SDL_FreeSurface(surface);
-                return NULL;
-            }
-        }
-        if (wants_polish((SpriteId)id)) {
-            polish_sprite(surface, rects[id]);
         }
     }
     return surface;
@@ -260,7 +262,8 @@ bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
     }
     sheet->view_w = view_w;
 
-    SDL_Surface *atlas = build_atlas_surface(sheet->rects);
+    define_sprites();
+    SDL_Surface *atlas = sprites_build_atlas(g_defs, sheet->rects);
     if (atlas == NULL) {
         return false;
     }

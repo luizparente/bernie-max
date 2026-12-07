@@ -824,6 +824,171 @@ static void test_fireworks_go_off_while_the_stage_is_won(void)
 }
 
 
+static void test_a_coin_that_runs_out_of_time_goes_off_in_a_few_sparkles(void)
+{
+    Game game;
+    Fx fx;
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 5);
+    lay_coin(&game, (Vec2){ 300.0f, 120.0f });
+    fx_update(&fx, &game);                              /* it is there, and has been seen */
+    const int before = count_kind(&fx, PARTICLE_SPARKLE);
+    for (int i = 0; i < MAX_COINS; i++) {
+        game.coins.items[i].active = false;             /* its time was up: nobody took it */
+    }
+    fx_update(&fx, &game);
+    CHECK(count_kind(&fx, PARTICLE_SPARKLE) > before);
+    game_free(&game);
+}
+
+static void test_breaking_a_stone_throws_ice_glints_and_a_flung_penguin_landing_kicks_up_dust(void)
+{
+    Game game;
+    Fx fx;
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 9);
+    CHECK(debris_burst_tile(&game.debris, 4, 4, TILE_BRICK) > 0);
+    fx_update(&fx, &game);
+    CHECK(count_kind(&fx, PARTICLE_SPARKLE) > 0);
+
+    penguins_clear(&game.penguins);
+    const int at = penguins_add(&game.penguins, (Vec2){ 200.0f, 100.0f }, 0, FACING_LEFT);
+    CHECK(at >= 0);
+    game.penguins.items[at].state = PENGUIN_FLYING;
+    fx_update(&fx, &game);
+    const int before = fx_particle_count(&fx);
+    game.penguins.items[at].state = PENGUIN_DAZED;      /* it came down */
+    fx_update(&fx, &game);
+    CHECK(fx_particle_count(&fx) > before);
+    game_free(&game);
+}
+
+static void test_braking_on_snow_kicks_up_puffs_and_a_somersault_throws_glints(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    const LevelParams params = level_params_for_difficulty(0.0f);
+    CHECK(game_init(&game, VIEW_W, 6, &params));
+    snowmen_clear(&game.snowmen);
+    fx_init(&fx, VIEW_W, 6);
+    step(&game, &fx, &input, BUTTON_RIGHT, 40);
+    int puffs = 0;
+    for (int i = 0; i < 30; i++) {
+        step(&game, &fx, &input, BUTTON_LEFT, 1);
+        puffs = count_kind(&fx, PARTICLE_PUFF) > puffs ? count_kind(&fx, PARTICLE_PUFF) : puffs;
+    }
+    CHECK(puffs > 0);                                   /* snow from his heels */
+    step(&game, &fx, &input, 0, 120);
+    game_free(&game);
+
+    CHECK(game_init(&game, VIEW_W, 14, &params));
+    snowmen_clear(&game.snowmen);
+    fx_init(&fx, VIEW_W, 14);
+    step(&game, &fx, &input, 0, 10);
+    step(&game, &fx, &input, BUTTON_JUMP, 6);
+    step(&game, &fx, &input, 0, 2);
+    step(&game, &fx, &input, BUTTON_JUMP, 1);           /* the second press: a somersault */
+    int glints = 0;
+    for (int i = 0; i < 60 && !game.player.on_ground; i++) {
+        step(&game, &fx, &input, 0, 1);
+        glints = count_kind(&fx, PARTICLE_SPARKLE) > glints ? count_kind(&fx, PARTICLE_SPARKLE) : glints;
+    }
+    CHECK(game.player.somersaulting || glints > 0);
+    CHECK(glints > 0);                                  /* a ring as it starts, a trail while it lasts */
+    game_free(&game);
+}
+
+static void test_thrown_snow_and_canes_shed_flecks_and_glints(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    const LevelParams params = level_params_for_difficulty(0.0f);
+    CHECK(game_init(&game, VIEW_W, 16, &params));
+    snowmen_clear(&game.snowmen);
+    fx_init(&fx, VIEW_W, 16);
+    step(&game, &fx, &input, 0, 10);
+    int flecks = 0;
+    for (int i = 0; i < 60; i++) {                      /* a snowball in flight */
+        step(&game, &fx, &input, BUTTON_SNOW, 1);
+        flecks = count_kind(&fx, PARTICLE_FLECK) > flecks ? count_kind(&fx, PARTICLE_FLECK) : flecks;
+    }
+    CHECK(flecks > 0);
+
+    const Body *body = &game.player.body;
+    CHECK(canes_add(&game.canes, (Vec2){ body->pos.x + body->size.x / 2.0f, body->pos.y + body->size.y },
+                    false));
+    int glints = 0;
+    for (int i = 0; i < 60; i++) {                      /* a cane in flight */
+        step(&game, &fx, &input, BUTTON_SNOW, 1);
+        glints = count_kind(&fx, PARTICLE_SPARKLE) > glints ? count_kind(&fx, PARTICLE_SPARKLE) : glints;
+    }
+    CHECK(glints > 0);
+    game_free(&game);
+}
+
+static void test_the_small_lookups_say_no_for_what_is_not_there(void)
+{
+    Game game;
+    Fx fx;
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 3);
+    Vec2 at = { 0.0f, 0.0f };
+    MoneyFlyer idle;
+    memset(&idle, 0, sizeof idle);
+    CHECK(!fx_flyer_position(&fx, &idle, &at));         /* a flyer that is not flying */
+    CHECK(fx_debris_look(&fx, 0) >= 0);                 /* every piece of debris has a look */
+    CHECK(!fx_boomerang_trail(&fx, -1, &at));
+    CHECK(!fx_boomerang_trail(&fx, 0, &at));            /* no trail yet */
+    CHECK(fx_support_lift(&fx, NULL, (Rect){ 10.0f, 10.0f, 12.0f, 22.0f }) == 0.0f);   /* no map */
+    CHECK(fx_support_lift(&fx, &game.map, (Rect){ 10.0f, 10.5f, 12.0f, 22.0f }) == 0.0f);   /* in mid-air */
+    game_free(&game);
+}
+
+static void test_a_boomerang_in_flight_leaves_a_trail_and_a_hit_a_burst(void)
+{
+    Game game;
+    Fx fx;
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 3);
+    Boomerang *boom = &game.player.boomerang;
+    boom->flying = true;
+    boom->pos = (Vec2){ 120.0f, 80.0f };
+    fx_update(&fx, &game);
+    Vec2 at = { 0.0f, 0.0f };
+    CHECK(fx_boomerang_trail(&fx, 0, &at));             /* where it is now */
+    CHECK_NEAR(at.x, 120.0, 0.001);
+    const int before = count_kind(&fx, PARTICLE_SPARKLE);
+    boom->events |= BOOMERANG_EVENT_HIT;
+    fx_update(&fx, &game);
+    CHECK(count_kind(&fx, PARTICLE_SPARKLE) > before + 4);   /* a burst where it struck */
+    game_free(&game);
+}
+
+static void test_a_penguin_struck_throws_a_burst_and_a_second_blow_a_bigger_one(void)
+{
+    int sparkles[2];
+    for (int dazed = 0; dazed < 2; dazed++) {
+        Game game;
+        Fx fx;
+        CHECK(game_init_test_room(&game, VIEW_W));
+        fx_init(&fx, VIEW_W, 3);
+        penguins_clear(&game.penguins);
+        const int at = penguins_add(&game.penguins, (Vec2){ 200.0f, 100.0f }, 0, FACING_LEFT);
+        CHECK(at >= 0);
+        game.penguins.items[at].state = dazed ? PENGUIN_DAZED : PENGUIN_WALKING;
+        fx_update(&fx, &game);                          /* seen standing... */
+        const int before = count_kind(&fx, PARTICLE_SPARKLE);
+        game.penguins.items[at].state = PENGUIN_FLYING; /* ...and struck */
+        fx_update(&fx, &game);
+        sparkles[dazed] = count_kind(&fx, PARTICLE_SPARKLE) - before;
+        game_free(&game);
+    }
+    CHECK(sparkles[0] > 0);
+    CHECK(sparkles[1] > sparkles[0]);                   /* the finishing blow is the bigger one */
+}
+
 void test_fx(void)
 {
     test_snow_fills_the_screen_in_three_depths();
@@ -854,4 +1019,11 @@ void test_fx(void)
     test_the_dip_pool_never_overflows();
     test_progress_runs_from_zero_to_one();
     test_fireworks_go_off_while_the_stage_is_won();
+    test_a_coin_that_runs_out_of_time_goes_off_in_a_few_sparkles();
+    test_breaking_a_stone_throws_ice_glints_and_a_flung_penguin_landing_kicks_up_dust();
+    test_braking_on_snow_kicks_up_puffs_and_a_somersault_throws_glints();
+    test_thrown_snow_and_canes_shed_flecks_and_glints();
+    test_the_small_lookups_say_no_for_what_is_not_there();
+    test_a_boomerang_in_flight_leaves_a_trail_and_a_hit_a_burst();
+    test_a_penguin_struck_throws_a_burst_and_a_second_blow_a_bigger_one();
 }

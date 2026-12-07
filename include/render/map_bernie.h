@@ -10,6 +10,8 @@
 #include <SDL.h>
 #include <stdbool.h>
 
+#include "render/sprite_art.h"
+
 enum {
     MINI_W = 12,
     MINI_H = 12
@@ -33,5 +35,8 @@ typedef enum MiniFrame {
 
 /* Paints one frame with its top-left cell at (x, y). False if the art is malformed. */
 bool mini_bernie_paint(SDL_Surface *surface, int x, int y, MiniFrame frame);
+
+/* ...which is this, for one bitmap (public so that the SDL test can hand it a malformed one). */
+bool mini_bernie_blit(SDL_Surface *surface, int x, int y, const Bitmap *bitmap);
 
 #endif /* BERNIE_MAP_BERNIE_H */

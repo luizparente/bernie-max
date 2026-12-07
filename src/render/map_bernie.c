@@ -155,12 +155,16 @@ bool mini_bernie_paint(SDL_Surface *surface, int x, int y, MiniFrame frame)
     if (frame < 0 || frame >= MINI_FRAMES) {
         return false;
     }
-    const Bitmap *bitmap = k_frames[frame];
+    return mini_bernie_blit(surface, x, y, k_frames[frame]);
+}
+
+bool mini_bernie_blit(SDL_Surface *surface, int x, int y, const Bitmap *bitmap)
+{
     for (int row = 0; row < bitmap->rows; row++) {
         const char *line = bitmap->lines[row];
         if ((int)strlen(line) != MINI_W) {
-            fprintf(stderr, "map_bernie: frame %d row %d is %zu wide, expected %d\n",
-                    (int)frame, row, strlen(line), MINI_W);
+            fprintf(stderr, "map_bernie: row %d is %zu wide, expected %d\n",
+                    row, strlen(line), MINI_W);
             return false;
         }
         for (int col = 0; col < MINI_W; col++) {

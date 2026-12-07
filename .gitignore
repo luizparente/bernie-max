@@ -1,2 +1,4 @@
 build/
 todo.md
+build-cov/
+build-san/

@@ -73,19 +73,14 @@ static bool put_down(Player *player, ItemKind kind, Spot spot, int avoid,
     return true;
 }
 
-/* Makes `kind` the thing in his hand (his hand is empty). */
-static void take_up(Player *player, ItemKind kind, int hits_left)
+/* Makes the boomerang, or else a cane with `hits_left` hits, the thing in his hand (it is empty). */
+static void take_up(Player *player, bool boomerang, int hits_left)
 {
-    switch (kind) {
-    case ITEM_CANE:
-        player->sword_hits = hits_left > 0 ? hits_left : PLAYER_SWORD_HITS;
-        break;
-    case ITEM_BOOMERANG:
+    if (boomerang) {
         player->has_boomerang = true;
         memset(&player->boomerang, 0, sizeof player->boomerang);
-        break;
-    case ITEM_NONE:
-        break;
+    } else {
+        player->sword_hits = hits_left > 0 ? hits_left : PLAYER_SWORD_HITS;
     }
 }
 
@@ -136,6 +131,6 @@ void player_try_pick_up(Player *player, const Input *input, CaneField *canes,
     }
 
     /* ...and the other is his. */
-    take_up(player, take_boomerang ? ITEM_BOOMERANG : ITEM_CANE, spot.hits_left);
+    take_up(player, take_boomerang, spot.hits_left);
     player->pickup_lock = true;
 }

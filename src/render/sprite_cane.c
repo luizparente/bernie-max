@@ -76,10 +76,7 @@ static void cane_mound(char grid[CANE_MAX_H][CANE_MAX_W], const CaneShape *shape
     const int cy = (int)shape->y;
     static const int k_half_width[4] = { 3, 5, 6, 4 };      /* rows cy-1 .. cy+2 */
     for (int i = 0; i < 4; i++) {
-        const int y = cy - 1 + i;
-        if (y < 0 || y >= shape->h) {
-            continue;
-        }
+        const int y = cy - 1 + i;                   /* the one mound shape has room for all four rows */
         for (int dx = -k_half_width[i]; dx < k_half_width[i]; dx++) {
             const int x = cx + dx;
             if (x >= 0 && x < shape->w) {

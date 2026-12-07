@@ -55,4 +55,16 @@ bool palette_lookup(char key, uint32_t *rgb);
 void sprite_define(SpriteDef *defs, SpriteId id, int w, int h, PaintFn paint,
                    int arg);
 
+/*
+ * The two steps the atlas is built from, public so that the SDL test can hand them art that is
+ * wrong (a row of the wrong width, a glyph that is in no palette, a sprite with no definition):
+ * painting one sprite into `surface` at `rect`, and drawing one bitmap (its legs swapped for the
+ * far side if asked). Both print what is wrong with the art and return false.
+ */
+bool sprites_paint_def(SDL_Surface *surface, SDL_Rect rect, SpriteId id, const SpriteDef *def);
+bool sprite_def_head_crown(const SpriteDef *def, int *x, int *y);   /* sprite_head_crown() of one definition */
+SDL_Surface *sprites_build_atlas(const SpriteDef defs[SPRITE_COUNT], SDL_Rect rects[SPRITE_COUNT]);
+bool sprites_blit_bitmap(SDL_Surface *surface, const Bitmap *bitmap, int dst_x, int dst_y,
+                         bool swap_legs);
+
 #endif /* BERNIE_SPRITE_ART_H */

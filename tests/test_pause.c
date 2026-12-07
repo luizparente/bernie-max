@@ -134,6 +134,16 @@ static void test_choosing_the_map_leaves_for_it(void)
     CHECK(pause.outcome == PAUSE_OUTCOME_MAIN_MENU);
 }
 
+static void test_a_choice_that_is_not_on_the_list_starts_from_the_top(void)
+{
+    Pause pause;
+    Input input = { 0, 0, 0 };
+    pause_open(&pause);
+    pause.selected = 99;                                /* not any entry: a damaged state */
+    tick(&pause, &input, BUTTON_DOWN, false);
+    CHECK(pause.selected == PAUSE_ITEM_MAIN_MENU);      /* counted from the first row */
+}
+
 void test_pause(void)
 {
     test_it_opens_on_continue();
@@ -143,4 +153,5 @@ void test_pause(void)
     test_a_decision_is_final();
     test_with_a_map_there_is_a_third_choice_in_the_middle();
     test_choosing_the_map_leaves_for_it();
+    test_a_choice_that_is_not_on_the_list_starts_from_the_top();
 }

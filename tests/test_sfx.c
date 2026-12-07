@@ -7,6 +7,7 @@
 #include "world/game.h"
 #include "core/input.h"
 #include "sound/sfx.h"
+#include "sound/sfx_emit.h"
 #include "npc/snowman.h"
 #include "test.h"
 #include "core/tuning.h"
@@ -733,6 +734,19 @@ static void test_the_fanfare_plays_once_when_the_stage_is_won(void)
 }
 
 
+static void test_a_tick_has_room_for_only_so_many_sounds(void)
+{
+    Game game;
+    Sfx sfx;
+    CHECK(game_init_test_room(&game, 480));
+    sfx_init(&sfx, 4);
+    for (int i = 0; i < SFX_MAX_EVENTS + 5; i++) {
+        sfx_emit(&sfx, &game, SOUND_JUMP, 100.0f, 0.0f);
+    }
+    CHECK(sfx.count == SFX_MAX_EVENTS);                 /* the rest are dropped, not written past the end */
+    game_free(&game);
+}
+
 void test_sfx(void)
 {
     test_a_quiet_game_makes_no_sound();
@@ -765,4 +779,5 @@ void test_sfx(void)
     test_a_snowmans_ball_hurts_him_out_loud();
     test_the_game_is_unaffected_by_listening();
     test_the_fanfare_plays_once_when_the_stage_is_won();
+    test_a_tick_has_room_for_only_so_many_sounds();
 }

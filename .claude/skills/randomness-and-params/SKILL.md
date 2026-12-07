@@ -54,3 +54,7 @@ where they appear", "all probabilities should be configurable parameters".
 | per-entity rolls | the entity's `*_add` in `src/npc/` or `src/items/` |
 | streams | `src/world/level_*.c`, `src/world/tree.c`, `src/items/*.c`, `src/npc/*.c` |
 | helpers | `include/core/rng.h`, `src/core/rng.c` |
+
+## Coverage (project rule: 100%, new code included)
+
+New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every probability branch is run by a test that forces it (parameter at 0 and at 1, a seed that rolls each outcome).

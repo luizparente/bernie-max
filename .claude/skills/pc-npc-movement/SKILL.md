@@ -82,3 +82,7 @@ picking up, jump+punch). Keys are data in `src/platform/keymap.c`; **do not add 
 | orchestration, order of updates | `src/world/game.c`; a rule between two things is its own `src/world/game_<rule>.c` |
 | creature AI | `src/npc/*.c` |
 | input buttons/keys | `include/core/input.h`, `src/platform/keymap.c` |
+
+## Coverage (project rule: 100%, new code included)
+
+New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every new movement/AI branch (each state, each held-key combination, each edge) is run by a unit test; no unreachable defensive `default:`.

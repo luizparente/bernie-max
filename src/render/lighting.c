@@ -45,8 +45,7 @@ static SDL_Texture *make_glow(SDL_Renderer *renderer, const GlowSpec *spec)
             const float strength = powf(1.0f - d, spec->falloff);
             const int level = dither_level(strength * (float)spec->bands, x, y);
             if (level > 0) {
-                const int alpha = level > spec->bands ? 255
-                                : level * 255 / spec->bands;
+                const int alpha = level * 255 / spec->bands;      /* level <= bands: strength <= 1 */
                 paint_put(s, x, y, spec->rgb, alpha);
             }
         }

@@ -890,6 +890,25 @@ static void test_a_fall_leaves_the_penguins_as_they_were(void)
     game_free(&game);
 }
 
+static void test_a_banished_penguin_with_no_screen_is_gone_at_the_end_of_its_arc(void)
+{
+    TileMap map;
+    make_map(&map, 80, 80);
+    PenguinField field;
+    penguins_clear(&field);                             /* no screen set */
+    stand(&field, 40, FACING_LEFT);
+    CHECK(penguins_strike(&field, penguin_rect(&field.items[0]), 1) == 1);
+    fly_until_down(&field, &map);
+    CHECK(field.items[0].active && field.items[0].state == PENGUIN_DAZED);
+    CHECK(penguins_strike(&field, penguin_rect(&field.items[0]), 1) == 1);
+    CHECK(field.items[0].banished);
+    for (int i = 0; i < 6 * TICKS_PER_SECOND && field.items[0].active; i++) {
+        run(&field, &map, k_far, 1);
+    }
+    CHECK(!field.items[0].active && penguins_count(&field) == 0);
+    tilemap_free(&map);
+}
+
 void test_penguin(void)
 {
     test_a_level_has_penguins_and_the_throw_fits_its_screen();
@@ -921,4 +940,5 @@ void test_penguin(void)
     test_a_penguin_thrown_over_a_pit_is_put_back_not_lost();
     test_a_thrown_penguin_stops_at_a_wall();
     test_only_a_walking_penguin_that_overlaps_touches();
+    test_a_banished_penguin_with_no_screen_is_gone_at_the_end_of_its_arc();
 }

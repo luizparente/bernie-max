@@ -58,3 +58,7 @@ The user said the item logic "applies to all future items" and "think deeply and
 | pit-fall/new-level handling | `src/world/game.c`, `src/world/game_fall.c` |
 | pickup sound / fx | `src/sound/sfx_<item>.c`, `src/presentation/fx_<item>.c` |
 | drawing | `src/render/draw_<item>.c`, `src/render/sprite_<item>.c` |
+
+## Coverage (project rule: 100%, new code included)
+
+New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every new item verb (take, swap, throw, plant, break, land, pit-fall) and its failure case (no free slot, NULL field) is run by a unit test.

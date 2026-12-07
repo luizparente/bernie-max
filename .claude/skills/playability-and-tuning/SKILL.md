@@ -55,3 +55,7 @@ smash; tree in front hides Bernie fully; coin pickup delay 0.35 s. Mention new o
 | key bindings | `src/platform/keymap.c`, `include/core/input.h` |
 | respawn/fairness | `src/world/game.c`, `src/world/game_fall.c` |
 | bot/solvability tests | `tests/test_levelgen.c`, `tests/test_game.c` |
+
+## Coverage (project rule: 100%, new code included)
+
+New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): retuning must not leave a branch unrun: a knob that makes a path unreachable means that path is dead code and is removed.

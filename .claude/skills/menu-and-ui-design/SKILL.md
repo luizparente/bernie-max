@@ -60,3 +60,7 @@ description: Design menus, the pause menu, the title logo, the HUD, bitmap fonts
 | HUD layout (shared by render and fx) | `include/ui/hud.h`, `src/ui/hud.c` |
 | flow, loops, fades | `src/main.c`, `src/render/render_menu.c` |
 | input for menus | `include/core/input.h` (`BUTTON_CONFIRM`), `src/platform/keymap.c`, `src/platform/platform.c` (`escape`/`quit` events) |
+
+## Coverage (project rule: 100%, new code included)
+
+New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every new menu/HUD state and key path is run by `test_menu.c`/`test_pause.c`/`test_worldmap.c`; every draw branch by a shot (blink on and off, open and closed).

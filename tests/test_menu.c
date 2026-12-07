@@ -314,6 +314,41 @@ static void test_the_world_is_a_real_game(void)
     menu_free(&rig.menu);
 }
 
+static void test_the_autopilot_waits_when_he_is_between_places(void)
+{
+    Rig rig;
+    rig_init(&rig, 480);
+    wait(&rig, 240);                                    /* he has dropped in and settled */
+    Player *player = &rig.menu.world.player;
+
+    const Vec2 ground = menu_stand(&rig.menu, MENU_NODE_GROUND);
+    CHECK(ground.x >= 14.0f && ground.y > menu_stand(&rig.menu, 0).y);
+
+    /* On the ground below the slabs, he is "on the ground" as a place to be... */
+    player->body.pos = (Vec2){ 2.0f, ground.y - player->body.size.y };
+    player->on_ground = true;
+    tick(&rig, 0, false);
+    CHECK(rig.menu.node == MENU_NODE_GROUND);
+
+    /* ...but standing at some height that is neither a slab nor the ground, he does nothing. */
+    const int before = rig.menu.node;
+    player->body.pos.y = ground.y - player->body.size.y - 7.0f;
+    player->on_ground = true;
+    tick(&rig, 0, false);
+    CHECK(rig.menu.node == before);
+    CHECK(rig.menu.bot.held == 0u);
+    menu_free(&rig.menu);
+}
+
+static void test_on_the_narrowest_screen_the_slabs_keep_off_the_edge(void)
+{
+    Rig rig;
+    rig_init(&rig, 64);                                 /* narrower than any real screen */
+    CHECK(rig.menu.first_col >= 1);
+    CHECK(menu_stand(&rig.menu, MENU_NODE_GROUND).x >= 14.0f);
+    menu_free(&rig.menu);
+}
+
 void test_menu(void)
 {
     test_it_builds_at_every_screen_width();
@@ -328,4 +363,6 @@ void test_menu(void)
     test_the_controls_page_opens_and_closes();
     test_the_menu_makes_its_own_sounds();
     test_the_world_is_a_real_game();
+    test_the_autopilot_waits_when_he_is_between_places();
+    test_on_the_narrowest_screen_the_slabs_keep_off_the_edge();
 }

@@ -259,6 +259,28 @@ static void test_ball_made_inside_a_present_breaks_it(void)
     tilemap_free(&map);
 }
 
+static void test_a_thrown_cane_meeting_a_snowmans_ball_shatters_and_the_ball_bursts(void)
+{
+    TileMap map;
+    make_field(&map);
+    debris_pool_clear(&k_debris);
+    ProjectilePool mine;
+    ProjectilePool theirs;
+    projectile_pool_clear(&mine);
+    projectile_pool_clear(&theirs);
+    CHECK(projectile_spawn_foe_ball(&theirs, (Vec2){ 100.0f, 20.0f }, (Vec2){ -50.0f, 0.0f },
+                                    (PassBand){ false, 0, 0, 0 }));
+    CHECK(projectile_spawn_cane(&mine, &map, &k_debris, (Vec2){ 102.0f, 22.0f }, FACING_RIGHT));
+    CHECK(projectile_clash(&mine, &theirs, &k_debris) == 1);
+    CHECK(count_state(&mine, PROJECTILE_FLYING) == 0 && count_state(&theirs, PROJECTILE_FLYING) == 0);
+    int pieces = 0;
+    for (int i = 0; i < MAX_DEBRIS; i++) {
+        pieces += k_debris.items[i].active;
+    }
+    CHECK(pieces > 0);                                  /* the cane is in pieces */
+    tilemap_free(&map);
+}
+
 void test_projectile(void)
 {
     test_leaves_at_ten_degrees_then_splats_on_landing();
@@ -270,4 +292,5 @@ void test_projectile(void)
     test_ball_does_not_break_bricks();
     test_ball_made_inside_a_present_breaks_it();
     test_cull_removes_only_far_projectiles();
+    test_a_thrown_cane_meeting_a_snowmans_ball_shatters_and_the_ball_bursts();
 }

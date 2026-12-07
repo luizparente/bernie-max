@@ -79,3 +79,7 @@ PENGUIN_BANISH, BOOMERANG_THROW / CATCH / WHIRR (loop), COUNTDOWN, COIN. Table w
 | shared DSP | `include/sound/dsp.h` |
 | WAV export | `tools/render_sounds.c` |
 | tests | `tests/test_synth.c`, `tests/test_sfx.c` |
+
+## Coverage (project rule: 100%, new code included)
+
+New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every new voice/observer branch is run by `test_synth.c`/`test_sfx.c`; audio-mixer paths by `tests/sdl`.

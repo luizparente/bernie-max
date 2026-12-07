@@ -232,6 +232,7 @@ typedef struct SpriteSheet {
  * On failure nothing is left allocated.
  */
 bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w);
+
 void sprites_destroy(SpriteSheet *sheet);
 
 #endif /* BERNIE_SPRITES_H */

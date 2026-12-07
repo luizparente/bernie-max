@@ -56,4 +56,5 @@ request.
 | probabilities | `LevelParams` (`include/world/levelgen.h`) + `*_PERCENT` defaults in `core/tuning.h` |
 | countdown/respawn | `RESPAWN_*` in `core/tuning.h`; logic in `src/world/game.c` / `game_fall.c` |
 
-After the change: rebuild, update the test that encoded the old number, README/memory numbers.
+After the change: rebuild, update the test that encoded the old number, README/memory numbers. A tweak is still a change:
+`make coverage` must pass (the 100% rule), even when the edit is one number; a tweak that adds a branch adds its test.

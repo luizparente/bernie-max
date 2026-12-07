@@ -124,14 +124,13 @@ static uint32_t ramp(const Stop *stops, int count, float u)
     if (u <= stops[0].at) {
         return stops[0].rgb;
     }
-    for (int i = 1; i < count; i++) {
-        if (u <= stops[i].at) {
-            const float span = stops[i].at - stops[i - 1].at;
-            return mix(stops[i - 1].rgb, stops[i].rgb,
-                       span > 0.0f ? (u - stops[i - 1].at) / span : 1.0f);
-        }
+    int i = 1;
+    while (i < count - 1 && u > stops[i].at) {
+        i++;
     }
-    return stops[count - 1].rgb;
+    const float span = stops[i].at - stops[i - 1].at;
+    const float t = span > 0.0f ? (u - stops[i - 1].at) / span : 1.0f;
+    return mix(stops[i - 1].rgb, stops[i].rgb, t > 1.0f ? 1.0f : t);   /* past the last stop: it */
 }
 
 /* The chrome look: bright sky, a hard horizon, a reflection of the ground below. */
@@ -337,9 +336,6 @@ static void build_letter(TitleLetter *letter, const GlyphDef *def, float scale,
                 shine = shaded && !lit ? 110 : 255;
             } else if (c.snow[i]) {
                 rgb = c.snow[i] == 2 ? 0xffffff : 0xeaf3ff;
-                if (!has(c.snow, &c, x, y - 1) && c.snow[i] == 1) {
-                    rgb = 0xffffff;
-                }
                 if (has(c.face, &c, x, y + 1)) {
                     rgb = 0xbcd4f4;                     /* its shadow on the letter */
                 }
@@ -395,14 +391,24 @@ static void build_letter(TitleLetter *letter, const GlyphDef *def, float scale,
 
 bool title_build(Title *title, int height)
 {
+    return title_build_text(title, height, "BERNIE MAX");
+}
+
+bool title_build_text(Title *title, int height, const char *text)
+{
+    if (title == NULL) {
+        return false;
+    }
     memset(title, 0, sizeof *title);
+    if (text == NULL) {
+        return false;
+    }
     title->height = height < TITLE_MIN_HEIGHT ? TITLE_MIN_HEIGHT
                   : (height > TITLE_MAX_HEIGHT ? TITLE_MAX_HEIGHT : height);
     const float scale = (float)title->height / DESIGN_H;
-    static const char k_text[] = "BERNIE MAX";
 
     float pen = 0.0f;
-    for (const char *c = k_text; *c != '\0'; c++) {
+    for (const char *c = text; *c != '\0'; c++) {
         if (*c == ' ') {
             pen += SPACE_W * scale;
             continue;

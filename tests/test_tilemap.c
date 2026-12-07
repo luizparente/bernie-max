@@ -139,6 +139,16 @@ static void test_snowy_surfaces(void)
     tilemap_free(&map);
 }
 
+static void test_a_map_with_no_size_is_refused(void)
+{
+    TileMap map;
+    CHECK(!tilemap_init(&map, 0, 10));
+    CHECK(map.tiles == NULL && map.cols == 0 && map.rows == 0);
+    CHECK(!tilemap_init(&map, 10, 0));
+    CHECK(!tilemap_init(&map, -3, 4));
+    CHECK(!tilemap_init(&map, 4, -3));
+}
+
 void test_tilemap(void)
 {
     test_loading();
@@ -147,4 +157,5 @@ void test_tilemap(void)
     test_rect_queries();
     test_breaking();
     test_snowy_surfaces();
+    test_a_map_with_no_size_is_refused();
 }

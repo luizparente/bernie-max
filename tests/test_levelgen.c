@@ -7,6 +7,7 @@
 #include "world/game.h"
 #include "core/input.h"
 #include "world/levelgen.h"
+#include "world/level_terraces.h"
 #include "test.h"
 #include "core/tuning.h"
 
@@ -824,6 +825,28 @@ static void test_a_simple_bot_finishes_every_level(void)
     }
 }
 
+static void test_a_terrace_cannot_be_forced_where_there_is_no_ground_to_build_on(void)
+{
+    Level level;
+    const LevelParams params = level_params_for_difficulty(0.5f);
+    CHECK(level_generate(&level, &params, 3));
+    CHECK(!force_terrace(&level, &params, 3, 10, 5));   /* an empty range of columns */
+    level_free(&level);
+}
+
+static void test_with_no_hazard_wanted_the_level_is_flat_and_still_ends(void)
+{
+    LevelParams params = level_params_for_difficulty(0.5f);
+    params.pit_weight = 0;
+    params.step_weight = 0;
+    params.block_weight = 0;
+    params.bar_weight = 0;
+    Level level;
+    CHECK(level_generate(&level, &params, 9));
+    CHECK(level.map.cols > 0);
+    level_free(&level);
+}
+
 void test_levelgen(void)
 {
     test_limits_follow_the_jump();
@@ -840,4 +863,6 @@ void test_levelgen(void)
     test_terraces_are_off_when_asked();
     test_scenery_stays_on_the_path_and_off_the_ladders();
     test_a_simple_bot_finishes_every_level();
+    test_a_terrace_cannot_be_forced_where_there_is_no_ground_to_build_on();
+    test_with_no_hazard_wanted_the_level_is_flat_and_still_ends();
 }

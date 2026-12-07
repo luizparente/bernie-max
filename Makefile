@@ -1,11 +1,14 @@
 # Bernie Max and the Rescue of Santa Claus
 #
-#   make            build the game           (build/bernie-max)
-#   make run        build and play
+#   make            build the game (build/bernie-max), THEN the gate: it FAILS unless every unit
+#                   test passes and `make coverage` reports 100% (see "Code coverage" in CLAUDE.md)
+#   make build/bernie-max   only build the game (the inner loop; the gate is not run)
+#   make run        the same build and gate, then play (a game that fails the gate is not played)
 #   make test       build and run the engine unit tests (no display needed)
 #   make shots      render reference screenshots to build/shots/ (no display)
 #   make sounds     write every sound effect as a WAV to build/sounds/
 #   make dump       print a generated level as ASCII (SEED=n DIFFICULTY=0..1)
+#   make coverage  instrumented build, run everything, demand 100% line coverage
 #   make SAN=1 ...  build with AddressSanitizer + UndefinedBehaviorSanitizer
 #   make clean
 
@@ -85,8 +88,18 @@ APP_SRC   := src/main.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 TEST_SRC  := $(wildcard tests/*.c) $(KEYMAP_SRC) $(ENGINE_SRC)
 SHOTS_SRC := tools/render_shots.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 DUMP_SRC  := tools/dump_level.c $(ENGINE_SRC)
+# The game played headless (tests/sdl/): main.c becomes a function the test calls, and the SDL
+# calls and start-up steps it makes can be scripted and made to fail (tests/sdl/sdl_harness.h).
+SDLTEST_WRAPS := SDL_Init SDL_InitSubSystem SDL_CreateWindow SDL_CreateRenderer \
+    SDL_CreateRGBSurfaceWithFormat SDL_CreateTextureFromSurface SDL_CreateTexture SDL_UpdateTexture \
+    SDL_calloc malloc calloc SDL_OpenAudioDevice SDL_CreateThread SDL_GetBasePath \
+    mini_bernie_paint menu_init menu_art_create worldmap_art_create worldmap_init game_init game_init_stage \
+    sprites_create audio_init save_store world_get stage_at SDL_GetPerformanceCounter SDL_Delay \
+    SDL_GetKeyboardState SDL_RenderPresent game_update SDL_GetRendererOutputSize
+SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_map_draw.c tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c src/sound/music.c $(VOICE_SRC) src/core/rng.c
 
+comma := ,
 obj = $(patsubst %.c,$(BUILD)/obj/%.o,$(1))
 
 APP_BIN   := $(BUILD)/bernie-max
@@ -94,17 +107,27 @@ TEST_BIN  := $(BUILD)/run-tests
 SHOTS_BIN := $(BUILD)/render-shots
 DUMP_BIN  := $(BUILD)/dump-level
 SOUNDS_BIN := $(BUILD)/render-sounds
+SDLTEST_BIN := $(BUILD)/run-sdl-tests
 SEED       ?= 1
 DIFFICULTY ?= 0.5
 
-.PHONY: all run test shots sounds dump clean
-all: $(APP_BIN)
+.PHONY: all gate run test sdltest shots sounds dump coverage cov-run clean
+all: $(APP_BIN) gate
 
-run: $(APP_BIN)
+# The rule made a build failure: a game that does not pass all its tests, or does not have every
+# line covered by them, is not a build. (Only the plain binary target, build/bernie-max, does not wait for it.)
+gate: $(APP_BIN)
+	$(MAKE) --no-print-directory test
+	$(MAKE) --no-print-directory coverage
+
+run: all
 	./$(APP_BIN)
 
 test: $(TEST_BIN)
 	./$(TEST_BIN)
+
+sdltest: $(SDLTEST_BIN)
+	./$(SDLTEST_BIN)
 
 shots: $(SHOTS_BIN)
 	SDL_VIDEODRIVER=dummy ./$(SHOTS_BIN) $(BUILD)/shots
@@ -115,6 +138,25 @@ sounds: $(SOUNDS_BIN)
 
 dump: $(DUMP_BIN)
 	./$(DUMP_BIN) $(SEED) $(DIFFICULTY)
+
+# The coverage rule (CLAUDE.md, "Code coverage"): every line under src/ and include/ must run at
+# least once across the unit tests and the headless tools; the engine's by the unit tests alone.
+# tools/coverage.py is the gate. The counters after the unit tests are kept in $(COV)/unit.
+COV := build-cov
+coverage:
+	@find $(COV) -name '*.gcda' -delete 2>/dev/null || true
+	$(MAKE) --no-print-directory BUILD=$(COV) CFLAGS="-O0 -g --coverage" LDFLAGS="--coverage" cov-run
+	python3 tools/coverage.py $(COV) --unit $(COV)/unit
+
+cov-run: $(APP_BIN) $(TEST_BIN) $(SHOTS_BIN) $(SOUNDS_BIN) $(DUMP_BIN) $(SDLTEST_BIN)
+	./$(TEST_BIN) > /dev/null
+	rm -rf $(BUILD)/unit && mkdir -p $(BUILD)/unit
+	cd $(BUILD) && find obj \( -name '*.gcda' -o -name '*.gcno' \) -print0 | tar --null -T - -cf - | tar -xf - -C unit
+	SDL_VIDEODRIVER=dummy ./$(SHOTS_BIN) $(BUILD)/shots > /dev/null
+	@mkdir -p $(BUILD)/sounds
+	./$(SOUNDS_BIN) $(BUILD)/sounds > /dev/null
+	./$(DUMP_BIN) $(SEED) $(DIFFICULTY) > /dev/null
+	./$(SDLTEST_BIN) > /dev/null
 
 $(DUMP_BIN): $(call obj,$(DUMP_SRC))
 	$(CC) $(LDFLAGS) $^ -o $@ $(LDLIBS)
@@ -128,8 +170,18 @@ $(APP_BIN): $(call obj,$(APP_SRC))
 $(SHOTS_BIN): $(call obj,$(SHOTS_SRC))
 	$(CC) $(LDFLAGS) $^ -o $@ $(SDL_LIBS) $(LDLIBS)
 
+# The tests wrap malloc and calloc so that any single allocation can be made to fail
+# (tests/alloc_fault.h): every out-of-memory path of the game is run, not just written.
 $(TEST_BIN): $(call obj,$(TEST_SRC))
-	$(CC) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+	$(CC) $(LDFLAGS) -Wl,--wrap=malloc -Wl,--wrap=calloc $^ -o $@ $(LDLIBS)
+
+# main.c is compiled once more for the SDL tests, as a function (app_main) they can call.
+$(BUILD)/obj/tests/sdl/app_main.o: src/main.c
+	@mkdir -p $(dir $@)
+	$(CC) $(ALL_CFLAGS) $(SDL_CFLAGS) -Dmain=app_main -include tests/sdl/sdl_harness.h -c $< -o $@
+
+$(SDLTEST_BIN): $(call obj,$(SDLTEST_SRC)) $(BUILD)/obj/tests/sdl/app_main.o
+	$(CC) $(LDFLAGS) $(addprefix -Wl$(comma)--wrap=,$(SDLTEST_WRAPS)) $^ -o $@ $(SDL_LIBS) $(LDLIBS)
 
 $(BUILD)/obj/%.o: %.c
 	@mkdir -p $(dir $@)

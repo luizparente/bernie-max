@@ -31,7 +31,8 @@ The user finds real bugs by playing. Past reports and how they ended:
    - audio bug → render with `make sounds`, check peak/DC/clicks/seam numerically;
      think about *hardware* effects (fades, silence detection) too.
 3. **Find the cause, not a symptom patch.** Say what it was in the report.
-4. **Fix and guard**: add a regression test (or a shot) that fails without the fix. Input bugs:
+4. **Fix and guard**: add a regression test (or a shot) that fails without the fix; the fixed lines must be covered
+   (`make coverage`, the 100% rule: a fix that adds an untested branch is not a fix). Input bugs:
    test every combination of held keys across the transition (mount, top, step-off, jump-off).
 5. **Check neighbours**: same bug class elsewhere (mirrored side, other items, other states,
    other level widths 256..1024, after a pit respawn, after pause).

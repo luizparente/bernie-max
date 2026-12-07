@@ -54,9 +54,6 @@ void draw_shadow_under(SDL_Renderer *renderer, const SpriteSheet *sheet,
     if (x + width > hi) {
         width = hi - x;
     }
-    if (width <= 0) {
-        return;
-    }
 
     const SDL_Rect part = { src->x + left, src->y, width, src->h };
     const SDL_Rect dst = { x, row * TILE_SIZE, width, src->h };

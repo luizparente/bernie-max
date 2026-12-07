@@ -46,7 +46,8 @@ sprite or system that exists.
 
 ## 4. Implement
 
-- Engine first with tests (`code-quality`). Keep engine files SDL-free.
+- Engine first with tests (`code-quality`): the tests are written **with** the code, because every line must be covered
+  by the unit tests (the 100% rule). Keep engine files SDL-free.
 - Then presentation; confirm with `git diff` that presentation-only work left engine files untouched.
 - Constants in `include/core/tuning.h` with a comment saying what it feels like and its unit.
 - **One thing, one file**: the new thing is its own file pair (`draw_<thing>`, `sprite_<thing>`, `voice_<sound>`, `sfx_<thing>`,
@@ -60,10 +61,14 @@ sprite or system that exists.
 
 ## 5. Verify (all of it, every time)
 
+The new code from steps 3-4 must itself be 100% covered (the project rule, `code-quality`): if `make coverage` lists a line you
+added, the feature is not finished. Never lower the bar to get past it.
+
 ```
-make 2>&1 | grep -E "warning|error"      # must print nothing
+make build/bernie-max 2>&1 | grep -E "warning|error"   # must print nothing
 make test                                # 0 failed
 make BUILD=build-san SAN=1 test; rm -rf build-san
+make coverage                            # 100% of lines and functions, no gaps (see `code-quality`)
 make shots                               # then LOOK: see `verify-visuals`
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 4 build/bernie-max   # starts without crashing
 ```
@@ -91,5 +96,8 @@ commit unless asked.
 - [ ] behaviour on: pit fall, new level, pause, menu world, screen edge, level width 256..1024
 - [ ] parameters configurable; random values fixed at spawn if the user said so
 - [ ] tests: unit + game-level; generated-level bot still passes
+- [ ] **100% coverage** (`make coverage` passes): unit tests for every engine line (including failure paths: `alloc_sweep`),
+      a `tools/render_shots.c` scene for every new draw state, a `tests/sdl` script/fault for new `main.c`/`platform` paths;
+      no new `cov-exempt` (if unavoidable, say so in the report)
 - [ ] files are in the right module directory, headers in `include/`, Makefile lists updated, the new thing has its own file (not appended to another)
 - [ ] README + memory updated

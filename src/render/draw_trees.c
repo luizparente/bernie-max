@@ -64,9 +64,6 @@ static void plant_tree_in_snow(SDL_Renderer *renderer, const SpriteSheet *sheet,
         const int from_x = left > col * TILE_SIZE ? left : col * TILE_SIZE;
         const int to_x = right < (col + 1) * TILE_SIZE ? right
                                                        : (col + 1) * TILE_SIZE;
-        if (to_x <= from_x) {
-            continue;
-        }
         const SDL_Rect *tile = &sheet->rects[id];
         const SDL_Rect part = { tile->x + (from_x - col * TILE_SIZE), tile->y,
                                 to_x - from_x, TREE_SNOW_ROWS };

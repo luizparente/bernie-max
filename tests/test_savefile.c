@@ -1,8 +1,11 @@
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "core/json.h"
 #include "world/savefile.h"
+#include "alloc_fault.h"
 #include "test.h"
 
 static const Stage k_stages[4] = {
@@ -296,6 +299,82 @@ static void test_storing_to_a_place_that_does_not_exist_fails_cleanly(void)
     CHECK(!save_store("build/no-such-folder/x.json", &k_list, &data));
 }
 
+static void test_an_unknown_key_with_a_broken_value_spoils_the_file(void)
+{
+    SaveData data;
+    save_defaults(&data);
+    const SaveData before = data;
+    CHECK(!save_parse("{\"future\": x, \"world_map\": false}", &k_list, &data));
+    CHECK(!save_parse("{\"progress\": {\"future\": x}}", &k_list, &data));
+    CHECK(memcmp(&data, &before, sizeof data) == 0);            /* nothing was kept */
+    CHECK(save_parse("{\"future\": [1, {\"a\": null}], \"world_map\": false}", &k_list, &data));
+    CHECK(!data.world_map);                                     /* and a sound unknown key is skipped */
+}
+
+static void test_the_file_that_cannot_be_put_in_place_leaves_nothing_behind(void)
+{
+    SaveData data;
+    save_defaults(&data);
+    const char *const dir = "build/test-savefile-dir";
+    (void)rmdir(dir);
+    CHECK(mkdir(dir, 0755) == 0);
+    CHECK(!save_store(dir, &k_list, &data));                    /* a folder is in the way of the rename */
+    FILE *temporary = fopen("build/test-savefile-dir.tmp", "rb");
+    CHECK(temporary == NULL);                                   /* the temporary was removed */
+    if (temporary != NULL) {
+        fclose(temporary);
+    }
+    CHECK(save_load(dir, &k_list, &data) == SAVE_UNREADABLE);   /* reading a folder is no save either */
+    CHECK(rmdir(dir) == 0);
+
+    char far[1200];                                             /* a path too long for the temporary */
+    memset(far, 'a', sizeof far - 1);
+    far[sizeof far - 1] = '\0';
+    CHECK(!save_store(far, &k_list, &data));
+}
+
+static void test_progress_too_big_for_the_file_is_not_written(void)
+{
+    static char keys[PROGRESS_MAX_STAGES][200];
+    static Stage stages[PROGRESS_MAX_STAGES];
+    for (int i = 0; i < PROGRESS_MAX_STAGES; i++) {
+        memset(keys[i], 'a' + i % 26, sizeof keys[i] - 1);
+        keys[i][0] = (char)('a' + i % 26);
+        snprintf(keys[i] + 190, 10, "%09d", i);
+        stages[i] = (Stage){ keys[i], "S", 0.5f, false };
+    }
+    const StageList list = { stages, PROGRESS_MAX_STAGES };
+    SaveData data;
+    save_defaults(&data);
+    for (int i = 0; i < PROGRESS_MAX_STAGES; i++) {
+        progress_clear_stage(&data.progress, i);
+    }
+    CHECK(!save_store("build/test-savefile-big.json", &list, &data));
+    FILE *file = fopen("build/test-savefile-big.json", "rb");
+    CHECK(file == NULL);                                        /* nothing half-written */
+    if (file != NULL) {
+        fclose(file);
+        (void)remove("build/test-savefile-big.json");
+    }
+}
+
+static void load_under_fault(void *arg, int failed)
+{
+    SaveData data;
+    save_defaults(&data);
+    const SaveStatus status = save_load((const char *)arg, &k_list, &data);
+    CHECK(failed ? status == SAVE_UNREADABLE : status == SAVE_LOADED);
+}
+
+static void test_a_file_that_cannot_be_read_for_lack_of_memory_is_unreadable(void)
+{
+    SaveData data;
+    save_defaults(&data);
+    CHECK(save_store(PATH, &k_list, &data));
+    CHECK(alloc_sweep(load_under_fault, (void *)PATH, 0) >= 1);
+    (void)remove(PATH);
+}
+
 void test_savefile(void)
 {
     test_json_reads_what_it_is_told_to();
@@ -312,4 +391,8 @@ void test_savefile(void)
     test_the_file_is_kept_and_found_again();
     test_a_file_that_is_not_a_save_is_reported();
     test_storing_to_a_place_that_does_not_exist_fails_cleanly();
+    test_an_unknown_key_with_a_broken_value_spoils_the_file();
+    test_the_file_that_cannot_be_put_in_place_leaves_nothing_behind();
+    test_progress_too_big_for_the_file_is_not_written();
+    test_a_file_that_cannot_be_read_for_lack_of_memory_is_unreadable();
 }

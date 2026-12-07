@@ -1091,6 +1091,59 @@ static void test_its_spin_is_a_loop_that_lasts_while_it_flies(void)
     game_free(&rig.game);
 }
 
+static void test_a_snowman_at_the_edge_of_the_world_leaves_it_only_the_inside(void)
+{
+    TileMap map;
+    CHECK(tilemap_init(&map, 40, SCREEN_H / TILE_SIZE));
+    SnowmanField snowmen;
+    snowmen_clear(&snowmen);
+    const int row = 8;
+    for (int col = 0; col < 8; col++) {
+        tilemap_set(&map, col, row, TILE_BRICK);
+    }
+    CHECK(snowmen_add(&snowmen, (Vec2){ 1.5f * TILE_SIZE, (float)(row * TILE_SIZE) + 1.0f },
+                      false, 0, 0, 50, 50, 50));
+    BoomerangPickup item;
+    CHECK(boomerang_pickup_place_by_snowman(&item, &map, &snowmen, 3, 0, 10));
+    CHECK(item.base.x > 0.0f && (int)(item.base.x / (float)TILE_SIZE) >= 0);   /* never off the map */
+    tilemap_free(&map);
+
+    /* Too near the top for the air it needs above its stone: nowhere. */
+    CHECK(tilemap_init(&map, 40, SCREEN_H / TILE_SIZE));
+    for (int col = 0; col < 8; col++) {
+        tilemap_set(&map, col, 2, TILE_BRICK);
+    }
+    snowmen_clear(&snowmen);
+    CHECK(snowmen_add(&snowmen, (Vec2){ 3.5f * TILE_SIZE, (float)(2 * TILE_SIZE) + 1.0f },
+                      false, 0, 0, 50, 50, 50));
+    CHECK(!boomerang_pickup_place_by_snowman(&item, &map, &snowmen, 3, 0, 10));
+    tilemap_free(&map);
+}
+
+static void test_thrown_to_the_left_it_spins_the_other_way_and_the_angle_stays_in_a_turn(void)
+{
+    TileMap map;
+    CHECK(tilemap_init(&map, 40, SCREEN_H / TILE_SIZE));
+    DebrisPool debris;
+    debris_pool_clear(&debris);
+    PenguinField penguins;
+    penguins_clear(&penguins);
+    Boomerang left;
+    Boomerang right;
+    const Vec2 hand = { 300.0f, 100.0f };
+    boomerang_launch(&left, hand, -1);
+    boomerang_launch(&right, hand, 1);
+    for (int i = 0; i < 30; i++) {
+        boomerang_update(&left, hand, &map, &debris, &penguins);
+        boomerang_update(&right, hand, &map, &debris, &penguins);
+        CHECK(left.spin >= 0.0f && left.spin <= 360.0f);       /* 360 is 0: a turn is a turn */
+        CHECK(right.spin >= 0.0f && right.spin <= 360.0f);
+    }
+    CHECK(left.flying && right.flying);
+    CHECK_NEAR(fmodf(left.spin + right.spin, 360.0f), 0.0, 0.01);    /* mirror images */
+    tilemap_free(&map);
+}
+
 void test_boomerang(void)
 {
     test_the_curve_is_a_slanted_ellipse();
@@ -1127,4 +1180,6 @@ void test_boomerang(void)
     test_the_fallen_boomerang_makes_way_for_the_cane_that_took_its_place();
     test_a_new_level_has_a_new_boomerang();
     test_its_spin_is_a_loop_that_lasts_while_it_flies();
+    test_a_snowman_at_the_edge_of_the_world_leaves_it_only_the_inside();
+    test_thrown_to_the_left_it_spins_the_other_way_and_the_angle_stays_in_a_turn();
 }

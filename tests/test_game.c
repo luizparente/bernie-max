@@ -1,5 +1,6 @@
 #include <math.h>
 
+#include "world/game_fall.h"
 #include "world/game_stage_clear.h"
 #include "world/stage.h"
 #include "core/tuning.h"
@@ -10,6 +11,7 @@
 #include "core/input.h"
 #include "world/levelgen.h"
 #include "world/levels.h"
+#include "alloc_fault.h"
 #include "test.h"
 
 #define VIEW_W 480
@@ -566,7 +568,7 @@ static void stand_before_the_pole(Game *game)
                                     game->player.body.size.y };
 }
 
-static void test_a_stage_is_its_fixed_level_and_does_not_start_another(void)
+static void test_a_stage_is_one_level_of_its_kind_and_does_not_start_another(void)
 {
     const StageList list = stage_list();
     const Stage *stage = stage_at(&list, 0);
@@ -681,6 +683,66 @@ static void test_a_stage_that_is_given_nothing_cannot_start(void)
 }
 
 
+static void test_when_the_next_level_cannot_be_built_the_same_one_is_played_again(void)
+{
+    const LevelParams params = level_params_for_difficulty(0.5f);
+    Game game;
+    CHECK(game_init(&game, VIEW_W, 21, &params));
+    Game first;
+    CHECK(game_init(&first, VIEW_W, 21, &params));
+    stand_before_the_pole(&game);
+    alloc_fail_nth(0);                                  /* the very next allocation fails: the new level's */
+    CHECK(tick_until_up(&game, BUTTON_RIGHT, &game.levels_completed, 30));
+    CHECK(alloc_fail_done() == 1);
+    CHECK(game.levels_completed == 1);                  /* it still counts as a level won... */
+    CHECK(game.seed == 21 && maps_equal(&game.map, &first.map));   /* ...and he plays this one again */
+    game_free(&game);
+    game_free(&first);
+}
+
+static void test_with_no_ground_anywhere_he_comes_back_at_the_start(void)
+{
+    const LevelParams params = level_params_for_difficulty(0.5f);
+    Game game;
+    CHECK(game_init(&game, VIEW_W, 21, &params));
+    for (int col = 0; col < game.map.cols; col++) {     /* a level of nothing but air */
+        for (int row = 0; row < game.map.rows; row++) {
+            tilemap_set(&game.map, col, row, TILE_EMPTY);
+        }
+    }
+    game_begin_fall(&game);
+    CHECK(game.respawn_feet.x == game.spawn.x && game.respawn_feet.y == game.spawn.y);
+    game_free(&game);
+}
+
+static void test_the_ground_he_stood_on_at_the_edge_of_the_world_is_not_the_landing(void)
+{
+    const LevelParams params = level_params_for_difficulty(0.5f);
+    Game game;
+    CHECK(game_init(&game, VIEW_W, 21, &params));
+    const Vec2 feet = game.safe_feet;
+    game.safe_feet = (Vec2){ 2.0f, feet.y };            /* the very edge of the world */
+    game_begin_fall(&game);
+    CHECK(game.respawn_feet.x >= 1.0f + PLAYER_WIDTH / 2.0f);   /* he is not put half outside it */
+    game_free(&game);
+}
+
+static void test_a_boomerang_with_no_free_stone_near_where_it_was_taken_stands_where_it_was(void)
+{
+    const LevelParams params = level_params_for_difficulty(0.5f);
+    Game game;
+    CHECK(game_init(&game, VIEW_W, 21, &params));
+    game.player.has_boomerang = true;
+    game.boomerang_item.active = false;
+    const Vec2 in_the_air = { 50.0f, 40.0f };           /* no stone beneath it, nor anywhere near */
+    game.boomerang_item.base = in_the_air;
+    game_begin_fall(&game);
+    CHECK(game.boomerang_item.active);
+    CHECK_NEAR(game.boomerang_item.base.x, in_the_air.x, 0.001);
+    CHECK_NEAR(game.boomerang_item.base.y, in_the_air.y, 0.001);
+    game_free(&game);
+}
+
 void test_game(void)
 {
     test_a_new_game_starts_at_the_beginning();
@@ -701,9 +763,13 @@ void test_game(void)
     test_reaching_the_goal_starts_a_different_level();
     test_the_test_room_has_no_goal_and_brings_him_back();
     test_distant_snowballs_are_removed();
-    test_a_stage_is_its_fixed_level_and_does_not_start_another();
+    test_a_stage_is_one_level_of_its_kind_and_does_not_start_another();
     test_a_won_stage_takes_the_hands_off_the_controls_and_hops_for_joy();
     test_the_fade_comes_only_at_the_end_of_the_finish();
     test_nothing_can_hurt_him_once_the_stage_is_won();
     test_a_stage_that_is_given_nothing_cannot_start();
+    test_when_the_next_level_cannot_be_built_the_same_one_is_played_again();
+    test_with_no_ground_anywhere_he_comes_back_at_the_start();
+    test_the_ground_he_stood_on_at_the_edge_of_the_world_is_not_the_landing();
+    test_a_boomerang_with_no_free_stone_near_where_it_was_taken_stands_where_it_was();
 }

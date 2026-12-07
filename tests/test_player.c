@@ -4,6 +4,7 @@
 
 #include "core/config.h"
 #include "player/player.h"
+#include "player/player_snow.h"
 #include "test.h"
 #include "core/tuning.h"
 
@@ -2478,6 +2479,34 @@ static void test_the_lock_after_stepping_off_lifts_so_he_can_grab_again(void)
     fixture_free(&fx);
 }
 
+static void test_scooping_needs_no_canes_to_look_at(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    fx.player.on_snow = true;
+    input_update(&fx.input, BUTTON_SNOW);
+    player_snow_try_start(&fx.player, &fx.input, NULL, &fx.projectiles);   /* no cane field at all */
+    CHECK(fx.player.snow_active && !fx.player.cane_throw);
+    fixture_free(&fx);
+}
+
+static void test_a_ladder_that_goes_from_under_him_lets_him_go(void)
+{
+    Fixture fx;
+    ladder_fixture(&fx);
+    ticks(&fx, BUTTON_UP, 20);
+    CHECK(fx.player.climbing);
+    for (int row = 6; row <= 11; row++) {               /* the whole ladder is taken away */
+        tilemap_set(&fx.map, 4, row, TILE_EMPTY);
+    }
+    ticks(&fx, 0, 1);
+    CHECK(!fx.player.climbing);
+    ticks(&fx, 0, 240);
+    CHECK(fx.player.on_ground && !fx.player.climbing); /* and gravity has him again */
+    fixture_free(&fx);
+}
+
 void test_player(void)
 {
     test_up_and_the_way_out_climb_out_without_flicker();
@@ -2573,4 +2602,6 @@ void test_player(void)
     test_shift_is_useless_without_snow();
     test_walking_onto_snow_makes_shift_work();
     test_respawn_after_falling();
+    test_scooping_needs_no_canes_to_look_at();
+    test_a_ladder_that_goes_from_under_him_lets_him_go();
 }

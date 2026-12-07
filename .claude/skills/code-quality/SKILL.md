@@ -10,9 +10,10 @@ and the best possible C code quality". That bar never lapsed.
 
 ## Build policy
 
+- `make` itself fails unless the unit tests pass and coverage is 100%; to check warnings fast use `make build/bernie-max`.
 - `-std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wdouble-promotion -Wstrict-prototypes
   -Wmissing-prototypes -Wcast-qual -Wformat=2 -Wundef -Wvla`. **Zero warnings**: check with
-  `make 2>&1 | grep -E "warning|error"` (and `make shots`, `make test`, which build more files).
+  `make build/bernie-max 2>&1 | grep -E "warning|error"` (and `make shots`, `make test`, which build more files).
 - Typical traps: `-Wconversion` on float/int/size_t mixes (cast explicitly: `(int)lroundf(x)`),
   `-Wsign-conversion` on `(uint32_t)(x * constant)` (cast the operand first), `-Wdouble-promotion`
   (use `f` suffixes, `sinf`), enums can only hold ints (use `#define` for float constants),
@@ -83,13 +84,70 @@ and the best possible C code quality". That bar never lapsed.
 - When a rule changes, update the test that encoded the old rule; don't weaken it.
 - Free everything a test allocates (the sanitizer run catches leaks).
 
+## Code coverage: 100%, never violated (2026-12-07)
+
+**Every executable line and every function under `src/` and `include/` must run in the test suite.** Not "most".
+`make coverage` is the gate (`tools/coverage.py`), and the plain `make` runs it after `make test`, so a failing test or an uncovered
+line **fails the build** (use `make build/bernie-max` for a compile-only inner loop; it never replaces the gate before reporting): it builds everything with `--coverage`, runs the unit tests,
+the headless SDL game (`tests/sdl/`), the screenshot, sound and level tools, merges the gcov counters and
+**fails (exit 1) listing every line that never ran**. A change is not done while it fails.
+
+Two demands, both 100% of lines and of functions:
+1. **The engine** (`core`, `world`, `player`, `npc`, `items`, `ui`, `sound`, `presentation`, `platform/keymap.c`)
+   by the **unit tests alone** (`make test`). Seeing a line run in a screenshot is not testing it.
+2. **Everything else** (`main.c`, `platform/`, `render/`) by all the headless runs together: the screenshot tool
+   (`tools/render_shots.c`: add a scene for every new draw state) and the SDL game test (`tests/sdl/test_sdl.c`:
+   `main.c` is compiled as `app_main`; a script of key presses plays the real game on SDL's dummy video and audio
+   drivers, and `sdl_harness` makes any SDL call or start-up step fail on demand).
+
+**This applies to all new code from now on, in the same change that adds it** (the user's standing order): a new file, function,
+branch, bug fix, tweak or refactor leaves the project at 100%, never below. The gate is absolute, so a single uncovered new
+line fails `make coverage`. Do not loosen it: no edits to the thresholds, scope or `ENGINE` list of `tools/coverage.py`, no files
+left out of the Makefile lists, no `cov-exempt` for a line a test could run, no test removed so that a line becomes "unreachable".
+Do not write code you will not test (no speculative defensive branches); write the test first or with the code.
+
+Branch coverage is reported, not gated; use it to find the untested `else`. A test must also *check* something:
+running a line without asserting its effect is cheating the rule, not meeting it.
+
+How to cover the lines that look hard to reach (do these, in this order, before thinking of an exemption):
+- **Out of memory / failed allocation** in the engine: `tests/alloc_fault.h`. The unit-test binary is linked with
+  `--wrap=malloc,calloc`; `alloc_sweep(body, arg, limit)` runs `body` once per allocation it makes, failing that
+  one, and the sanitizer run proves nothing leaks. Every new function that allocates gets a sweep in `tests/test_alloc.c`.
+- **Failed SDL / OS call** in `render/` or `platform/`: `tests/sdl/sdl_harness.h` (`fault_arm(FAULT_x, nth)`,
+  `fault_arm_always`). To make a new call failable, add it to `SDLTEST_WRAPS` in the Makefile and give it a
+  `__wrap_` function and a `Fault` id in `sdl_harness.c`.
+- **Defensive code that nothing can reach** is dead code or a design smell: delete it, or restructure so the
+  case is real (a table, a loop with a natural end, a `default:` merged into the last case, a function taking
+  its input as a parameter so a test can hand it the odd value: `title_build_text`, `game_init_blank`). Prove a
+  pure refactor with byte-identical `make sounds` / `make dump` / `make shots`. Never keep a branch only to
+  "be safe" if no test can make it run.
+- **Time-dependent or rare states**: take the clock/random source as an input, or script it (the harness's fake clock).
+
+**Exemptions are the last resort, and loud.** Allowed only for code that cannot run without a real device or a
+real OS failure that no wrap can cause, and never for engine code (engine code is always testable). Written
+in the source, with a reason, and printed by `make coverage` on every run:
+
+```
+foo();   /* cov-exempt: reason */                        this line
+/* cov-exempt-start: reason */ ... /* cov-exempt-end */   a block
+/* cov-exempt-file: reason */                             a whole file
+```
+A bare marker (no reason) or an unclosed block fails the gate. Every exemption in a change must be named in
+the report as a deviation from the rule, with why a test could not do it. Do not add one to get a build green.
+
+Workflow for new code: write the test with the code (red, then green); run `make coverage` before reporting; read
+the "never ran" list: each line is either a missing test, dead code to delete, or (rarely) an exemption. A bug fix
+adds the test that failed first. Removing a test is not allowed if the lines it covered then go unrun.
+
 ## Sanitizers
 
 ```
 make BUILD=build-san SAN=1 test     # relative BUILD dir so it never touches build/
+make BUILD=build-san SAN=1 sdltest  # the headless game and its forced failures (found a real leak in backdrop.c)
 rm -rf build-san
 ```
-Run before reporting any engine change (and after presentation changes that allocate).
+Run before reporting any engine change (and after presentation changes that allocate). It also runs the
+allocation-failure sweeps, so a leak on an error path shows up here.
 
 ## Refactoring rule
 

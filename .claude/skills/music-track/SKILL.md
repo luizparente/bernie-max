@@ -61,3 +61,7 @@ the end; harmony facts (D# in bar 7, G natural in bar 1); peak < full scale; RMS
 | thread, loop wrap, volume, fade | `src/platform/audio.c`, `include/platform/audio.h` |
 | WAV export | `tools/render_sounds.c` |
 | tests | `tests/test_music.c` |
+
+## Coverage (project rule: 100%, new code included)
+
+New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every new music branch is run by `test_music.c` (and `music_render_layers` under an allocation sweep).
