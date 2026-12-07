@@ -1,0 +1,31 @@
+/*
+ * level_builder.[ch] - What the level generator builds with: the Builder (map,
+ *   parameters, its own random stream, the column it has reached) and the layout
+ *   constants every part of the generator shares.
+ */
+#ifndef BERNIE_LEVEL_BUILDER_H
+#define BERNIE_LEVEL_BUILDER_H
+
+#include "world/levelgen.h"
+
+#define LEVEL_ROWS          (SCREEN_H / TILE_SIZE)
+
+#define BASE_SURFACE_ROW    (LEVEL_ROWS - 2)    /* first ground row at rest */
+
+#define MAX_ELEVATION_ROWS  3       /* keeps hazards and the pole on screen */
+
+#define SPAWN_COL           3
+
+typedef struct Builder {
+    TileMap *map;
+    const LevelParams *params;
+    Rng rng;
+    int col;            /* next column to fill */
+    int elevation;      /* ground height above the base floor, in tiles */
+} Builder;
+
+int surface_row(const Builder *b);
+
+void put_ground_column(Builder *b, int col);
+
+#endif /* BERNIE_LEVEL_BUILDER_H */

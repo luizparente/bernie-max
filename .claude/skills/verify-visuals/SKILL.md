@@ -1,0 +1,52 @@
+---
+name: verify-visuals
+description: How to look at the game headlessly: make shots, convert BMPs to PNG, view them zoomed, build strips and before/after comparisons, check widths 256 and 1920. Use after ANY visual or layout change, before telling the user it looks right.
+---
+
+# Verifying visuals (Claude cannot see the live game)
+
+The only eyes available are screenshots from the software renderer. Use them every time; never claim "looks great" unseen.
+
+## Workflow
+
+```
+make shots                       # SDL_VIDEODRIVER=dummy ./build/render-shots build/shots → ~150 BMPs
+python3 - <<'EOF'                # BMP → PNG (Read cannot show BMP), into the session scratchpad
+from PIL import Image
+im = Image.open('build/shots/90_menu_1920_c_start.bmp').convert('RGB')
+im.resize((im.width//2, im.height//2), Image.NEAREST).save('<scratchpad>/x.png')   # or crop()+nearest x4
+EOF
+```
+Then `Read` the PNG. Use the scratchpad directory given in the environment, full absolute paths.
+
+- **Zoom with nearest-neighbour** (x3–x6) on the region of interest; never smooth.
+- Use `Image.crop` on the exact area the user circled (their screenshot coordinates may be scaled: "multiply by 1.04").
+- **Strips** (`40_motion_*`, `41_motion_*`, ...: one image of consecutive frames) for motion; **sheets** for sprites/variants/states; **scenes** for in-level context; debug overlay shots
+  (`*_debug`) for hitboxes.
+- **Before/after**: build the previous commit in a temp worktree (`git worktree add`), run the same shots, paste side by side; use
+  when the user says "changed/missing/decreased".
+- Check **both widths**: 256 (narrowest) and 1920x1080 (480 wide). Menu shots exist for both (`90_menu_256_*`, `90_menu_1920_*`).
+- **Pixel measurement** with PIL (counts of colours, bounding boxes, alpha) when an artefact is subtle (grey spots, seams, stray pixels).
+- For layering bugs render one shot per overlap pair (`art-style-consistency` draw order).
+- For animation: look at consecutive frames for pops, wrong direction, frozen poses, mirrored lighting.
+
+## Adding shots (`tools/render_shots.c`)
+
+- Helpers: `strip_save`, `save_canvas`, `write_scaled`, scene setup with `game_init` + generated level (not the test room) or
+  `MenuScene` for menus; `SHOT_SEED 3u` keeps scenes stable.
+- **Name with a unique two-digit prefix** (`NN_topic_detail`). Prefixes 01–30 and 40–100 are in use and many are shared by several shots (56–77, 90–91);
+  list them (`ls build/shots | cut -c1-2 | sort | uniq -c`) and pick an unused number so no shot is overwritten.
+- Put the scene in a function (`shoot_<thing>`, e.g. `shoot_penguin_scenes`), call it from `main`, and keep it deterministic.
+
+## What to report
+
+State exactly which shots you looked at and what you saw (and what you could not see: motion in real time, sounds, feel).
+If a shot revealed a defect, say you fixed it and show the check you re-ran.
+
+## Where it goes
+
+| Part | Files |
+| --- | --- |
+| screenshot tool | `tools/render_shots.c` (links the render + engine modules) |
+| ASCII level view | `tools/dump_level.c` (`make dump`) |
+| WAVs | `tools/render_sounds.c` (`make sounds`) |

@@ -9,8 +9,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "config.h"
-#include "levelgen.h"
+#include "core/config.h"
+#include "world/levelgen.h"
 
 #define DEFAULT_WIDTH 120
 

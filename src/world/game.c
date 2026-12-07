@@ -1,0 +1,215 @@
+#include "world/game.h"
+
+#include <math.h>
+#include <string.h>
+
+#include "core/config.h"
+#include "world/game_coins.h"
+#include "world/game_fall.h"
+#include "world/game_penguins.h"
+#include "world/game_player.h"
+#include "world/game_snowballs.h"
+#include "world/levels.h"
+
+/* How far below the map Bernie may fall before it counts as a death. */
+#define DEATH_MARGIN_PX 64.0f
+
+/* Snowballs this far beyond the view are still kept; further out they go. */
+#define PROJECTILE_CULL_MARGIN_PX 64.0f
+
+/* Puts Bernie back at the start of the current map with a clean slate. */
+static void reset_run(Game *game)
+{
+    player_init(&game->player, game->spawn);
+    projectile_pool_clear(&game->projectiles);
+    projectile_pool_clear(&game->foe_balls);
+    debris_pool_clear(&game->debris);
+    coins_pool_clear(&game->coins);
+    game->level_ticks = 0;
+    game->respawn_ticks = 0;
+    game->safe_feet = game->spawn;
+    game->safe_row = (int)floorf((game->spawn.y + 0.5f) / (float)TILE_SIZE);
+    camera_snap(&game->camera, game_player_center_x(game), game->view_w,
+                game->map.cols * TILE_SIZE);
+    game_show_screen_to_penguins(game);
+}
+
+/*
+ * Builds the level for game->seed and swaps it in, so a failed attempt leaves
+ * the map being played untouched.
+ */
+static bool load_generated_level(Game *game)
+{
+    Level level;
+    if (!level_generate(&level, &game->params, game->seed)) {
+        return false;
+    }
+    tilemap_free(&game->map);
+    game->map = level.map;
+    game->canes = level.canes;
+    game->boomerang_item = level.boomerang;
+    game->penguins = level.penguins;
+    game->trees = level.trees;
+    game->snowmen = level.snowmen;
+    game->spawn = level.spawn;
+    game->goal_col = level.goal_col;
+    game->goal_row = level.goal_row;
+    game->has_goal = true;
+    return true;
+}
+
+bool game_init(Game *game, int view_w, uint32_t seed, const LevelParams *params)
+{
+    memset(game, 0, sizeof *game);
+    game->view_w = view_w;
+    game->generated = true;
+    game->params = *params;
+    level_params_sanitize(&game->params);
+    game->seed = seed;
+
+    if (!load_generated_level(game)) {
+        return false;
+    }
+    reset_run(game);
+    return true;
+}
+
+bool game_init_test_room(Game *game, int view_w)
+{
+    memset(game, 0, sizeof *game);
+    game->view_w = view_w;
+
+    if (!levels_load_test_room(&game->map, &game->spawn, view_w / TILE_SIZE)) {
+        return false;
+    }
+    /* One cane between the spawn and the low bar, for Bernie to walk behind. */
+    const int pad = (game->map.cols - TEST_ROOM_COLS) / 2;
+    penguins_clear(&game->penguins);          /* none: the room is for testing moves */
+    canes_clear(&game->canes);
+    /* The golden boomerang, a little further on, for trying out the throw. */
+    boomerang_pickup_set(&game->boomerang_item,
+                         (Vec2){ ((float)(pad + 9) + 0.5f) * (float)TILE_SIZE,
+                                 (float)((SCREEN_H / TILE_SIZE - 2) * TILE_SIZE) },
+                         false, 0.0f);
+    (void)canes_add(&game->canes,
+                    (Vec2){ ((float)(pad + 3) + 0.5f) * (float)TILE_SIZE,
+                            (float)((SCREEN_H / TILE_SIZE - 2) * TILE_SIZE) },
+                    false);
+    reset_run(game);
+    return true;
+}
+
+bool game_init_blank(Game *game, int view_w, TileMap *map, Vec2 spawn)
+{
+    if (map->tiles == NULL) {
+        return false;
+    }
+    memset(game, 0, sizeof *game);
+    game->view_w = view_w;
+    game->map = *map;
+    map->tiles = NULL;
+    map->cols = 0;
+    map->rows = 0;
+    game->spawn = spawn;
+    penguins_clear(&game->penguins);
+    canes_clear(&game->canes);
+    snowmen_clear(&game->snowmen);
+    trees_clear(&game->trees);
+    reset_run(game);
+    return true;
+}
+
+void game_free(Game *game)
+{
+    tilemap_free(&game->map);
+}
+
+float game_goal_x(const Game *game)
+{
+    return ((float)game->goal_col + 0.5f) * (float)TILE_SIZE;
+}
+
+bool game_player_down(const Game *game)
+{
+    return game->respawn_ticks > 0;
+}
+
+int game_respawn_seconds(const Game *game)
+{
+    return (game->respawn_ticks + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND;
+}
+
+static void handle_goal(Game *game)
+{
+    const uint32_t current = game->seed;
+
+    game->levels_completed++;
+    game->seed = level_next_seed(current);
+    if (!load_generated_level(game)) {
+        game->seed = current;               /* replay this level instead */
+        (void)load_generated_level(game);
+    }
+    reset_run(game);
+}
+
+void game_update(Game *game, const Input *input)
+{
+    const bool down = game_player_down(game);
+    game_show_screen_to_penguins(game);
+    if (!down) {
+        player_update(&game->player, input, &game->map, &game->canes,
+                      &game->boomerang_item, &game->penguins, &game->projectiles,
+                      &game->debris);
+        player_update_boomerang(&game->player, &game->map, &game->penguins,
+                                &game->debris);
+        game_note_safe_ground(game);
+    }
+    const Body *body = &game->player.body;
+    /* While he is down the others look at the place where he will land. */
+    const Vec2 feet = down ? game->respawn_feet
+                           : (Vec2){ game_player_center_x(game), body->pos.y + body->size.y };
+    const Vec2 middle = down ? (Vec2){ feet.x, feet.y - body->size.y / 2.0f }
+                             : (Vec2){ feet.x, body->pos.y + body->size.y / 2.0f };
+    penguins_update(&game->penguins, &game->map, feet);
+    snowmen_update(&game->snowmen, &game->map, &game->foe_balls, middle,
+                   body->size, body->vel, (float)game->view_w);
+    projectile_pool_update(&game->projectiles, &game->map, &game->debris);
+    projectile_pool_update(&game->foe_balls, &game->map, &game->debris);
+    (void)projectile_clash(&game->projectiles, &game->foe_balls, &game->debris);
+    if (!down) {
+        game_burst_snowballs_with_boomerang(game);
+        game_hit_player_with_snowballs(game);
+    }
+    game_strike_penguins_with_projectiles(game);
+    if (!down) {
+        game_shove_player_from_penguins(game);
+    }
+    debris_pool_update(&game->debris);
+    game_drop_coins_from_presents(game);
+    coins_pool_update(&game->coins, &game->map);
+    if (!down) {
+        game->money += COIN_VALUE *
+                       coins_collect(&game->coins, body_rect(&game->player.body));
+    }
+    game->level_ticks++;
+
+    camera_follow(&game->camera, feet.x, game->view_w,
+                  game->map.cols * TILE_SIZE);
+    projectile_pool_cull(&game->projectiles,
+                         game->camera.x - PROJECTILE_CULL_MARGIN_PX,
+                         game->camera.x + (float)game->view_w +
+                             PROJECTILE_CULL_MARGIN_PX);
+    projectile_pool_cull(&game->foe_balls,
+                         game->camera.x - PROJECTILE_CULL_MARGIN_PX,
+                         game->camera.x + (float)game->view_w +
+                             PROJECTILE_CULL_MARGIN_PX);
+
+    if (down) {
+        game->respawn_ticks--;      /* at zero he is let go, and falls in */
+    } else if (game->player.body.pos.y >
+               tilemap_pixel_height(&game->map) + DEATH_MARGIN_PX) {
+        game_begin_fall(game);
+    } else if (game->has_goal && game_player_center_x(game) >= game_goal_x(game)) {
+        handle_goal(game);
+    }
+}

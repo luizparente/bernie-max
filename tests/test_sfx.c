@@ -1,14 +1,14 @@
 #include <math.h>
 #include <string.h>
 
-#include "coins.h"
-#include "config.h"
-#include "game.h"
-#include "input.h"
-#include "sfx.h"
-#include "snowman.h"
+#include "items/coins.h"
+#include "core/config.h"
+#include "world/game.h"
+#include "core/input.h"
+#include "sound/sfx.h"
+#include "npc/snowman.h"
 #include "test.h"
-#include "tuning.h"
+#include "core/tuning.h"
 
 #define VIEW_W 480
 
@@ -506,7 +506,7 @@ static void test_a_sword_throw_whooshes_and_a_snowball_does_not(void)
 static int place_penguin(Rig *rig)
 {
     const Body *body = &rig->game.player.body;
-    return enemies_add(&rig->game.enemies,
+    return penguins_add(&rig->game.penguins,
                        (Vec2){ body->pos.x + body->size.x + 14.0f,
                                body->pos.y + body->size.y },
                        3, FACING_LEFT);
@@ -518,35 +518,35 @@ static void test_a_first_blow_and_a_finishing_blow_sound_different(void)
     rig_init(&rig);
     const int index = place_penguin(&rig);
     CHECK(index >= 0);
-    const Enemy *penguin = &rig.game.enemies.items[index];
+    const Penguin *penguin = &rig.game.penguins.items[index];
 
     /* The punch lands: one "hit", no "banish". */
     int hits = 0;
     int banishes = 0;
     for (int i = 0; i < 30; i++) {
         tick(&rig.game, &rig.sfx, &rig.input, i == 0 ? BUTTON_PUNCH : 0);
-        hits += heard(&rig.sfx, SOUND_ENEMY_HIT);
-        banishes += heard(&rig.sfx, SOUND_ENEMY_BANISH);
+        hits += heard(&rig.sfx, SOUND_PENGUIN_HIT);
+        banishes += heard(&rig.sfx, SOUND_PENGUIN_BANISH);
     }
-    CHECK(penguin->state != ENEMY_WALKING);
+    CHECK(penguin->state != PENGUIN_WALKING);
     CHECK(hits == 1);
     CHECK(banishes == 0);
 
     /* Let it land and be dazed (a penguin tumbling in the air is silent). */
     int guard = 0;
-    while (penguin->state != ENEMY_DAZED && guard++ < 600) {
+    while (penguin->state != PENGUIN_DAZED && guard++ < 600) {
         tick(&rig.game, &rig.sfx, &rig.input, 0);
-        CHECK(heard(&rig.sfx, SOUND_ENEMY_HIT) + heard(&rig.sfx, SOUND_ENEMY_BANISH) == 0);
+        CHECK(heard(&rig.sfx, SOUND_PENGUIN_HIT) + heard(&rig.sfx, SOUND_PENGUIN_BANISH) == 0);
     }
-    CHECK(penguin->state == ENEMY_DAZED);
+    CHECK(penguin->state == PENGUIN_DAZED);
 
     /* Struck again while dazed it is banished: the other sound, once. */
-    CHECK(enemies_throw(&rig.game.enemies, index, 1));
+    CHECK(penguins_throw(&rig.game.penguins, index, 1));
     tick(&rig.game, &rig.sfx, &rig.input, 0);
-    CHECK(heard(&rig.sfx, SOUND_ENEMY_BANISH) == 1);
-    CHECK(heard(&rig.sfx, SOUND_ENEMY_HIT) == 0);
+    CHECK(heard(&rig.sfx, SOUND_PENGUIN_BANISH) == 1);
+    CHECK(heard(&rig.sfx, SOUND_PENGUIN_HIT) == 0);
     CHECK(penguin->banished);
-    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 120, SOUND_ENEMY_BANISH) == 0);
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 120, SOUND_PENGUIN_BANISH) == 0);
     game_free(&rig.game);
 }
 
@@ -557,9 +557,9 @@ static void test_a_snowball_hit_sounds_like_any_first_blow(void)
     const int index = place_penguin(&rig);
     CHECK(index >= 0);
     tick(&rig.game, &rig.sfx, &rig.input, 0);               /* seen walking first */
-    CHECK(enemies_throw(&rig.game.enemies, index, 1));
+    CHECK(penguins_throw(&rig.game.penguins, index, 1));
     tick(&rig.game, &rig.sfx, &rig.input, 0);
-    CHECK(heard(&rig.sfx, SOUND_ENEMY_HIT) == 1);
+    CHECK(heard(&rig.sfx, SOUND_PENGUIN_HIT) == 1);
     game_free(&rig.game);
 }
 
@@ -571,9 +571,9 @@ static void test_a_new_level_with_penguins_is_not_a_hit(void)
     tick(&rig.game, &rig.sfx, &rig.input, 0);
 
     /* The next level has other penguins in the slots, one of them airborne. */
-    enemies_clear(&rig.game.enemies);
+    penguins_clear(&rig.game.penguins);
     const int index = place_penguin(&rig);
-    CHECK(enemies_throw(&rig.game.enemies, index, 1));
+    CHECK(penguins_throw(&rig.game.penguins, index, 1));
     rig.game.levels_completed++;
     sfx_update(&rig.sfx, &rig.game);
     CHECK(rig.sfx.count == 0);

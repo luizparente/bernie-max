@@ -1,0 +1,83 @@
+#include "sound/sfx.h"
+
+#include <math.h>
+#include <string.h>
+
+#include "core/mathutil.h"
+#include "sound/sfx_balls.h"
+#include "sound/sfx_boomerang.h"
+#include "sound/sfx_coins.h"
+#include "sound/sfx_countdown.h"
+#include "sound/sfx_debris.h"
+#include "sound/sfx_emit.h"
+#include "sound/sfx_penguins.h"
+#include "sound/sfx_pickups.h"
+#include "sound/sfx_player.h"
+#include "sound/sfx_snowmen.h"
+
+/* Sounds panned hard to a side still keep a little of the other speaker. */
+#define SFX_PAN_WIDTH 0.7f
+
+void sfx_init(Sfx *sfx, uint32_t seed)
+{
+    *sfx = (Sfx){ .rng = { 0 }, .boom_distance = -1.0f };
+    sfx->loop = (SoundLoop){ SOUND_BOOMERANG_WHIRR, 0.0f, 0.0f, 1.0f };
+    rng_seed(&sfx->rng, seed);
+    memset(sfx->penguin_state, -1, sizeof sfx->penguin_state);
+    for (int i = 0; i < MAX_SNOWMEN; i++) {
+        sfx->scoop_idle[i] = SFX_SCOOP_GAP_TICKS + 1;
+    }
+}
+
+void sfx_place(const Game *game, float x, float *gain, float *pan)
+{
+    const float half = (float)game->view_w / 2.0f;
+    const float offset = (x - (game->camera.x + half)) / half;   /* -1 .. 1 on screen */
+
+    *pan = clampf(offset, -1.0f, 1.0f) * SFX_PAN_WIDTH;
+    *gain = 1.0f - clampf((fabsf(offset) - 1.0f) * half / (float)game->view_w,
+                          0.0f, 1.0f);
+}
+
+/* A death or a new level is a cut: what changed in it is not something that happened. */
+static void follow_level(Sfx *sfx, const Game *game)
+{
+    if (game->deaths == sfx->last_deaths &&
+        game->levels_completed == sfx->last_levels) {
+        return;
+    }
+    sfx->last_deaths = game->deaths;
+    sfx->last_levels = game->levels_completed;
+    for (int i = 0; i < MAX_CANES; i++) {
+        sfx->cane_standing[i] = game->canes.items[i].active;
+    }
+    sfx->boom_standing = game->boomerang_item.active;
+    sfx->was_boom_active = game->player.boom_active;
+    sfx->boom_distance = -1.0f;
+    for (int i = 0; i < MAX_PENGUINS; i++) {
+        sfx->penguin_state[i] = sfx_penguin_state_of(&game->penguins.items[i]);
+    }
+    for (int i = 0; i < MAX_SNOWMEN; i++) {
+        sfx->scoop_idle[i] = SFX_SCOOP_GAP_TICKS + 1;
+    }
+    for (int i = 0; i < MAX_PROJECTILES; i++) {
+        sfx->ball_state[i] = game->projectiles.items[i].state;
+        sfx->ball_state[MAX_PROJECTILES + i] = game->foe_balls.items[i].state;
+    }
+}
+
+void sfx_update(Sfx *sfx, const Game *game)
+{
+    sfx->count = 0;
+    follow_level(sfx, game);
+    sfx_observe_pickups(sfx, game);
+    sfx_observe_player(sfx, game);
+    sfx_observe_countdown(sfx, game);
+    sfx_observe_coins(sfx, game);
+    sfx_observe_boomerang(sfx, game);
+    sfx_observe_debris(sfx, game);
+    sfx_observe_penguins(sfx, game);
+    sfx_observe_balls(sfx, game, &game->projectiles, 0);
+    sfx_observe_balls(sfx, game, &game->foe_balls, MAX_PROJECTILES);
+    sfx_observe_snowmen(sfx, game);
+}

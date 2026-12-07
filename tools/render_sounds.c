@@ -8,8 +8,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "music.h"
-#include "synth.h"
+#include "sound/music.h"
+#include "sound/synth.h"
 
 static const char *const names[SOUND_COUNT] = {
     [SOUND_JUMP] = "jump",
@@ -20,8 +20,8 @@ static const char *const names[SOUND_COUNT] = {
     [SOUND_PICKUP] = "pickup",
     [SOUND_HURT] = "hurt",
     [SOUND_CANE_THROW] = "cane_throw",
-    [SOUND_ENEMY_HIT] = "enemy_hit",
-    [SOUND_ENEMY_BANISH] = "enemy_banish",
+    [SOUND_PENGUIN_HIT] = "penguin_hit",
+    [SOUND_PENGUIN_BANISH] = "penguin_banish",
     [SOUND_SNOW_SCOOP] = "snow_scoop",
     [SOUND_SNOWBALL_THROW] = "snowball_throw",
     [SOUND_SNOWBALL_HIT] = "snowball_hit",

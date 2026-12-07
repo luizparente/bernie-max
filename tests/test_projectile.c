@@ -1,9 +1,9 @@
 #include <math.h>
 
-#include "config.h"
-#include "projectile.h"
+#include "core/config.h"
+#include "player/projectile.h"
 #include "test.h"
-#include "tilemap.h"
+#include "world/tilemap.h"
 
 static DebrisPool k_debris;     /* cleared with every room */
 

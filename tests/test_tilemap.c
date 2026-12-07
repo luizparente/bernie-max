@@ -1,6 +1,6 @@
-#include "config.h"
+#include "core/config.h"
 #include "test.h"
-#include "tilemap.h"
+#include "world/tilemap.h"
 
 static void test_loading(void)
 {

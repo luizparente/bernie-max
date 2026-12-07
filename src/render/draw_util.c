@@ -1,0 +1,67 @@
+/*
+ * draw_util.[ch] - Small drawing helpers every draw_*.c shares: world-to-pixel
+ *   rounding, one sprite, filled squares and rows, a dot, a fade ramp, and
+ *   lifting a character onto the thing it stands on.
+ */
+#include "render/draw_util.h"
+
+#include "core/config.h"
+#include "render/paint.h"
+
+int to_pixel(float value)
+{
+    return (int)floorf(value + 0.5f);
+}
+
+void draw_sprite(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                 SpriteId id, int x, int y, bool flip)
+{
+    const SDL_Rect *src = &sheet->rects[id];
+    const SDL_Rect dst = { x, y, src->w, src->h };
+    SDL_RenderCopyEx(renderer, sheet->atlas, src, &dst, 0.0, NULL,
+                     flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+}
+
+void lift_begin(SDL_Renderer *renderer, int dy, int view_w)
+{
+    if (dy != 0) {
+        const SDL_Rect shifted = { 0, dy, view_w, SCREEN_H };
+        SDL_RenderSetViewport(renderer, &shifted);
+    }
+}
+
+void lift_end(SDL_Renderer *renderer, int dy)
+{
+    if (dy != 0) {
+        SDL_RenderSetViewport(renderer, NULL);
+    }
+}
+
+void fill_row(SDL_Renderer *renderer, int x, int y, int w, uint32_t rgb)
+{
+    SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb),
+                           (Uint8)rgb_b(rgb), 255);
+    const SDL_Rect run = { x, y, w, 1 };
+    SDL_RenderFillRect(renderer, &run);
+}
+
+void fill_square(SDL_Renderer *renderer, uint32_t colour, int x, int y,
+                 int size)
+{
+    SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(colour), (Uint8)rgb_g(colour),
+                           (Uint8)rgb_b(colour), 255);
+    const SDL_Rect box = { x, y, size, size };
+    SDL_RenderFillRect(renderer, &box);
+}
+
+int fade_alpha(float progress, int max_alpha)
+{
+    const int steps = (int)((1.0f - progress) * 4.0f);
+    return steps >= 4 ? max_alpha : steps * max_alpha / 4;
+}
+
+void put_dot(SDL_Renderer *renderer, int x, int y, int w)
+{
+    const SDL_Rect dot = { x, y, w, w };
+    SDL_RenderFillRect(renderer, &dot);
+}

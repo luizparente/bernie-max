@@ -1,13 +1,13 @@
 #include <math.h>
 
-#include "coins.h"
-#include "config.h"
-#include "debris.h"
-#include "hud.h"
-#include "player.h"
+#include "items/coins.h"
+#include "core/config.h"
+#include "world/debris.h"
+#include "ui/hud.h"
+#include "player/player.h"
 #include "test.h"
-#include "tilemap.h"
-#include "tuning.h"
+#include "world/tilemap.h"
+#include "core/tuning.h"
 
 /* A room of open air over a floor two tiles deep, a wall on each side. */
 #define ROOM_COLS 40

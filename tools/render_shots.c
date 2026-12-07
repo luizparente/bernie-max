@@ -9,17 +9,17 @@
 #include <string.h>
 #include <sys/stat.h>
 
-#include "config.h"
-#include "fx.h"
-#include "game.h"
-#include "levels.h"
-#include "input.h"
-#include "render.h"
-#include "render_menu.h"
-#include "menu.h"
-#include "pause.h"
-#include "sprites.h"
-#include "view.h"
+#include "core/config.h"
+#include "presentation/fx.h"
+#include "world/game.h"
+#include "world/levels.h"
+#include "core/input.h"
+#include "render/render.h"
+#include "render/render_menu.h"
+#include "ui/menu.h"
+#include "ui/pause.h"
+#include "render/sprites.h"
+#include "core/view.h"
 
 #define SHOT_SCALE 4
 #define SHOT_SEED 3u     /* the level, and the effects, the shots use */
@@ -130,7 +130,7 @@ static bool save_penguin_sheet(SDL_Renderer *renderer, SDL_Surface *target,
     SDL_SetRenderDrawColor(renderer, 96, 96, 112, 255);
     SDL_RenderClear(renderer);
     int row_y[2] = { 4, 4 };
-    for (int size = 0; size < ENEMY_SIZES; size++) {
+    for (int size = 0; size < PENGUIN_SIZES; size++) {
         const int column = size < 4 ? 0 : 1;
         const int x0 = 2 + column * 128;
         const int feet = row_y[column] + 36;
@@ -765,10 +765,10 @@ static bool shoot_level_scene(Canvas *canvas, Scene *scene, const char *dir,
 /* The real game at 1920x1080: the start, then each kind of hazard, then the
  * goal. */
 /* Where penguin `index`'s feet are. */
-static Vec2 penguin_feet(const Enemy *enemy)
+static Vec2 penguin_feet(const Penguin *penguin)
 {
-    return (Vec2){ enemy->body.pos.x + enemy->body.size.x / 2.0f,
-                   enemy->body.pos.y + enemy->body.size.y };
+    return (Vec2){ penguin->body.pos.x + penguin->body.size.x / 2.0f,
+                   penguin->body.pos.y + penguin->body.size.y };
 }
 
 /* Bernie, feet on the ground, with his middle `x` pixels left of `feet`. */
@@ -848,7 +848,7 @@ static bool shoot_tree_scenes(const char *dir)
     ok = ok && game_init(&scene.game, view.width, SHOT_SEED, &params);
     if (ok) {
         Game *game = &scene.game;
-        enemies_clear(&game->enemies);
+        penguins_clear(&game->penguins);
         int best_col = -1;
         int best = 0;
         const int span = view.width / TILE_SIZE;
@@ -881,7 +881,7 @@ static bool shoot_tree_scenes(const char *dir)
     fx_init(&scene.fx, view.width, SHOT_SEED);
     if (ok) {
         Game *game = &scene.game;
-        enemies_clear(&game->enemies);
+        penguins_clear(&game->penguins);
         trees_clear(&game->trees);
         const float y = game->spawn.y;
         const float x = game->player.body.pos.x;
@@ -1062,7 +1062,7 @@ static bool shoot_climb_zoom(const char *dir)
     SDL_Surface *strip = SDL_CreateRGBSurfaceWithFormat(
         0, CROP_W * ZOOM * FRAMES, CROP_H * ZOOM, 32, SDL_PIXELFORMAT_RGBA32);
     if (ok && strip != NULL) {
-        enemies_clear(&game->enemies);
+        penguins_clear(&game->penguins);
         game->player.body.pos = (Vec2){ (float)(col * TILE_SIZE + 2),
             (float)((row + 1) * TILE_SIZE) - game->player.body.size.y - 40.0f };
         scene_ticks(&scene, 0, 4);
@@ -1151,7 +1151,7 @@ static bool shoot_snowmen(const char *dir)
     SDL_Surface *sheet = SDL_CreateRGBSurfaceWithFormat(
         0, CROP_W * ZOOM * COLS, CROP_H * ZOOM * 4, 32, SDL_PIXELFORMAT_RGBA32);
     if (ok && sm != NULL && sheet != NULL) {
-        enemies_clear(&game->enemies);
+        penguins_clear(&game->penguins);
         game->player.body.pos = (Vec2){ sm->base.x - 4000.0f, 0.0f };
         game->camera.x = sm->base.x - (float)view.width / 2.0f;
         for (int f = 0; f < 24; f++) {
@@ -1192,7 +1192,7 @@ static bool shoot_snowmen(const char *dir)
         for (int i = 0; ok && i < MAX_SNOWMEN && sm == NULL; i++) {
             sm = game->snowmen.items[i].active ? &game->snowmen.items[i] : NULL;
         }
-        enemies_clear(&game->enemies);
+        penguins_clear(&game->penguins);
         sm->awakens = true;                             /* this one must wake */
         sm->wake_range = SNOWMAN_WAKE_RANGE;
         const int col = (int)floorf(sm->base.x / (float)TILE_SIZE);
@@ -1253,7 +1253,7 @@ static bool shoot_ladder_scenes(const char *dir)
     int row = 0;
     ok = ok && find_ladder_base(&game->map, 12, &col, &row);
     if (ok) {
-        enemies_clear(&game->enemies);
+        penguins_clear(&game->penguins);
         /* Bernie below the ladder, then up it a step at a time. */
         game->player.body.pos = (Vec2){ (float)((col - 3) * TILE_SIZE),
                                         (float)((row + 1) * TILE_SIZE) -
@@ -1323,7 +1323,7 @@ static bool shoot_terrace_levels(const char *dir)
         int col = 0;
         int row = 0;
         if (ok && find_second_tier(&scene.game.map, &col, &row)) {
-            enemies_clear(&scene.game.enemies);
+            penguins_clear(&scene.game.penguins);
             scene.game.player.body.pos = (Vec2){ (float)((col - 12) * TILE_SIZE),
                                                  (float)TILE_SIZE };
             scene_ticks(&scene, 0, 120);
@@ -1351,7 +1351,7 @@ static bool shoot_floating_presents(const char *dir)
     fx_init(&scene.fx, view.width, SHOT_SEED);
     bool ok = game_init(&scene.game, view.width, SHOT_SEED, &gentle);
     Game *game = &scene.game;
-    enemies_clear(&game->enemies);
+    penguins_clear(&game->penguins);
 
     int col = -1;
     int row = -1;
@@ -1407,27 +1407,27 @@ static bool shoot_penguin_scenes(const char *dir)
     {
         scene_ticks(&scene, 0, 3);
         Game *game = &scene.game;
-        enemies_clear(&game->enemies);
+        penguins_clear(&game->penguins);
         const float base = game->player.body.pos.x + 70.0f;
         const float floor_y = game->spawn.y;
-        for (int size = 0; size < ENEMY_SIZES; size++) {
-            enemies_add(&game->enemies,
+        for (int size = 0; size < PENGUIN_SIZES; size++) {
+            penguins_add(&game->penguins,
                         (Vec2){ base + (float)size * 28.0f, floor_y }, size,
                         FACING_LEFT);
         }
-        enemies_set_screen(&game->enemies, game->camera.x,
+        penguins_set_screen(&game->penguins, game->camera.x,
                            game->camera.x + (float)game->view_w);
         ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
                              &scene, false, dir, "56_penguin_sizes");
         ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
                              &scene, true, dir, "57_penguin_sizes_debug");
         /* The same row with one dazed and one tumbling through the air. */
-        game->enemies.items[1].state = ENEMY_DAZED;
-        game->enemies.items[1].timer = 0.45f;
-        game->enemies.items[4].state = ENEMY_FLYING;
-        game->enemies.items[4].timer = 0.17f;
-        game->enemies.items[4].thrown_dir = 1;
-        game->enemies.items[4].body.pos.y -= 26.0f;
+        game->penguins.items[1].state = PENGUIN_DAZED;
+        game->penguins.items[1].timer = 0.45f;
+        game->penguins.items[4].state = PENGUIN_FLYING;
+        game->penguins.items[4].timer = 0.17f;
+        game->penguins.items[4].thrown_dir = 1;
+        game->penguins.items[4].body.pos.y -= 26.0f;
         ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
                              &scene, false, dir, "66_penguin_states");
     }
@@ -1437,19 +1437,19 @@ static bool shoot_penguin_scenes(const char *dir)
     ok = ok && game_init(&scene.game, view.width, SHOT_SEED, &params);
     fx_init(&scene.fx, view.width, SHOT_SEED);
     int first = -1;
-    for (int i = 0; i < MAX_ENEMIES && first < 0; i++) {
-        first = scene.game.enemies.items[i].active ? i : -1;
+    for (int i = 0; i < MAX_PENGUINS && first < 0; i++) {
+        first = scene.game.penguins.items[i].active ? i : -1;
     }
     ok = ok && first >= 0;
     if (ok) {
-        Enemy *enemy = &scene.game.enemies.items[first];
-        enemy->facing = FACING_LEFT;
-        put_bernie_left_of(&scene, penguin_feet(enemy), 230.0f);
+        Penguin *penguin = &scene.game.penguins.items[first];
+        penguin->facing = FACING_LEFT;
+        put_bernie_left_of(&scene, penguin_feet(penguin), 230.0f);
         scene_ticks(&scene, 0, 40);
         ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
                              &scene, false, dir, "58_penguin_patrol");
         scene.game.player.invulnerable_timer = 0.0f;
-        put_bernie_left_of(&scene, penguin_feet(enemy), 110.0f);
+        put_bernie_left_of(&scene, penguin_feet(penguin), 110.0f);
         scene_ticks(&scene, 0, 30);
         ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet,
                              &scene, false, dir, "59_penguin_chase");
@@ -1464,16 +1464,16 @@ static bool shoot_penguin_scenes(const char *dir)
         if (!ok) {
             break;
         }
-        enemies_clear(&scene.game.enemies);
+        penguins_clear(&scene.game.penguins);
         const Vec2 feet = { scene.game.player.body.pos.x + 60.0f, scene.game.spawn.y };
-        enemies_add(&scene.game.enemies, feet, ENEMY_SIZES - 2, FACING_LEFT);
-        enemies_set_screen(&scene.game.enemies, scene.game.camera.x,
+        penguins_add(&scene.game.penguins, feet, PENGUIN_SIZES - 2, FACING_LEFT);
+        penguins_set_screen(&scene.game.penguins, scene.game.camera.x,
                            scene.game.camera.x + (float)scene.game.view_w);
         put_bernie_left_of(&scene, feet, 14.0f);
         scene.game.player.invulnerable_timer = 5.0f;    /* no shove: this is the blow */
         if (round == 1) {
-            scene.game.enemies.items[0].state = ENEMY_DAZED;    /* already hit once */
-            scene.game.enemies.items[0].timer = 1.5f;
+            scene.game.penguins.items[0].state = PENGUIN_DAZED;    /* already hit once */
+            scene.game.penguins.items[0].timer = 1.5f;
         }
         static const int k_after[6] = { 6, 7, 9, 12, 14, 18 };
         static const char *const k_names[2][6] = {

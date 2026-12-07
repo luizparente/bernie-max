@@ -1,0 +1,59 @@
+---
+name: tweak-requests
+description: Handle the user's small adjustment requests ("cut it by half", "20% shorter", "a bit higher", "only this part, don't change anything else", "bring it in a little", annotated screenshots). Use whenever a request modifies something that already exists rather than adding a feature.
+---
+
+# Tweak requests
+
+Roughly half of all user messages are tweaks. They are precise and literal. Doing them well is
+what makes the project feel responsive.
+
+## Rules
+
+1. **Apply the stated number to the named thing.** "Reduce by 50%" → multiply by 0.5. "20%
+   shorter" → ×0.8. "35% bigger" → ×1.35. "Cut jump by 30%" → ×0.7 (and re-derive what depends on
+   it). Then tell the user the knob name and the old → new value.
+2. **Scope is literal.** "Only this part, dont change anything else" means no collateral
+   changes: no retuning neighbours, no refactors, no "while I was there". Verify with `git diff`.
+3. **Proportional siblings.** If an element is scaled, scale every effect tied to it by the same
+   proportion (money counter text halved → its coin-pickup swell too: `HUD_SCALE` and `HUD_SWELL`).
+   If a value is derived (gravity from jump height + apex time), change the source, not the derived.
+4. **Which dimension?** "Firing speed" = the rate between throws, not the animation speed.
+   "Size" of a thrown thing = sprite and hitbox together (the cane: sprite plus `CANE_THROWN_SIZE`).
+   "Too far from his hand" = position offset, not scale. If two readings are plausible, choose the
+   gameplay-meaningful one and say so.
+5. **Both variants of a symmetric thing.** Arm length applies to *both* the horizontal and the
+   vertical punch; a wall/ladder change applies to both sides; mirrored sprites change together.
+6. **Screenshots are the spec.** The user annotates what is wrong. Reproduce *that exact frame*
+   (same pose, same position) with `make shots`, crop and zoom it, find the cause in the pixels
+   (`verify-visuals`), fix, re-render the same crop, compare before/after yourself.
+7. **Small visual steps need several looks.** Position nudges (arm in, arm up, arm x) were
+   iterated 5+ times. Cut the loop: render a zoomed strip of the candidate with the approved
+   reference frame beside it before replying.
+8. **Don't undo the approved parts.** "This is great, just X" → X changes, nothing else does.
+   Check that other frames in the same sheet are unchanged.
+9. **If a tweak implies a rule change** ("the candy cane is dropped and the boomerang picked up"
+   then "no, swap"), replace the old rule everywhere (code, tests, README, memory).
+
+## Typical knobs (where to find them)
+
+Gameplay numbers are in `include/core/tuning.h`; art is in `src/render/sprite_<thing>.c`; effects in
+`src/presentation/fx_<thing>.c`. A tweak never moves files; if one seems to need a new file, re-read the
+request.
+
+| Request | Where |
+| --- | --- |
+| jump height / apex | `PLAYER_JUMP_HEIGHT`, `PLAYER_JUMP_APEX_TIME` in `core/tuning.h` (gravity is derived) |
+| move / duck / air speeds | `PLAYER_*_SPEED`, `*_ACCEL` in `core/tuning.h` |
+| snowball arc, speed, rate | `SNOWBALL_*`, `PLAYER_SNOW_FIRE_RATE` (rate), launch angle 10° in `core/tuning.h` |
+| arm/leg/torso art | layers/bitmaps in `src/render/sprite_bernie.c`; offsets in `src/presentation/bernie_anim.c`; frame list `include/player/player_frames.h` |
+| sizes of props/creatures | `*_SCALE`, `*_SIZE` in `core/tuning.h` and the paint function's size arg in its `render/sprite_<thing>.c` |
+| glow/smoke/hover strength | `HOVER_AMPLITUDE_PX`, `HOVER_PERIOD_S`, `DIP_WEIGHT_PX` in `src/presentation/fx_presents.c`; `PRESENT_GLOW_STRENGTH` in `src/render/draw_present_glows.c` |
+| music loudness / fade | `MUSIC_VOLUME`, `MUSIC_FADE_IN_SECONDS` in `src/platform/audio.c`; music balance `GAIN_*` in `src/sound/music.c` |
+| a sound | its `src/sound/voice_<sound>.c` (level in the `specs[]` row of `synth.c`); pan in `sfx_place` (`sfx.c`), pitch spread in its `sfx_<thing>.c` |
+| HUD size | `HUD_SCALE`, `HUD_SWELL` in `include/ui/hud.h` |
+| title logo | `src/ui/title.c` (shape/colour), placement and animation in `src/render/render_menu.c` |
+| probabilities | `LevelParams` (`include/world/levelgen.h`) + `*_PERCENT` defaults in `core/tuning.h` |
+| countdown/respawn | `RESPAWN_*` in `core/tuning.h`; logic in `src/world/game.c` / `game_fall.c` |
+
+After the change: rebuild, update the test that encoded the old number, README/memory numbers.

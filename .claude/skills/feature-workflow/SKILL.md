@@ -1,0 +1,95 @@
+---
+name: feature-workflow
+description: The standard loop for ANY new Bernie Max feature or change, from reading the request to the final report. Use at the start of every feature request (new mechanic, enemy, item, level element, effect, menu) before touching code.
+---
+
+# Feature workflow
+
+The user works in short, rule-like requests and plays the result immediately. Features land in
+small, complete, tested steps. Follow this loop every time.
+
+## 1. Read the request as game rules
+
+- Re-read the user's exact words. Extract: **what**, **numbers** (sizes, %, seconds), **which
+  object each rule applies to**, **when it applies** (spawn time vs. every frame), and
+  **constraints** ("only this part", "subtle", "doesn't die", "never both").
+- Note which earlier rules this supersedes (`project-bernie-max-vision.md` memory has the history).
+  Superseded behaviour, tests, README text and memory notes are *replaced*, not kept alongside.
+- If a phrase has two plausible readings, pick the one a player would feel, state it in the
+  report, and make it a one-line change. Ask a question only when the choice is expensive and
+  cannot be inferred (rare: the user prefers progress over questions).
+- Reference files/images are references, not requirements. Reuse real game assets.
+
+## 2. Check what already exists
+
+`grep -r` the module that owns the concept before inventing one (see Source layout in `CLAUDE.md` and
+Layout in the README). Reuse: `rng_hash` streams (`core/rng`), `presentation/scarf`, `world/debris`
+and fx particles, `draw_*` helpers (`render/draw_util.c`, one `draw_<thing>.c` each), `paint_*` (`render/paint.c`), `render/text`,
+the pickup/swap machinery in `player/player_hands.c`, `fx_observe_*` in `presentation/fx_<thing>.c` and `sfx_observe_*` in `sound/sfx_<thing>.c`. Do not recreate a prop,
+sprite or system that exists.
+
+## 3. Design before coding (write it in your head or the plan)
+
+- **Engine part** (SDL-free): data in a struct + pool/field, an `*_update`, tuning constants in
+  `include/core/tuning.h`, parameters in `LevelParams` (`include/world/levelgen.h`) if
+  level-dependent, its own RNG stream. **Where the files go:**
+  creature → `npc/`, pickup/weapon/collectible → `items/`, Bernie ability → `player/`, level
+  element → `world/`, menu/HUD logic → `ui/`; header in `include/<module>/`, code in
+  `src/<module>/`, test in `tests/`. Each skill below says more.
+- **Presentation part**: sprites (`sprite-design`), animation (`sprite-animation`), fx
+  (`visual-effects`), sound (`sound-fx`). A feature is not complete without all of its
+  presentation: **sound, sprite, effect, draw order, HUD if any**.
+- **Interactions with existing systems**: list them. Typical ones: Bernie holding a cane /
+  boomerang, airborne, ducking, climbing, pit respawn (what is lost/kept/reset?), new level,
+  pause/menu (nothing may advance while paused), camera/screen edges, the generated-level bot test.
+- Decide what the **respawn / new level / pause** behaviour is for every new piece of state.
+
+## 4. Implement
+
+- Engine first with tests (`code-quality`). Keep engine files SDL-free.
+- Then presentation; confirm with `git diff` that presentation-only work left engine files untouched.
+- Constants in `include/core/tuning.h` with a comment saying what it feels like and its unit.
+- **One thing, one file**: the new thing is its own file pair (`draw_<thing>`, `sprite_<thing>`, `voice_<sound>`, `sfx_<thing>`,
+  `fx_<thing>`, `player_<ability>`, `game_<rule>`, `level_<part>`, or a creature/item file) plus one line in the registry that
+  sequences it; never add it to a file that holds another thing.
+- New files: `include/<module>/x.h` (include as `"<module>/x.h"`), `src/<module>/x.c`, add the .c to
+  that module's list in the `Makefile` (`WORLD_SRC`, `NPC_SRC`, `ITEMS_SRC`, ... for engine code;
+  `PLATFORM_SRC` for `render/` and `platform/` code), declare the suite in `tests/test.h` and run it
+  from `tests/test_main.c`.
+- Update the README Layout block and the `CLAUDE.md` module table if a file or module was added.
+
+## 5. Verify (all of it, every time)
+
+```
+make 2>&1 | grep -E "warning|error"      # must print nothing
+make test                                # 0 failed
+make BUILD=build-san SAN=1 test; rm -rf build-san
+make shots                               # then LOOK: see `verify-visuals`
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 4 build/bernie-max   # starts without crashing
+```
+
+Add shots for the new thing (a sheet of its states, an in-level scene, each overlap/draw-order
+pair). Levels/placement changes: `make dump SEED=.. DIFFICULTY=..` before/after.
+
+## 6. Document
+
+README (mechanics text, controls table, sound table, layout list), memory (`docs-and-memory`),
+Makefile help text if a target changed.
+
+## 7. Report
+
+Plain, short: what the player will see/hear/feel; the knob names; the numbers verified; what
+you could not verify (audio, live play); judgement calls the user has not confirmed. Never
+commit unless asked.
+
+## Completeness checklist (new gameplay element)
+
+- [ ] sound for each verb (start, hit, miss, break, pick up, throw, land, catch, wake, hurt)
+- [ ] sprite(s) in the existing palette and style, painted at the needed sizes (never scaled)
+- [ ] draw order decided against Bernie, held items, planted canes, trees, tiles
+- [ ] fx observer (particles/glow) if it breaks/lands/hits
+- [ ] behaviour on: pit fall, new level, pause, menu world, screen edge, level width 256..1024
+- [ ] parameters configurable; random values fixed at spawn if the user said so
+- [ ] tests: unit + game-level; generated-level bot still passes
+- [ ] files are in the right module directory, headers in `include/`, Makefile lists updated, the new thing has its own file (not appended to another)
+- [ ] README + memory updated

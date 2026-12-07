@@ -1,6 +1,6 @@
-#include "camera.h"
+#include "core/camera.h"
 #include "test.h"
-#include "tuning.h"
+#include "core/tuning.h"
 
 #define VIEW_W 480
 #define WORLD_W 10000

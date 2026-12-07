@@ -1,7 +1,7 @@
-#include "config.h"
-#include "debris.h"
+#include "core/config.h"
+#include "world/debris.h"
 #include "test.h"
-#include "tuning.h"
+#include "core/tuning.h"
 
 static void test_burst_creates_every_piece(void)
 {

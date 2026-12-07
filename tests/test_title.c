@@ -1,9 +1,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "config.h"
+#include "core/config.h"
 #include "test.h"
-#include "title.h"
+#include "ui/title.h"
 
 static int lit_pixels(const TitleLetter *letter, uint32_t colour_mask_alpha)
 {

@@ -61,10 +61,10 @@ ducks and punches presents along the way should take five to seven.
   empty-handed: **a cane in his hand is lost for good** (the level has plenty
   more, so it goes back nowhere). **The boomerang is lost in the
   fall** too (in his hand or in the air): it **reappears where he collected it from**
-  (`return_boomerang` in `game.c`), or, if a cane has been stuck there since
+  (`return_boomerang` in `game_fall.c`), or, if a cane has been stuck there since
   (swapped for it), on the nearest free stone of the same platform beside the
   spot, within four tiles. Input is ignored while he waits. He lands on
-  the nearest firm ground to where he last stood (`game.c: find_landing`): the
+  the nearest firm ground to where he last stood (`game_fall.c: find_landing`): the
   ground he was on, flat, wider than he is by `RESPAWN_EDGE_MARGIN_PX` each side
   (never right on an edge) and open all the way up, so he never comes down
   inside a pit or under a platform; failing that any ground within
@@ -139,7 +139,7 @@ else) and must finish every level at every difficulty.
   tested against. A press just before touching down is still the buffered
   jump, and a press within the coyote time of a ledge is still the ledge jump.
   Starting one cancels a punch in progress; he cannot punch while spinning.
-- **Candy canes** (`candycane.[ch]`, `player.c`): with a cane overlapping him
+- **Candy canes** (`candycane.[ch]`, `player_hands.c`): with a cane overlapping him
   (he is "behind" it):
   - **Shift** does not scoop snow. He bends, grabs the cane out of the ground
     (it disappears from the snow as his hand closes on it, and from then on the
@@ -206,58 +206,107 @@ else) and must finish every level at every difficulty.
 
 ## Layout
 
+(Working conventions for contributors and for Claude live in `CLAUDE.md` and `.claude/skills/`.)
+
+Headers live in `include/<module>/`, implementations in `src/<module>/`, and code
+includes a header as `#include "<module>/name.h"` (the compiler gets `-Iinclude`).
+Only `src/main.c` sits outside a module. Tests are flat in `tests/` (one suite per
+module file), tools in `tools/`.
+
 ```
-src/
+include/<module>/name.h      src/<module>/name.c
+
+core/          constants, maths, input, random numbers, camera, view fitting
   config.h       screen size, tile size, tick rate
   tuning.h       every gameplay-feel constant (edit this to tune)
-  --- engine (pure C, no SDL, unit-tested) ---
   geometry.h     Vec2, Rect, Facing
-  mathutil.h     clamp / approach helpers
+  mathutil.h     clamp / approach / min helpers
+  rng.[ch]       seeded random numbers (levels, particles); rng_hash for per-feature streams
   input.[ch]     button bitmask + pressed/released edges
+  camera.[ch]    scrolling camera with a dead zone
+  view.[ch]      fits the logical screen to the display (whole-number scale)
+world/         the level and the simulation that runs it
   tilemap.[ch]   tile grid, ASCII level loader, collision queries
   physics.[ch]   Body + physics_move() tile collision
-  player.[ch]    Bernie: movement, jump, duck, punch, snow
-  projectile.[ch] snowball and thrown-cane pool
+  levels.[ch]    the hand-made test room, built to any width
+  levelgen.[ch]  random level generator: the sequence and the public API (levelgen.h)
+  level_builder.[ch]   the Builder (map, parameters, own random stream, column) and layout constants
+  level_hazards.[ch]   pits, steps, blocks, bars, flat stretches with floating bricks
+  level_terraces.[ch]  stone ledges, ladders, a snowman on each platform
+  level_boomerang.[ch] the guaranteed golden boomerang beside a snowman
+  level_limits.c       what the jump can clear (declared in levelgen.h)
+  level_params.c       parameters for a difficulty, and clamping edited ones (declared in levelgen.h)
+  game.[ch]      whole simulation state (level, deaths, goal, money, the wait after a fall); game_update(input)
+  game_fall.[ch]       falling into a pit: safe ground, landing, the boomerang put back
+  game_penguins.[ch]   penguins thrown by what strikes them; shoving Bernie
+  game_snowballs.[ch]  snowballs bursting on the boomerang or hurting Bernie
+  game_coins.[ch]      coins thrown from broken presents
+  game_player.[ch]     where Bernie is, for the rules above
+  tree.[ch]      pines on the ground: random placement, size, snow, depth
+  debris.[ch]    fragments of broken blocks (visual only)
+player/        Bernie
+  player.[ch]    state, timers and the update order; one file per thing he does:
+  player_body.[ch]     shared facts: feet, height, headroom, busy hands
+  player_run.[ch]  player_jump.[ch]  player_duck.[ch]  player_climb.[ch]  player_punch.[ch]
+  player_hands.[ch]    item pickup and swap
+  player_snow.[ch]     scoop and throw a snowball or a cane
+  player_boomerang.[ch] the golden boomerang throw and catch
+  player_pose.c        which pose and gait frame to show (declared in player.h)
+  player_frames.h  the list of Bernie's frames (shared by anim and sprites)
+  projectile.[ch]  snowball and thrown-cane pool
+npc/           things that move on their own
+  penguin.[ch]   evil penguins: placement, walking, chasing, being thrown
+  snowman.[ch]   snowmen: placement, waking, the throwing state machine, the pose
+items/         things Bernie picks up or collects
   candycane.[ch] candy canes planted in the snow, and standing in front of one
   boomerang.[ch] the golden boomerang: the one in the snow, and its flight
   coins.[ch]     gold coins thrown out of broken presents: burst, bounce, blink
-  hud.[ch]       where the "$ amount" counter sits (shared by render and fx)
+ui/            menus, text, the logo (engine side: no drawing)
   font.[ch]      the 5x7 bitmap font (letters, digits, a few marks)
-  title.[ch]     the "BERNIE MAX" logo: chrome letters, extrusion, snow, icicles, shine
-  pause.[ch]     the in-game pause menu: Continue / Main menu
+  hud.[ch]       where the "$ amount" counter sits (shared by render and fx)
   menu.[ch]      the start menu: a world of the game's own parts, entries, Bernie's autopilot
-  enemy.[ch]     evil penguins: placement, walking, chasing, being thrown
-  tree.[ch]      pines on the ground: random placement, size, snow, depth
-  debris.[ch]    fragments of broken blocks (visual only)
-  levels.[ch]    the hand-made test room, built to any width
-  levelgen.[ch]  random level generator, parameters and physical limits
-  rng.[ch]       seeded random numbers (levels, particles)
-  synth.[ch]     the sound effects, painted as samples (pulse, noise, bells); no files
+  pause.[ch]     the in-game pause menu: Continue / Main menu
+  title.[ch]     the "BERNIE MAX" logo: chrome letters, extrusion, snow, icicles, shine
+sound/         what is heard (engine side: samples and decisions, no output)
+  synth.[ch]     the sound effects, painted as samples; the table of every sound; no files
+  chip.[ch]      the building blocks of a voice: oscillators, noise, fades, stepped pitch
+  voice_<sound>.[ch] one file per sound effect (jump, punch, coin, ...), plus the shared voice_bell, voice_squawk
   dsp.h          filters, band-limited sawtooth, panning (shared by synth and music)
   music.[ch]     the soundtrack: a one-minute seamless loop, composed and mixed in code
   sfx.[ch]       which sounds a tick earned, where from, how loud; reads a Game, never writes
-  tilestyle.h    which cosmetic variant a tile takes (shared by fx and render)
-  fx.[ch]        visual effects (snow, dust, sparkles); reads a Game, never writes
+  sfx_<thing>.[ch] one observer per thing that is heard (player, penguins, snowmen, coins, ...); sfx_emit is the shared queue
+presentation/  how the game looks and moves (read-only observers of Game)
+  fx.[ch]        visual effects: the Fx state and the update order; reads a Game, never writes
+  fx_<thing>.[ch] one observer per thing with effects (flakes, player, presents, coins, ...); fx_emit spawns particles
   bernie_anim.[ch] which frame Bernie shows, and his scarf; reads a Player
-  player_frames.h  the list of Bernie's frames (shared by anim and sprites)
-  camera.[ch]    scrolling camera with a dead zone
-  view.[ch]      fits the logical screen to the display (whole-number scale)
-  game.[ch]      whole simulation state (level, deaths, goal, the wait after a fall); game_update(input)
-  --- platform (SDL2) ---
-  platform.[ch]  window, event loop, keyboard -> buttons
-  audio.[ch]     sound output: a small voice mixer (pan, pitch) over the synth samples, plus loops that follow something
-  paint.[ch]     pixel painting helpers: colour mixing, Bayer dithering
-  sprites.[ch]   ASCII pixel art + painted terrain -> texture atlas
+  scarf.[ch]     the Verlet scarf chain (Bernie's and the snowmen's)
+  tilestyle.h    which cosmetic variant a tile takes (shared by fx and render)
+render/        drawing (SDL2)
+  sprites.[ch]   the texture atlas: lays out every sprite, polishes it, uploads it
+  sprite_art.[ch]  the palette, Bitmap and SpriteDef every sprite is built from
+  sprite_<thing>.[ch] one file per painted thing (bernie, penguin, tree, tiles, coin, cane, ...), with its own <thing>_sprites_define()
+  render.[ch]    draws a Game and its effects (render_world: the draw order; render_game adds the overlays)
+  draw_<thing>.[ch] one file per thing that is drawn (tiles, trees, snowman, penguins, player, particles, money, ...); draw_util has the shared helpers
+  render_menu.[ch] draws the start menu and the pause menu over their worlds; the fade
   backdrop.[ch]  sky, stars, aurora, parallax scenery
   lighting.[ch]  dithered glows and the vignette
-  render.[ch]    draws a Game and its effects (render_world: just the world)
+  paint.[ch]     pixel painting helpers: colour mixing, Bayer dithering
   text.[ch]      draws the bitmap font: outline, shaded face, extrusion
-  render_menu.[ch] draws the start menu over its world; the fade
-  main.c         the menu loop, then the fixed-timestep game loop
-tests/           unit tests (one suite per module)
+platform/      the machine (SDL2)
+  platform.[ch]  window, event loop, keyboard -> buttons
+  keymap.[ch]    which key is which button (data; tested without SDL)
+  audio.[ch]     sound output: a small voice mixer (pan, pitch) over the synth samples, plus loops that follow something
+main.c         (src/main.c) the menu loop, then the fixed-timestep game loop
+tests/           unit tests (one suite per thing, or per family: test_fx.c covers every fx_*)
 tools/           render_shots.c: headless screenshots; dump_level.c: ASCII levels;
                  render_sounds.c: the effects as WAV files
 ```
+
+Includes only point one way: `core` includes nothing from the other modules; the
+gameplay modules (`world`, `player`, `npc`, `items`) use `core` and each other (`game.c`
+ties them together); `sound` reads those; `ui` adds `sound`; `presentation` adds
+`ui` (the HUD layout); `render` and `platform` sit on top and are the only code that
+includes SDL (`keymap` needs just its scancode header).
 
 The simulation never touches SDL: `game_update(&game, &input)` is a pure
 function of state and input, which is what makes it testable and keeps replays,
@@ -265,7 +314,7 @@ netplay or a different frontend possible later.
 
 ## Art
 
-Bernie is authored as ASCII bitmaps in `src/sprites.c` (one glyph per palette
+Bernie is authored as ASCII bitmaps in `src/render/sprite_bernie.c` (one glyph per palette
 colour) and packed into an atlas at start-up, so there are no asset files.
 His frames are composed from shared head / torso / leg layers so every pose
 stays consistent. Walking swings the arms one pixel and leans the torso one
@@ -298,7 +347,7 @@ Bayer matrix, the way 8/16-bit hardware did it (`paint.c`).
   scroll at different speeds.
 - **Lighting** (`lighting.c`): dithered additive glows (moon, cabin window,
   the goal's star, flying snowballs) and a dithered vignette.
-- **Motion and feel** (`fx.c`): three depths of falling snow, dust when Bernie
+- **Motion and feel** (`fx_flakes.c`, `fx_player.c`, `fx_presents.c`, ...): three depths of falling snow, dust when Bernie
   takes off, lands or runs on snow, his breath in the cold air, a snow trail
   and splash on snowballs, sparkles when a block breaks (gold, red and green
   for a present, ice-blue for a brick), a rippling goal flag, glints on snow
@@ -371,15 +420,15 @@ finished).
     `snowman_pose` says where every part is at the moment (squash, lean, head,
     hat, two-bone arms solved to reach where the phase wants the hand, the ball in
     hand, how brightly the eyes glow). The sprite painter makes parts (bottom ball
-    at four crouches, three faces, hat, four ball sizes), `render.c` puts them
+    at four crouches, three faces, hat, four ball sizes), `draw_snowman.c` puts them
     together every frame with the pixel-drawn arms, glowing eyes and scarf, and
-    `fx.c` adds the particles for each moment (`SNOWMAN_EVENT_*`). Thrown balls
+    `fx_snowmen.c` adds the particles for each moment (`SNOWMAN_EVENT_*`). Thrown balls
     live in their own pool, `Game.foe_balls`.
 - **Ladders** are 20 px wide (a tile and 2 px each side, drawn over what stands
   beside them), and rise one tile above the platform they serve.
 - **Scenery:** canes, pines and penguins stay on the snowy ground path, and none
   stands in a ladder's column.
-- **Climbing** (`update_climb` in `player.c`, `PLAYER_CLIMB_*` in `tuning.h`):
+- **Climbing** (`player_update_climb` in `player_climb.c`, `PLAYER_CLIMB_*` in `tuning.h`):
   **Up** or **W** with a ladder at his middle grabs it (they still jump when
   there is no ladder; on one, the Up key only climbs). He is drawn to the middle
   of the rungs, **Up** and **Down** climb (down is quicker), and with no key held
@@ -537,19 +586,19 @@ or cane, the boomerang, a somersault landing) throws out a random number of
   arcade digits as the countdown, at their native size (`HUD_SCALE` 1: 7 px
   tall, half what it first was), swelling by half again (`HUD_SWELL` 1.5, so each
   bitmap pixel is 1 or 2 px wide in turn) for a moment as each coin lands, the
-  swell kept in proportion to the smaller size (`hud.[ch]` is its layout, shared with `fx.c`).
+  swell kept in proportion to the smaller size (`hud.[ch]` is its layout, shared with `fx_coins.c`).
   It reads the money the coins have *delivered*: a coin taken bursts into
   sparkles and **flies, spinning, in an arc up to the counter** with a gold
   streak behind it, and only when it lands does the number tick up, the
   counter swelling and flashing white for a moment with glints orbiting
   the `$` (`MoneyFlyer`, `fx_flyer_position`; presentation only: the real
   `Game.money` is counted at once).
-- **Look:** `sprites.c: paint_coin`, 16 frames of a real little cylinder turning
+- **Look:** `sprite_coin.c: paint_coin`, 16 frames of a real little cylinder turning
   about its upright axis: a bevelled face lit from the top left with an embossed
   slot that narrows as it turns, a milled rim (light and dark rows) showing its
   thickness, a thin edge-on frame, its back, a diagonal glint sweeping the
   face, a four-point twinkle each time it comes round (`draw_coins` in
-  `render.c`), a warm glow, and a shadow on whatever it will land on that
+  `draw_coins.c`), a warm glow, and a shadow on whatever it will land on that
   shrinks and fades with its height (so each bounce reads as depth). In the
   air they trail glitter; each bounce kicks up a glint and a puff; one that
   times out goes with a little pop. `make shots` writes `76_coin_sheet.bmp`
@@ -564,7 +613,7 @@ or cane, the boomerang, a somersault landing) throws out a random number of
 
 ### Evil penguins
 
-`enemy.[ch]`, with the shove in `player.c` and the hits in `game.c`.
+`penguin.[ch]`, with the shove in `game_penguins.c` and the hits in `game_penguins.c`/`player_punch.c`.
 
 - **Where:** scattered over flat open ground every 30 to 70 tiles (never within
   26 of the start or 10 of the goal), from a random stream of their own, so
@@ -604,7 +653,7 @@ or cane, the boomerang, a somersault landing) throws out a random number of
 
 ### Candy canes
 
-Every cane sprite is painted from one description in `sprites.c` (the planted
+Every cane sprite is painted from one description in `sprite_cane.c` (the planted
 one in eleven leans, 3 degrees apart, each painted at its angle rather than
 turned afterwards, so the stripes stay clean): a path (a
 straight shaft ending in a crook) swept 4 px wide, with red and white stripes
@@ -633,7 +682,7 @@ tiles to one side of a random snowman (evil or not; one tile if there is no
 room), somewhere between 10% and 30% of the way through the level
 (`boomerang_pickup_place_by_snowman`, from its own random stream so it never
 changes where anything else goes). It is always there: if chance gave no
-snowman with room beside it in that stretch, `place_boomerang` in `levelgen.c`
+snowman with room beside it in that stretch, `place_boomerang` in `level_boomerang.c`
 builds a terrace on a random flat stretch of it (also from streams of its own).
 Only with terraces switched off (`terrace_percent` 0, so no snowmen) does it
 fall back to the snow of the ground, in the same stretch. Checked over 2000
@@ -657,7 +706,7 @@ not flip back and forth. Nothing is swapped in the middle of an action (a punch
 or a throw), nor while the boomerang is in the air, since his hand cannot put it
 down; and if what he holds has nowhere to go (a full cane field) nothing
 happens. The logic is the same for every kind of item and lives in one place
-(`try_pick_up` in `player.c`): a new kind of item needs only its three lines
+(`player_try_pick_up` in `player_hands.c`): a new kind of item needs only its three lines
 (`held_item_of`, `put_down`, `take_up`).
 
 The flight is closed-form (`boomerang.c`), from where it left his hand:
@@ -691,7 +740,7 @@ golden bell at the snap), the catch (a slap and a two-note chime) and the
 **whirr**, a seamless 0.8 s loop (`synth_is_loop`) for as long as it is in the
 air, played by `audio_set_loop`: it follows the boomerang's place, is louder
 when it is near, and is higher in pitch coming towards him and lower going
-away, a little Doppler (`sfx.c`).
+away, a little Doppler (`sfx_boomerang.c`).
 
 ### Bernie's animation
 
@@ -726,7 +775,7 @@ mirrored for the other step. `bernie_anim.c` picks the frame every tick:
 - **Cold**: left standing for `SHIVER_AFTER_S` (7 s) he shivers in short bursts
   (a 1px shake of him and his scarf, `shake_x`), and any movement stops it.
 - **Details**: a shadow under his fringe, and a faint knit pattern on the
-  sweater, painted into every frame (`sprites.c`); the moonlit finish (coloured
+  sweater, painted into every frame (`sprite_bernie.c`); the moonlit finish (coloured
   outlines, rim light) already applied to all of it.
 
 `make shots` writes `100_bernie_sheet.bmp` (every frame, enlarged) and `40_motion_*.bmp` strips (idle, run, jump, skid, stop)
@@ -747,7 +796,7 @@ a sound card) and reports what happened; `audio.c` mixes it out through SDL.
 Without a sound card the game simply runs silent.
 
 The output is never exact digital silence: `audio.c` mixes in a whisper of
-dither (about -88 dBFS, `KEEP_ALIVE_LSB`). Some speaker amplifiers and codecs
+dither (about -86 dBFS, `KEEP_ALIVE_LSB`). Some speaker amplifiers and codecs
 mute or power down on pure silence and fade in the next sound, which on a game
 that is quiet until the first jump made that jump seem to have no sound.
 
@@ -775,9 +824,9 @@ that is quiet until the first jump made that jump seem to have no sound.
 Sounds pan toward where they happen and fade once off screen; the breaking
 sounds and the punch vary slightly in pitch so a run of them is not mechanical.
 `make sounds` writes the effects as WAV files to audition or edit. Tune a sound
-in its `voice_*` function in `synth.c`, and the pan / pitch spread in `sfx.c`.
+in its `voice_<sound>.c`, the level in the `specs[]` row of `synth.c`, and the pan / pitch spread in `sfx_place` (`sfx.c`) and its `sfx_<thing>.c`.
 A new kind of item only needs its "was there, now taken" line in
-`observe_pickups` (`sfx.c`) to get the pickup chime.
+`sfx_observe_pickups` (`sfx_pickups.c`) to get the pickup chime.
 
 ### The soundtrack
 

@@ -1,6 +1,6 @@
-#include "config.h"
+#include "core/config.h"
 #include "test.h"
-#include "view.h"
+#include "core/view.h"
 
 static void check_fit(int screen_w, int screen_h, int scale, int width)
 {

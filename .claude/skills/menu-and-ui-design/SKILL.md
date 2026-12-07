@@ -1,0 +1,62 @@
+---
+name: menu-and-ui-design
+description: Design menus, the pause menu, the title logo, the HUD, bitmap fonts and text rendering for Bernie Max. Use for any start/pause/options screen, HUD element, text style, logo, or screen transition.
+---
+
+# Menu and UI design
+
+## What exists
+
+- **Start menu** (`ui/menu`, `render/render_menu.c`): a *real* `Game` world (`game_init_blank` → drawn by `render_world`) with a
+  brick-slab staircase (rows `MENU_FIRST_SLAB_ROW` 7 + 2 per step) whose slabs carry the entries START GAME, HOW TO PLAY, QUIT.
+  **Bernie is an autopilot pressing real buttons** (drops in from above onto the lowest slab, hops up to the chosen entry;
+  down = walk off the edge). Scenery: presents + tree + cane (only where there is room), a friendly snowman on the top slab.
+  Selected slab: breathing gold wash, glow, blinking arrowheads. No caption panel (removed by the user: entries are self-explanatory).
+- **Title logo** (`ui/title`): "BERNIE MAX" in a bespoke display face (rounded-box/stroke letters rasterised at 28/34/38 px),
+  chrome face (hard horizon, bevel), extrusion (crimson under ice BERNIE, blue under fire MAX), snow caps, icicles, ink
+  outline, dithered halo, diagonal shine sweep every 5 s, twinkling glints, letters rain in with bounce and snow bursts.
+  Subtitle "AND THE RESCUE OF SANTA CLAUS" in the 5x7 font sheared (`TextStyle.slant`), gold chrome, climbing slightly right.
+- **Pause menu** (`ui/pause`): Esc → CONTINUE / MAIN MENU over the dimmed frozen game; game/fx not advanced, boomerang whirr
+  silenced, music continues; Esc again = Continue; closing the window quits.
+- **How to play** page (controls), fade overlay (`render_fade`), main loop menu → game → (Main menu) → menu in `src/main.c`
+  (`--no-menu` skips; new game after Main menu gets a fresh seed unless `--seed`).
+- **HUD** (`ui/hud`): "$ amount" top-right (`HUD_SCALE` 1.0, swell `HUD_SWELL` 1.5 as coins land), respawn countdown digits
+  mid-screen (`draw_respawn_countdown`); both are drawn by `render_game`, after `render_world`.
+- **Fonts/text**: 5x7 font `ui/font` (A–Z, 0–9, marks), `render/text` with `TextStyle` (face rows gradient, top edge, outline,
+  extrusion depth, alpha, slant). The 5x7 font is for labels and counters; the **title deserves its own special face** (user: "the
+  game title has to be flashy and special").
+
+## Principles from the user's feedback
+
+1. **Reuse real game assets; don't recreate.** A reference mock is "only a reference, NOT a requirement". Santa-in-a-cage from the
+   draft was added and then removed; HIGH SCORES/CREDITS were omitted because nothing backs them. Do not add entries, art or panels
+   that don't exist in the game.
+2. **Esc/Enter semantics are fixed**: Esc pauses in game (never quits), closes the how-to page, in the main menu quits;
+   Enter, the jump keys (Z/Space) and the punch keys (X/J/Ctrl/Alt) choose; Up/W and Down/S move. Keys are data in `platform/keymap.c`; no new keys unasked.
+3. **Judge at both ends**: 256 px (`MIN_SCREEN_W`) and 1920x1080 (480 wide, scale 4). Title + subtitle end by y≈64 so Bernie's head
+   on the top slab (y≈74) is clear; nothing may touch (subtitle words need a gap; info panels must not hide labels).
+4. "Flashy and special / wow x1000" for hero UI: big, animated, layered (face, extrusion, outline, halo, shine, particles), not just a font swap.
+5. Menu sounds reuse existing sounds (countdown bleep to move, pickup chime to choose); new menu sounds only if asked, via `sound-fx`.
+6. Menus are *worlds*: everything alive (snow, Bernie, snowman), nothing static-looking.
+7. Time-based animation uses the menu's tick clock (`menu->ticks`), deterministic.
+
+## Procedure for a new screen/HUD element
+
+1. Define purpose and entries (only ones the game supports). Decide inputs (existing buttons: up/down/confirm/back) and outcomes.
+2. Logic in `include/ui/<screen>.h` + `src/ui/<screen>.c` (SDL-free, ticks, selected, events, outcome; test in `tests/test_<screen>.c`).
+3. Drawing in `src/render/render_menu.c` (or `draw_money.c` / `draw_countdown.c` for the HUD, one `draw_<thing>.c` per element) reading the struct, using `text.c` helpers and existing palette/panel styles
+   (red/navy/gold borders). SDL textures built once (e.g. `MenuArt` for the logo) and destroyed after.
+4. Wire into `src/main.c` flow; make sure pause/menu never advance the game; silence loops.
+5. Shots `90_menu_*` / `91_pause_*` at 256 and 1920; view each state (entries, selected, transitions, how-to).
+6. README (Controls/menu sections), memory.
+
+## Where it goes
+
+| Part | Files |
+| --- | --- |
+| screen logic | `include/ui/*.h`, `src/ui/*.c` |
+| logo / big text pixels | `src/ui/title.c` (generator), textures + animation in `src/render/render_menu.c` |
+| text drawing | `include/render/text.h`, `src/render/text.c` |
+| HUD layout (shared by render and fx) | `include/ui/hud.h`, `src/ui/hud.c` |
+| flow, loops, fades | `src/main.c`, `src/render/render_menu.c` |
+| input for menus | `include/core/input.h` (`BUTTON_CONFIRM`), `src/platform/keymap.c`, `src/platform/platform.c` (`escape`/`quit` events) |

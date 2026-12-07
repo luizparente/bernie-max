@@ -1,12 +1,12 @@
 #include <math.h>
 #include <string.h>
 
-#include "candycane.h"
-#include "config.h"
-#include "game.h"
-#include "levelgen.h"
+#include "items/candycane.h"
+#include "core/config.h"
+#include "world/game.h"
+#include "world/levelgen.h"
 #include "test.h"
-#include "tuning.h"
+#include "core/tuning.h"
 
 #define SEEDS 12
 

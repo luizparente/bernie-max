@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "music.h"
+#include "sound/music.h"
 #include "test.h"
 
 #define BAR_FRAMES (MUSIC_SAMPLES_PER_BEAT * MUSIC_BEATS_PER_BAR)

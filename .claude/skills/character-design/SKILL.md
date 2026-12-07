@@ -1,0 +1,61 @@
+---
+name: character-design
+description: Design or redesign a character: Bernie Max (the player), evil penguins, snowmen, or any new creature/NPC (look, proportions, palette, states, expressions, sizes, personality). Use when a request introduces a new character or changes how an existing one looks.
+---
+
+# Character design
+
+## Bernie Max (player) — the canon
+
+- Resembles Alex Kidd: **white skin, brown hair, brown eyes**. Green knit shirt (slightly darker green than first tried, with
+  stitches), **khaki pants**, **black/dark-grey belt**, big dark boots with soles, a **red-and-white striped scarf with live
+  Verlet physics** (7 links, frayed fringe, wind), a cowlick that springs (`bernie_tuft`), a shadow under his fringe, blush,
+  breath vapour in the cold.
+- Body 12x22 px (duck 16 = exactly one tile), frames 24x24 (`SPRITE_PLAYER_SIZE`), head a 14x12 bitmap over a 12 px body
+  (cute, big-head proportions).
+- Hands are small; arms thin; legs solid khaki with boots in *every* pose.
+- Personality in the animation: idle breathing, blink, foot-tap, a shiver after 7 s of standing in the cold; skid; landing
+  squash; epic throws and strikes; blinking when hurt.
+- User escalation history: "redesign him", then "take it to the next level", then "was this the best you could do?... AAAA
+  neo-retro... WOW x10000". Bernie is the hero: invest.
+
+## Evil penguins
+
+- About Bernie's size with **random size within a threshold** (`PENGUIN_SIZES` 7 steps, 0.7x–1.3x Bernie's height: some shorter,
+  some taller). Evil look, own outline (outside `wants_polish`); 4 frames per size (stand, two waddle steps, hurt/dazed). Patrol, then chase; struck → thrown off screen, **does not die**;
+  struck again while dazed → banished for good (`PENGUIN_DAZE_TIME` 1.8 s). Touching shoves Bernie (no damage, grace period).
+
+## Snowmen
+
+- Two snowballs (bottom biggest), top hat with a gold buckle, two black coal eyes, carrot nose, rosy cheek, coal smile and
+  buttons, twig arms ("gravels" read as twigs), per-snowman **random solid-colour scarf** (`SNOWMAN_SCARF_COLOURS` 8) with the
+  same Verlet physics and gusty wind. Size
+  `SNOWMAN_SCALE` 1.35 x the biggest penguin (~39 px). Friendly face by default; **evil face with glowing red flickering eyes**
+  when awake; throws snowballs at Bernie with an aimed arc; stands on terrace platforms; ball flies through its own platform.
+- Moon-lit balls with bounce light and a chin shadow (README Art section has the finished description).
+
+## New character procedure
+
+1. **Brief**: role (foe / friend / prop), size relative to Bernie, behaviour states, how it is hit, how it dies or doesn't.
+2. **Design**: silhouette, 3–5 tone ramps per material from the palette, face/expressions (neutral + angry/evil/hurt),
+   one memorable accessory, personality gag. Winter/Christmas theme.
+3. **Pose list** (idle, move, attack wind-up/release, hurt, stunned, thrown/flying) built from **shared layers** so poses match.
+4. **Sizes/variants** randomised per entity (fixed at spawn, own RNG stream; `randomness-and-params`).
+5. **Engine**: a `*Field` pool struct with add/update/query functions, placement in the generator, strike hooks; tests.
+6. **Presentation**: sprite sheet shot, pose function, fx (glow, dust, stars), sounds for each verb (`sound-fx`), draw order.
+7. **Consistency check**: put the new character in a scene beside Bernie, a penguin and a snowman; same light, outline
+   treatment and saturation? Standing vs moving frames the same body?
+8. Record judgement calls in memory (what the user has not confirmed).
+
+## Where it goes
+
+| Part | File |
+| --- | --- |
+| creature data/AI/placement/pose function | `include/npc/<name>.h`, `src/npc/<name>.c` |
+| generator hook (own RNG stream) | `src/world/level_<part>.c` (+ `LevelParams` fields in `levelgen.h`) |
+| player-side look/pose | `include/player/player_frames.h`, `src/presentation/bernie_anim.c` |
+| sprites, parts | `src/render/sprite_<thing>.c` |
+| drawing | `src/render/draw_<thing>.c` (+ a line in `render_world`) |
+| effects | `src/presentation/fx_<thing>.c` |
+| sounds | `src/sound/voice_<sound>.c`, `src/sound/sfx_<thing>.c` |
+| tests | `tests/test_<name>.c` |

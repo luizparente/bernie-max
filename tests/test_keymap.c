@@ -1,7 +1,7 @@
 #include <string.h>
 
-#include "input.h"
-#include "keymap.h"
+#include "core/input.h"
+#include "platform/keymap.h"
 #include "test.h"
 
 /* A keyboard with exactly the listed scancodes held down. */

@@ -1,7 +1,7 @@
-#include "config.h"
-#include "physics.h"
+#include "core/config.h"
+#include "world/physics.h"
 #include "test.h"
-#include "tilemap.h"
+#include "world/tilemap.h"
 
 /* 8x6 room: floor on row 5, a pillar at column 4 (rows 3-4). */
 static void make_room(TileMap *map)

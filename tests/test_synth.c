@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "synth.h"
+#include "sound/synth.h"
 #include "test.h"
 
 static int peak_of(const Sample *sample)

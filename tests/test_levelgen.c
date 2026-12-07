@@ -3,12 +3,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "config.h"
-#include "game.h"
-#include "input.h"
-#include "levelgen.h"
+#include "core/config.h"
+#include "world/game.h"
+#include "core/input.h"
+#include "world/levelgen.h"
 #include "test.h"
-#include "tuning.h"
+#include "core/tuning.h"
 
 #define ROWS (SCREEN_H / TILE_SIZE)
 #define BASE_ROW (ROWS - 2)
@@ -763,7 +763,7 @@ static BotRun bot_play(uint32_t seed, float difficulty)
     /* The bot only runs and jumps: it proves the terrain can be crossed, not
      * that penguins can be fought, so it plays without them (a level restart
      * would bring them back, but the bot never dies on a level it finishes). */
-    enemies_clear(&game.enemies);
+    penguins_clear(&game.penguins);
 
     Input input = { 0, 0, 0 };
     float best_x = 0.0f;

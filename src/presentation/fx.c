@@ -1,0 +1,97 @@
+#include "presentation/fx.h"
+
+#include <math.h>
+#include <string.h>
+
+#include "core/config.h"
+#include "presentation/fx_boomerang.h"
+#include "presentation/fx_canes.h"
+#include "presentation/fx_coins.h"
+#include "presentation/fx_debris.h"
+#include "presentation/fx_flakes.h"
+#include "presentation/fx_goal.h"
+#include "presentation/fx_particles.h"
+#include "presentation/fx_penguins.h"
+#include "presentation/fx_player.h"
+#include "presentation/fx_presents.h"
+#include "presentation/fx_projectiles.h"
+#include "presentation/fx_shooting_star.h"
+#include "presentation/fx_snowmen.h"
+
+void fx_init(Fx *fx, int view_w, uint32_t seed)
+{
+    memset(fx, 0, sizeof *fx);
+    fx->view_w = view_w < MIN_SCREEN_W ? MIN_SCREEN_W : view_w;
+    rng_seed(&fx->rng, seed ^ 0xf10c5eedu);
+
+    int count = FLAKES_PER_256_PX * fx->view_w / MIN_SCREEN_W;
+    count = count > FX_MAX_FLAKES ? FX_MAX_FLAKES : count;
+    fx->flake_count = count;
+    for (int i = 0; i < count; i++) {
+        fx->flakes[i] = (Flake){
+            rng_float(&fx->rng, 0.0f, (float)fx->view_w),
+            rng_float(&fx->rng, 0.0f, (float)SCREEN_H),
+            rng_float(&fx->rng, 0.0f, 6.2831853f),
+            fx_flake_layer_for(i) };
+    }
+    fx->next_star_time = rng_float(&fx->rng, 3.0f, 8.0f);
+    bernie_anim_init(&fx->bernie, seed);
+}
+
+float fx_wind(const Fx *fx, int index)
+{
+    const float phase = (float)index * 2.399f;      /* each in a phase of its own */
+    return SNOWMAN_WIND_MEAN +
+           SNOWMAN_WIND_GUST * (0.6f * sinf(fx->time * 1.1f + phase) +
+                                0.4f * sinf(fx->time * 2.9f + phase * 1.7f));
+}
+
+void fx_update(Fx *fx, const Game *game)
+{
+    fx->time += TICK_DT;
+
+    /* A death or a new level is a cut: leave nothing hanging in mid-air. */
+    if (!fx->seen || game->deaths != fx->last_deaths ||
+        game->levels_completed != fx->last_levels) {
+        memset(fx->particles, 0, sizeof fx->particles);
+        memset(fx->last_projectile, 0, sizeof fx->last_projectile);
+        memset(fx->trail_ticks, 0, sizeof fx->trail_ticks);
+        memset(fx->dips, 0, sizeof fx->dips);
+        fx->boom_trail_len = 0;
+        fx->boom_ticks = 0;
+        fx->boom_item_standing = game->boomerang_item.active;
+        fx->boom_was_throwing = false;
+        memset(fx->snow_scarves, 0, sizeof fx->snow_scarves);
+        for (int i = 0; i < MAX_CANES; i++) {
+            fx->cane_standing[i] = game->canes.items[i].active;
+        }
+        for (int i = 0; i < MAX_PENGUINS; i++) {
+            fx->penguin_state[i] = fx_penguin_state_of(&game->penguins.items[i]);
+        }
+        fx->was_on_ground = game->player.on_ground;
+        fx->last_vy = 0.0f;
+        fx->last_walk_distance = game->player.walk_distance;
+        fx->last_deaths = game->deaths;
+        fx->last_levels = game->levels_completed;
+        fx->seen = true;
+    }
+
+    fx->bernie.wind = fx_wind(fx, 1000) * BERNIE_WIND_SHARE;
+    fx->bernie.ripple = BERNIE_BREEZE_RIPPLE;
+    bernie_anim_update(&fx->bernie, &game->player);
+    update_snowman_scarves(fx, game);
+    update_flakes(fx);
+    update_shooting_star(fx);
+    update_particles(fx);
+    fx_observe_player(fx, game);
+    fx_observe_projectiles(fx, game);
+    fx_observe_debris(fx, game);
+    fx_observe_canes(fx, game);
+    fx_observe_boomerang(fx, game);
+    fx_observe_penguins(fx, game);
+    fx_observe_presents(fx, game);
+    fx_observe_goal(fx, game);
+    fx_observe_snowmen(fx, game);
+    fx_observe_coins(fx, game);
+    fx_update_money(fx, game);
+}

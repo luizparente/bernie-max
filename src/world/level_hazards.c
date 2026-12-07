@@ -1,0 +1,171 @@
+/*
+ * level_hazards.[ch] - The ground hazards (pits, steps, blocks, bars) and the
+ *   flat stretches between them, with the floating bricks and presents on the
+ *   long ones.
+ */
+#include "world/level_hazards.h"
+
+#include "core/mathutil.h"
+
+/* Floating bricks sit 3 tiles above the ground: a standing Bernie walks under
+ * them and a jump reaches them. They stay this many tiles clear of both ends
+ * of a flat stretch, so no jump that starts or lands at a hazard can bump
+ * one. */
+#define OVERHEAD_ROWS_ABOVE 3
+
+#define OVERHEAD_MARGIN     6
+
+#define OVERHEAD_MIN_COLS   2
+
+#define OVERHEAD_MAX_COLS   5
+
+#define OVERHEAD_PRESENT_PERCENT 50
+
+/* A bar leaves exactly one tile of headroom: enough to duck under, too low to
+ * walk under. */
+#define BAR_ROWS_ABOVE      2
+
+/* Floating bricks, with at least one present among them to bump open. */
+static void place_overhead(Builder *b, int first_col, int count)
+{
+    const int row = surface_row(b) - OVERHEAD_ROWS_ABOVE;
+    bool has_present = false;
+
+    for (int i = 0; i < count; i++) {
+        const bool present = rng_percent(&b->rng, OVERHEAD_PRESENT_PERCENT) ||
+                             (i == count - 1 && !has_present);
+        tilemap_set(b->map, first_col + i, row,
+                    present ? TILE_PRESENT : TILE_BRICK);
+        has_present = has_present || present;
+    }
+}
+
+void emit_flat(Builder *b, int count, bool allow_overhead)
+{
+    const int first = b->col;
+
+    for (int i = 0; i < count; i++) {
+        put_ground_column(b, first + i);
+    }
+    if (allow_overhead && count >= 2 * OVERHEAD_MARGIN + OVERHEAD_MIN_COLS &&
+        rng_percent(&b->rng, b->params->overhead_percent)) {
+        const int most = count - 2 * OVERHEAD_MARGIN;
+        const int n = rng_range(&b->rng, OVERHEAD_MIN_COLS,
+                                mini(most, OVERHEAD_MAX_COLS));
+        place_overhead(b, first + rng_range(&b->rng, OVERHEAD_MARGIN,
+                                            count - OVERHEAD_MARGIN - n), n);
+    }
+    b->col += count;
+}
+
+/* How far a step up or down may go from the current elevation. */
+static int step_up_limit(const Builder *b)
+{
+    return mini(b->params->step_max_rows,
+                   b->params->max_elevation_rows - b->elevation);
+}
+
+static int step_down_limit(const Builder *b)
+{
+    return b->params->step_max_rows > 0 ? b->elevation : 0;
+}
+
+static int hazard_weight(const Builder *b, HazardKind kind)
+{
+    const LevelParams *p = b->params;
+
+    switch (kind) {
+    case HAZARD_PIT:
+        /* Only on the base floor: that is where the pit's dark backdrop is. */
+        return b->elevation == 0 ? p->pit_weight : 0;
+    case HAZARD_STEP:
+        return step_up_limit(b) > 0 || step_down_limit(b) > 0 ? p->step_weight
+                                                              : 0;
+    case HAZARD_BLOCK:
+        return p->block_weight;
+    case HAZARD_BAR:
+        return p->bar_weight;
+    default:
+        return 0;
+    }
+}
+
+static HazardKind pick_hazard_kind(Builder *b)
+{
+    int total = 0;
+    for (int kind = 0; kind < HAZARD_KIND_COUNT; kind++) {
+        total += hazard_weight(b, (HazardKind)kind);
+    }
+    if (total == 0) {
+        return HAZARD_NONE;
+    }
+
+    int roll = rng_range(&b->rng, 0, total - 1);
+    for (int kind = 0; kind < HAZARD_KIND_COUNT; kind++) {
+        roll -= hazard_weight(b, (HazardKind)kind);
+        if (roll < 0) {
+            return (HazardKind)kind;
+        }
+    }
+    return HAZARD_NONE;     /* unreachable: roll < total */
+}
+
+Hazard plan_hazard(Builder *b)
+{
+    const LevelParams *p = b->params;
+    Hazard h = { pick_hazard_kind(b), 0, 0, 0, TILE_EMPTY };
+
+    switch (h.kind) {
+    case HAZARD_PIT:
+        h.cols = rng_range(&b->rng, p->pit_min_cols, p->pit_max_cols);
+        break;
+    case HAZARD_STEP: {
+        const int up = step_up_limit(b);
+        const int down = step_down_limit(b);
+        const bool go_up = up > 0 && (down == 0 || rng_percent(&b->rng, 50));
+        h.delta = go_up ? rng_range(&b->rng, 1, up)
+                        : -rng_range(&b->rng, 1, down);
+        break;
+    }
+    case HAZARD_BLOCK:
+        h.cols = rng_range(&b->rng, 1, p->block_max_cols);
+        h.rows = rng_range(&b->rng, 1, p->block_max_rows);
+        h.tile = rng_percent(&b->rng, p->block_present_percent) ? TILE_PRESENT
+                                                                : TILE_BRICK;
+        break;
+    case HAZARD_BAR:
+        h.cols = rng_range(&b->rng, p->bar_min_cols, p->bar_max_cols);
+        h.tile = TILE_BRICK;
+        break;
+    default:
+        break;
+    }
+    return h;
+}
+
+void emit_hazard(Builder *b, const Hazard *h)
+{
+    switch (h->kind) {
+    case HAZARD_PIT:
+        break;                              /* the floor simply stops */
+    case HAZARD_STEP:
+        b->elevation += h->delta;           /* the floor changes from here on */
+        break;
+    case HAZARD_BLOCK:
+    case HAZARD_BAR:
+        for (int i = 0; i < h->cols; i++) {
+            put_ground_column(b, b->col + i);
+            const int rows = h->kind == HAZARD_BLOCK ? h->rows : 1;
+            const int top = h->kind == HAZARD_BLOCK
+                ? surface_row(b) - h->rows
+                : surface_row(b) - BAR_ROWS_ABOVE;
+            for (int r = 0; r < rows; r++) {
+                tilemap_set(b->map, b->col + i, top + r, h->tile);
+            }
+        }
+        break;
+    default:
+        break;
+    }
+    b->col += h->cols;
+}

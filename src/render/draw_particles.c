@@ -1,0 +1,96 @@
+/*
+ * draw_particles.[ch] - Fx particles: snow dust, vapour, sparkles, flecks and
+ *   smoke.
+ */
+#include "render/draw_particles.h"
+
+#include "render/draw_util.h"
+#include "render/paint.h"
+
+/* The colours a sparkle can take (indexed by Tint). */
+static const uint32_t k_tint_rgb[TINT_COUNT] = {
+    [TINT_SNOW] = 0xf2f8ff, [TINT_GOLD] = 0xffd84a, [TINT_RED] = 0xff5a4a,
+    [TINT_GREEN] = 0x5fe07c, [TINT_ICE] = 0xa6d2ff,
+    /* the colours of the present boxes themselves: their glow and smoke */
+    [TINT_BOX_0] = 0xe0352b, [TINT_BOX_1] = 0x2f9a4a, [TINT_BOX_2] = 0x4a7de0,
+};
+
+static void draw_puff(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                      const Particle *p, int origin_x, int max_sizes,
+                      int max_alpha)
+{
+    const float t = particle_progress(p);
+    const int size = (int)(t * (float)max_sizes);
+    const SpriteId id = SPRITE_PUFF_0 + (size >= max_sizes ? max_sizes - 1
+                                                           : size);
+    const SDL_Rect *src = &sheet->rects[id];
+    const SDL_Rect dst = { origin_x + to_pixel(p->pos.x) - src->w / 2,
+                           to_pixel(p->pos.y) - src->h / 2, src->w, src->h };
+    const int alpha = fade_alpha(t, max_alpha);
+
+    if (alpha > 0) {
+        SDL_SetTextureAlphaMod(sheet->atlas, (Uint8)alpha);
+        SDL_RenderCopy(renderer, sheet->atlas, src, &dst);
+    }
+}
+
+void draw_particles(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                    const Fx *fx, int origin_x)
+{
+    for (int i = 0; i < FX_MAX_PARTICLES; i++) {
+        const Particle *p = &fx->particles[i];
+        if (!p->active) {
+            continue;
+        }
+        const float t = particle_progress(p);
+        const int x = origin_x + to_pixel(p->pos.x);
+        const int y = to_pixel(p->pos.y);
+
+        switch (p->kind) {
+        case PARTICLE_PUFF:
+            draw_puff(renderer, sheet, p, origin_x, 3, 215);
+            break;
+        case PARTICLE_BREATH:
+            draw_puff(renderer, sheet, p, origin_x, 3, 120);
+            break;
+        case PARTICLE_SMOKE: {
+            /* The white puff, tinted to the box it came off. */
+            const uint32_t rgb = k_tint_rgb[p->tint];
+            SDL_SetTextureColorMod(sheet->atlas, (Uint8)rgb_r(rgb),
+                                   (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb));
+            draw_puff(renderer, sheet, p, origin_x, 3, 120);
+            SDL_SetTextureColorMod(sheet->atlas, 255, 255, 255);
+            break;
+        }
+        case PARTICLE_FLECK: {
+            const int alpha = fade_alpha(t, 240);
+            const uint32_t rgb = k_tint_rgb[p->tint];
+            SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb),
+                                   (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb),
+                                   (Uint8)alpha);
+            put_dot(renderer, x, y, t < 0.35f ? 2 : 1);
+            break;
+        }
+        case PARTICLE_SPARKLE: {
+            /* A twinkle: dot, cross, dot, ... it never sits still. */
+            const int phase = ((int)(p->age * 16.0f) + i) % 3;
+            const uint32_t rgb = k_tint_rgb[p->tint];
+            SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_ADD);
+            SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb),
+                                   (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb),
+                                   (Uint8)fade_alpha(t, 255));
+            put_dot(renderer, x, y, 1);
+            if (phase == 1) {
+                put_dot(renderer, x - 1, y, 1);
+                put_dot(renderer, x + 1, y, 1);
+                put_dot(renderer, x, y - 1, 1);
+                put_dot(renderer, x, y + 1, 1);
+            }
+            break;
+        }
+        }
+    }
+    SDL_SetTextureAlphaMod(sheet->atlas, 255);
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+}

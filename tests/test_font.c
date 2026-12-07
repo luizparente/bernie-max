@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "font.h"
+#include "ui/font.h"
 #include "test.h"
 
 static void test_every_glyph_is_well_formed_and_lit(void)

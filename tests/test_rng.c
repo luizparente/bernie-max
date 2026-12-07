@@ -1,4 +1,4 @@
-#include "rng.h"
+#include "core/rng.h"
 #include "test.h"
 
 static void test_same_seed_same_stream(void)

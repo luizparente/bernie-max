@@ -1,14 +1,14 @@
 #include <math.h>
 #include <string.h>
 
-#include "boomerang.h"
-#include "config.h"
-#include "game.h"
-#include "input.h"
-#include "levelgen.h"
-#include "sfx.h"
+#include "items/boomerang.h"
+#include "core/config.h"
+#include "world/game.h"
+#include "core/input.h"
+#include "world/levelgen.h"
+#include "sound/sfx.h"
 #include "test.h"
-#include "tuning.h"
+#include "core/tuning.h"
 
 #define VIEW_W 480
 #define SEEDS 24
@@ -600,7 +600,7 @@ static void test_a_swap_needs_a_place_for_what_is_in_his_hand(void)
     TileMap *map = &rig.game.map;
     input_update(&input, BUTTON_DOWN);
     for (int i = 0; i < 6; i++) {
-        player_update(player, &input, map, &rig.game.canes, NULL, &rig.game.enemies,
+        player_update(player, &input, map, &rig.game.canes, NULL, &rig.game.penguins,
                       &rig.game.projectiles, &rig.game.debris);
     }
     CHECK(player->has_boomerang);
@@ -896,18 +896,18 @@ static void test_it_knocks_a_penguin_down(void)
     rig_init(&rig);
     take_it(&rig);
     put_bernie(&rig, 40.0f);
-    const int index = enemies_add(&rig.game.enemies,
+    const int index = penguins_add(&rig.game.penguins,
                                   (Vec2){ body_x(&rig) + 100.0f,
                                           (float)(GROUND_ROW * TILE_SIZE) },
-                                  ENEMY_SIZES - 1, FACING_LEFT);
+                                  PENGUIN_SIZES - 1, FACING_LEFT);
     CHECK(index >= 0);
-    CHECK(rig.game.enemies.items[index].state == ENEMY_WALKING);
+    CHECK(rig.game.penguins.items[index].state == PENGUIN_WALKING);
 
     bool struck = false;
     rig_tick(&rig, BUTTON_SNOW);
     for (int i = 0; i < 200 && !struck; i++) {
         rig_tick(&rig, 0);
-        struck = rig.game.enemies.items[index].state == ENEMY_FLYING;
+        struck = rig.game.penguins.items[index].state == PENGUIN_FLYING;
     }
     CHECK(struck);
     CHECK((rig.events_seen & BOOMERANG_EVENT_HIT) != 0);

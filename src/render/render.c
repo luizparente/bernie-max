@@ -1,0 +1,120 @@
+#include "render/render.h"
+
+#include "render/draw_boomerang.h"
+#include "render/draw_canes.h"
+#include "render/draw_coins.h"
+#include "render/draw_countdown.h"
+#include "render/draw_debris.h"
+#include "render/draw_debug.h"
+#include "render/draw_goal.h"
+#include "render/draw_held_cane.h"
+#include "render/draw_money.h"
+#include "render/draw_particles.h"
+#include "render/draw_penguins.h"
+#include "render/draw_player.h"
+#include "render/draw_present_glows.h"
+#include "render/draw_projectiles.h"
+#include "render/draw_shadow.h"
+#include "render/draw_shooting_star.h"
+#include "render/draw_side_walls.h"
+#include "render/draw_snowfall.h"
+#include "render/draw_snowman.h"
+#include "render/draw_tiles.h"
+#include "render/draw_trees.h"
+#include "render/draw_util.h"
+
+void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                  const Game *game, const Fx *fx)
+{
+    const int view_w = sheet->view_w;
+    const int camera_px = to_pixel(game->camera.x);
+    const int origin_x = -camera_px;
+    const float time = fx->time;
+
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+
+    backdrop_draw(renderer, &sheet->backdrop, &sheet->lighting, camera_px,
+                  time);
+    /*
+     * The vignette is part of the scenery, so it goes here, under the action.
+     * Its dither is fixed to the screen: drawn over Bernie it would sit on his
+     * face as a grid of dark spots wherever he stands near an edge.
+     */
+    lighting_vignette(renderer, &sheet->lighting);
+    draw_shooting_star(renderer, &fx->shooting_star);
+    draw_snowfall(renderer, fx, camera_px, SNOW_BEHIND);
+
+    if (camera_px < 0) {
+        draw_side_walls(renderer, sheet, &game->map, origin_x);
+    }
+    if (game->has_goal) {
+        draw_goal(renderer, sheet, game, origin_x, time);
+    }
+    draw_present_glows(renderer, sheet, fx, &game->map, origin_x, view_w);
+    draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, false);
+    draw_tiles(renderer, sheet, fx, &game->map, origin_x, view_w, time);
+    draw_snowmen(renderer, sheet, fx, &game->snowmen, origin_x, view_w);
+    const bool down = game_player_down(game);      /* fallen: out of the game */
+    if (!down) {
+        draw_player_shadow(renderer, sheet, game, origin_x);
+    }
+    draw_penguins(renderer, sheet, game, fx, origin_x, view_w);
+    draw_projectiles(renderer, sheet, &game->projectiles, origin_x);
+    draw_projectiles(renderer, sheet, &game->foe_balls, origin_x);
+    /* Just shoved, he blinks (and cannot be shoved again until it stops). */
+    const bool blink = down ||
+                       (((int)(game->player.invulnerable_timer * 16.0f) & 1) != 0 &&
+                        game->player.invulnerable_timer > 0.0f);
+    const int ride = game->player.on_ground
+        ? to_pixel(fx_support_lift(fx, &game->map,
+                                   body_rect(&game->player.body))) : 0;
+    if (!blink) {
+        lift_begin(renderer, ride, view_w);
+        draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, true);
+        draw_player(renderer, sheet, &game->player, &fx->bernie, origin_x);
+        lift_end(renderer, ride);
+    }
+    draw_debris(renderer, sheet, &game->debris, fx, origin_x);
+    draw_coins(renderer, sheet, game, fx, origin_x, view_w);
+    /* The blade in his hand cuts through the pieces it has just made. */
+    if (!blink) {
+        lift_begin(renderer, ride, view_w);
+        draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, false);
+        /* Always in front: of him, and of any cane drawn just before it. */
+        draw_held_boomerang(renderer, sheet, &game->player, &fx->bernie, origin_x,
+                            time);
+        lift_end(renderer, ride);
+    }
+    /* In the air it is in front of him, and of the pieces it has made. */
+    draw_boomerang_flight(renderer, sheet, game, fx, origin_x);
+    /* A cane planted in the snow is in front of him and of the one in his hand. */
+    draw_canes(renderer, sheet, &game->canes, origin_x, view_w);
+    draw_boomerang_item(renderer, sheet, &game->boomerang_item, origin_x, view_w, time);
+    /*
+     * Trees in front go over everything of his, the cane in his hand and the
+     * pieces his blows make included: all of it is behind the tree with him.
+     */
+    draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, true);
+    draw_particles(renderer, sheet, fx, origin_x);
+    if (game->has_goal) {
+        draw_goal_glow(renderer, sheet, game, origin_x, time);
+    }
+
+    draw_snowfall(renderer, fx, camera_px, SNOW_IN_FRONT);
+}
+
+void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                 const Game *game, const Fx *fx, bool debug_overlay)
+{
+    const int view_w = sheet->view_w;
+    const int origin_x = -to_pixel(game->camera.x);
+
+    render_world(renderer, sheet, game, fx);
+    draw_respawn_countdown(renderer, game, view_w);
+    draw_money(renderer, sheet, fx, view_w);
+
+    if (debug_overlay) {
+        draw_debug(renderer, game, origin_x, view_w);
+    }
+}

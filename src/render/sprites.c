@@ -1,0 +1,286 @@
+#include "render/sprites.h"
+
+#include "core/config.h"
+#include "render/paint.h"
+#include "render/sprite_bernie.h"
+#include "render/sprite_boomerang.h"
+#include "render/sprite_cane.h"
+#include "render/sprite_coin.h"
+#include "render/sprite_goal.h"
+#include "render/sprite_ladder.h"
+#include "render/sprite_penguin.h"
+#include "render/sprite_present.h"
+#include "render/sprite_puff.h"
+#include "render/sprite_shadow.h"
+#include "render/sprite_snowball.h"
+#include "render/sprite_snowman.h"
+#include "render/sprite_tiles.h"
+#include "render/sprite_tree.h"
+
+#define ATLAS_WIDTH 256
+
+static SpriteDef g_defs[SPRITE_COUNT];
+
+static void define_sprites(void)
+{
+    memset(g_defs, 0, sizeof g_defs);
+    bernie_sprites_define(g_defs);
+    goal_sprites_define(g_defs);
+    snowball_sprites_define(g_defs);
+    shadow_sprites_define(g_defs);
+    tiles_sprites_define(g_defs);
+    present_sprites_define(g_defs);
+    ladder_sprites_define(g_defs);
+    coin_sprites_define(g_defs);
+    puff_sprites_define(g_defs);
+    cane_sprites_define(g_defs);
+    boomerang_sprites_define(g_defs);
+    penguin_sprites_define(g_defs);
+    tree_sprites_define(g_defs);
+    snowman_sprites_define(g_defs);
+}
+
+/* Whether a sprite is hand-drawn character art that gets the moonlit finish. */
+static bool wants_polish(SpriteId id)
+{
+    return id < SPRITE_TILE_SNOW_0 ||
+           (id >= SPRITE_GOAL_TOP && id <= SPRITE_BOOMERANG_STAND_LAST);
+}
+
+/* The near and far leg differ only in colour: swapping them mirrors a step. */
+static char swap_leg_glyph(char glyph)
+{
+    switch (glyph) {
+    case 'T': return 'U';
+    case 'U': return 'T';
+    case 'B': return 'F';
+    case 'F': return 'B';
+    case 'b': return 'f';
+    case 'f': return 'b';
+    default: return glyph;
+    }
+}
+
+static bool blit_bitmap(SDL_Surface *surface, const Bitmap *bitmap,
+                        int dst_x, int dst_y, bool swap_legs)
+{
+    const size_t width = strlen(bitmap->lines[0]);
+
+    for (int row = 0; row < bitmap->rows; row++) {
+        const char *line = bitmap->lines[row];
+        if (strlen(line) != width) {
+            fprintf(stderr, "sprite art error: row %d is %zu wide, expected %zu"
+                    " (\"%s\")\n", row, strlen(line), width, line);
+            return false;
+        }
+        for (size_t col = 0; col < width; col++) {
+            uint32_t rgb;
+            const char glyph = swap_legs ? swap_leg_glyph(line[col]) : line[col];
+            if (glyph == '.') {
+                continue;
+            }
+            if (!palette_lookup(glyph, &rgb)) {
+                fprintf(stderr, "sprite art error: unknown glyph '%c'\n",
+                        glyph);
+                return false;
+            }
+            paint_put(surface, dst_x + (int)col, dst_y + row, rgb, 255);
+        }
+    }
+    return true;
+}
+
+/*
+ * The moonlit finish for hand-drawn sprites, applied to the finished pixels
+ * so every pose gets it without being redrawn:
+ *  - "selective outlining": the near-black outline takes a dark shade of the
+ *    colour it borders (a plum line round skin, a deep green round the shirt)
+ *    instead of one flat black, which is what makes old art feel modern;
+ *  - rim light: edges facing the moon (upper right) catch a cool blue-white
+ *    glint, and the top edge a warm one;
+ *  - edges facing away sink toward violet.
+ */
+#define OUTLINE_RGB     0x1b1018
+
+#define OUTLINE_FALLBACK 0x160f26
+
+#define OUTLINE_INK     0x140c2e
+
+#define RIM_MOON        0xcfe4ff
+
+#define RIM_TOP         0xfff4d8
+
+#define SHADE_SIDE      0x3a2d6e
+
+#define SHADE_BOTTOM    0x2a2060
+
+#define POLISH_MAX      32
+
+typedef struct Texel {
+    uint32_t rgb;
+    int alpha;
+} Texel;
+
+static void polish_sprite(SDL_Surface *s, SDL_Rect r)
+{
+    Texel copy[POLISH_MAX][POLISH_MAX];
+
+    if (r.w > POLISH_MAX || r.h > POLISH_MAX) {
+        return;
+    }
+    for (int y = 0; y < r.h; y++) {
+        for (int x = 0; x < r.w; x++) {
+            copy[y][x] = (Texel){ 0, 0 };
+            (void)paint_get(s, r.x + x, r.y + y, &copy[y][x].rgb,
+                            &copy[y][x].alpha);
+        }
+    }
+
+    static const int k_dx[4] = { 0, 1, 0, -1 };    /* up, right, down, left */
+    static const int k_dy[4] = { -1, 0, 1, 0 };
+
+    for (int y = 0; y < r.h; y++) {
+        for (int x = 0; x < r.w; x++) {
+            const Texel t = copy[y][x];
+            if (t.alpha == 0) {
+                continue;
+            }
+            bool edge[4];           /* neighbour is empty or outline */
+            int sum_r = 0;
+            int sum_g = 0;
+            int sum_b = 0;
+            int fills = 0;
+            for (int d = 0; d < 4; d++) {
+                const int nx = x + k_dx[d];
+                const int ny = y + k_dy[d];
+                Texel n = { 0, 0 };
+                if (nx >= 0 && ny >= 0 && nx < r.w && ny < r.h) {
+                    n = copy[ny][nx];
+                }
+                edge[d] = n.alpha == 0 || n.rgb == OUTLINE_RGB;
+                if (n.alpha != 0 && n.rgb != OUTLINE_RGB) {
+                    sum_r += rgb_r(n.rgb);
+                    sum_g += rgb_g(n.rgb);
+                    sum_b += rgb_b(n.rgb);
+                    fills++;
+                }
+            }
+
+            uint32_t rgb = t.rgb;
+            if (t.rgb == OUTLINE_RGB) {
+                rgb = OUTLINE_FALLBACK;
+                if (fills > 0) {
+                    const uint32_t avg = ((uint32_t)(sum_r / fills) << 16) |
+                                         ((uint32_t)(sum_g / fills) << 8) |
+                                         (uint32_t)(sum_b / fills);
+                    rgb = rgb_mix(avg, OUTLINE_INK, 190);
+                }
+            } else {
+                if (edge[1]) {
+                    rgb = rgb_mix(rgb, RIM_MOON, 64);
+                }
+                if (edge[0]) {
+                    rgb = rgb_mix(rgb, RIM_TOP, 34);
+                }
+                if (edge[3] && !edge[1]) {
+                    rgb = rgb_mix(rgb, SHADE_SIDE, 38);
+                }
+                if (edge[2]) {
+                    rgb = rgb_mix(rgb, SHADE_BOTTOM, 44);
+                }
+            }
+            paint_put(s, r.x + x, r.y + y, rgb, t.alpha);
+        }
+    }
+}
+
+/* Places every sprite left-to-right, wrapping rows; returns atlas height. */
+static int layout_atlas(SDL_Rect rects[SPRITE_COUNT])
+{
+    int x = 0;
+    int y = 0;
+    int row_height = 0;
+
+    for (int id = 0; id < SPRITE_COUNT; id++) {
+        const SpriteDef *def = &g_defs[id];
+        if (x + def->w > ATLAS_WIDTH) {
+            x = 0;
+            y += row_height;
+            row_height = 0;
+        }
+        rects[id] = (SDL_Rect){ x, y, def->w, def->h };
+        x += def->w;
+        row_height = def->h > row_height ? def->h : row_height;
+    }
+    return y + row_height;
+}
+
+static SDL_Surface *build_atlas_surface(SDL_Rect rects[SPRITE_COUNT])
+{
+    define_sprites();
+    SDL_Surface *surface = paint_surface(ATLAS_WIDTH, layout_atlas(rects));
+    if (surface == NULL) {
+        return NULL;
+    }
+
+    for (int id = 0; id < SPRITE_COUNT; id++) {
+        const SpriteDef *def = &g_defs[id];
+        if (def->paint != NULL) {
+            def->paint(surface, rects[id].x, rects[id].y, def->arg);
+            if (wants_polish((SpriteId)id)) {
+                polish_sprite(surface, rects[id]);
+            }
+            continue;
+        }
+        if (def->layer_count == 0) {
+            fprintf(stderr, "sprite %d has no definition\n", id);
+            SDL_FreeSurface(surface);
+            return NULL;
+        }
+        for (int i = 0; i < def->layer_count; i++) {
+            const Layer *layer = &def->layers[i];
+            if (!blit_bitmap(surface, layer->bitmap, rects[id].x + layer->x,
+                             rects[id].y + layer->y, layer->swap_legs)) {
+                SDL_FreeSurface(surface);
+                return NULL;
+            }
+        }
+        if (wants_polish((SpriteId)id)) {
+            polish_sprite(surface, rects[id]);
+        }
+    }
+    return surface;
+}
+
+bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
+{
+    memset(sheet, 0, sizeof *sheet);
+    if (view_w < MIN_SCREEN_W) {
+        return false;
+    }
+    sheet->view_w = view_w;
+
+    SDL_Surface *atlas = build_atlas_surface(sheet->rects);
+    if (atlas == NULL) {
+        return false;
+    }
+    sheet->atlas = paint_texture(renderer, atlas);
+
+    if (sheet->atlas == NULL ||
+        !lighting_create(&sheet->lighting, renderer, view_w) ||
+        !backdrop_create(&sheet->backdrop, renderer, view_w)) {
+        sprites_destroy(sheet);
+        return false;
+    }
+    return true;
+}
+
+void sprites_destroy(SpriteSheet *sheet)
+{
+    if (sheet->atlas != NULL) {
+        SDL_DestroyTexture(sheet->atlas);
+    }
+    backdrop_destroy(&sheet->backdrop);
+    lighting_destroy(&sheet->lighting);
+    memset(sheet, 0, sizeof *sheet);
+}

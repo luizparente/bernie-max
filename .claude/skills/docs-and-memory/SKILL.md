@@ -1,0 +1,44 @@
+---
+name: docs-and-memory
+description: Keep README.md, CLAUDE.md, the skills and the project memory files in sync with the code, and follow the commit policy. Use at the end of every feature/tweak/restructure, and when the user states a decision, correction or new rule.
+---
+
+# Docs and memory upkeep
+
+## README.md
+
+Long-form truth of the game. After a change update, as applicable: **Controls** table; **Levels** / **Mechanics** text and numbers;
+the feature's own section (Candy canes, Golden boomerang, Swapping items, Pine trees, Floating presents, Gold coins, Evil penguins,
+start menu, Bernie's animation, Sound table + soundtrack); **Layout** (module directories → files; keep it in sync with
+`include/<module>/` and `src/<module>/`); Build & run commands; "Suggested next steps" if stale.
+Describe the **rule** and the **knob name**, not the code. Remove text for superseded behaviour.
+
+## CLAUDE.md and skills (`.claude/skills/*/SKILL.md`)
+
+- When the user gives a **new standing preference or corrects a mistake**, add it to CLAUDE.md "How the user works" or the "Mistakes made
+  before" table (one line: what went wrong → rule) and to the relevant skill.
+- When files or modules move/appear, update the CLAUDE.md "Source layout" table, every skill's "Where it goes" table, README Layout,
+  and the Makefile header comment in the same change.
+- Skills describe *procedure and judgement*; keep numbers that are already in code to those the user decided.
+
+## Project memory (`~/.claude/projects/-home-luiz-code-bernie-max/memory/`)
+
+Files: `project-bernie-max-vision.md` (design decisions by date, judgement calls, corrections), `project-bernie-max-audio.md`,
+`project-bernie-max-boomerang.md`, index `MEMORY.md` (one line each: `- [Title](file.md) — hook`; never put content in the index).
+Each memory has frontmatter (`name`, `description`, `metadata.type`). Record: the **user's decisions and corrections** (with
+dates), what was verified vs unheard/unseen, **judgement calls the user has not confirmed**, and tuning knobs. Don't record code
+structure that the repo already shows. Update rather than duplicate; mark superseded entries as superseded or delete them if wrong.
+
+## Commit policy
+
+- **Never commit unless the user asks.** `build/` is git-ignored (an old commit had tracked it; the user hit a stale `.git/index.lock`
+  once: check that no git process runs before removing a lock).
+- If asked to commit: stage intentionally, split the restructure/rename commit from feature commits when practical (`git mv` keeps
+  history), one-line imperative-ish messages like the existing history ("adding coins.", "adding menus."), and end with the
+  attribution line the session's system reminder prescribes.
+- Don't commit secrets or scratch files (the user's reference drafts, such as the standalone menu HTML, are theirs, not part of the repo).
+
+## End-of-task report (what the user reads)
+
+Plain and short: what changed and which knobs; what was verified (checks, SAN, shots) and what was not (audio, live play);
+judgement calls to confirm; nothing about process.

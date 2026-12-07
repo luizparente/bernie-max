@@ -1,0 +1,102 @@
+/*
+ * player_punch.[ch] - Punching and swinging the sword: the fist, what a blow
+ *   breaks and what a head bumps.
+ */
+#include "player/player_punch.h"
+
+#include <string.h>
+
+#include "core/config.h"
+#include "player/player_body.h"
+
+bool player_fist_rect(const Player *player, Rect *out)
+{
+    const float elapsed = PLAYER_PUNCH_DURATION - player->punch_timer;
+    if (player->punch_timer <= 0.0f ||
+        elapsed < PLAYER_PUNCH_ACTIVE_START ||
+        elapsed > PLAYER_PUNCH_ACTIVE_END) {
+        return false;
+    }
+
+    const Body *body = &player->body;
+    const float top = player->ducking ? PLAYER_FIST_TOP_DUCK
+                                      : PLAYER_FIST_TOP_STAND;
+    out->w = player_has_sword(player) ? PLAYER_SWORD_REACH : PLAYER_FIST_REACH;
+    out->h = PLAYER_FIST_HEIGHT;
+    out->y = player_feet_y(player) - top;
+    out->x = player->facing == FACING_RIGHT ? body->pos.x + body->size.x
+                                            : body->pos.x - out->w;
+    return true;
+}
+
+bool player_stomp_rect(const Player *player, Rect *out)
+{
+    const float fall = player->body.vel.y * TICK_DT;
+    if (!player->somersaulting || fall <= 0.0f) {
+        return false;
+    }
+    *out = (Rect){ player->body.pos.x, player_feet_y(player), player->body.size.x,
+                   fall + PLAYER_SOMERSAULT_REACH };
+    return true;
+}
+
+/* Most tiles one hit can break: a fist or a head touches at most four. */
+#define MAX_BROKEN_PER_HIT 4
+
+int player_break_tiles(TileMap *map, Rect area, DebrisPool *debris)
+{
+    TileCell broken[MAX_BROKEN_PER_HIT];
+    const int count = tilemap_break_in_rect(map, area, broken,
+                                            MAX_BROKEN_PER_HIT);
+    for (int i = 0; i < count && i < MAX_BROKEN_PER_HIT; i++) {
+        debris_burst_tile(debris, broken[i].col, broken[i].row,
+                          broken[i].type);
+    }
+    return count;
+}
+
+void player_bump_head(Player *player, TileMap *map, DebrisPool *debris)
+{
+    const Body *body = &player->body;
+    const Rect above = { body->pos.x, body->pos.y - PLAYER_HEAD_BUMP_REACH,
+                         body->size.x, PLAYER_HEAD_BUMP_REACH };
+    if (player_break_tiles(map, above, debris) > 0) {
+        player->uppercut_timer = PLAYER_UPPERCUT_HOLD;
+    }
+}
+
+/*
+ * A sword wears with every swing that smashes something; the last one breaks
+ * the cane itself, in the same shower of pieces a present makes.
+ */
+static void wear_sword(Player *player, Rect fist, DebrisPool *debris)
+{
+    if (!player_has_sword(player)) {
+        return;
+    }
+    player->sword_hits--;
+    if (player->sword_hits == 0) {
+        (void)debris_burst_cane(debris, (Vec2){ fist.x + fist.w / 2.0f,
+                                                fist.y + fist.h / 2.0f });
+    }
+}
+
+void player_try_punch(Player *player, const Input *input, TileMap *map,
+                      PenguinField *penguins, DebrisPool *debris)
+{
+    if (input_was_pressed(input, BUTTON_PUNCH) && !player_is_busy(player)) {
+        player->punch_timer = PLAYER_PUNCH_DURATION;
+    }
+
+    /* A swing that smashes a block or throws a penguin is a hit. */
+    Rect fist;
+    if (player_fist_rect(player, &fist)) {
+        int hits = player_break_tiles(map, fist, debris);
+        if (penguins != NULL) {
+            hits += penguins_strike(penguins, fist, (int)player->facing);
+        }
+        if (hits > 0) {
+            wear_sword(player, fist, debris);
+        }
+    }
+}

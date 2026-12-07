@@ -1,0 +1,69 @@
+#include "world/levelgen.h"
+
+#include <string.h>
+
+#include "core/config.h"
+#include "core/mathutil.h"
+#include "world/level_boomerang.h"
+#include "world/level_hazards.h"
+#include "world/level_terraces.h"
+
+#define GOAL_FROM_END_COLS  6       /* the pole stands this far from the end */
+
+bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
+{
+    memset(level, 0, sizeof *level);
+
+    LevelParams p = *params;
+    level_params_sanitize(&p);
+    if (!tilemap_init(&level->map, p.length_cols, LEVEL_ROWS)) {
+        return false;
+    }
+
+    Builder b = { .map = &level->map, .params = &p };
+    rng_seed(&b.rng, seed);
+
+    emit_flat(&b, p.start_cols, false);
+
+    /* Hazard, then flat ground; repeat while one more of each still fits
+     * ahead of the finish run. */
+    const int limit = p.length_cols - p.finish_cols;
+    for (;;) {
+        const Hazard h = plan_hazard(&b);
+        if (h.kind == HAZARD_NONE ||
+            b.col + h.cols + p.flat_min_cols > limit) {
+            break;
+        }
+        emit_hazard(&b, &h);
+        const int wanted = rng_range(&b.rng, p.flat_min_cols, p.flat_max_cols);
+        emit_flat(&b, mini(wanted, limit - b.col), true);
+    }
+    emit_flat(&b, p.length_cols - b.col, false);
+
+    level->spawn = (Vec2){ ((float)SPAWN_COL + 0.5f) * (float)TILE_SIZE,
+                           (float)(BASE_SURFACE_ROW * TILE_SIZE) };
+    level->goal_col = p.length_cols - GOAL_FROM_END_COLS;
+    level->goal_row = surface_row(&b);
+    carve_terraces(level, &p, seed);
+    place_boomerang(level, &p, seed);
+    (void)canes_place(&level->canes, &level->map, seed,
+                      SPAWN_COL + CANE_EDGE_MARGIN_COLS,
+                      level->goal_col - CANE_EDGE_MARGIN_COLS);
+    (void)trees_place(&level->trees, &level->map, seed,
+                      SPAWN_COL + TREE_EDGE_START_COLS,
+                      level->goal_col - TREE_EDGE_END_COLS);
+    (void)penguins_place(&level->penguins, &level->map, seed,
+                        SPAWN_COL + PENGUIN_START_MARGIN_COLS,
+                        level->goal_col - PENGUIN_END_MARGIN_COLS);
+    return true;
+}
+
+void level_free(Level *level)
+{
+    tilemap_free(&level->map);
+}
+
+uint32_t level_next_seed(uint32_t seed)
+{
+    return rng_hash(seed ^ 0xA5A5A5A5u);
+}

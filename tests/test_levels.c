@@ -1,7 +1,7 @@
-#include "config.h"
-#include "levels.h"
+#include "core/config.h"
+#include "world/levels.h"
 #include "test.h"
-#include "tilemap.h"
+#include "world/tilemap.h"
 
 #define ROWS (SCREEN_H / TILE_SIZE)
 #define FLOOR_ROW 12

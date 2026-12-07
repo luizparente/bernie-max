@@ -1,0 +1,69 @@
+---
+name: scenario-design
+description: Design levels and scenery for Bernie Max: the random level generator, hazards, terraces and ladders, trees, snowmen platforms, item/creature placement, backdrop and mood. Use when adding level features, scenery, new tiles, or changing how levels are laid out or look.
+---
+
+# Scenario design
+
+World: a **snowy winter night near Christmas**, moonlit, aurora, falling snow, a cabin and pine forests in parallax; cool blues with
+warm accents. Platformer-fair, generated at random, always the same length.
+
+## Level structure (`src/world/levelgen.c` sequences it; the parts are `level_hazards.c`, `level_terraces.c`, `level_boomerang.c`, `level_builder.c`, `level_limits.c`, `level_params.c`)
+
+run-in flat → repeated (hazard + flat recovery to land) → finish flat with the **goal pole** (a candy cane pole; touching builds a
+new level from a derived seed). 14 rows (`LEVEL_ROWS`), base surface row 12, terrain up to 3 rows high, 1700 columns.
+
+| Hazard | Rule |
+| --- | --- |
+| pit | gap in the base floor only; falling = respawn countdown |
+| step | floor rises/drops a few tiles |
+| block | mesa of bricks or breakable presents |
+| bar | low brick bar: duck under or jump on top |
+| floating bricks/presents | on long flats, to bump from below |
+
+Sizes are **clamped by what the jump can do** (`level_limit_pit_cols`, `level_limit_climb_rows`, `level_limit_recovery_cols`).
+
+## Terraces (more levels above the ground)
+
+After the path is built, `carve_terraces` adds one-tile-thick **stone-brick** rows (not dirt: the user wanted "stones and presents")
+with ~22% presents (`TERRACE_PRESENT_PERCENT`; 35% on the upper level), top 5 tiles above the path, a **ladder** beside one end (20 px wide, rungs every 8 px; the user cut the steps by
+50% and the width by 20%), sometimes a second level 2 tiles higher over a 1–2 tile gap reached by jumping. Ends the player steps
+on are bricks (never presents). A **snowman stands on every terrace platform** (clear rows required, `snowman_rows()`).
+The boomerang sits beside a snowman. Canes, trees and penguins are on the ground path only.
+
+## Scenery
+
+- **Pine trees** (`src/world/tree.c`): random snowy pines at the player's level, 8 sizes 36–72 px, some Bernie walks in front of,
+  some behind; bases blend into the ground with a dithered fade so Bernie's shadow does not show.
+- **Presents**: red, green and blue wrappings (`PRESENT_VARIANTS` 3); floating ones hover, glow and smoke in their own colour and dip under weight (`presentation/fx_presents.c`).
+- **Backdrop** (`src/render/backdrop.c`): sky gradient with stars, aurora, moon, and `BACKDROP_LAYERS` 7 parallax layers far to near (clouds, far mountains, far mist,
+  near mountains, far forest with a cabin and its lit window, low mist, near pines; each strip must tile seamlessly and
+  colour-match where it wraps); `lighting.c` for glows and the vignette (under the action only).
+- Menu uses the *real* world pieces (`menu-and-ui-design`).
+
+## Procedure for a new scenery element or level feature
+
+1. Decide where it occurs (path / terrace / sky), frequency, size variety, what it blocks (nothing unless it's a tile), and its
+   depth relative to Bernie.
+2. Placement: scan columns for valid ground (`TILE_GROUND`, flat, open air above: see how `candycane.c`, `tree.c` and `penguin.c` do it), use **its own RNG stream**,
+   keep out of the start/goal zones, make it a pure function of seed.
+3. Never change existing level shapes: new features must not consume the path builder's random numbers.
+4. Tile kinds: add to `include/world/tilemap.h` (glyph for ASCII levels, solidity), cosmetic variant in `include/presentation/tilestyle.h`,
+   painter in its own `src/render/sprite_<thing>.c`, collision/climb rules in physics/player.
+5. Solvability: the bot test must still finish every level; limits updated if the feature changes what's reachable.
+6. Check at widths 256 and 1920 and at the level start/end.
+7. `make dump SEED=n DIFFICULTY=d` for a quick ASCII look (before/after); `make shots` scene for the picture.
+8. README Levels/Art sections.
+
+## Where it goes
+
+| Thing | Files |
+| --- | --- |
+| generator sequence, API | `include/world/levelgen.h`, `src/world/levelgen.c` |
+| a hazard / terrace / item placement / limits / params | its own `src/world/level_<part>.c` (+ header; shared `level_builder`) |
+| tile types / loader | `include/world/tilemap.h`, `src/world/tilemap.c` |
+| trees | `include/world/tree.h`, `src/world/tree.c` |
+| test room | `src/world/levels.c` |
+| backdrop/lighting | `src/render/backdrop.c`, `src/render/lighting.c` |
+| tile art | `src/render/sprite_tiles.c`, `include/presentation/tilestyle.h` |
+| level tests | `tests/test_levelgen.c`, `tests/test_tree.c`, `tests/test_levels.c` |

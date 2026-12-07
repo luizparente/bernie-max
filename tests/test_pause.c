@@ -1,9 +1,9 @@
 #include <string.h>
 
-#include "font.h"
-#include "menu.h"
-#include "pause.h"
-#include "sfx.h"
+#include "ui/font.h"
+#include "ui/menu.h"
+#include "ui/pause.h"
+#include "sound/sfx.h"
 #include "test.h"
 
 static void tick(Pause *pause, Input *input, uint32_t held, bool escape)

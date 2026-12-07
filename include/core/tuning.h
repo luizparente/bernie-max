@@ -1,0 +1,407 @@
+/*
+ * tuning.h - Gameplay feel constants.
+ *
+ * Every value here is meant to be tweaked while play-testing.
+ * Units: pixels and seconds (so speeds are px/s and accelerations px/s^2).
+ */
+#ifndef BERNIE_TUNING_H
+#define BERNIE_TUNING_H
+
+/* ---- Bernie: body ------------------------------------------------------ */
+#define PLAYER_WIDTH            12.0f
+#define PLAYER_HEIGHT           22.0f   /* standing */
+#define PLAYER_DUCK_HEIGHT      16.0f   /* fits a one-tile-high gap exactly */
+
+/* ---- Bernie: horizontal movement --------------------------------------- */
+#define PLAYER_MAX_SPEED        100.0f
+#define PLAYER_DUCK_SPEED        50.0f  /* ducked walking: half the top speed */
+#define PLAYER_GROUND_ACCEL     650.0f
+#define PLAYER_GROUND_FRICTION  750.0f
+#define PLAYER_TURN_DECEL      1100.0f  /* braking while pushing the other way */
+#define PLAYER_DUCK_FRICTION    300.0f  /* slowing down while ducked (a short slide) */
+#define PLAYER_AIR_ACCEL        480.0f  /* steering while airborne */
+#define PLAYER_AIR_DRAG           0.0f  /* none: momentum is kept in the air */
+
+/*
+ * ---- Jumping and gravity --------------------------------------------------
+ * One constant gravity acts on everything, rising or falling, so a jump is a
+ * symmetric parabola (h = v^2 / 2g, apex at t = v / g). Instead of picking g
+ * and v by hand we choose how high and how long the jump is and derive both:
+ *   g = 2h / t^2        v = 2h / t
+ */
+#define PLAYER_JUMP_HEIGHT       50.4f  /* px at the apex, button held (~3 tiles) */
+#define PLAYER_JUMP_APEX_TIME     0.35f /* seconds from take-off to the apex */
+#define GRAVITY    (2.0f * PLAYER_JUMP_HEIGHT / \
+                    (PLAYER_JUMP_APEX_TIME * PLAYER_JUMP_APEX_TIME))
+#define PLAYER_JUMP_SPEED  (2.0f * PLAYER_JUMP_HEIGHT / PLAYER_JUMP_APEX_TIME)
+
+#define PLAYER_JUMP_CUT_SPEED   140.0f  /* upward speed cap once released */
+#define PLAYER_MAX_FALL_SPEED   380.0f  /* terminal velocity */
+#define PLAYER_COYOTE_TIME        0.08f /* grace after walking off a ledge */
+#define PLAYER_JUMP_BUFFER_TIME   0.10f /* early press remembered until landing */
+
+/*
+ * ---- Bernie: somersault ---------------------------------------------------
+ * A second jump press while airborne (once per jump) tucks him into a spinning
+ * somersault until he lands. It does not change how he moves: the same
+ * gravity, the same steering, no extra height. What it adds is a smashing
+ * landing: while he falls in a somersault, anything breakable under his feet
+ * is destroyed and he carries on falling through it.
+ */
+#define PLAYER_SOMERSAULT_REACH   1.5f  /* px below his feet that already count */
+
+/* ---- Bernie: punch ------------------------------------------------------ */
+#define PLAYER_PUNCH_DURATION     0.30f
+#define PLAYER_PUNCH_ACTIVE_START 0.08f /* seconds after start the fist is live */
+#define PLAYER_PUNCH_ACTIVE_END   0.22f
+#define PLAYER_FIST_REACH         8.0f  /* beyond the body edge */
+#define PLAYER_FIST_HEIGHT        8.0f
+#define PLAYER_FIST_TOP_STAND    13.0f  /* top of fist above the feet */
+#define PLAYER_FIST_TOP_DUCK      9.0f
+
+/* ---- Bernie: snowballs -------------------------------------------------- */
+
+/* ---- Bernie: scooping and throwing snow (hold Shift) ----------------------- */
+/*
+ * One cycle: bend down, scoop snow from the ground, stand and wind up, swing,
+ * release, follow through. Times are seconds from the start of the cycle, in
+ * order. Shift only works on a snowy surface (tilemap_is_snowy) and must stay
+ * down until PLAYER_SNOW_RELEASE, when the snowball
+ * leaves his hand; letting go earlier aborts the cycle. Afterwards Shift may
+ * be released, or kept down to start the next cycle after a short rest (see
+ * PLAYER_SNOW_FIRE_RATE). While Shift is
+ * down on snow he is planted: he can neither walk nor jump.
+ */
+#define PLAYER_SNOW_BEND_END      0.10f /* leaning down toward the snow */
+#define PLAYER_SNOW_SCOOP_END     0.28f /* hand in the snow, packing a ball */
+#define PLAYER_SNOW_WIND_END      0.36f /* standing up, arm cocked back */
+#define PLAYER_SNOW_RELEASE       0.42f /* arm swung forward: the ball leaves */
+#define PLAYER_SNOW_DURATION      0.58f /* end of the follow-through */
+/*
+ * Rate of fire, relative to throwing back to back: 1.0 would start the next
+ * cycle the moment one ends, 0.5 halves the number of throws per second. The
+ * animation itself is not slowed; Bernie just rests, planted, between throws
+ * (after a throw only: aborting a cycle costs nothing).
+ */
+#define PLAYER_SNOW_FIRE_RATE     0.5f
+#define PLAYER_SNOW_COOLDOWN     (PLAYER_SNOW_DURATION * \
+                                  (1.0f / PLAYER_SNOW_FIRE_RATE - 1.0f))
+#define PLAYER_SNOW_HAND_TOP     15.0f  /* top of the ball above the feet */
+
+/*
+ * ---- Candy canes ----------------------------------------------------------
+ * Canes stand planted in the snow here and there (see candycane.h). Standing
+ * in front of one with Shift runs the snow cycle above on the cane instead:
+ * he grabs it from the ground and throws it, and it shatters on whatever it
+ * hits. Ducking in front of one picks it up as a sword: his punch reaches
+ * further, and the cane breaks on the fifth thing it smashes. He can hold only
+ * one at a time.
+ */
+#define MAX_CANES                160
+#define CANE_HEIGHT               24.0f /* standing, above the snow */
+#define CANE_GRAB_WIDTH           10.0f /* how wide it is to stand "in front" of */
+#define CANE_MAX_TILT_DEGREES     15.0f /* planted canes lean up to this far either way */
+#define CANE_TILT_STEP_DEGREES     3    /* ...in steps of this (one sprite each) */
+#define CANE_GAP_MIN_COLS         28    /* tiles between canes... */
+#define CANE_GAP_MAX_COLS         64    /* ...a few seconds' walk apart */
+#define CANE_EDGE_MARGIN_COLS     10    /* none this close to the spawn or goal */
+#define PLAYER_SWORD_HITS          5    /* what a sword smashes before it breaks */
+#define PLAYER_SWORD_REACH        16.0f /* fist reach with a sword (8 without) */
+#define CANE_THROWN_SIZE          12.0f /* hitbox of a flying cane (a cane is long) */
+#define CANE_PIECE_COLS            2    /* a broken cane splits into this grid */
+#define CANE_PIECE_ROWS            6    /* ...of DEBRIS_GRID-sized pieces */
+
+/*
+ * ---- Evil penguins ---------------------------------------------------------
+ * They waddle about near where they stand and, once Bernie is in sight, come
+ * after him, slower than he can run. Anything that strikes one (a punch, a
+ * sword, a somersault landing, a snowball, a thrown cane) throws it out of the
+ * screen: it does not die, it lands out of sight, shakes its head and walks
+ * back. Hit again while it is still dazed it is sent flying for good. Touching
+ * a walking one shoves Bernie away.
+ */
+#define MAX_PENGUINS               64
+#define PENGUIN_SIZES                7    /* random heights, shortest to tallest... */
+#define PENGUIN_MIN_SCALE            0.70f /* ...as a share of Bernie's height: some */
+#define PENGUIN_MAX_SCALE            1.30f /* are shorter than him, some taller */
+#define PENGUIN_WIDTH_RATIO          0.64f /* box width / box height */
+#define PENGUIN_PATROL_SPEED        26.0f
+#define PENGUIN_CHASE_SPEED         68.0f /* he runs at PLAYER_MAX_SPEED (100) */
+#define PENGUIN_ACCEL              420.0f
+#define PENGUIN_SIGHT_PX           160.0f /* sees him this far to either side... */
+#define PENGUIN_SIGHT_HEIGHT        64.0f /* ...and this far above or below */
+#define PENGUIN_STAND_OFF            8.0f /* a chaser this close to him stops and glares */
+#define PENGUIN_PATROL_RADIUS       56.0f /* how far it wanders from where it stood */
+#define PENGUIN_ACTIVE_PX          640.0f /* farther from Bernie than this it waits */
+#define PENGUIN_THROW_SPEED_Y      340.0f /* launch speed upward when struck */
+#define PENGUIN_THROW_GRAVITY      560.0f /* floatier than Bernie's: a long flight */
+#define PENGUIN_THROW_MARGIN        64.0f /* flies this far past the edge of the screen */
+#define PENGUIN_MIN_RANGE          160.0f /* ...but at least this far */
+#define PENGUIN_DEFAULT_RANGE      300.0f /* how far it flies when no screen is set */
+#define PENGUIN_MAX_FLIGHT           3.0f /* seconds, then it is put back down */
+#define PENGUIN_DAZE_TIME            1.8f /* shaking its head after landing: time to run up and finish it */
+#define PENGUIN_GAP_MIN_COLS        30    /* tiles between penguins... */
+#define PENGUIN_GAP_MAX_COLS        70
+#define PENGUIN_START_MARGIN_COLS   26    /* none this close to the spawn... */
+#define PENGUIN_END_MARGIN_COLS     10    /* ...or the goal */
+#define PENGUIN_BODY_INSET           2.0f /* touching Bernie needs this much overlap */
+#define PLAYER_BUMP_SPEED        150.0f /* shoved sideways by a penguin */
+#define PLAYER_BUMP_HOP          150.0f /* ...and up */
+#define PLAYER_STAGGER_TIME        0.30f /* no steering while he reels */
+#define PLAYER_INVULNERABLE_TIME   1.20f /* no second shove for this long */
+
+/* ---- Falling into a pit ------------------------------------------------- */
+#define RESPAWN_COUNTDOWN_SECONDS  5    /* the wait, counted down mid-screen */
+#define RESPAWN_INVULNERABLE_TIME  2.5f /* flashing, as after a shove, once he drops in */
+#define RESPAWN_SEARCH_PX        320.0f /* how far from where he last stood to look for ground */
+#define RESPAWN_EDGE_MARGIN_PX    10.0f /* ground wanted past each side of him: not on an edge */
+
+/*
+ * ---- Gold coins ---------------------------------------------------------
+ * A broken present throws out 0 to COIN_MAX_PER_PRESENT of them in a fan,
+ * like its debris. They bounce a couple of times, lie there, then blink and go.
+ */
+#define MAX_COINS                  96
+#define COIN_SIZE                  11.0f /* the box: half of Bernie's height */
+#define COIN_MAX_PER_PRESENT        5
+#define COIN_VALUE                  1    /* dollars each */
+#define COIN_POP_SPEED_MIN        270.0f /* thrown up this fast... */
+#define COIN_POP_SPEED_MAX        345.0f
+#define COIN_FAN_DEGREES           68.0f /* ...fanned out this far either side of straight up */
+#define COIN_SIDE_SPEED           105.0f /* sideways px/s at the edge of the fan */
+#define COIN_BOUNCE                 0.55f /* of the speed it lands with, thrown back up */
+#define COIN_REST_SPEED            46.0f /* landing slower than this, it stays down */
+#define COIN_SKID                   0.80f /* sideways speed kept at each bounce */
+#define COIN_ROLL_DAMP              0.90f /* sideways speed kept each tick lying down */
+#define COIN_STAY_TIME             10.0f /* seconds it lies there before blinking... */
+#define COIN_BLINK_TIME             2.5f /* ...and blinks, faster and faster, until it is gone */
+#define COIN_PICKUP_DELAY           0.35f /* seconds before it can be taken (to see it leave) */
+#define COIN_SPIN_AIR               2.8f /* turns/s of its spin about the upright axis in the air... */
+#define COIN_SPIN_REST              1.1f /* ...and lying down */
+
+/* ---- Breaking blocks ---------------------------------------------------- */
+#define PLAYER_HEAD_BUMP_REACH    1.0f  /* px above the head that count as a hit */
+#define PLAYER_UPPERCUT_REACH    32.0f  /* a present this close above raises the arm */
+#define PLAYER_UPPERCUT_HOLD      0.20f /* arm stays raised after breaking one (s) */
+#define MAX_DEBRIS              128
+#define DEBRIS_GRID               4     /* a block shatters into GRID^2 pieces */
+#define DEBRIS_SPREAD            14.0f  /* sideways px/s per px from block centre */
+#define DEBRIS_POP_SPEED        230.0f  /* initial upward speed */
+#define DEBRIS_POP_SLOPE          8.0f  /* extra lift per px above block centre */
+#define DEBRIS_JITTER_X          25.0f  /* random +/- sideways px/s */
+#define DEBRIS_JITTER_Y          30.0f  /* random +/- vertical px/s */
+#define DEBRIS_SPIN_MIN           4.0f  /* tumble speed, quarter turns/s */
+#define DEBRIS_SPIN_MAX          12.0f
+#define DEBRIS_LIFETIME           1.6f  /* long enough to fall off the screen */
+
+/*
+ * ---- Ladders and upper levels -----------------------------------------------
+ * Over the flat stretches of the path hang terraces made of stone bricks and
+ * presents (the same blocks as the floating ones). The first level is a row of
+ * them about 5 tiles over the ground, out of reach of a jump, with a wooden
+ * ladder beside one end. Sometimes a second level of stones stands further
+ * along, a little higher, and Bernie jumps up to it from the end of the first.
+ * Up (or W) on a ladder grabs it; he climbs with Up and Down, steps off at the
+ * top toward the platform, and jumps off with Space or Z. While he hangs there
+ * he cannot punch or throw.
+ */
+#define PLAYER_CLIMB_SPEED        58.0f /* px/s up a ladder */
+#define PLAYER_CLIMB_DOWN_SPEED   80.0f /* ...and down */
+#define PLAYER_CLIMB_SNAP         140.0f/* px/s he is drawn onto the ladder's middle */
+#define PLAYER_CLIMB_STEP_PX       6.0f /* climbed per frame of the climbing cycle */
+#define PLAYER_CLIMB_MOUNT_REACH   4.0f /* near the top by this much, a sideways press steps off */
+#define PLAYER_CLIMB_MOUNT_HOP    70.0f /* the little hop that carries him onto the platform */
+#define PLAYER_CLIMB_MOUNT_SPEED  80.0f
+#define PLAYER_CLIMB_JUMP_SCALE    0.8f /* a jump off a ladder, as a share of a full one */
+#define TERRACE_ROWS_ABOVE         5    /* a platform's top is this many tiles over the ground */
+#define TERRACE_MIN_COLS           4
+#define TERRACE_MAX_COLS          10
+#define TERRACE_PRESENT_PERCENT   22    /* share of a platform's stones that are presents */
+#define TERRACE_MARGIN_COLS        2    /* clear of the ends of its flat stretch */
+#define TERRACE_EDGE_COLS          8    /* none this close to the start or the goal */
+#define TERRACE_SECOND_PERCENT    55    /* a second level, where there is room for it */
+#define TERRACE_STEP_ROWS          2    /* ...this many tiles higher: a jump up (see levelgen.h) */
+#define TERRACE_STEP_GAP_MIN       1    /* ...with this much air between the two levels */
+#define TERRACE_STEP_GAP_MAX       2
+#define TERRACE_UPPER_MIN_COLS     3
+#define TERRACE_UPPER_MAX_COLS     6
+#define TERRACE_UPPER_PRESENT_PERCENT 35
+
+/*
+ * ---- Snowmen ------------------------------------------------------------------
+ * One stands on top of every terrace platform: two snowballs, the bottom one
+ * the biggest, a top hat, two stones for eyes, a carrot nose, twig arms and a
+ * scarf of one random solid colour that blows in the wind like Bernie's. Their
+ * height (hat included) is SNOWMAN_SCALE times the biggest penguin's.
+ */
+#define SNOWMAN_LOOKS              3    /* twig arm shapes */
+#define SNOWMAN_SCARF_COLOURS      8
+#define SNOWMAN_SCALE              1.35f /* times the biggest penguin's height */
+#define SNOWMAN_BODY_SHARE         0.50f /* the bottom ball's diameter, of the height... */
+#define SNOWMAN_HEAD_SHARE         0.36f /* ...and the head's */
+#define SNOWMAN_SCARF_NODES        7    /* links in its scarf */
+#define SNOWMAN_WIND_MEAN          0.050f /* px/tick^2 blowing toward +x, on average... */
+#define SNOWMAN_WIND_GUST          0.075f /* ...rising and falling by this much */
+#define SNOWMAN_FLUTTER            0.030f /* ripple at a still moment: wind is never still */
+
+/* The same wind, much gentler, stirs Bernie's scarf and the cowlick on his crown. */
+#define BERNIE_WIND_SHARE          0.40f  /* of the snowmen's wind */
+#define BERNIE_BREEZE_RIPPLE       0.016f /* his scarf's ripple at a still moment */
+
+/*
+ * Each snowman has a wake distance of its own, picked at random when it is made
+ * between SNOWMAN_WAKE_MIN_SHARE of SNOWMAN_WAKE_RANGE and all of it, in shares
+ * of the screen's width (sideways). When it is made it also draws, with a
+ * SNOWMAN_ACTIVATE_PERCENT chance (a level parameter), whether it is one that
+ * wakes at all; the rest sleep for good. Neither ever changes for that snowman.
+ * A waker wakes when Bernie comes within its distance. A sleeper, one that never
+ * would, has a SNOWMAN_LATE_PERCENT chance (also drawn when it is made and fixed
+ * for good) of being a late riser, and a late riser is one of two kinds, never
+ * both (SNOWMAN_CONTACT_PERCENT of them are the second): it wakes anyway,
+ * SNOWMAN_LATE_DELAY seconds after Bernie has crossed its x position (that count
+ * never starts before he does), or it wakes the moment he touches it and has no
+ * timer at all. Once awake it never goes back to sleep. Awake,
+ * it scoops snow off its platform, packs a ball, winds up and throws it at him,
+ * over and over; the times are the seconds each part of that takes.
+ */
+#define SNOWMAN_WAKE_RANGE         0.50f   /* the farthest any can wake: share of the screen width... */
+#define SNOWMAN_WAKE_MIN_SHARE     0.10f   /* ...each picks its own, from this share of that up to all of it */
+/* The chances (percent; level parameters take these as their defaults). */
+#define SNOWMAN_ACTIVATE_PERCENT   50      /* Bernie coming within its range wakes it */
+#define SNOWMAN_LATE_PERCENT       50      /* of the others: it wakes anyway, later (below) */
+#define SNOWMAN_LATE_DELAY         10.0f   /* seconds after Bernie crosses its x position */
+#define SNOWMAN_CONTACT_PERCENT    50      /* of the late risers: wake on touch, not on a timer */
+#define SNOWMAN_MIRRORED_PERCENT   50      /* it starts out looking left */
+#define SNOWMAN_WAKE_TIME          0.70f
+#define SNOWMAN_GLARE_MIN          0.20f   /* a snarl between throws, at random... */
+#define SNOWMAN_GLARE_MAX          0.55f   /* ...for this long */
+#define SNOWMAN_SCOOP_TIME         0.95f
+#define SNOWMAN_WINDUP_TIME        0.45f
+#define SNOWMAN_THROW_TIME         0.26f
+#define SNOWMAN_RELEASE_AT         0.40f   /* the ball leaves at this share of the throw */
+#define SNOWMAN_RECOVER_TIME       0.55f
+#define SNOWMAN_SQUASH_LEVELS      4       /* bottom ball shapes: 0 round .. 3 crouched */
+#define SNOWMAN_ARM_LENGTH         8.0f    /* each of an arm's two twigs, px */
+#define SNOWMAN_BALL_SIZES         4       /* balls it packs, small to full */
+
+/* Its snowballs: heavier and slower than Bernie's, thrown in an arc at him. */
+#define SNOWMAN_BALL_SIZE          8.0f    /* hitbox */
+#define SNOWMAN_BALL_SPEED       150.0f    /* flight time = distance / this... */
+#define SNOWMAN_BALL_TIME_MIN      0.45f   /* ...kept between these, in seconds */
+#define SNOWMAN_BALL_TIME_MAX      1.25f
+#define SNOWMAN_BALL_GRAVITY     300.0f
+#define SNOWMAN_BALL_MAX_FALL    420.0f
+#define SNOWMAN_BALL_LEAD          0.60f   /* how much of his running it aims ahead for */
+
+/* ---- Camera ------------------------------------------------------------- */
+/*
+ * Bernie moves freely inside a dead zone, measured from the left edge of the
+ * view as a fraction of its width; the camera only moves when he leaves it.
+ * The zone sits left of centre so more of the way ahead is visible.
+ */
+#define CAMERA_ZONE_LEFT          0.30f
+#define CAMERA_ZONE_RIGHT         0.45f
+
+/* ---- Levels ------------------------------------------------------------- */
+/*
+ * Every generated level is exactly this long, whatever the difficulty. At the
+ * typical pace of a player who is jumping, ducking and stopping to punch
+ * presents (well under the top speed) this is five to seven minutes.
+ */
+#define LEVEL_LENGTH_COLS      1700
+
+/* ---- Animation ---------------------------------------------------------- */
+#define PLAYER_WALK_STRIDE_PX     6.0f  /* distance walked per animation step */
+#define PLAYER_WALK_MIN_SPEED     1.0f  /* slower than this he is standing still */
+#define PLAYER_SOMERSAULT_PERIOD  0.30f /* seconds for one full turn */
+
+/* ---- Snowball projectile ------------------------------------------------ */
+#define MAX_PROJECTILES          8
+#define SNOWBALL_SIZE            6.0f
+#define SNOWBALL_SPEED         170.0f
+/*
+ * A snowball leaves the hand at 10 degrees above the horizontal, flying at
+ * SNOWBALL_SPEED sideways, and simply goes: it rises a few pixels, then sinks
+ * under a gravity of its own to the ground, which it reaches after
+ * SNOWBALL_FLIGHT_TIME seconds (about ten tiles) and bursts on. It never
+ * bounces. The gravity is derived from those choices: over the flight time the
+ * ball must climb by its launch speed and fall the height of its bottom above
+ * the feet, so  g = 2 (h + vy t) / t^2.
+ */
+#define SNOWBALL_LAUNCH_SLOPE    0.17633f   /* tan(10 degrees): vy / vx */
+#define SNOWBALL_FLIGHT_TIME     0.95f
+#define SNOWBALL_GRAVITY       (2.0f * ((PLAYER_SNOW_HAND_TOP - SNOWBALL_SIZE) + \
+                                SNOWBALL_SPEED * SNOWBALL_LAUNCH_SLOPE *    \
+                                SNOWBALL_FLIGHT_TIME) /                     \
+                                (SNOWBALL_FLIGHT_TIME * SNOWBALL_FLIGHT_TIME))
+#define SNOWBALL_MAX_FALL      300.0f
+#define SNOWBALL_LIFETIME        3.0f
+#define SNOWBALL_BURST_TIME      0.15f
+
+/*
+ * ---- The golden boomerang ---------------------------------------------------
+ * One lies stuck in the snow somewhere between a tenth and 30% of the way through every level (see
+ * boomerang.h). Ducking in front of it takes it; Shift then throws it, over and
+ * over, for as long as he keeps it. It flies out as far as a thrown candy cane
+ * does (the snowball's range), turns up at the far end and sweeps back in a
+ * wide ellipse, a little higher than it went, into his hand wherever he has
+ * got to. It spins all the way, knocks penguins out of the screen, breaks the
+ * presents it crosses and bursts the snowballs it meets; he walks, jumps and
+ * punches meanwhile.
+ */
+#define BOOMERANG_RANGE        (SNOWBALL_SPEED * SNOWBALL_FLIGHT_TIME)  /* out to the far end */
+#define BOOMERANG_FLIGHT_TIME     1.8f  /* seconds, out and back */
+#define BOOMERANG_LIFT           44.0f  /* how high the return leg rides over the throw */
+#define BOOMERANG_LIFT_SKEW       1.6f  /* >1 puts the rise late: flat going out, high coming back */
+#define BOOMERANG_HOMING_POWER    3.0f  /* how late it starts to follow him: u^3 */
+#define BOOMERANG_SIZE           14.0f  /* hitbox, square */
+#define BOOMERANG_SPIN_DEGREES  1350.0f /* per second: 22.5 per tick, one sprite step */
+#define BOOMERANG_CATCH_FROM      0.70f /* share of the flight after which it may be caught early */
+#define BOOMERANG_CATCH_REACH     9.0f  /* ...when it comes this close to his hand */
+#define BOOMERANG_BOUNCE_SMOOTH   0.12f /* seconds it takes to ease onto the way back after a wall */
+#define BOOMERANG_STRIKE_PAD      2.0f  /* presents this close to its edge are broken */
+#define BOOMERANG_GRAB_WIDTH     12.0f  /* how wide it is to stand "in front" of one stuck in the snow */
+#define BOOMERANG_HEIGHT         22.0f  /* ...and how tall it stands */
+#define BOOMERANG_MAX_TILT_DEGREES 10.0f /* it leans a little, to either side */
+#define BOOMERANG_FIRST_SHARE     0.10f /* it lies between this share of the level's length... */
+#define BOOMERANG_LAST_SHARE      0.30f /* ...and this one */
+#define BOOMERANG_BESIDE_COLS     2     /* it is stuck this many tiles from its snowman (1 if there is no room) */
+
+/* Bernie's throw: bracing, a long wind-up, the snap, a follow-through. */
+#define PLAYER_BOOM_COIL_END      0.09f /* crouching into the throw, arm going back */
+#define PLAYER_BOOM_RELEASE       0.20f /* the arm snaps through: it leaves his hand */
+#define PLAYER_BOOM_PLANTED_END   0.30f /* feet planted until here; then he may move */
+#define PLAYER_BOOM_SNAP_END      0.30f /* the sweep of the arm... */
+#define PLAYER_BOOM_DURATION      0.52f /* ...then the follow-through, to here */
+#define PLAYER_BOOM_CATCH_TIME    0.16f /* the hand held out as it slaps home */
+#define PLAYER_BOOM_RELEASE_X     12.0f /* where it leaves his hand: ahead of his middle... */
+#define PLAYER_BOOM_RELEASE_Y     18.0f /* ...and this far above his feet */
+#define PLAYER_BOOM_HAND_X         7.0f /* where it comes home to */
+#define PLAYER_BOOM_HAND_Y        12.0f
+#define PLAYER_BOOM_HAND_DUCK_Y    8.0f
+
+/*
+ * ---- Pine trees -----------------------------------------------------------
+ * Snowy pines stand here and there on the same ground Bernie walks on (see
+ * tree.h). They are scenery, with no collision: he walks in front of some and
+ * behind others, picked at random for each tree.
+ */
+#define MAX_TREES                400
+#define MAX_SNOWMEN              256   /* one stands on every terrace platform */
+#define TREE_SIZES                 8    /* random heights, shortest to tallest... */
+#define TREE_MIN_HEIGHT           36.0f /* ...from about 1.6 times Bernie... */
+#define TREE_MAX_HEIGHT           72.0f /* ...to over three times him */
+#define TREE_WIDTH_RATIO          0.58f /* width over height, before the boughs droop */
+#define TREE_LOOKS                 3    /* snow and bough patterns, per size */
+#define TREE_GAP_MIN_COLS         10    /* tiles between trees: a random... */
+#define TREE_GAP_MAX_COLS         36    /* ...stretch, scaled by the level's own density */
+#define TREE_DENSITY_MIN           0.55f/* a level's trees are this much sparser... */
+#define TREE_DENSITY_MAX           1.6f /* ...or denser than average */
+#define TREE_CLUSTER_PERCENT      28    /* chance that the next tree is close by */
+#define TREE_CLUSTER_MIN_COLS      3
+#define TREE_CLUSTER_MAX_COLS      6
+#define TREE_FRONT_PERCENT        45    /* chance a tree is in front of Bernie */
+#define TREE_EDGE_START_COLS       6    /* none this close to the spawn... */
+#define TREE_EDGE_END_COLS         6    /* ...or the goal */
+
+#endif /* BERNIE_TUNING_H */

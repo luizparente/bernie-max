@@ -1,11 +1,11 @@
 #include <math.h>
 #include <string.h>
 
-#include "config.h"
-#include "fx.h"
-#include "game.h"
-#include "hud.h"
-#include "input.h"
+#include "core/config.h"
+#include "presentation/fx.h"
+#include "world/game.h"
+#include "ui/hud.h"
+#include "core/input.h"
 #include "test.h"
 
 #define VIEW_W 480
@@ -605,16 +605,16 @@ static void test_a_penguin_weighs_down_a_present_by_its_size(void)
         hang_presents(&game, &col, &row);
         game.player.body.pos.y = -2000.0f;                  /* keep Bernie out of it */
         game.player.body.pos.x = 5.0f;
-        enemies_clear(&game.enemies);
-        const int at = enemies_add(&game.enemies,
+        penguins_clear(&game.penguins);
+        const int at = penguins_add(&game.penguins,
                                    (Vec2){ (float)(col * TILE_SIZE + 8),
                                            (float)(row * TILE_SIZE) },
-                                   which == 0 ? 0 : ENEMY_SIZES - 1, FACING_LEFT);
+                                   which == 0 ? 0 : PENGUIN_SIZES - 1, FACING_LEFT);
         CHECK(at >= 0);
-        game.enemies.items[at].home_x = (float)(col * TILE_SIZE + 8);
+        game.penguins.items[at].home_x = (float)(col * TILE_SIZE + 8);
         for (int i = 0; i < 60; i++) {                      /* it stands (dazed: no walking off) */
-            game.enemies.items[at].state = ENEMY_DAZED;
-            game.enemies.items[at].timer = 5.0f;
+            game.penguins.items[at].state = PENGUIN_DAZED;
+            game.penguins.items[at].timer = 5.0f;
             fx_update(&fx, &game);
         }
         sink[which] = fx_present_lift(&fx, col, row);
@@ -720,16 +720,16 @@ static void test_the_dip_pool_never_overflows(void)
     for (int i = 0; i < 40; i++) {                          /* a wide shelf of presents */
         tilemap_set(&game.map, col + i, row, TILE_PRESENT);
     }
-    for (int i = 0; i < MAX_ENEMIES && i < 30; i++) {
-        (void)enemies_add(&game.enemies,
+    for (int i = 0; i < MAX_PENGUINS && i < 30; i++) {
+        (void)penguins_add(&game.penguins,
                           (Vec2){ (float)((col + i) * TILE_SIZE + 8), (float)(row * TILE_SIZE) },
-                          i % ENEMY_SIZES, FACING_LEFT);
+                          i % PENGUIN_SIZES, FACING_LEFT);
     }
     for (int t = 0; t < 120; t++) {
-        for (int i = 0; i < MAX_ENEMIES; i++) {
-            if (game.enemies.items[i].active) {
-                game.enemies.items[i].state = ENEMY_DAZED;
-                game.enemies.items[i].timer = 5.0f;
+        for (int i = 0; i < MAX_PENGUINS; i++) {
+            if (game.penguins.items[i].active) {
+                game.penguins.items[i].state = PENGUIN_DAZED;
+                game.penguins.items[i].timer = 5.0f;
             }
         }
         fx_update(&fx, &game);

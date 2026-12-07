@@ -8,20 +8,20 @@
 #include <string.h>
 #include <time.h>
 
-#include "audio.h"
-#include "config.h"
-#include "fx.h"
-#include "game.h"
-#include "input.h"
-#include "levelgen.h"
-#include "menu.h"
-#include "pause.h"
-#include "platform.h"
-#include "render.h"
-#include "render_menu.h"
-#include "rng.h"
-#include "sfx.h"
-#include "sprites.h"
+#include "platform/audio.h"
+#include "core/config.h"
+#include "presentation/fx.h"
+#include "world/game.h"
+#include "core/input.h"
+#include "world/levelgen.h"
+#include "ui/menu.h"
+#include "ui/pause.h"
+#include "platform/platform.h"
+#include "render/render.h"
+#include "render/render_menu.h"
+#include "core/rng.h"
+#include "sound/sfx.h"
+#include "render/sprites.h"
 
 /* A long stall (window drag, breakpoint) must not trigger a catch-up storm. */
 #define MAX_FRAME_SECONDS 0.25

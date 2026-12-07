@@ -1,4 +1,4 @@
-#include "input.h"
+#include "core/input.h"
 #include "test.h"
 
 void test_input(void)

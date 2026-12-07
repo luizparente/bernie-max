@@ -1,12 +1,12 @@
 #include <math.h>
 #include <string.h>
 
-#include "bernie_anim.h"
-#include "config.h"
-#include "fx.h"
-#include "game.h"
-#include "input.h"
-#include "levelgen.h"
+#include "presentation/bernie_anim.h"
+#include "core/config.h"
+#include "presentation/fx.h"
+#include "world/game.h"
+#include "core/input.h"
+#include "world/levelgen.h"
 #include "test.h"
 
 #define VIEW_W 480

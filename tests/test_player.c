@@ -2,10 +2,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "config.h"
-#include "player.h"
+#include "core/config.h"
+#include "player/player.h"
 #include "test.h"
-#include "tuning.h"
+#include "core/tuning.h"
 
 /*
  * A small world for exercising Bernie:
@@ -38,7 +38,7 @@ typedef struct Fixture {
     Vec2 spawn;
     Player player;
     CaneField canes;
-    EnemyField enemies;
+    PenguinField penguins;
     ProjectilePool projectiles;
     DebrisPool debris;
     Input input;
@@ -49,7 +49,7 @@ static void fixture_init(Fixture *fx)
     CHECK(tilemap_load_ascii(&fx->map, k_world, WORLD_ROWS, &fx->spawn));
     player_init(&fx->player, fx->spawn);
     canes_clear(&fx->canes);
-    enemies_clear(&fx->enemies);
+    penguins_clear(&fx->penguins);
     projectile_pool_clear(&fx->projectiles);
     debris_pool_clear(&fx->debris);
     fx->input = (Input){ 0, 0, 0 };
@@ -63,7 +63,7 @@ static void fixture_free(Fixture *fx)
 static void tick(Fixture *fx, uint32_t buttons)
 {
     input_update(&fx->input, buttons);
-    player_update(&fx->player, &fx->input, &fx->map, &fx->canes, NULL, &fx->enemies,
+    player_update(&fx->player, &fx->input, &fx->map, &fx->canes, NULL, &fx->penguins,
                   &fx->projectiles, &fx->debris);
     projectile_pool_update(&fx->projectiles, &fx->map, &fx->debris);
     debris_pool_update(&fx->debris);
@@ -1922,11 +1922,11 @@ static void test_a_somersault_or_head_bump_does_not_wear_the_sword(void)
 static int penguin_beside(Fixture *fx, float gap, bool ahead, int size)
 {
     const Body *body = &fx->player.body;
-    const float width = enemy_width(size);
+    const float width = penguin_width(size);
     const bool right = (fx->player.facing == FACING_RIGHT) == ahead;
     const float centre = right ? body->pos.x + body->size.x + gap + width / 2.0f
                                : body->pos.x - gap - width / 2.0f;
-    return enemies_add(&fx->enemies, (Vec2){ centre, 12.0f * TILE_SIZE }, size,
+    return penguins_add(&fx->penguins, (Vec2){ centre, 12.0f * TILE_SIZE }, size,
                        FACING_LEFT);
 }
 
@@ -1938,7 +1938,7 @@ static void punch_through(Fixture *fx)
 
 static void test_a_punch_throws_a_penguin_in_reach(void)
 {
-    for (int size = 0; size < ENEMY_SIZES; size++) {    /* short and tall alike */
+    for (int size = 0; size < PENGUIN_SIZES; size++) {    /* short and tall alike */
         Fixture fx;
         fixture_init(&fx);
         settle(&fx);
@@ -1948,10 +1948,10 @@ static void test_a_punch_throws_a_penguin_in_reach(void)
         const int far = penguin_beside(&fx, 20.0f, true, size);
         const int behind = penguin_beside(&fx, 3.0f, false, size);
         punch_through(&fx);
-        CHECK(fx.enemies.items[near].state == ENEMY_FLYING);
-        CHECK(fx.enemies.items[near].body.vel.x > 0.0f);        /* the way he faced */
-        CHECK(fx.enemies.items[far].state == ENEMY_WALKING);    /* out of reach */
-        CHECK(fx.enemies.items[behind].state == ENEMY_WALKING); /* behind him */
+        CHECK(fx.penguins.items[near].state == PENGUIN_FLYING);
+        CHECK(fx.penguins.items[near].body.vel.x > 0.0f);        /* the way he faced */
+        CHECK(fx.penguins.items[far].state == PENGUIN_WALKING);    /* out of reach */
+        CHECK(fx.penguins.items[behind].state == PENGUIN_WALKING); /* behind him */
         fixture_free(&fx);
     }
 
@@ -1966,8 +1966,8 @@ static void test_a_punch_throws_a_penguin_in_reach(void)
     CHECK(fx.player.ducking);
     const int hit = penguin_beside(&fx, 3.0f, true, 0);         /* the smallest */
     punch_through(&fx);
-    CHECK(fx.enemies.items[hit].state == ENEMY_FLYING);
-    CHECK(fx.enemies.items[hit].body.vel.x < 0.0f);
+    CHECK(fx.penguins.items[hit].state == PENGUIN_FLYING);
+    CHECK(fx.penguins.items[hit].body.vel.x < 0.0f);
     fixture_free(&fx);
 }
 
@@ -1978,18 +1978,18 @@ static void test_a_second_punch_on_a_dazed_penguin_sends_it_off_for_good(void)
     fx.player.body.pos.x = 4.0f * TILE_SIZE;
     settle(&fx);
     const int p = penguin_beside(&fx, 3.0f, true, 3);
-    enemies_set_screen(&fx.enemies, 0.0f, 256.0f);
+    penguins_set_screen(&fx.penguins, 0.0f, 256.0f);
     punch_through(&fx);                                 /* the first blow */
-    CHECK(fx.enemies.items[p].state == ENEMY_FLYING && !fx.enemies.items[p].banished);
+    CHECK(fx.penguins.items[p].state == PENGUIN_FLYING && !fx.penguins.items[p].banished);
 
     /* It lands dazed in front of him again (as if he had run up to it). */
-    fx.enemies.items[p].state = ENEMY_DAZED;
-    fx.enemies.items[p].timer = 1.0f;
-    fx.enemies.items[p].body.vel = (Vec2){ 0.0f, 0.0f };
-    fx.enemies.items[p].body.pos = (Vec2){ fx.player.body.pos.x + fx.player.body.size.x + 3.0f,
-                                           12.0f * TILE_SIZE - fx.enemies.items[p].body.size.y };
+    fx.penguins.items[p].state = PENGUIN_DAZED;
+    fx.penguins.items[p].timer = 1.0f;
+    fx.penguins.items[p].body.vel = (Vec2){ 0.0f, 0.0f };
+    fx.penguins.items[p].body.pos = (Vec2){ fx.player.body.pos.x + fx.player.body.size.x + 3.0f,
+                                           12.0f * TILE_SIZE - fx.penguins.items[p].body.size.y };
     punch_through(&fx);                                 /* the second */
-    CHECK(fx.enemies.items[p].state == ENEMY_FLYING && fx.enemies.items[p].banished);
+    CHECK(fx.penguins.items[p].state == PENGUIN_FLYING && fx.penguins.items[p].banished);
     fixture_free(&fx);
 
     /* A sword's hit on the finishing blow counts like any other. */
@@ -1999,10 +1999,10 @@ static void test_a_second_punch_on_a_dazed_penguin_sends_it_off_for_good(void)
     armed.player.sword_hits = 3;
     settle(&armed);
     const int q = penguin_beside(&armed, 3.0f, true, 3);
-    armed.enemies.items[q].state = ENEMY_DAZED;
-    armed.enemies.items[q].timer = 1.0f;
+    armed.penguins.items[q].state = PENGUIN_DAZED;
+    armed.penguins.items[q].timer = 1.0f;
     punch_through(&armed);
-    CHECK(armed.enemies.items[q].banished);
+    CHECK(armed.penguins.items[q].banished);
     CHECK(armed.player.sword_hits == 2);
     fixture_free(&armed);
 }
@@ -2016,7 +2016,7 @@ static void test_a_sword_reaches_a_penguin_and_it_counts_as_a_hit(void)
     settle(&fx);
     const int out_of_fist_reach = penguin_beside(&fx, 13.0f, true, 3);
     punch_through(&fx);
-    CHECK(fx.enemies.items[out_of_fist_reach].state == ENEMY_FLYING);
+    CHECK(fx.penguins.items[out_of_fist_reach].state == PENGUIN_FLYING);
     CHECK(fx.player.sword_hits == 2);                   /* a hit, so it wears */
 
     /* A swing at nothing costs nothing. */
@@ -2038,7 +2038,7 @@ static void test_a_sword_reaches_a_penguin_and_it_counts_as_a_hit(void)
     settle(&plain);
     const int p = penguin_beside(&plain, 3.0f, true, 3);
     punch_through(&plain);
-    CHECK(plain.enemies.items[p].state == ENEMY_FLYING);
+    CHECK(plain.penguins.items[p].state == PENGUIN_FLYING);
     CHECK(plain.player.sword_hits == 0 && cane_pieces(&plain) == 0);
     fixture_free(&plain);
 }
@@ -2049,27 +2049,27 @@ static void test_a_somersault_landing_throws_the_penguin_under_it(void)
     fixture_init(&fx);
     hang_over(&fx, 6, 60.0f);
     const Vec2 under = { 6.0f * TILE_SIZE + TILE_SIZE / 2.0f, 12.0f * TILE_SIZE };
-    const int tall = enemies_add(&fx.enemies, under, ENEMY_SIZES - 1, FACING_LEFT);
-    const int other = enemies_add(&fx.enemies,
+    const int tall = penguins_add(&fx.penguins, under, PENGUIN_SIZES - 1, FACING_LEFT);
+    const int other = penguins_add(&fx.penguins,
         (Vec2){ under.x + 80.0f, under.y }, 2, FACING_LEFT);
     tick(&fx, BUTTON_JUMP);
     CHECK(fx.player.somersaulting);
-    for (int i = 0; i < 300 && fx.enemies.items[tall].state == ENEMY_WALKING; i++) {
+    for (int i = 0; i < 300 && fx.penguins.items[tall].state == PENGUIN_WALKING; i++) {
         tick(&fx, 0);
     }
-    CHECK(fx.enemies.items[tall].state == ENEMY_FLYING);
-    CHECK(fx.enemies.items[other].state == ENEMY_WALKING);
+    CHECK(fx.penguins.items[tall].state == PENGUIN_FLYING);
+    CHECK(fx.penguins.items[other].state == PENGUIN_WALKING);
     fixture_free(&fx);
 
     /* The same fall without the somersault does not hurt it. */
     Fixture plain;
     fixture_init(&plain);
     hang_over(&plain, 6, 60.0f);
-    const int safe = enemies_add(&plain.enemies, under, 2, FACING_LEFT);
+    const int safe = penguins_add(&plain.penguins, under, 2, FACING_LEFT);
     for (int i = 0; i < 120; i++) {
         tick(&plain, 0);
     }
-    CHECK(plain.enemies.items[safe].state == ENEMY_WALKING);
+    CHECK(plain.penguins.items[safe].state == PENGUIN_WALKING);
     fixture_free(&plain);
 }
 

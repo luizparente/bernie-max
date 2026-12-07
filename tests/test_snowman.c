@@ -1,24 +1,24 @@
 #include <math.h>
 #include <string.h>
 
-#include "config.h"
-#include "enemy.h"
-#include "fx.h"
-#include "game.h"
-#include "input.h"
-#include "levelgen.h"
-#include "scarf.h"
-#include "snowman.h"
+#include "core/config.h"
+#include "npc/penguin.h"
+#include "presentation/fx.h"
+#include "world/game.h"
+#include "core/input.h"
+#include "world/levelgen.h"
+#include "presentation/scarf.h"
+#include "npc/snowman.h"
 #include "test.h"
-#include "tuning.h"
+#include "core/tuning.h"
 
 #define SEEDS 40
 
 static void test_built_bigger_than_the_biggest_penguin(void)
 {
     CHECK(snowman_height() ==
-          (int)floorf(enemy_height(ENEMY_SIZES - 1) * SNOWMAN_SCALE + 0.5f));
-    CHECK(snowman_height() > (int)enemy_height(ENEMY_SIZES - 1) * 13 / 10);
+          (int)floorf(penguin_height(PENGUIN_SIZES - 1) * SNOWMAN_SCALE + 0.5f));
+    CHECK(snowman_height() > (int)penguin_height(PENGUIN_SIZES - 1) * 13 / 10);
     CHECK(snowman_body_diameter() > snowman_head_diameter());   /* bottom is biggest */
     CHECK(snowman_head_diameter() > 4);
     CHECK(snowman_hat_height() >= 4);

@@ -1,0 +1,25 @@
+/*
+ * sfx_pickups.[ch] - The one pickup chime that serves every item.
+ */
+#include "sound/sfx_pickups.h"
+
+#include "sound/sfx_emit.h"
+
+/* Taking something is a bright chime and hardly varies, so it reads as one cue. */
+#define SFX_PICKUP_PITCH_SPREAD 0.02f
+
+void sfx_observe_pickups(Sfx *sfx, const Game *game)
+{
+    for (int i = 0; i < MAX_CANES; i++) {
+        const Cane *cane = &game->canes.items[i];
+        if (sfx->cane_standing[i] && !cane->active) {
+            sfx_emit(sfx, game, SOUND_PICKUP, cane->base.x, SFX_PICKUP_PITCH_SPREAD);
+        }
+        sfx->cane_standing[i] = cane->active;
+    }
+    const BoomerangPickup *item = &game->boomerang_item;
+    if (sfx->boom_standing && !item->active) {
+        sfx_emit(sfx, game, SOUND_PICKUP, item->base.x, SFX_PICKUP_PITCH_SPREAD);
+    }
+    sfx->boom_standing = item->active;
+}

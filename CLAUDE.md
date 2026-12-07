@@ -1,0 +1,235 @@
+# Bernie Max and the Rescue of Santa Claus
+
+C11 + SDL2, an 80's-arcade platformer with *modern pixel art* and Super Mario Bros /
+Alex Kidd mechanics. Built iteratively, one piece at a time, by Luiz (the user) and
+Claude. Everything is code: **no asset files** (sprites, tiles, sounds and music are
+painted/synthesised at start-up). `README.md` is the long-form description of every
+mechanic; this file is the working agreement. Skills for each repeatable task are in
+`.claude/skills/` (index at the bottom).
+
+## Commands
+
+```
+make                      build (build/bernie-max)         make run     play
+make test                 unit tests, no display needed     make shots   headless screenshots -> build/shots/*.bmp
+make sounds               every sound/the soundtrack as WAV -> build/sounds/
+make dump SEED=n DIFFICULTY=0..1   a level as ASCII  (the build puts objects in build/obj/src/<module>/)
+make BUILD=build-san SAN=1 test    ASan+UBSan run; then `rm -rf build-san`
+./build/bernie-max --seed N --difficulty D --no-menu
+```
+
+A change is done only when: `make` has **zero warnings**, `make test` passes, the sanitizer
+run is clean, `make shots` was regenerated and *looked at* (visual work), README and memory
+are updated, and the report says honestly what was and was not verified.
+
+## Source layout (headers and implementations are separate, one directory per module)
+
+Headers live in `include/<module>/name.h`, implementations in `src/<module>/name.c`, and code
+includes a header as `#include "<module>/name.h"` (compiler flag `-Iinclude`; never use
+relative `../` includes or bare `#include "name.h"`). Only `src/main.c` is outside a module.
+Tests are flat in `tests/test_<name>.c`; tools in `tools/`.
+
+| Module | Holds | SDL? |
+| --- | --- | --- |
+| `core` | `config.h`, `tuning.h`, `geometry.h`, `mathutil.h`, `rng`, `input`, `camera`, `view` | no |
+| `world` | `tilemap`, `physics`, `levels`, `tree`, `debris`; the generator `levelgen` + `level_*`; the rules between things `game` + `game_*` | no |
+| `player` | `player` + one `player_<ability>` per thing he does, `player_frames.h`, `projectile` | no |
+| `npc` | `penguin`, `snowman` — anything that acts on its own | no |
+| `items` | `candycane`, `boomerang`, `coins` — anything picked up or collected | no |
+| `sound` | `synth` + `chip` + one `voice_<sound>` each; `sfx` + one `sfx_<thing>` each; `music`, `dsp.h` — samples and decisions, no output | no |
+| `ui` | `font`, `hud`, `menu`, `pause`, `title` — menu/HUD/logo *logic and pixels*, no SDL calls | no |
+| `presentation` | `fx` + one `fx_<thing>` each, `bernie_anim`, `scarf`, `tilestyle.h` — read-only observers of the game | no |
+| `render` | `sprites` + one `sprite_<thing>` each; `render` + one `draw_<thing>` each; `render_menu`, `backdrop`, `lighting`, `paint`, `text` | **yes** |
+| `platform` | `platform`, `audio`, `keymap` (keymap needs only SDL's scancode header) | **yes** |
+
+## One thing, one file (never break this)
+
+**Every new thing goes into its own file pair** (`include/<module>/x.h` + `src/<module>/x.c`),
+never appended to a file that already holds another thing. A *thing* is a creature, item, tile,
+sprite, sound, effect, draw call, Bernie ability, level feature or game rule. The big files that
+used to hold many things were split on 2026-12-07 and now only **sequence** the small ones:
+
+| Registry / sequencer (stays small) | Calls or lists | One file per... | Name pattern |
+| --- | --- | --- | --- |
+| `render/render.c` `render_world` | draw order | thing that is drawn | `draw_<thing>`, shared helpers in `draw_util` |
+| `render/sprites.c` `define_sprites` + ids in `sprites.h` | atlas build | painted/hand-drawn thing | `sprite_<thing>` with `<thing>_sprites_define()`; `sprite_art` = palette, `Bitmap`, `SpriteDef` |
+| `sound/synth.c` `specs[]` + ids in `synth.h` | sound table | sound | `voice_<sound>`; shared voices `voice_bell`, `voice_squawk`; building blocks in `chip` |
+| `sound/sfx.c` `sfx_update` | observers | thing that is heard | `sfx_<thing>` exporting `sfx_observe_<thing>`; shared `sfx_emit` |
+| `presentation/fx.c` `fx_update` + state in `Fx` (`fx.h`) | observers | thing with effects | `fx_<thing>` exporting `fx_observe_<thing>`; shared `fx_emit` |
+| `player/player.c` `player_update` | abilities in a fixed order | thing he does | `player_<ability>`; shared facts in `player_body`; poses in `player_pose` |
+| `world/game.c` `game_update` | rules in a fixed order | rule between two things | `game_<rule>` (`game_fall`, `game_penguins`, `game_snowballs`, `game_coins`) |
+| `world/levelgen.c` `level_generate` | generator parts | part of a level | `level_<part>` (`builder`, `hazards`, `terraces`, `boomerang`, `limits`, `params`) |
+
+Rules that go with it:
+- A new thing = new file pair **+** one line in the registry that sequences it (and the id in the
+  enum/table when there is one: `SpriteId`, `SoundId`, `Fx` fields). Wildcards in the Makefile pick
+  up `draw_*`, `sprite_*`, `voice_*`, `sfx_*`, `fx_*`, `player_*`, `game_*`, `level_*` files; a file with
+  any other name needs a line in its module's list.
+- Anything two files need goes in a shared file (`draw_util`, `player_body`, `sfx_emit`, `fx_emit`,
+  `level_builder`, `sprite_art`, `chip`) — never reach into another thing's file for a private
+  helper, and never copy it. Helpers made public get the file's prefix (`player_feet_y`, `fx_emit`).
+- A **facade header** (`levelgen.h`, `fx.h`, `sfx.h`, `synth.h`, `sprites.h`, `render.h`, `player.h`,
+  `game.h`) declares the module's public API even where it is implemented across several files;
+  those implementation files (`level_limits.c`, `level_params.c`, `player_pose.c`) have no header of their own.
+- Still single-file because each is *one* thing, not a registry: `sound/music.c` (one soundtrack),
+  `render/backdrop.c`, `ui/title.c`, `presentation/bernie_anim.c`, `npc/snowman.c`, `render/render_menu.c`,
+  `platform/audio.c`, `main.c`, and `core/tuning.h` (the one sheet of every gameplay number, by rule 4).
+  When a second soundtrack/backdrop/menu arrives, first move the shared parts out, then add its file.
+- Splitting a file is a pure move: prove it with the same tests, a byte-identical `make shots`/`make sounds`/
+  `make dump`, and a clean sanitizer run (the 2026-12-07 split did exactly that).
+
+**Where a new thing goes** (details in each skill): a new creature → `npc/`; a new pickup,
+weapon or collectible → `items/`; a new level feature or tile → `world/` (`level_<part>.c`, placement from its
+own RNG stream); a new Bernie ability → `player/player_<ability>.c`; a tunable
+number → `core/tuning.h`; a new sound → `sound/voice_<sound>.c` + `sound/sfx_<thing>.c`; a new particle/glow/
+motion → `presentation/fx_<thing>.c`; a new sprite → `render/sprite_<thing>.c`; a new draw call →
+`render/draw_<thing>.c`; a menu screen → `ui/` (logic) + `render/render_menu.c` (drawing). A brand new
+*kind* of thing gets its own `include/<module>/x.h` + `src/<module>/x.c` + a suite in `tests/` and
+a line in the Makefile list of its module (`WORLD_SRC`, `ITEMS_SRC`, ... — engine modules join
+`ENGINE_SRC`, SDL ones `PLATFORM_SRC`). Create a new module directory only when a group of
+files shares a reason to exist that no current module covers; add it to the Makefile header
+comment, README Layout and this table.
+
+Dependency direction (checked against the actual `#include`s): `core` ← the gameplay group
+(`world`, `player`, `npc`, `items`) ← `sound` ← `ui` ← `presentation` ← (`render`, `platform`) ←
+`main.c`. Inside the gameplay group includes already go both ways (`game.h` ties everything
+together; `player` ↔ `items` ↔ `npc`), so treat those four as one layer. Never include
+*upward*: `core/` includes nothing from other modules, `sound/` must not include `ui/` or
+`presentation/`, no engine module includes `render/` or `platform/`. (`platform/` only uses
+`core` and `sound`; `render/` also uses `presentation` and `ui`.)
+
+## Architecture rules (never break these)
+
+1. **Engine is pure C with no SDL** (`ENGINE_SRC` in the Makefile: core, world, player, npc, items,
+   ui, sound, presentation) and unit-tested; the **platform layer** (SDL: the `render` and
+   `platform` modules) draws and plays. Tests link only the engine (+ `keymap`). Never `#include`
+   SDL from an engine file; if something needs SDL types it belongs in `render/` or `platform/`.
+2. **Presentation never feeds back into the simulation.** `fx`, `sfx`, `bernie_anim`, `title`,
+   `render*` only *read* `Game`/`Player`, own their own RNG, and are deterministic. A visual or
+   sound change must leave engine files byte-identical (`git diff` the engine files to prove it).
+3. `game_update(&game, &input)` is a pure function of state + input, fixed 60 Hz tick
+   (`TICK_DT`). Units are pixels and seconds. The player has **no state machine**: behaviour is
+   derived from facts and timers (`on_ground`, `ducking`, `climbing`, `punch_timer`, ...), and
+   `player_pose()` maps that to a pose for `bernie_anim`.
+4. **Every gameplay-feel number lives in `include/core/tuning.h`** (or `LevelParams` for level
+   generation). No magic numbers in logic. Probabilities and ranges are *parameters*, never literals.
+5. **Levels are a pure function of (seed, `LevelParams`)**. Every extra (canes, trees, penguins,
+   snowmen, boomerang, terraces) draws from **its own RNG stream** (`rng_hash(seed ^ CONSTANT)`)
+   so adding or changing one never reshuffles the others. A bot test must still finish every
+   generated level at every difficulty: a parameter may make a level harder, never impossible.
+6. Pixel rules: square pixels, integer scale, a limited palette (`k_palette` in `render/sprites.c`),
+   soft effects are **quantised and Bayer-dithered** (`render/paint.c`), nothing is ever smoothed,
+   blurred or alpha-feathered. Logical screen is 224 px tall, width fitted to the display,
+   always fullscreen (no window mode, no scale flag). Tiles 16 px; Bernie 12x22 (16 ducked).
+7. Every file pair has a header (`include/<module>/`, or a facade header, see above) with a comment block
+   explaining the *why*. Engine things have a suite in `tests/test_*.c` registered in `tests/test.h` +
+   `tests/test_main.c` (one suite may cover a family: `test_fx.c` covers every `fx_*`, `test_player.c` every
+   `player_*`); SDL files (`draw_*`, `sprite_*`) are checked with `make shots`. Use `CHECK` / `CHECK_NEAR`.
+8. The test room (`world/levels.c`) has a wall ~34 px from the spawn: for motion/animation/projectile
+   tests use a generated level (`game_init`, difficulty 0, a fixed seed) instead.
+
+## How the user works (learned from every session)
+
+- Short, lowercase, outcome-focused messages. They **play the real game** and send annotated
+  screenshots; they notice small visual things (a few grey pixels, a leg shape, a layering
+  glitch). Treat every screenshot as ground truth and every adjective ("awful", "dull",
+  "sloppy") as a real defect to fix, not a matter of taste to argue.
+- They give **numeric adjustments** ("cut by half", "20% shorter", "reduce firing speed by
+  50%", "35% bigger"). Apply exactly that number, to exactly the thing named, and say what the
+  knob is called afterwards.
+- "**only this part, dont change anything else**" is literal. Touch nothing outside it.
+- When they say "act as a top elite / AAA / award-winning designer ... wow factor x1000" they
+  mean it: go bold, spend the effort, self-critique with screenshots *before* reporting. A timid
+  first pass drew "was this really the best you could do? come on, more effort". When they say
+  "very subtle / only a tad / nothing radical", stay subtle. Match the wording.
+- They think in **game rules**, and later rules **supersede** earlier ones (an awake snowman
+  never deactivates; random values are fixed at spawn; the caption panel is gone). When a new
+  rule contradicts an old one, replace the old behaviour, its tests, README text and memory
+  note; do not leave both.
+- "Applies to all future items / this must be the logic for all items" means build the general
+  mechanism and a checklist, not a one-off.
+- "Think deeply and make no mistakes" = enumerate the state matrix (what is held x what is
+  under him x airborne x flying x pressed/held) and test each cell.
+- References (HTML drafts, images) are *references, not requirements*. **Reuse real game
+  assets; do not recreate what exists.** Do not port extra things (Santa, captions, HIGH SCORES
+  without backing) the user did not ask for; they were removed again.
+- **No unrequested features or keys.** The user had the N (music) and M (mute) keys, the C and
+  K throw keys and the menu caption removed. There are deliberately no sound keys. Add no
+  hotkeys, options, HUD elements or art that were not asked for.
+- They never asked for commits except when they said so. **Do not commit unless asked.** The
+  repo has `.gitignore` for `build/`. If a commit is ever requested, end the message with the
+  attribution line from the session's system reminder.
+- **Every new thing goes in its own isolated file** (2026-12-07, after the big files were split): a new
+  sound, sprite, effect, draw call, ability, level part or rule is a new file plus one line in the registry
+  that sequences it. See "One thing, one file".
+- Use **they/them** for any person whose pronouns are not stated.
+
+## Mistakes made before — do not repeat
+
+| What went wrong | Rule |
+| --- | --- |
+| Forward punch arm took ~6 rounds of the user's screenshots (position, x, length) | Render a zoomed strip of the frame, compare it with the approved reference pose (the upward punch), fix, repeat *before* showing the user. Fix both punches whenever one is changed. |
+| Walking legs "looked like a skeleton / nothing like standing legs" — **twice** (after the first build and again after the Bernie redesign) | Every gait/jump/climb frame must be built from the *same leg layers* as the standing pose. Always view standing next to a mid-stride frame. |
+| Standing arms looked like a T-rex; back-view climbing arms were "awful" for three rounds | Check proportions at game scale *and* zoomed; tuck arms, overlap the body, draw order torso-over-arm when seen from behind. |
+| Screen-fixed vignette dither drawn over Bernie made grey "spots" on his face | Nothing with a screen-anchored pattern may be drawn over a character; scenery overlays go *under* the action. |
+| Parallax mountains showed a visible repeat seam | Tiling art must colour-match at the wrap; verify by rendering two periods side by side. |
+| Presents "decreased" / "gone" reported three times; I could never reproduce | After touching the sprite enum, atlas or level generation, diff pictures and counts against the previous commit (`make dump`, `make shots` before/after). When a report cannot be reproduced, say what was measured and ask for the seed (`level seed:` line) and launch command rather than guessing. |
+| Forgot sounds twice ("FORGOT TO ADD A SOUND" for cane throw, snowball throw) | Every new event/item/creature action gets its sound **in the same change** (see `sound-fx`). Audit all verbs: start, hit, miss, break, pick up, throw, land, catch, wake, hurt. |
+| Snowball sounds were "not liked"; first throw sounds soft/heavy | Frequent sounds are mild; throw sounds are crisp and arcade-y; the same action by Bernie and by an NPC shares a sound; each event needs a *distinct* sound. |
+| First jump seemed silent (output hardware fades in after pure digital silence) | `platform/audio.c` keeps a -86 dBFS dither floor. Never remove it. |
+| Added music/mute keys nobody asked for; music "stopped after ~9 minutes" (never reproduced) | No unrequested keys. If music stops while SFX continue, suspect corrupted music state (`music_ready/position/gain/data` in `platform/audio.c`) — do not blame a key. |
+| Terraces built as dirt ledges; the user wanted **stones and presents** | Use the game's existing materials (brick slabs, presents) for new structures. Say how an ambiguous request was read. |
+| Ladder top: holding Up+Right jittered between side and back view and Bernie could not leave | Test every held-key *combination* at every state transition (mount, top, step-off, ladder + direction), and make transitions lock for a few ticks. |
+| Layering bugs: held cane in front of a pine; held cane in front of a planted cane; tree base showing Bernie's shadow | Consult the draw-order list in `art-style-consistency` and render one shot per overlap pair. Planted canes are in front of everything of Bernie's; front trees cover everything of his. |
+| Misread "reduce the firing speed by 50%" as slower animation | A "rate" is the gap between uses; animation timing stays as is. If both readings are plausible state the reading you chose. |
+| Snowman chance rolled on each approach; user wanted it fixed at spawn | "Random but fixed for that entity forever" = roll once in the `*_add` function and store it on the entity. |
+| Boomerang never found in a whole level | Rare, important items must be **guaranteed** and placed where the player will see them (next to a snowman on a platform, 10–30% into the level). |
+| Coin counter halved but its pop-up swell not | When scaling one element, scale every effect attached to it in the same proportion. |
+| Sword feel "dull" | Keyframe the motion (anticipation, snap, follow-through, impact flash) instead of linear tweens. |
+| User could not commit: stale `.git/index.lock`; `build/` was tracked | `build/` is in `.gitignore`. Check no git process runs before removing a lock. |
+
+## Things Claude cannot do here — be honest about them
+
+- It **cannot hear** audio and **cannot see the live game**. Sounds/music are verified
+  numerically (levels, clicks, seams, pitch); visuals through `make shots` BMPs converted to PNG
+  (PIL) in the scratchpad and viewed with Read. Say so in the report and expect tweak requests.
+- Do not claim "looks great" about something you did not look at. Do not claim a bug fixed that
+  was only reasoned about; reproduce it in a test or a shot first.
+
+## Reporting style
+
+End each task with a short, plain summary: what changed (named knobs and files), what was
+verified (test count, SAN, shots), what could not be verified, and any judgement call the user
+has not confirmed. No recap of the request, no marketing language.
+
+## Memory and docs
+
+After each feature update `README.md` (mechanic text, controls table, layout list, sound table)
+and the matching file in the project memory directory
+(`~/.claude/projects/-home-luiz-code-bernie-max/memory/`): `project-bernie-max-vision.md`
+(design decisions, judgement calls), `project-bernie-max-audio.md`, `project-bernie-max-boomerang.md`,
+index `MEMORY.md`. Record the user's *decisions and corrections* (with dates), not code structure.
+
+## Skills index (`.claude/skills/`)
+
+| Skill | Use it for |
+| --- | --- |
+| `feature-workflow` | any new feature or change: the standard loop from request to report |
+| `tweak-requests` | small numeric / "only this part" adjustments and visual nitpicks |
+| `bug-reports` | "it's broken / missing / jittery": reproduce, measure, fix, guard with a test |
+| `code-quality` | C conventions, warnings, headers, tests, sanitizers |
+| `art-style-consistency` | palette, pixel rules, dithering, light, draw order |
+| `sprite-design` | new sprites, props, tiles, terrain pieces |
+| `sprite-animation` | frames, gait, timing, keyframes, smoothing, secondary motion |
+| `character-design` | Bernie, penguins, snowmen, any new character |
+| `pc-npc-movement` | player movement, state, penguin/snowman/NPC behaviour and AI |
+| `items-and-weapons` | pickups, weapons, the one-hand swap rules, projectiles |
+| `playability-and-tuning` | game feel, difficulty, controls, tuning knobs |
+| `randomness-and-params` | random-at-spawn, per-entity fixed rolls, own RNG streams, parameters |
+| `scenario-design` | level generation, terraces, scenery, placement, backdrop |
+| `visual-effects` | particles, glows, hit effects, juice |
+| `menu-and-ui-design` | start/pause menus, title logo, HUD, fonts, text |
+| `sound-fx` | every sound effect |
+| `music-track` | the soundtrack and any new loop |
+| `verify-visuals` | the screenshot workflow for judging art and motion |
+| `docs-and-memory` | README, memory files, commit policy |

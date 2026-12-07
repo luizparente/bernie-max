@@ -1,11 +1,11 @@
 #include <math.h>
 #include <string.h>
 
-#include "config.h"
-#include "font.h"
-#include "input.h"
-#include "menu.h"
-#include "sfx.h"
+#include "core/config.h"
+#include "ui/font.h"
+#include "core/input.h"
+#include "ui/menu.h"
+#include "sound/sfx.h"
 #include "test.h"
 
 static const int k_widths[] = { 256, 320, 480, 1024 };

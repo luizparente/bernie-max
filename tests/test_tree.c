@@ -2,12 +2,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "config.h"
-#include "game.h"
-#include "levelgen.h"
+#include "core/config.h"
+#include "world/game.h"
+#include "world/levelgen.h"
 #include "test.h"
-#include "tree.h"
-#include "tuning.h"
+#include "world/tree.h"
+#include "core/tuning.h"
 
 #define SEEDS 24
 

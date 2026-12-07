@@ -1,0 +1,137 @@
+#include "sound/synth.h"
+
+#include <math.h>
+#include <string.h>
+#include <stdlib.h>
+
+#include "core/mathutil.h"
+#include "sound/voice_boomerang_catch.h"
+#include "sound/voice_boomerang_throw.h"
+#include "sound/voice_boomerang_whirr.h"
+#include "sound/voice_cane_break.h"
+#include "sound/voice_cane_throw.h"
+#include "sound/voice_coin.h"
+#include "sound/voice_countdown.h"
+#include "sound/voice_hurt.h"
+#include "sound/voice_jump.h"
+#include "sound/voice_penguin_banish.h"
+#include "sound/voice_penguin_hit.h"
+#include "sound/voice_pickup.h"
+#include "sound/voice_present_break.h"
+#include "sound/voice_punch.h"
+#include "sound/voice_snow_scoop.h"
+#include "sound/voice_snowball_hit.h"
+#include "sound/voice_snowball_throw.h"
+#include "sound/voice_snowman_awake.h"
+
+/* Samples at the start and end of a sound that are faded in and out, so it
+ * never pops: far too short to soften an attack the ear can notice. */
+#define HEAD_FADE_SAMPLES 24
+
+#define TAIL_FADE_SAMPLES 96
+
+typedef struct SoundSpec {
+    float seconds;
+    float peak;         /* loudest sample after levelling, 0 .. 1 */
+    uint32_t seed;      /* for its noise */
+    VoiceFn voice;
+    bool loops;         /* made to repeat: see synth_is_loop */
+} SoundSpec;
+
+/* Indexed by SoundId. */
+static const SoundSpec specs[SOUND_COUNT] = {
+    [SOUND_JUMP]          = { 0.28f, 0.50f, 11u, voice_jump },
+    [SOUND_PUNCH]         = { 0.17f, 0.80f, 12u, voice_punch },
+    [SOUND_SNOWMAN_AWAKE] = { 1.15f, 0.85f, 13u, voice_snowman_awake },
+    [SOUND_PRESENT_BREAK] = { 0.50f, 0.65f, 14u, voice_present_break },
+    [SOUND_CANE_BREAK]    = { 0.70f, 0.60f, 15u, voice_cane_break },
+    [SOUND_PICKUP]        = { 0.34f, 0.55f, 16u, voice_pickup },
+    [SOUND_HURT]          = { 0.42f, 0.80f, 17u, voice_hurt },
+    [SOUND_CANE_THROW]    = { 0.32f, 0.60f, 18u, voice_cane_throw },
+    [SOUND_PENGUIN_HIT]     = { 0.32f, 0.75f, 19u, voice_penguin_hit },
+    [SOUND_PENGUIN_BANISH]  = { 0.95f, 0.80f, 20u, voice_penguin_banish },
+    [SOUND_SNOW_SCOOP]    = { 0.22f, 0.35f, 21u, voice_snow_scoop },
+    [SOUND_SNOWBALL_THROW] = { 0.24f, 0.45f, 22u, voice_snowball_throw },
+    [SOUND_SNOWBALL_HIT]  = { 0.14f, 0.38f, 23u, voice_snowball_hit },
+    [SOUND_BOOMERANG_THROW] = { 0.95f, 0.72f, 24u, voice_boomerang_throw, false },
+    [SOUND_BOOMERANG_CATCH] = { 0.34f, 0.62f, 25u, voice_boomerang_catch, false },
+    [SOUND_BOOMERANG_WHIRR] = { 0.80f, 0.50f, 26u, voice_boomerang_whirr, true },
+    [SOUND_COUNTDOWN]     = { 0.13f, 0.40f, 27u, voice_countdown, false },
+    [SOUND_COIN]          = { 0.42f, 0.52f, 28u, voice_coin, false }
+};
+
+static bool known(SoundId id)
+{
+    return (int)id >= 0 && (int)id < SOUND_COUNT;
+}
+
+float synth_duration(SoundId id)
+{
+    return known(id) ? specs[id].seconds : 0.0f;
+}
+
+bool synth_is_loop(SoundId id)
+{
+    return known(id) && specs[id].loops;
+}
+
+bool synth_render(SoundId id, Sample *out)
+{
+    out->data = NULL;
+    out->length = 0;
+    if (!known(id)) {
+        return false;
+    }
+
+    const SoundSpec *spec = &specs[id];
+    const int length = (int)(spec->seconds * (float)SYNTH_RATE);
+    float *wave = calloc((size_t)length, sizeof *wave);
+    int16_t *data = malloc((size_t)length * sizeof *data);
+    if (wave == NULL || data == NULL) {
+        free(wave);
+        free(data);
+        return false;
+    }
+
+    Chip chip = { .rng = { 0 } };
+    rng_seed(&chip.rng, spec->seed);
+    float loudest = 0.0f;
+    /* A loop is run round twice, the first time only to settle the filters. */
+    const int passes = spec->loops ? 2 : 1;
+    for (int pass = 0; pass < passes; pass++) {
+        loudest = 0.0f;
+        if (pass > 0) {
+            /* Same noise again, so the second round is the first one settled. */
+            rng_seed(&chip.rng, spec->seed);
+            memset(chip.held, 0, sizeof chip.held);
+            memset(chip.clock, 0, sizeof chip.clock);
+        }
+        for (int i = 0; i < length; i++) {
+            const int from_end = length - 1 - i;
+            const float head = spec->loops ? 1.0f
+                : minf((float)i / (float)HEAD_FADE_SAMPLES, 1.0f);
+            const float tail = spec->loops ? 1.0f
+                : minf((float)from_end / (float)TAIL_FADE_SAMPLES, 1.0f);
+            wave[i] = spec->voice(&chip, (float)i / (float)SYNTH_RATE) * head * tail;
+            loudest = maxf(loudest, fabsf(wave[i]));
+        }
+    }
+
+    /* Level it to the sound's own peak, so none is louder than it should be. */
+    const float gain = loudest > 0.0f ? spec->peak / loudest : 0.0f;
+    for (int i = 0; i < length; i++) {
+        data[i] = (int16_t)lrintf(wave[i] * gain * 32767.0f);
+    }
+    free(wave);
+
+    out->data = data;
+    out->length = length;
+    return true;
+}
+
+void sample_free(Sample *sample)
+{
+    free(sample->data);
+    sample->data = NULL;
+    sample->length = 0;
+}

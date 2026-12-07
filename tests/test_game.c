@@ -1,11 +1,11 @@
 #include <math.h>
 
-#include "config.h"
-#include "game.h"
-#include "debris.h"
-#include "input.h"
-#include "levelgen.h"
-#include "levels.h"
+#include "core/config.h"
+#include "world/game.h"
+#include "world/debris.h"
+#include "core/input.h"
+#include "world/levelgen.h"
+#include "world/levels.h"
 #include "test.h"
 
 #define VIEW_W 480
@@ -167,7 +167,7 @@ static void test_falling_in_a_pit_does_not_restart_the_level(void)
 
     const int pit = stand_before_the_pit(&game);
     tilemap_set(&game.map, 3, 12, TILE_EMPTY);          /* something already broken */
-    const int enemies = enemies_count(&game.enemies);
+    const int penguins = penguins_count(&game.penguins);
     const int ticks = game.level_ticks;
     const float camera = game.camera.x;
     fall_into_the_pit(&game, pit);
@@ -177,7 +177,7 @@ static void test_falling_in_a_pit_does_not_restart_the_level(void)
     CHECK(game.levels_completed == 0);
     CHECK(game.seed == 21);
     CHECK(tilemap_get(&game.map, 3, 12) == TILE_EMPTY);
-    CHECK(enemies_count(&game.enemies) == enemies);
+    CHECK(penguins_count(&game.penguins) == penguins);
     CHECK(game.level_ticks > ticks);
     CHECK(game.camera.x >= camera - 0.001f);
 
