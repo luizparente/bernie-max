@@ -473,11 +473,14 @@ or cane, the boomerang, a somersault landing) throws out a random number of
   level to level; the coins are not (a new level starts with none; a fall does
   not touch them).
 - **The counter:** `$ <amount>`, top-right of the screen, in the same 5x7
-  arcade digits as the countdown (`hud.[ch]` is its layout, shared with `fx.c`).
+  arcade digits as the countdown, at their native size (`HUD_SCALE` 1: 7 px
+  tall, half what it first was), swelling by half again (`HUD_SWELL` 1.5, so each
+  bitmap pixel is 1 or 2 px wide in turn) for a moment as each coin lands, the
+  swell kept in proportion to the smaller size (`hud.[ch]` is its layout, shared with `fx.c`).
   It reads the money the coins have *delivered*: a coin taken bursts into
   sparkles and **flies, spinning, in an arc up to the counter** with a gold
   streak behind it, and only when it lands does the number tick up, the
-  counter swelling a size and flashing white for a moment with glints orbiting
+  counter swelling and flashing white for a moment with glints orbiting
   the `$` (`MoneyFlyer`, `fx_flyer_position`; presentation only: the real
   `Game.money` is counted at once).
 - **Look:** `sprites.c: paint_coin`, 16 frames of a real little cylinder turning
@@ -719,7 +722,7 @@ A new kind of item only needs its "was there, now taken" line in
 
 "Winter Magic" is one minute of looping music, composed and mixed in code
 (`music.c`, rendered once at start-up on its own thread in about a second, so the
-game does not wait for it; it fades in over a quarter of a second when ready).
+game does not wait for it; it fades in over 0.1 s when ready (`MUSIC_FADE_IN_SECONDS`)).
 
 - **Piece:** a hushed music-box waltz in E minor, 24 bars of 3/4 at 72 BPM, which
   is exactly 60.000 s (36750 samples a beat). Bars 1-8 are the *frost*: a celesta

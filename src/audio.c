@@ -13,7 +13,7 @@
 #define MUSIC_VOLUME 0.50f
 
 /* How long the soundtrack takes to fade in once it has been rendered. */
-#define MUSIC_FADE_IN_SECONDS 0.25f
+#define MUSIC_FADE_IN_SECONDS 0.1f
 
 /*
  * Size of the keep-alive dither, in 16-bit steps (its peak is twice this, its

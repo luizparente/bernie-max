@@ -333,7 +333,7 @@ HeldBoomerang bernie_held_boomerang(PlayerFrame frame, Vec2 *grip)
         *grip = (Vec2){ -14.0f, 19.0f };
         return HELD_BOOM_CHARGE;
     case PF_BOOM_CATCH:
-        *grip = (Vec2){ 9.0f, 13.5f };
+        *grip = (Vec2){ 7.0f, 13.5f };
         return HELD_BOOM_CARRY;
     case PF_BOOM_SNAP:
     case PF_BOOM_FOLLOW:
@@ -355,7 +355,7 @@ HeldBoomerang bernie_held_boomerang(PlayerFrame frame, Vec2 *grip)
         return HELD_BOOM_NONE;
     }
     const bool ducked = frame >= PF_DUCK && frame <= PF_DUCK_WALK_1;
-    *grip = (Vec2){ 10.5f, ducked ? 5.0f : 7.5f };
+    *grip = (Vec2){ 6.5f, ducked ? 5.0f : 7.5f };       /* a little over his body */
     return HELD_BOOM_CARRY;
 }
 

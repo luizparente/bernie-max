@@ -1597,6 +1597,11 @@ static bool shoot_coins(const char *dir)
         ok = save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false,
                        dir, k_flight[i]);
     }
+    for (int guard = 0; guard < 200 && scene.fx.money_pop < 0.95f; guard++) {
+        scene_ticks(&scene, 0, 1);
+    }
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false,
+                         dir, "77_counter_swell");
     game_free(&scene.game);
     canvas_destroy(&canvas);
     return ok;

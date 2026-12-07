@@ -422,8 +422,13 @@ static void test_the_money_counter_sits_in_the_top_right_corner(void)
     CHECK(hud_digits(9) == 1 && hud_digits(10) == 2 && hud_digits(99999) == 5 &&
           hud_digits(-4) == 1);
 
-    /* Bigger, when it swells. */
-    CHECK(hud_money_layout(view_w, 7, 3).width > hud_money_layout(view_w, 7, 2).width);
+    /* Half as big as it first was, and a half bigger again when it swells. */
+    const HudMoney usual = hud_money_layout(view_w, 7, HUD_SCALE);
+    const HudMoney swollen = hud_money_layout(view_w, 7, HUD_SWELL);
+    CHECK(usual.height == 7);
+    CHECK(swollen.width > usual.width && swollen.height > usual.height);
+    CHECK(swollen.x + swollen.width == view_w - HUD_MARGIN);        /* still flush right */
+    CHECK_NEAR((float)swollen.width / (float)usual.width, HUD_SWELL, 0.1f);
 }
 
 void test_coins(void)

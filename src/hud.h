@@ -8,8 +8,12 @@
 #ifndef BERNIE_HUD_H
 #define BERNIE_HUD_H
 
+/* Bitmap pixels to screen pixels: the counter's usual size, and the size it swells
+ * to for a moment as a coin lands (a pixel is then drawn 1 or 2 px wide in turn). */
+#define HUD_SCALE 1.0f
+#define HUD_SWELL 1.5f
+
 enum {
-    HUD_SCALE = 2,          /* the counter's usual size; it swells to 3 as a coin lands */
     HUD_GLYPH_W = 5,        /* a glyph's bitmap, in bitmap pixels */
     HUD_GLYPH_H = 7,
     HUD_MARGIN = 7          /* screen pixels from the top and right edges */
@@ -27,8 +31,9 @@ typedef struct HudMoney {
 /* Number of digits of `amount` (at least 1; a negative amount counts as 0). */
 int hud_digits(int amount);
 
-/* The counter for `amount`, its bitmap pixels `scale` screen pixels across,
- * right-aligned in a screen `view_w` wide. */
-HudMoney hud_money_layout(int view_w, int amount, int scale);
+/* The counter for `amount`, its bitmap pixels `scale` screen pixels across (not
+ * necessarily a whole number), right-aligned in a screen `view_w` wide. Where
+ * a bitmap pixel `n` starts is `lroundf(n * scale)` from the glyph's left. */
+HudMoney hud_money_layout(int view_w, int amount, float scale);
 
 #endif /* BERNIE_HUD_H */

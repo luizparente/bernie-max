@@ -1585,7 +1585,7 @@ enum { DIGIT_COLS = 5, DIGIT_ROWS = 7 };
 
 /* One glyph (a digit, or GLYPH_DOLLAR) with its top-left at (x, y), each bitmap
  * pixel `scale` px square. */
-static void draw_digit(SDL_Renderer *renderer, int digit, int x, int y, int scale,
+static void draw_digit(SDL_Renderer *renderer, int digit, int x, int y, float scale,
                        uint32_t outline, uint32_t face, uint32_t top)
 {
     for (int pass = 0; pass < 2; pass++) {
@@ -1599,10 +1599,14 @@ static void draw_digit(SDL_Renderer *renderer, int digit, int x, int y, int scal
                     SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(outline),
                                            (Uint8)rgb_g(outline),
                                            (Uint8)rgb_b(outline), 255);
-                    const int grow = scale >= 5 ? 2 : 1;
-                    const SDL_Rect grown = { x + col * scale - grow,
-                                             y + row * scale - grow,
-                                             scale + 2 * grow, scale + 2 * grow };
+                    const int grow = scale >= 5.0f ? 2 : 1;
+                    const int left = x + (int)lroundf((float)col * scale);
+                    const int top_edge = y + (int)lroundf((float)row * scale);
+                    const int right = x + (int)lroundf((float)(col + 1) * scale);
+                    const int bottom = y + (int)lroundf((float)(row + 1) * scale);
+                    const SDL_Rect grown = { left - grow, top_edge - grow,
+                                             right - left + 2 * grow,
+                                             bottom - top_edge + 2 * grow };
                     SDL_RenderFillRect(renderer, &grown);
                 } else {
                     const bool edge = row == 0 || k_digit_rows[digit][row - 1][col] != '1';
@@ -1610,8 +1614,12 @@ static void draw_digit(SDL_Renderer *renderer, int digit, int x, int y, int scal
                     SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(colour),
                                            (Uint8)rgb_g(colour), (Uint8)rgb_b(colour),
                                            255);
-                    const SDL_Rect box = { x + col * scale, y + row * scale, scale,
-                                           scale };
+                    const int left = x + (int)lroundf((float)col * scale);
+                    const int top_edge = y + (int)lroundf((float)row * scale);
+                    const SDL_Rect box = {
+                        left, top_edge,
+                        x + (int)lroundf((float)(col + 1) * scale) - left,
+                        y + (int)lroundf((float)(row + 1) * scale) - top_edge };
                     SDL_RenderFillRect(renderer, &box);
                 }
             }
@@ -1639,7 +1647,7 @@ static void draw_respawn_countdown(SDL_Renderer *renderer, const Game *game,
     const int y0 = (SCREEN_H - DIGIT_ROWS * scale) / 2 - 8;
     for (int i = 0; i < length; i++) {
         draw_digit(renderer, text[i] - '0', x0 + i * (DIGIT_COLS * scale + gap), y0,
-                   scale, 0x1a1033u, 0xffc83au, 0xfff3a8u);
+                   (float)scale, 0x1a1033u, 0xffc83au, 0xfff3a8u);
     }
 }
 
@@ -1731,7 +1739,7 @@ static void draw_money(SDL_Renderer *renderer, const SpriteSheet *sheet,
                        const Fx *fx, int view_w)
 {
     /* The counter swells as each coin lands, and flashes white. */
-    const int scale = fx->money_pop > 0.55f ? HUD_SCALE + 1 : HUD_SCALE;
+    const float scale = fx->money_pop > 0.55f ? HUD_SWELL : HUD_SCALE;
     const bool flash = fx->money_pop > 0.3f;
     const uint32_t face = flash ? 0xffffffu : 0xffc83au;
     const uint32_t top = flash ? 0xffffffu : 0xfff3a8u;
@@ -1741,7 +1749,7 @@ static void draw_money(SDL_Renderer *renderer, const SpriteSheet *sheet,
     char text[16];
     (void)SDL_snprintf(text, sizeof text, "%d", fx->money_shown);
     for (int i = 0; text[i] != '\0'; i++) {
-        draw_digit(renderer, text[i] - '0', hud.number_x + i * (HUD_GLYPH_W + 1) * scale,
+        draw_digit(renderer, text[i] - '0', hud.number_x + (int)lroundf((float)(i * (HUD_GLYPH_W + 1)) * scale),
                    hud.y, scale, 0x1a1033u, face, top);
     }
 
@@ -1751,7 +1759,7 @@ static void draw_money(SDL_Renderer *renderer, const SpriteSheet *sheet,
         SDL_SetRenderDrawColor(renderer, 255, 244, 190, (Uint8)(fx->money_pop * 255.0f));
         for (int k = 0; k < 4; k++) {
             const float angle = fx->time * 9.0f + (float)k * 1.5707963f;
-            const float reach = 7.0f + 5.0f * (1.0f - fx->money_pop);
+            const float reach = 4.0f + 3.0f * (1.0f - fx->money_pop);
             put_dot(renderer, hud.dollar_cx + (int)(cosf(angle) * reach),
                     hud.dollar_cy + (int)(sinf(angle) * reach), 1);
         }
