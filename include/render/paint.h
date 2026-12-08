@@ -52,6 +52,14 @@ int dither_level(float value, int x, int y);
  */
 int dither_banded(float value, int x, int y, float width);
 
+/*
+ * Outlines what is painted in `r` (the cell must have a transparent margin of a pixel all round
+ * for the outline to land in): every empty pixel touching a painted one, not diagonally, takes
+ * the average of what it touches mixed with `ink` (`strength` 0..256 of it), so a prop is
+ * drawn round in a dark shade of its own colours instead of one flat black.
+ */
+void paint_outline(SDL_Surface *s, SDL_Rect r, uint32_t ink, int strength);
+
 /* Deterministic 0..2^32-1 hash of a pixel / tile position and a salt. */
 uint32_t hash2(int x, int y, uint32_t salt);
 

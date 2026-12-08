@@ -15,6 +15,7 @@
 #include "ui/menu.h"
 #include "platform/audio.h"
 #include "platform/platform.h"
+#include "world/carry.h"
 #include "world/game.h"
 #include "world/savefile.h"
 #include "world/stage.h"
@@ -47,6 +48,8 @@ bool __real_worldmap_init(WorldMap *map, const WorldDef *def, const StageList *s
                           const Progress *progress, int view_w);
 bool __real_game_init(Game *game, int view_w, uint32_t seed, const LevelParams *params);
 bool __real_game_init_stage(Game *game, int view_w, const Stage *stage, uint32_t seed);
+void __real_carry_apply(Game *game, const Carry *carry);
+bool __real_game_init_room(Game *game, int view_w, HouseRoom room);
 bool __real_sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w);
 bool __real_audio_init(Audio *audio);
 bool __real_save_store(const char *path, const StageList *stages, const SaveData *data);
@@ -148,6 +151,7 @@ bool __wrap_worldmap_init(WorldMap *map, const WorldDef *def, const StageList *s
                           const Progress *progress, int view_w);
 bool __wrap_game_init(Game *game, int view_w, uint32_t seed, const LevelParams *params);
 bool __wrap_game_init_stage(Game *game, int view_w, const Stage *stage, uint32_t seed);
+bool __wrap_game_init_room(Game *game, int view_w, HouseRoom room);
 bool __wrap_sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w);
 bool __wrap_audio_init(Audio *audio);
 bool __wrap_save_store(const char *path, const StageList *stages, const SaveData *data);
@@ -264,6 +268,11 @@ bool __wrap_game_init_stage(Game *game, int view_w, const Stage *stage, uint32_t
     return hit(FAULT_GAME_INIT_STAGE) ? false : __real_game_init_stage(game, view_w, stage, seed);
 }
 
+bool __wrap_game_init_room(Game *game, int view_w, HouseRoom room)
+{
+    return hit(FAULT_GAME_INIT_ROOM) ? false : __real_game_init_room(game, view_w, room);
+}
+
 bool __wrap_sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
 {
     return hit(FAULT_SPRITES_CREATE) ? false : __real_sprites_create(sheet, renderer, view_w);
@@ -356,6 +365,13 @@ static int g_overran;
 static int g_release_at = -1;       /* a TAP's key goes up at this frame */
 static int g_release_key;
 static int g_teleport;
+static int g_give_money;            /* what a STEP_GIVE_* will put in his pockets or hand, next tick */
+static int g_give_cane;
+static int g_give_boomerang;
+
+#define CARRY_LOG_MAX 16
+static Carry g_carry_log[CARRY_LOG_MAX];
+static int g_carry_count;
 
 void script_set(const Step *steps, int count, int limit)
 {
@@ -367,6 +383,8 @@ void script_set(const Step *steps, int count, int limit)
     g_overran = 0;
     g_release_at = -1;
     g_teleport = 0;
+    g_give_money = g_give_cane = g_give_boomerang = 0;
+    g_carry_count = 0;
     g_size_calls = 0;
     memset(g_keys, 0, sizeof g_keys);
 }
@@ -439,6 +457,15 @@ void __wrap_SDL_RenderPresent(SDL_Renderer *renderer)
         case STEP_TELEPORT:
             g_teleport = 1;
             break;
+        case STEP_GIVE_MONEY:
+            g_give_money += step->arg;
+            break;
+        case STEP_GIVE_CANE:
+            g_give_cane = 1;
+            break;
+        case STEP_GIVE_BOOMERANG:
+            g_give_boomerang = 1;
+            break;
         }
     }
     if (g_limit > 0 && g_frame >= g_limit) {
@@ -457,7 +484,43 @@ void __wrap_game_update(Game *game, const Input *input)
                                         game->player.body.size.y };
         game->player.body.vel = (Vec2){ 0.0f, 0.0f };
     }
+    game->money += g_give_money;
+    g_give_money = 0;
+    if (g_give_cane) {
+        g_give_cane = 0;
+        game->player.has_boomerang = false;
+        game->player.sword_hits = 3;
+    }
+    if (g_give_boomerang) {
+        g_give_boomerang = 0;
+        game->player.sword_hits = 0;
+        game->player.has_boomerang = true;
+        game->player.boomerang.flying = true;       /* in the air as he leaves */
+        game->player.boomerang.pos = game->player.body.pos;
+    }
     __real_game_update(game, input);
+}
+
+/* ---- What was carried over ----------------------------------------------------------------------- */
+
+void __wrap_carry_apply(Game *game, const Carry *carry);
+
+void __wrap_carry_apply(Game *game, const Carry *carry)
+{
+    if (carry != NULL && g_carry_count < CARRY_LOG_MAX) {
+        g_carry_log[g_carry_count++] = *carry;
+    }
+    __real_carry_apply(game, carry);
+}
+
+int carry_log_count(void)
+{
+    return g_carry_count;
+}
+
+Carry carry_log_at(int index)
+{
+    return g_carry_log[index];
 }
 
 /* ---- The save file ------------------------------------------------------------------------------ */

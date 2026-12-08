@@ -30,6 +30,7 @@
 #include "world/levelgen.h"
 #include "player/player.h"
 #include "player/projectile.h"
+#include "world/house.h"
 #include "world/tilemap.h"
 
 typedef struct Game {
@@ -52,6 +53,9 @@ typedef struct Game {
     Camera camera;
     int view_w;                 /* logical screen width, in pixels */
 
+    bool indoors;               /* in a room of the house (house.h), not a snowy level: tells the renderer what to draw */
+    HouseRoom room;             /* which one, when indoors */
+    int room_entries;           /* rooms he has come into by game_enter_room: the sound of it listens (sfx_room_shift) */
     bool generated;             /* generated levels, not the test room */
     LevelParams params;
     uint32_t seed;              /* of the level being played */
@@ -91,6 +95,24 @@ bool game_init_stage(Game *game, int view_w, const struct Stage *stage,
  * built to fit `view_w`. It has no goal and no pits.
  */
 bool game_init_test_room(Game *game, int view_w);
+
+/*
+ * Starts in a room of the house (house.h), built to fit `view_w` (at most the room's width):
+ * Bernie at its start, the solid furniture, and nothing else (no goal, no pits, no penguins).
+ * Returns false on failure (a NULL `game`, or not a room); the game then owns nothing.
+ */
+bool game_init_room(Game *game, int view_w, HouseRoom room);
+
+/*
+ * Moves a game that is in a room of the house into another one (housewalk.h): the room is built afresh and
+ * he stands in it with his feet at `feet`, looking `facing`; his money and what is in his hand come along
+ * (carry.h), everything else of the room he left stays there. False (and nothing changes) when `game` is
+ * NULL or not in a room, or when the room cannot be built.
+ */
+bool game_enter_room(Game *game, HouseRoom room, Vec2 feet, Facing facing);
+
+/* Puts Bernie's feet at `feet`, looking `facing`, still, and the camera on him: where he starts, and respawns, from now on. */
+void game_place_player(Game *game, Vec2 feet, Facing facing);
 
 /*
  * Starts on a world laid out by hand (the menu's): the game takes over the tiles

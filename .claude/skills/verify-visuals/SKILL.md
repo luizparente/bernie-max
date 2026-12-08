@@ -25,6 +25,8 @@ Then `Read` the PNG. Use the scratchpad directory given in the environment, full
   (`*_debug`) for hitboxes.
 - **Before/after**: build the previous commit in a temp worktree (`git worktree add`), run the same shots, paste side by side; use
   when the user says "changed/missing/decreased".
+- **The rooms of the house** (`interior-design` skill): `render-shots build/room room KEY` for one room; `41_transition_*` is the fade between rooms; look at both ends of a room, Bernie in front of/behind each overlap (banisters), and the walkable route.
+- **The living room**: `SDL_VIDEODRIVER=dummy ./build/render-shots build/room room` writes only `35_room_*` (pano at 2x, then Bernie at the window, sofa, tree, table, door at 1920x1080), in seconds; the full `make shots` writes them too.
 - Check **both widths**: 256 (narrowest) and 1920x1080 (480 wide). Menu shots exist for both (`90_menu_256_*`, `90_menu_1920_*`).
 - **Pixel measurement** with PIL (counts of colours, bounding boxes, alpha) when an artefact is subtle (grey spots, seams, stray pixels).
 - **Every draw state must have a shot** (100% coverage rule): `make coverage` fails for a `draw_*` branch no scene

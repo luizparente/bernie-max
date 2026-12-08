@@ -7,6 +7,7 @@
  * screens that cannot be built (a texture that will not be made).
  */
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -20,6 +21,7 @@
 #include "render/draw_debris.h"
 #include "render/draw_money.h"
 #include "render/draw_projectiles.h"
+#include "render/draw_transition.h"
 #include "render/draw_trees.h"
 #include "render/lighting.h"
 #include "render/map_bernie.h"
@@ -289,6 +291,49 @@ static void test_the_menu_before_the_title_has_dropped(Rig *rig)
     menu_free(&menu);
 }
 
+/* The black pixels of a surface (the fade is checked on a picture of its own size, where nothing scales it). */
+static int black_in(const SDL_Surface *surface)
+{
+    int count = 0;
+    for (int y = 0; y < surface->h; y++) {
+        const Uint32 *row = (const Uint32 *)((const Uint8 *)surface->pixels + (size_t)y * (size_t)surface->pitch);
+        for (int x = 0; x < surface->w; x++) {
+            count += (row[x] & 0xffffffu) == 0;
+        }
+    }
+    return count;
+}
+
+static void test_the_fade_between_rooms_thickens_in_steps_to_black(void)
+{
+    const int view_w = 480;
+    SDL_Surface *surface = SDL_CreateRGBSurfaceWithFormat(0, view_w, SCREEN_H, 32, SDL_PIXELFORMAT_ARGB8888);
+    SDL_Renderer *r = surface != NULL ? SDL_CreateSoftwareRenderer(surface) : NULL;
+    CHECK(r != NULL);
+    if (r == NULL) {
+        SDL_FreeSurface(surface);
+        return;
+    }
+    const int all = view_w * SCREEN_H;
+    int last = 0;
+    for (int step = 0; step <= TRANSITION_STEPS; step++) {
+        blank(r);
+        draw_transition(r, view_w, (float)step / (float)TRANSITION_STEPS);
+        const int black = black_in(surface);
+        CHECK(black == (step == 0 ? 0 : (step == TRANSITION_STEPS ? all : step * 2 * (all / 16))));    /* 2/16, 4/16, ... of the pixels */
+        CHECK(step == 0 || black > last);
+        last = black;
+    }
+    blank(r);
+    draw_transition(r, view_w, 7.0f);               /* more than dark is dark */
+    CHECK(black_in(surface) == all);
+    blank(r);
+    draw_transition(r, view_w, -1.0f);              /* less than clear is clear */
+    CHECK(black_in(surface) == 0);
+    SDL_DestroyRenderer(r);
+    SDL_FreeSurface(surface);
+}
+
 void test_draw_states(void)
 {
     Rig rig;
@@ -303,6 +348,7 @@ void test_draw_states(void)
     test_a_tree_that_stands_in_the_air(&rig);
     test_light_and_text_given_nothing_to_draw(&rig);
     test_the_menu_before_the_title_has_dropped(&rig);
+    test_the_fade_between_rooms_thickens_in_steps_to_black();
     rig_close(&rig);
 }
 

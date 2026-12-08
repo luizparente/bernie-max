@@ -13,6 +13,7 @@ mechanic; this file is the working agreement. Skills for each repeatable task ar
 make                      build (build/bernie-max) then THE GATE: fails unless all unit tests pass and `make coverage`
                           is at 100% (~5 min)                make build/bernie-max   build only (inner loop, no gate)
 make run                  the same build + gate, then play
+make room                 build (no gate) and start in a room of the house (ROOM=living-room|staircase|upper-staircase|bedroom|playroom|kitchen, i.e. --room KEY; ROOM=all links them: walk out of one into the next, world/housewalk.c): the design in progress
 make test                 unit tests, no display needed     make shots   headless screenshots -> build/shots/*.bmp
 make coverage             THE GATE: 100% of lines/functions (see "Code coverage"); instrumented build in build-cov/
 make sdltest              the real game played headless (tests/sdl/); also part of make coverage
@@ -32,19 +33,19 @@ Headers live in `include/<module>/name.h`, implementations in `src/<module>/name
 includes a header as `#include "<module>/name.h"` (compiler flag `-Iinclude`; never use
 relative `../` includes or bare `#include "name.h"`). Only `src/main.c` is outside a module.
 Tests are flat in `tests/test_<name>.c` (plus `alloc_fault.*`, the allocation-failure helper); the headless SDL game test is in
-`tests/sdl/` (`test_sdl.c`, `test_draw.c`, `test_map_draw.c`, `sdl_harness.*`); tools in `tools/` (`coverage.py` is the gate).
+`tests/sdl/` (`test_sdl.c`, `test_draw.c`, `test_map_draw.c`, `test_room_draw.c`, `sdl_harness.*`); tools in `tools/` (`coverage.py` is the gate).
 
 | Module | Holds | SDL? |
 | --- | --- | --- |
 | `core` | `config.h`, `tuning.h`, `geometry.h`, `mathutil.h`, `rng`, `input`, `camera`, `view`, `json` | no |
-| `world` | `tilemap`, `physics`, `levels`, `tree`, `debris`; the generator `levelgen` + `level_*`; the rules between things `game` + `game_*`; stages and the world map as data: `stage`, `worlds`, `progress`, `savefile` | no |
+| `world` | `tilemap`, `physics`, `levels`, `tree`, `debris`; the generator `levelgen` + `level_*`; the rules between things `game` + `game_*`; stages and the world map as data: `stage`, `worlds`, `progress`, `savefile`; the house as data: `house` (the list of rooms) + `roompiece.h` + `livingroom` and `room_<name>` (one file each); what he takes to the next level: `carry` | no |
 | `player` | `player` + one `player_<ability>` per thing he does, `player_frames.h`, `projectile` | no |
 | `npc` | `penguin`, `snowman` — anything that acts on its own | no |
 | `items` | `candycane`, `boomerang`, `coins` — anything picked up or collected | no |
 | `sound` | `synth` + `chip` + one `voice_<sound>` each; `sfx` + one `sfx_<thing>` each; `music`, `dsp.h` — samples and decisions, no output | no |
 | `ui` | `font`, `hud`, `menu`, `pause`, `title`, `worldmap` — menu/HUD/logo/map *logic and pixels*, no SDL calls | no |
 | `presentation` | `fx` + one `fx_<thing>` each, `bernie_anim`, `scarf`, `tilestyle.h` — read-only observers of the game | no |
-| `render` | `sprites` + one `sprite_<thing>` each; `render` + one `draw_<thing>` each; `render_menu` (+ shared `menu_style`), `render_worldmap` (+ `map_land`, `map_props`, `map_scenery`, `map_bernie`: the map's island, prop atlas, placements and mini Bernie), `backdrop`, `lighting`, `paint`, `text` | **yes** |
+| `render` | `sprites` + one `sprite_<thing>` each; `render` + one `draw_<thing>` each; `render_menu` (+ shared `menu_style`), `render_worldmap` (+ `map_land`, `map_props`, `map_scenery`, `map_bernie`: the map's island, prop atlas, placements and mini Bernie), `room_art` + `room_pen` + `room_colors.h` + one `room_<thing>` painter each (the living room) and `room_<name>_<thing>` each (the other rooms, table in `room_<name>_art.c`) + `draw_room` (the rooms), `backdrop`, `lighting`, `paint`, `text` | **yes** |
 | `platform` | `platform`, `audio`, `keymap` (keymap needs only SDL's scancode header), `basepath` (where the executable is; the save file sits there) | **yes** |
 
 ## One thing, one file (never break this)
@@ -64,6 +65,7 @@ used to hold many things were split on 2026-12-07 and now only **sequence** the 
 | `player/player.c` `player_update` | abilities in a fixed order | thing he does | `player_<ability>`; shared facts in `player_body`; poses in `player_pose` |
 | `world/game.c` `game_update` | rules in a fixed order | rule between two things | `game_<rule>` (`game_fall`, `game_penguins`, `game_snowballs`, `game_coins`) |
 | `world/levelgen.c` `level_generate` | generator parts | part of a level | `level_<part>` (`builder`, `hazards`, `terraces`, `boomerang`, `limits`, `params`) |
+| `world/house.c` (rooms) + `world/livingroom.c`/`room_<name>.c` `k_pieces` + `render/room_art.c` `k_painters[]` / `room_<name>_art.c` | the things standing in a room of the house | piece of furniture or decor | `RoomPieceKind` (living room, shared) or `<Room>Kind` from `ROOM_KIND_<NAME>` + `room_<thing>.c` / `room_<name>_<thing>.c` exporting `..._paint` |
 
 Rules that go with it:
 - A new thing = new file pair **+** one line in the registry that sequences it (and the id in the
@@ -148,6 +150,25 @@ reported done, and the baseline never drops (the gate is absolute, so one uncove
 Rules that go with it: tests are written *with* the code (a feature without its tests is unfinished); a test must assert an effect, not
 merely run a line; a bug fix adds the test that failed; tests are never deleted or weakened to dodge a gap; a new file nothing runs is
 reported as NOT MEASURED. Where it goes in a change: `feature-workflow` step 5, `code-quality` ("Code coverage"), `verify-visuals` (a shot per draw state).
+
+## The house: the living room and five more rooms (2026-12-07, design in progress)
+
+The first stage actually begins in a living room (the user's own, from two photos in `~/Downloads/IMG_4727.jpeg` and `IMG_4728.jpeg`, one the
+continuation of the other, joined into one wider room): a **flat, classic platformer view**, never realistic or isometric, a brand new
+recreation in the game's own style. Where it finally goes in the game is undecided, so for now `--living-room` / `make room` starts in it.
+Iterate on the *design* first: tweak a `room_<thing>.c`, `SDL_VIDEODRIVER=dummy ./build/render-shots build/room room`, convert `35_room_*.bmp`
+and look (`verify-visuals`). The plan (what stands where) is `k_pieces` in `src/world/livingroom.c`; the solid blocks (what he can stand on) are its
+ASCII; a piece painted where it is not solid, or solid where nothing is painted, is a bug (`tests/test_livingroom.c`). Bernie is a toy in it
+(22 px in a room 224 px tall): furniture is platforms, tile-aligned heights (2 tiles = a jump). New decor = a new `RoomPieceKind`, a painter file, a row in
+`k_painters[]` and a piece in `k_pieces`, plus the same 100% coverage as everything else (`tests/sdl/test_room_draw.c`, `tools/render_shots.c`).
+
+The first stage will be the whole home: besides the living room there are the **staircase** (entrance hall), **upper-staircase**, **bedroom**, **playroom** and **kitchen**
+(photos `IMG_4734`..`IMG_4740` in `~/Downloads`), each recreated flat at the *same scale* as the living room and **tidied** (the user: "some of these rooms are a mess"), each
+playable alone (`make room ROOM=<key>` / `--room KEY`, keys in `world/house.c`) so the user can give feedback on each; they are stitched together later. A room is DATA in its own
+`world/room_<name>.c` (ASCII solids ('B' furniture, '=' a one-way platform he can jump up through and stand on) + `RoomPiece`s, exported through a small accessor function `room_<name>()`, because gcov cannot measure a file that only holds tables), its kinds
+of piece are `ROOM_KIND_<NAME>` + n (`roompiece.h`: shared kinds below 100, then a range of 100 per room), its painters `render/room_<name>_<thing>.c` in the table of `room_<name>_art.c`
+(`room_<name>_painters()`), its views for screenshots `tools/room_views_<name>.h` (`render-shots DIR room KEY`). `tests/test_house.c` and `tests/sdl/test_room_draw.c` check every room the same
+way (a room may be narrower than the screen, >= 256 px: it is centred, black beside; a piece with `front` set, `ROOM_FRONT`, is drawn in front of Bernie); the rooms are fixed scenes, **no randomness**; `--room all` (`world/housewalk.c`) links them with a dithered fade (`render/draw_transition.c`); each room has its own `tests/test_room_<name>.c` (solid where painted, a bot that only runs and jumps reaches the exit) and `tests/sdl/test_room_<name>_draw.c`.
 
 ## Architecture rules (never break these)
 
@@ -245,6 +266,7 @@ reported as NOT MEASURED. Where it goes in a change: `feature-workflow` step 5, 
 | Sword feel "dull" | Keyframe the motion (anticipation, snap, follow-through, impact flash) instead of linear tweens. |
 | Engine error paths (failed allocation, NULL results, a dead `default:`) were written but never run | The 100% coverage rule (2026-12-07): every line runs in a test. Make the path reachable (`alloc_sweep`, a parameter the test can set, an SDL fault from `sdl_harness`) or delete it as dead code. No exemptions for engine code. |
 | New code added later could slip below 100% unnoticed | `make coverage` is absolute (any uncovered line fails), so new code carries its tests in the same change; never relax the gate, its scope or its thresholds; run it before every report. |
+| A new `Game` per stage reset Bernie's money, cane and boomerang when he went through the map (2026-12-07) | Anything he carries from one level/stage to the next goes in `Carry` (`world/carry.h`); `main.c` keeps one across stage entries. A new thing he can hold must be added to it. |
 | User could not commit: stale `.git/index.lock`; `build/` was tracked | `build/` is in `.gitignore`. Check no git process runs before removing a lock. |
 
 ## Things Claude cannot do here — be honest about them
@@ -313,3 +335,5 @@ index `MEMORY.md`. Record the user's *decisions and corrections* (with dates), n
 | `music-track` | the soundtrack and any new loop |
 | `verify-visuals` | the screenshot workflow for judging art and motion |
 | `docs-and-memory` | README, memory files, commit policy |
+| `interior-design` | rooms of the house: photos -> flat scenes, scale, tidying, pieces, narrow rooms, front layer, one-way platforms, `--room all` |
+| `agent-sandboxes` | delegating to parallel sub-agents: sandbox copies, briefs, merging by explicit file list, what to verify |

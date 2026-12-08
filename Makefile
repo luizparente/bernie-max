@@ -4,6 +4,8 @@
 #                   test passes and `make coverage` reports 100% (see "Code coverage" in CLAUDE.md)
 #   make build/bernie-max   only build the game (the inner loop; the gate is not run)
 #   make run        the same build and gate, then play (a game that fails the gate is not played)
+#   make room       build the game (no gate) and start it in a room of the house (ROOM=living-room, staircase,
+#                   upper-staircase, bedroom, playroom or kitchen; design in progress)
 #   make test       build and run the engine unit tests (no display needed)
 #   make shots      render reference screenshots to build/shots/ (no display)
 #   make sounds     write every sound effect as a WAV to build/sounds/
@@ -51,9 +53,10 @@ SDL_LIBS   := $(shell $(PKG_CONFIG) --libs sdl2)
 CORE_SRC   := src/core/rng.c src/core/input.c src/core/camera.c src/core/view.c src/core/json.c
 GAME_SRC   := $(wildcard src/world/game_*.c)               # the rules between things
 LEVEL_SRC  := $(wildcard src/world/level_*.c)              # the parts of the level generator
+ROOMDATA_SRC := $(wildcard src/world/room_*.c)             # the rooms of the house, one file each
 WORLD_SRC  := src/world/tilemap.c src/world/physics.c src/world/levels.c \
               src/world/levelgen.c src/world/game.c src/world/tree.c src/world/debris.c \
-              src/world/stage.c src/world/worlds.c src/world/progress.c src/world/savefile.c \
+              src/world/house.c src/world/housewalk.c src/world/livingroom.c src/world/carry.c $(ROOMDATA_SRC) src/world/stage.c src/world/worlds.c src/world/progress.c src/world/savefile.c \
               $(LEVEL_SRC) $(GAME_SRC)
 ABILITY_SRC := $(wildcard src/player/player_*.c)            # one file per thing Bernie does
 PLAYER_SRC := src/player/player.c src/player/projectile.c $(ABILITY_SRC)
@@ -72,13 +75,14 @@ ENGINE_SRC := $(CORE_SRC) $(WORLD_SRC) $(PLAYER_SRC) $(NPC_SRC) $(ITEMS_SRC) \
 # Platform layer: window, input sampling, sprites, drawing, audio output (SDL).
 SPRITE_SRC := $(wildcard src/render/sprite_*.c)             # one file per painted thing
 DRAW_SRC   := $(wildcard src/render/draw_*.c)    # one file per thing that is drawn
+ROOM_SRC   := $(wildcard src/render/room_*.c)    # the rooms: one painter per piece, the pen, the art
 PLATFORM_SRC := src/platform/platform.c src/platform/audio.c src/platform/basepath.c \
                 src/render/sprites.c src/render/render.c src/render/render_menu.c \
                 src/render/menu_style.c src/render/render_worldmap.c \
                 src/render/map_bernie.c src/render/map_props.c src/render/map_land.c \
                 src/render/map_scenery.c \
                 src/render/backdrop.c src/render/lighting.c src/render/paint.c \
-                src/render/text.c $(DRAW_SRC) $(SPRITE_SRC)
+                src/render/text.c $(DRAW_SRC) $(SPRITE_SRC) $(ROOM_SRC)
 
 # The key bindings are data that needs only SDL's scancode header, so the tests
 # can cover them without linking SDL.
@@ -93,10 +97,10 @@ DUMP_SRC  := tools/dump_level.c $(ENGINE_SRC)
 SDLTEST_WRAPS := SDL_Init SDL_InitSubSystem SDL_CreateWindow SDL_CreateRenderer \
     SDL_CreateRGBSurfaceWithFormat SDL_CreateTextureFromSurface SDL_CreateTexture SDL_UpdateTexture \
     SDL_calloc malloc calloc SDL_OpenAudioDevice SDL_CreateThread SDL_GetBasePath \
-    mini_bernie_paint menu_init menu_art_create worldmap_art_create worldmap_init game_init game_init_stage \
+    mini_bernie_paint menu_init menu_art_create worldmap_art_create worldmap_init game_init game_init_stage game_init_room \
     sprites_create audio_init save_store world_get stage_at SDL_GetPerformanceCounter SDL_Delay \
-    SDL_GetKeyboardState SDL_RenderPresent game_update SDL_GetRendererOutputSize
-SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_map_draw.c tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
+    SDL_GetKeyboardState SDL_RenderPresent game_update carry_apply SDL_GetRendererOutputSize
+SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c src/sound/music.c $(VOICE_SRC) src/core/rng.c
 
 comma := ,
@@ -111,7 +115,7 @@ SDLTEST_BIN := $(BUILD)/run-sdl-tests
 SEED       ?= 1
 DIFFICULTY ?= 0.5
 
-.PHONY: all gate run test sdltest shots sounds dump coverage cov-run clean
+.PHONY: all gate run room test sdltest shots sounds dump coverage cov-run clean
 all: $(APP_BIN) gate
 
 # The rule made a build failure: a game that does not pass all its tests, or does not have every
@@ -122,6 +126,11 @@ gate: $(APP_BIN)
 
 run: all
 	./$(APP_BIN)
+
+# A room of the house, for iterating on its design: the plain build (no gate), straight into the room.
+ROOM ?= living-room
+room: $(APP_BIN)
+	./$(APP_BIN) --room $(ROOM)
 
 test: $(TEST_BIN)
 	./$(TEST_BIN)

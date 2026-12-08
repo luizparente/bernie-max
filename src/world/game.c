@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "core/config.h"
+#include "world/carry.h"
 #include "world/game_coins.h"
 #include "world/game_fall.h"
 #include "world/game_penguins.h"
@@ -11,6 +12,7 @@
 #include "world/game_snowballs.h"
 #include "world/game_stage_clear.h"
 #include "world/levels.h"
+#include "world/house.h"
 #include "world/stage.h"
 
 /* How far below the map Bernie may fall before it counts as a death. */
@@ -115,6 +117,26 @@ bool game_init_test_room(Game *game, int view_w)
     return true;
 }
 
+bool game_init_room(Game *game, int view_w, HouseRoom room)
+{
+    if (game == NULL) {
+        return false;
+    }
+    memset(game, 0, sizeof *game);
+    game->view_w = view_w;
+    if (!house_room_load(room, &game->map, &game->spawn)) {
+        return false;
+    }
+    game->indoors = true;
+    game->room = room;
+    penguins_clear(&game->penguins);
+    canes_clear(&game->canes);
+    snowmen_clear(&game->snowmen);
+    trees_clear(&game->trees);
+    reset_run(game);
+    return true;
+}
+
 void game_init_blank(Game *game, int view_w, TileMap *map, Vec2 spawn)
 {
     if (game == NULL) {
@@ -159,6 +181,7 @@ int game_respawn_seconds(const Game *game)
 static void handle_goal(Game *game)
 {
     const uint32_t current = game->seed;
+    const Carry carry = carry_of(game);         /* he keeps his money and what is in his hand */
 
     game->levels_completed++;
     game->seed = level_next_seed(current);
@@ -167,6 +190,7 @@ static void handle_goal(Game *game)
         (void)load_generated_level(game);
     }
     reset_run(game);
+    carry_apply(game, &carry);
 }
 
 void game_update(Game *game, const Input *input)

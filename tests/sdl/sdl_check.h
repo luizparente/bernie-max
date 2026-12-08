@@ -26,5 +26,11 @@ void test_draw_states(void);
 void test_the_art_that_is_wrong(void);
 void test_the_screens_that_fail_to_build(void);
 void test_the_map_drawn_in_every_state(void);
+void test_the_room_drawn(void);
+void test_room_staircase_drawn(void);
+void test_room_upper_staircase_drawn(void);
+void test_room_bedroom_drawn(void);
+void test_room_playroom_drawn(void);
+void test_room_kitchen_drawn(void);
 
 #endif /* BERNIE_TEST_SDL_CHECK_H */

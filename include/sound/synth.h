@@ -39,6 +39,7 @@ typedef enum SoundId {
     SOUND_COUNTDOWN,        /* a short, clean arcade bleep: one for each number counted down */
     SOUND_COIN,             /* a coin taken: a bright rising two-note "bling", after Sonic's rings */
     SOUND_STAGE_CLEAR,      /* a stage won: a rising arcade fanfare ending on a held high C */
+    SOUND_ROOM_SHIFT,       /* from one room of the house into the next: a mild rising "whoosh-bip" */
     SOUND_COUNT
 } SoundId;
 

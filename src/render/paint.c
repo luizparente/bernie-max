@@ -118,3 +118,57 @@ uint32_t hash2(int x, int y, uint32_t salt)
     return rng_hash((uint32_t)x * 73856093u ^ (uint32_t)y * 19349663u ^
                     rng_hash(salt));
 }
+
+/* An outline pixel is written with this alpha while the pass runs, so it never counts as paint. */
+#define OUTLINE_MARK 254
+
+static bool is_painted(const SDL_Surface *s, int x, int y, uint32_t *rgb)
+{
+    int alpha = 0;
+    return paint_get(s, x, y, rgb, &alpha) && alpha != 0 && alpha != OUTLINE_MARK;
+}
+
+void paint_outline(SDL_Surface *s, SDL_Rect r, uint32_t ink, int strength)
+{
+    static const int k_dx[4] = { 0, 1, 0, -1 };
+    static const int k_dy[4] = { -1, 0, 1, 0 };
+    for (int y = r.y; y < r.y + r.h; y++) {
+        for (int x = r.x; x < r.x + r.w; x++) {
+            uint32_t own;
+            if (is_painted(s, x, y, &own)) {
+                continue;
+            }
+            int sr = 0;
+            int sg = 0;
+            int sb = 0;
+            int n = 0;
+            for (int d = 0; d < 4; d++) {
+                const int nx = x + k_dx[d];
+                const int ny = y + k_dy[d];
+                uint32_t other;
+                if (nx < r.x || ny < r.y || nx >= r.x + r.w || ny >= r.y + r.h ||
+                    !is_painted(s, nx, ny, &other)) {
+                    continue;
+                }
+                sr += rgb_r(other);
+                sg += rgb_g(other);
+                sb += rgb_b(other);
+                n++;
+            }
+            if (n > 0) {
+                const uint32_t avg = ((uint32_t)(sr / n) << 16) | ((uint32_t)(sg / n) << 8) |
+                                     (uint32_t)(sb / n);
+                paint_put(s, x, y, rgb_mix(avg, ink, strength), OUTLINE_MARK);
+            }
+        }
+    }
+    for (int y = r.y; y < r.y + r.h; y++) {         /* the outline is paint now */
+        for (int x = r.x; x < r.x + r.w; x++) {
+            uint32_t rgb;
+            int alpha;
+            if (paint_get(s, x, y, &rgb, &alpha) && alpha == OUTLINE_MARK) {
+                paint_put(s, x, y, rgb, 255);
+            }
+        }
+    }
+}

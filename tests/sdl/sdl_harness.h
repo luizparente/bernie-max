@@ -15,6 +15,8 @@
 
 #include <SDL.h>
 
+#include "world/carry.h"
+
 /* ---- Failures ------------------------------------------------------------------------- */
 
 typedef enum Fault {
@@ -38,6 +40,7 @@ typedef enum Fault {
     FAULT_WORLDMAP_INIT,
     FAULT_GAME_INIT,
     FAULT_GAME_INIT_STAGE,
+    FAULT_GAME_INIT_ROOM,
     FAULT_SPRITES_CREATE,
     FAULT_AUDIO_INIT,
     FAULT_SAVE_STORE,
@@ -73,7 +76,10 @@ typedef enum StepKind {
     STEP_QUIT,          /* the window is closed */
     STEP_KEY_EVENT,     /* arg: a scancode: a key pressed (an event) that the game has no use for */
     STEP_STALL,         /* the game is held up for a second (a window drag, a breakpoint) */
-    STEP_TELEPORT       /* Bernie is put at the goal pole of the level he is in */
+    STEP_TELEPORT,      /* Bernie is put at the goal pole of the level he is in */
+    STEP_GIVE_MONEY,    /* arg: dollars he finds in the level he is in */
+    STEP_GIVE_CANE,     /* a worn cane (3 hits left) is put in his hand */
+    STEP_GIVE_BOOMERANG /* the golden boomerang is put in his hand, in the air */
 } StepKind;
 
 typedef struct Step {
@@ -91,6 +97,13 @@ typedef struct Step {
 void script_set(const Step *steps, int count, int limit);
 int script_frame(void);
 int script_overran(void);
+
+/*
+ * What main.c gave Bernie, one entry per time it did (game.c's next-level included), since
+ * script_set(): the money, cane and boomerang he started the level with.
+ */
+int carry_log_count(void);
+Carry carry_log_at(int index);
 
 /* A real wait (the game's own SDL_Delay is a no-op here): for the audio thread to run. */
 void real_delay(unsigned ms);

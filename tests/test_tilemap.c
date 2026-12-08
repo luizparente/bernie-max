@@ -139,6 +139,32 @@ static void test_snowy_surfaces(void)
     tilemap_free(&map);
 }
 
+/* A shelf is a tile of its own: not solid for anything that asks, but a floor from above (see physics.h). */
+static void test_a_shelf_is_a_one_way_tile(void)
+{
+    static const char *const rows[] = { "....", ".P==", "####" };
+    TileMap map;
+    Vec2 spawn;
+    CHECK(tilemap_load_ascii(&map, rows, 3, &spawn));
+    CHECK(tilemap_get(&map, 2, 1) == TILE_SHELF && tilemap_get(&map, 3, 1) == TILE_SHELF);
+    CHECK(tile_type_is_one_way(TILE_SHELF) && !tile_type_is_one_way(TILE_GROUND) && !tile_type_is_one_way(TILE_LADDER));
+    CHECK(!tile_type_is_one_way((TileType)-1) && !tile_type_is_one_way(TILE_TYPE_COUNT));
+    CHECK(!tile_type_is_solid(TILE_SHELF) && !tile_type_is_breakable(TILE_SHELF));
+    CHECK(!tilemap_is_solid(&map, 2, 1) && !tilemap_is_snowy(&map, 2, 1));
+    CHECK(!tilemap_rect_is_blocked(&map, (Rect){ 2.0f * TILE_SIZE, 1.0f * TILE_SIZE, 8.0f, 8.0f }));
+    /* It holds a body up from above: solid ground does, a shelf does, the open air does not, a side wall does. */
+    CHECK(tilemap_is_support(&map, 2, 1) && tilemap_is_support(&map, 0, 2) && !tilemap_is_support(&map, 1, 1));
+    CHECK(tilemap_is_support(&map, -1, 0) && tilemap_is_support(&map, 4, 0));
+    /* A landing seen coming: the shelf counts only while its top is not above the rect's top edge (not once passed). */
+    const float top = 1.0f * TILE_SIZE;
+    CHECK(tilemap_rect_has_support(&map, (Rect){ 2.0f * TILE_SIZE, top - 4.0f, 8.0f, 8.0f }));       /* feet above it */
+    CHECK(tilemap_rect_has_support(&map, (Rect){ 2.0f * TILE_SIZE, top, 8.0f, 8.0f }));             /* feet on it */
+    CHECK(!tilemap_rect_has_support(&map, (Rect){ 2.0f * TILE_SIZE, top + 4.0f, 8.0f, 4.0f }));      /* already inside it */
+    CHECK(tilemap_rect_has_support(&map, (Rect){ 2.0f * TILE_SIZE, top + 4.0f, 8.0f, 20.0f }));     /* ...but the ground is below */
+    CHECK(!tilemap_rect_has_support(&map, (Rect){ 0.0f, 0.0f, 8.0f, 8.0f }));
+    tilemap_free(&map);
+}
+
 static void test_a_map_with_no_size_is_refused(void)
 {
     TileMap map;
@@ -157,5 +183,6 @@ void test_tilemap(void)
     test_rect_queries();
     test_breaking();
     test_snowy_surfaces();
+    test_a_shelf_is_a_one_way_tile();
     test_a_map_with_no_size_is_refused();
 }

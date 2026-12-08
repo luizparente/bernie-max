@@ -568,6 +568,36 @@ static void stand_before_the_pole(Game *game)
                                     game->player.body.size.y };
 }
 
+static void test_what_he_carries_goes_with_him_to_the_next_level(void)
+{
+    const LevelParams params = level_params_for_difficulty(0.5f);
+    Game game;
+    CHECK(game_init(&game, VIEW_W, 21, &params));
+    game.money = 9;
+    game.player.sword_hits = 3;                         /* a worn cane in hand */
+    game.boomerang_item.active = true;
+    stand_before_the_pole(&game);
+    CHECK(tick_until_up(&game, BUTTON_RIGHT, &game.levels_completed, 30));
+    CHECK(game.money == 9);
+    CHECK(game.player.sword_hits == 3);                 /* still wielding it, as worn as it was */
+    CHECK(game.boomerang_item.active);                  /* the new level's own boomerang stands */
+
+    /* The golden boomerang, thrown and still in the air, comes back to his hand. */
+    game.boomerang_item.active = false;
+    game.player.sword_hits = 0;
+    game.player.has_boomerang = true;
+    game.player.boomerang.flying = true;
+    game.player.boomerang.pos = (Vec2){ 50.0f, 50.0f };
+    game.player.boom_active = true;
+    stand_before_the_pole(&game);
+    CHECK(tick_until_up(&game, BUTTON_RIGHT, &game.levels_completed, 30));
+    CHECK(game.levels_completed == 2);
+    CHECK(player_boomerang_in_hand(&game.player));
+    CHECK(!game.boomerang_item.active);                 /* it is his: the level's own is not a second one */
+    CHECK(!game.player.boom_active);
+    game_free(&game);
+}
+
 static void test_a_stage_is_one_level_of_its_kind_and_does_not_start_another(void)
 {
     const StageList list = stage_list();
@@ -761,6 +791,7 @@ void test_game(void)
     test_a_coin_that_is_high_above_him_stays_where_it_is();
     test_money_and_coins_go_on_through_a_fall_and_money_through_a_level();
     test_reaching_the_goal_starts_a_different_level();
+    test_what_he_carries_goes_with_him_to_the_next_level();
     test_the_test_room_has_no_goal_and_brings_him_back();
     test_distant_snowballs_are_removed();
     test_a_stage_is_one_level_of_its_kind_and_does_not_start_another();

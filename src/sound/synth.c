@@ -12,6 +12,7 @@
 #include "sound/voice_cane_throw.h"
 #include "sound/voice_coin.h"
 #include "sound/voice_countdown.h"
+#include "sound/voice_room_shift.h"
 #include "sound/voice_hurt.h"
 #include "sound/voice_jump.h"
 #include "sound/voice_penguin_banish.h"
@@ -59,7 +60,8 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_BOOMERANG_WHIRR] = { 0.80f, 0.50f, 26u, voice_boomerang_whirr, true },
     [SOUND_COUNTDOWN]     = { 0.13f, 0.40f, 27u, voice_countdown, false },
     [SOUND_COIN]          = { 0.42f, 0.52f, 28u, voice_coin, false },
-    [SOUND_STAGE_CLEAR]   = { 1.90f, 0.62f, 29u, voice_stage_clear, false }
+    [SOUND_STAGE_CLEAR]   = { 1.90f, 0.62f, 29u, voice_stage_clear, false },
+    [SOUND_ROOM_SHIFT]    = { 0.34f, 0.40f, 30u, voice_room_shift, false }
 };
 
 static bool known(SoundId id)

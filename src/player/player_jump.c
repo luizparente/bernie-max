@@ -20,7 +20,7 @@ static bool landing_imminent(const Player *player, const TileMap *map)
     const Rect below = { player->body.pos.x, player_feet_y(player),
                          player->body.size.x,
                          vy * t + 0.5f * GRAVITY * t * t };
-    return tilemap_rect_is_blocked(map, below);
+    return tilemap_rect_has_support(map, below);
 }
 
 /* A second press in the air, once per jump, starts the somersault. */

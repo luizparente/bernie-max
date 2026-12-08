@@ -68,6 +68,20 @@ The boomerang sits beside a snowman. Canes, trees and penguins are on the ground
 | tile art | `src/render/sprite_tiles.c`, `include/presentation/tilestyle.h` |
 | level tests | `tests/test_levelgen.c`, `tests/test_tree.c`, `tests/test_levels.c` |
 
+## The house (hand-made rooms): see the `interior-design` skill
+
+The rooms, their pieces, scale, one-way platforms, narrow rooms, the foreground layer and the `--room all` links are covered there; the paragraph
+below is the first room, kept for its history.
+
+## The living room (hand-made, 2026-12-07, design in progress)
+
+Not generated: `world/livingroom.c` holds the solid blocks (ASCII) and `k_pieces`, the list of what stands where (pixels, back to front);
+`render/room_art.c` paints every piece with its own `room_<thing>.c` painter into one 1024x224 texture; `draw_room.c` shows it and blinks
+the lights. Use `--living-room` / `make room` to start in it. The look is a flat platformer view of the user's real room (two photos), in the
+game's style; Bernie is toy-sized, so furniture is platforms (tile-aligned: a seat 2 tiles up, the table 4 up). Keep the art and the blocks in
+agreement (`tests/test_livingroom.c`), keep the walk from the window to the door possible for a bot that only runs and jumps, and look at
+`35_room_*` after every change (`SDL_VIDEODRIVER=dummy ./build/render-shots build/room room`).
+
 ## Coverage (project rule: 100%, new code included)
 
 New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every generator part and every parameter extreme (weights 0, empty ranges, edge of world) is run by `test_levelgen.c` / `test_game.c`.

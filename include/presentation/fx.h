@@ -115,6 +115,8 @@ typedef struct Fx {
     BernieAnim bernie;                  /* his frame and his scarf */
     SnowmanScarf snow_scarves[MAX_SNOWMEN];   /* by snowman index */
     float time;                         /* seconds since the effects began */
+    bool front_over_him;                /* indoors: what stands in front of him (ROOM_FRONT: a banister) is drawn over him, because he is up
+                                         * on the steps (Player.on_steps); on the floor it is behind him (see fx_front_layer.h) */
     int view_w;
     Rng rng;
     Flake flakes[FX_MAX_FLAKES];

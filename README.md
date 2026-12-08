@@ -13,6 +13,7 @@ Requires a C11 compiler, `make`, `pkg-config` and SDL2 development files.
 make              # build, then the gate: fails unless every unit test passes and coverage is 100% (about 5 minutes)
 make build/bernie-max   # only build the game (no gate)
 make run          # the same build and gate, then play
+make room         # build (no gate) and start straight in a room of the house (ROOM=living-room|staircase|upper-staircase|bedroom|playroom|kitchen|all)
 make test         # engine unit tests (headless, no display needed)
 make shots        # render reference screenshots to build/shots/*.bmp
 make sounds       # write every sound effect and the soundtrack as WAVs to build/sounds/
@@ -27,6 +28,10 @@ The game opens on its **start menu** (see below). `./build/bernie-max --seed N
 demanding, default 0.5) once START GAME is chosen; add `--no-menu` to skip the
 menu and play at once. Without `--seed` every run is different. Each level's
 seed is printed when it starts, so a good one can be replayed.
+
+`--room KEY` skips the menu and the map and starts in a **room of the house** (`living-room`, `staircase`,
+`upper-staircase`, `bedroom`, `playroom` or `kitchen`; see "The house", a design in progress): it is also
+`make room ROOM=KEY`. `--living-room` is the same as `--room living-room`.
 
 START GAME opens the **world map** (see "The world map") unless it is switched
 off: `--no-map` for one run, `--map` to force it, or the `"world_map"` setting in
@@ -253,6 +258,9 @@ world/         the level and the simulation that runs it
   tilemap.[ch]   tile grid, ASCII level loader, collision queries
   physics.[ch]   Body + physics_move() tile collision
   levels.[ch]    the hand-made test room, built to any width
+  house.[ch]     the house: the list of rooms (HouseRoom) and how to ask for one (key, pieces, solid blocks); roompiece.h what a piece is (kind, box, design size)
+  livingroom.[ch], room_<name>.[ch] (staircase, upper_staircase, bedroom, playroom, kitchen): one room each as DATA: its solid blocks (ASCII), where Bernie starts, the pieces that stand in it
+  carry.[ch]     what he takes from one level or stage to the next: his money, the cane in his hand (with its hits left), the golden boomerang
   levelgen.[ch]  random level generator: the sequence and the public API (levelgen.h)
   level_builder.[ch]   the Builder (map, parameters, own random stream, column) and layout constants
   level_hazards.[ch]   pits, steps, blocks, bars, flat stretches with floating bricks
@@ -326,7 +334,12 @@ render/        drawing (SDL2)
   render_worldmap.[ch] draws the world map (land, sea, roads, props and markers sorted by their feet, mini Bernie, caption)
   backdrop.[ch]  sky, stars, aurora, parallax scenery
   lighting.[ch]  dithered glows and the vignette
-  paint.[ch]     pixel painting helpers: colour mixing, Bayer dithering
+  paint.[ch]     pixel painting helpers: colour mixing, Bayer dithering, the outline pass
+  room_art.[ch]  a room of the house painted whole (one texture each) from its pieces; room_pen.[ch] the pen and the blinking lights; room_colors.h the palette;
+                 room_<thing>.c one painter per piece (wall, floor, ceiling_light, window, wreath, picture, plate, lamp, rug, shadow, chair_front, tree, sofa, pillow,
+                 plush, basket, gift, chair_side, table, runner, cup, papers, vase, bench, door), declared together in room_painters.h;
+                 room_<name>_art.c + room_<name>_<thing>.c the painters of one of the other rooms (its own kinds, `ROOM_KIND_<NAME>` + n, declared in room_<name>_painters.h)
+  draw_room.[ch] draws that picture for the camera's view, and blinks the window's string of lights and the tree's
   text.[ch]      draws the bitmap font: outline, shaded face, extrusion
 platform/      the machine (SDL2)
   platform.[ch]  window, event loop, keyboard -> buttons
@@ -601,6 +614,60 @@ Enter, Space, Z, X, J, Ctrl or Alt choose with the pickup chime.
   `90_menu_*` (every entry, mid-hop, the controls page, at 1920x1080 and at the
   narrowest 256 px).
 
+### The living room (design in progress)
+
+The first stage actually begins in a living room: the user's own, from two photographs of it (one a continuation of the
+other), joined into one wider room and redrawn as a **flat, classic platformer view**, in the game's own style (the same
+outlines in a dark shade of their colours, the same dithered light, the same limited palette), not a realistic or
+isometric one. Where in the game it finally goes is still to be decided, so for now it is the whole game: `./build/bernie-max
+--living-room` (or `make room`) starts in it; nothing else knows about it but `Game.indoors` + `Game.room`, which tell the renderer to draw the room
+instead of the night sky and the snow tiles.
+
+From left to right (a plan in `include/world/livingroom.h`, 64 tiles = 1024 px wide, the widest screen): the wide window (twice its first width) with pale curtains,
+two swags of blinking lights and the snowy night outside, a wreath above it, the wicker basket with the purple blanket, the tall black
+floor lamp with three heads, the dark leather sofa with its four pillows (cream cable-knit, HO HO HO under a Santa hat, a snowy house,
+plain cream) and the plush doll, the presents, the slim tree (red, gold and green baubles, blue/yellow/red lights that blink, a silver
+star, a white skirt), a light switch and a socket, the dining table with its plaid runner, two red cups, papers and the vase of red
+flowers, the bench, four black chairs, the framed winter picture above the table (a snowy village in a pewter frame with a cream mat, after the user's photo IMG_4739), the grey rugs on the planked floor, and **one** wide barn door unit on its rail at the right (two leaves meeting at a single seam, their pulls in the middle; one outline, one rail). **The tree is 50% bigger** (2026-12-07: drawn 72x164 instead of 48x109, base centred at x 370; its lights are a denser grid, `LIGHT_COLS` 6 and `LIGHT_ROWS` 27, `LIGHTS_END` 144, the star's glow stays the same size). Eight recessed ceiling lights throw warm pools down the grey wall.
+
+**Scale:** Bernie (22 px) is small in a room a screen tall (224 px), so the furniture is drawn at about two thirds of the size a real living
+room would have (a door 103 px instead of 154; the user's choice, 2026-12-07: "about 65%", it need not be human scale, only not so far off). Each piece
+has the size its painter lays it out at (`dw` x `dh`, the original design) and the smaller size it has in the room (`w` x `h`); the pen
+(`room_pen.c`) maps the one into the other by the corners of every shape, so edges stay crisp and shading is made at the final size. What he stands on
+is made of 16 px tiles, so the heights that matter are whole tiles: a seat (the sofa's, the chairs') is 2 tiles up, the table top 3, the presents 1 and 2. The path from the
+window to the door is the sofa, the presents, up a chair to the table, along it, down the other chair; the solid blocks are the ASCII in `livingroom.c` and the pieces
+are painted exactly where they stand (`test_livingroom.c` checks it, and that a bot that only runs and jumps reaches the door). **Smaller dining set (2026-12-07):** the chairs and the table (and what is on them) were made a fifth smaller. A table 38 px tall has its top between two rows of
+tiles, so the dining set stands 8 px nearer the viewer, on the floor strip below the line he walks on (its feet at y 200): its tops fall on tiles (the table's at 2 up, the
+seats' at 1 up), and he ducks under the table. The chairs are still 2 tiles wide (32 px), as their seats are made of 2 tiles. The sofa's arms stand 20% higher than they were; its seat is where it was.
+**Lights:** the baked picture holds the unlit bulbs; `draw_room.c` lights them on top in four states (off, dim, on, peak) that follow a wave running through the string (`pen_light`),
+and draws the tree's star as a `pen_glow`: a heart, two dithered rings and four rays in a colour that cycles. `35_room_f_lights_*` are three moments of it.
+
+**Painting:** each piece is its own painter (`room_<thing>.c`), outlined on its own
+surface, back to front in the order of `k_pieces`; light and shadow are quantised bands, dithered. `make shots` writes `35_room_*`
+(`pano`: the whole room at 2x, then Bernie at the window, the sofa, the tree, the table, the door at 1920x1080); `SDL_VIDEODRIVER=dummy
+./build/render-shots build/room room living-room` writes only those, quickly (without the key: every room's).
+
+### The house (design in progress)
+
+**`make room ROOM=all` (`--room all`): the rooms linked** (2026-12-08, `world/housewalk.[ch]`, `world/game_enter.c`). He starts in the staircase; pushing against a side wall that leads on, or Up in front of a door, fades the screen out to black (a Bayer-dithered fade in 8 steps, `HOUSEWALK_FADE_SECONDS` = 0.32 s each way, `render/draw_transition.c`), builds the next room and fades back in, with a soft "whoosh-bip" (`SOUND_ROOM_SHIFT`) at the darkest moment. Money, the cane and the boomerang go with him (`Carry`). The links are the table `k_exits` in `housewalk.c` (the user's own wiring, with the side he appears on explicit in every row):
+- ground floor: kitchen <-> living room <-> staircase. Leaving the staircase's right edge **on the floor** he appears at the living room's **right** edge; leaving the living room's left he appears at the kitchen's **left** (the user: "follow my answers literally": the same side glues to the same side, and the living room's right edge leads back to the staircase's right edge); the kitchen's other end is the tail.
+- upstairs: the staircase's right edge **up on the gallery** -> upper-staircase (in by its left); its left leads back to the gallery's right end; its right -> playroom (in by its left, the tail); Up in front of the bedroom doorway on the landing enters the bedroom (at its start) and Up in front of the bedroom's doorway comes out in front of the landing's. Those upstairs sides are my judgement (out of the right, in at the left): flip a row's `enter` if it should be otherwise.
+- Keys held through the fade count (the user, 2026-12-08: "I have to press them again for the triggers to kick in"): a side leads out as soon as the fade is over and he is leaning on it, however long ago he pressed the key, and Up at a doorway is a *held* key too. Two safeguards against going straight back (the user: "only in those transitions where Bernie starts the next scene on the same side of the screen that he was in"): a link that arrives on the side he left by (the ground floor's) makes that side wait for its key to be let go once, or he would bounce between the two rooms; and coming out of a door with Up still held does not take him straight back in. Every other link (the upstairs ones) is open at once, so the far wall of a room crossed holding one key leads on at the first touch. The one-room modes (`--room KEY`) have no links.
+- Up is a new key use only at those two doors (it is already the climb/jump key).
+
+**One-way tile** (2026-12-08, `TILE_SHELF`, '=' in the ASCII maps): solid only from above: he lands on it falling onto it, and passes through it going up, sideways or from below; penguins, snowballs, the camera and the level generator ignore it (only `physics_move` treats it as a floor). Used by the kitchen counter and the staircase's steps and gallery.
+
+**The staircase** (2026-12-08): the steps and the gallery are one-way tiles (`TILE_SHELF`), so the floor under the stairs is free: he can walk the whole room on the floor to its right end (the way on to the living room); a jump from the floor at the entrance (under steps 1-3, or a forward jump over them) lands him on a step and he hops up to the gallery; jumping elsewhere (in front of the entrance, or under the higher steps) does nothing. The banisters are drawn over him only while he stands up on the stairs (`fx.front_over_him`, `fx_front_layer.c`, `ROOM_FRONT_FEET_Y`); on the floor they are behind him.
+
+Besides the living room, five more rooms of the user's home were recreated from photographs (2026-12-07), each a flat platformer room at the **same scale** as the living room (a door 103 px tall, tile-aligned heights), **tidied** (the user: "some of these rooms are a mess": no toys on the floor, no laundry, a made bed...), each playable on its own for feedback (`make room ROOM=<key>`; they will be stitched together later). A room is data in `src/world/room_<name>.c` (ASCII solids + pieces), registered in `house.c`; its painters are `src/render/room_<name>_*.c` (one per thing, kinds from `ROOM_KIND_<NAME>`, table in `room_<name>_art.c`); `tools/room_views_<name>.h` lists its screenshot views (`36_staircase_*` ... `40_kitchen_*`). Each has a bot test: a player who only runs and jumps reaches its exit.
+- **staircase** (entrance hall, 608 px wide): the white front door with a ribbed-glass sidelight on **each** side (one casing; its black lever is at the door's left, user 2026-12-08), one big black mat on the diamond tiles, the pinwheel picture, a rustic dresser with a bag and a plant (scenery: he walks in front of it, cannot climb it), a folded gate, then 8 carpeted oak steps up (1 tile each, from the floor) to a gallery; the banisters (stairs and gallery) are drawn **in front of Bernie** (`ROOM_FRONT`, see below); the gallery banister runs on to the right edge and off the scene; the big white six-panel door sits 25 px from where the stairs end (decor); exit = the far right end of the gallery (`STAIRCASE_EXIT_X`; the lit doorway there was removed, user round 4). The room starts 44 px before the front door and ends 52 px after the big door.
+- **upper-staircase** (the landing, 320 px wide, flat): warm beige wall, three black wire-cage pendants with blinking warm bulbs, the user's sunset-and-wagon picture (IMG_4740), the bedroom doorway on the left with the white door open, a white door, and it ends right at the second light switch (user: "cut the scene right at the switch, no need for a second door"); no banister, no gates, no stool or console, no platforms, no second doorway (user: "too much walking"). He starts at the far left; the exit is the room's right end.
+- **bedroom** (752 px wide): grey-taupe wall, a **double door** at the left (both leaves open, each toward its own side, the landing between them), white crib, white platform bed with a diamond duvet, cushions and a folded peach throw, a shelf of little houses over the bed, a black bedside table, the night window hanging on the wall with a sheer curtain on **each** side, with sharp, straight edges and straight pleats (no dither, no wobble: user 2026-12-08; no radiator cover under it any more); the furniture starts 44 px after the door; route crib rail (2) -> bed (2) -> table (3) -> floor in front of the window (the exit); the shelf is an optional ledge.
+- **playroom**: polka-dot wall decals, a ceiling fan with four glowing bulbs, the night window with curtains, a blinking string of Christmas lights across it with five shiny stars hanging on threads (two with the colourful glow) and a Santa Claus sticker on the glass (2026-12-08; two pieces drawn over the window, `room_playroom_window_lights.c` / `_sticker.c`), a rainbow arch over a cubby unit with coloured bins, a plush pile, the play kitchen, the toy piano, a dolls' house, a robot, a fire truck, a block pyramid; the toys are the steps; exit = a white door (an addition). The racetrack and loose toys were left out as clutter.
+- **kitchen** (656 px wide): white arched-panel cabinets starting at the very left edge, grey stone backsplash, black sink set flat in the counter (no visible inside) with a gooseneck faucet; the wall cabinets run unbroken from the left edge to the tall pantry, dishwasher, air fryer, coffee maker, blender, and the sliding glass door at the right (dark reflection of another kitchen on one pane, the snowy night through the open one) as the exit, 20 px before the end of the room. **He walks on the floor in front of the base cabinets** (scenery) and can also jump up through the counter onto it: it is a one-way tile row (`TILE_SHELF`, '=': solid only from above, 3 tiles = 48 px up; the jump is 50.4 px) so there is no head bump; he walks off its right end; a tall pantry cabinet (arched top door, a floor-length door below) stands behind the wooden learning tower, which he must jump over (it is solid from the floor to its platform). No fridge or bin any more.
+
+**Rooms narrower than the screen and what is in front of him** (2026-12-07): a room may end where its walls do: it is at least 256 px wide, and one narrower than the screen is centred with black on both sides (`draw_room` shifts the picture in; side walls are drawn only outdoors). A `RoomPiece` with `front` set (`ROOM_FRONT(...)`) is painted in a second picture (`RoomArt.front`, transparent where nothing is) that `draw_room_front` draws after Bernie and his things, so he walks behind it (the staircase's banisters). These rooms are fixed hand-made scenes: nothing in them is random.
+
 ### The world map
 
 START GAME opens a **map** to choose the level to play, in the spirit of Super Mario
@@ -720,7 +787,7 @@ or cane, the boomerang, a somersault landing) throws out a random number of
   `COIN_VALUE` ($1) toward his money straight away, whatever he is doing and
   whatever he holds. Not within `COIN_PICKUP_DELAY` (0.35 s) of leaving the
   present, so the burst is seen. Money is kept through falls into pits and from
-  level to level; the coins are not (a new level starts with none; a fall does
+  level to level (and, with the map, from stage to stage and back: see "What he carries" below); the coins are not (a new level starts with none; a fall does
   not touch them).
 - **The counter:** `$ <amount>`, top-right of the screen, in the same 5x7
   arcade digits as the countdown, at their native size (`HUD_SCALE` 1: 7 px
@@ -750,6 +817,13 @@ or cane, the boomerang, a somersault landing) throws out a random number of
 - **In the code:** `debris_burst_tile` also writes where a present broke into a
   small log (`debris_take_present_breaks`), which `game_update` empties each tick
   into `coins_burst`; no breaker needs to know about coins.
+
+**What he carries** (2026-12-07, "do not reset Bernie's money or items he's carrying upon navigating through the map"): money, the cane in his hand
+(with its hits left) and the golden boomerang go with him from stage to stage, back to the map and into the next stage or the same one again (also through the
+pause menu's MAP), and from level to level in the endless run (`carry.[ch]`: `carry_of` reads it from a game, `carry_apply` gives it to the next; `main.c` keeps one
+`Carry` for the map session). Position, timers, snowballs and canes in flight, coins on the ground and the level's own canes stay behind; a cane already thrown is gone; a boomerang in
+the air comes back to his hand. The golden boomerang is one item: while it is his, the new level's own is not standing (it is again if he loses his in a pit). A pit still
+costs him the cane or the boomerang, not the money. It lives for the session only (not in the save file); MAIN MENU then START starts empty-handed.
 
 ### Evil penguins
 

@@ -18,7 +18,7 @@ void draw_shadow_under(SDL_Renderer *renderer, const SpriteSheet *sheet,
     const int col = (int)floorf(feet_x / (float)TILE_SIZE);
 
     int row = (int)floorf(feet_y / (float)TILE_SIZE);
-    while (row < map->rows && !tilemap_is_solid(map, col, row)) {
+    while (row < map->rows && !tilemap_is_support(map, col, row)) {
         row++;
     }
     const float distance = (float)(row * TILE_SIZE) - feet_y;
@@ -34,10 +34,10 @@ void draw_shadow_under(SDL_Renderer *renderer, const SpriteSheet *sheet,
     /* The solid run of floor under him, at most one tile either side. */
     int lo_col = col;
     int hi_col = col;
-    while (lo_col > col - 1 && tilemap_is_solid(map, lo_col - 1, row)) {
+    while (lo_col > col - 1 && tilemap_is_support(map, lo_col - 1, row)) {
         lo_col--;
     }
-    while (hi_col < col + 1 && tilemap_is_solid(map, hi_col + 1, row)) {
+    while (hi_col < col + 1 && tilemap_is_support(map, hi_col + 1, row)) {
         hi_col++;
     }
     const int lo = origin_x + lo_col * TILE_SIZE;

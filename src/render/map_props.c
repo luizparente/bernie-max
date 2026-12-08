@@ -711,63 +711,12 @@ int map_props_layout(MapPropRect rects[MAP_PROP_COUNT])
 
 #define OUTLINE_INK 0x0b1232u
 
-/*
- * The outline: every empty pixel touching a painted one (not diagonally) takes a
- * very dark shade of what it touches, so each prop is drawn round in its own
- * colours instead of one flat black.
- */
-static void outline(SDL_Surface *s, MapPropRect r)
-{
-    /* Read the cell first: an outline pixel must not count as paint for its neighbours. */
-    enum { CELL_MAX_W = 40, CELL_MAX_H = 40 };
-    uint32_t colour[CELL_MAX_H][CELL_MAX_W];
-    bool painted[CELL_MAX_H][CELL_MAX_W];
-    if (r.w > CELL_MAX_W || r.h > CELL_MAX_H) {
-        return;
-    }
-    for (int y = 0; y < r.h; y++) {
-        for (int x = 0; x < r.w; x++) {
-            int alpha = 0;
-            colour[y][x] = 0;
-            painted[y][x] = paint_get(s, r.x + x, r.y + y, &colour[y][x], &alpha) && alpha != 0;
-        }
-    }
-    static const int k_dx[4] = { 0, 1, 0, -1 };
-    static const int k_dy[4] = { -1, 0, 1, 0 };
-    for (int y = 0; y < r.h; y++) {
-        for (int x = 0; x < r.w; x++) {
-            if (painted[y][x]) {
-                continue;
-            }
-            int sr = 0;
-            int sg = 0;
-            int sb = 0;
-            int n = 0;
-            for (int d = 0; d < 4; d++) {
-                const int nx = x + k_dx[d];
-                const int ny = y + k_dy[d];
-                if (nx < 0 || ny < 0 || nx >= r.w || ny >= r.h || !painted[ny][nx]) {
-                    continue;
-                }
-                sr += rgb_r(colour[ny][nx]);
-                sg += rgb_g(colour[ny][nx]);
-                sb += rgb_b(colour[ny][nx]);
-                n++;
-            }
-            if (n > 0) {
-                const uint32_t avg = ((uint32_t)(sr / n) << 16) | ((uint32_t)(sg / n) << 8) |
-                                     (uint32_t)(sb / n);
-                paint_put(s, r.x + x, r.y + y, rgb_mix(avg, OUTLINE_INK, 200), 255);
-            }
-        }
-    }
-}
-
 void map_props_paint(SDL_Surface *surface, const MapPropRect rects[MAP_PROP_COUNT])
 {
     for (int i = 0; i < MAP_PROP_COUNT; i++) {
         const Pen pen = { surface, rects[i].x + 1, rects[i].y + 1 };
         k_props[i].paint(pen);
-        outline(surface, rects[i]);
+        paint_outline(surface, (SDL_Rect){ rects[i].x, rects[i].y, rects[i].w, rects[i].h },
+                      OUTLINE_INK, 200);
     }
 }

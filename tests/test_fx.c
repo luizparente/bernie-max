@@ -989,8 +989,41 @@ static void test_a_penguin_struck_throws_a_burst_and_a_second_blow_a_bigger_one(
     CHECK(sparkles[1] > sparkles[0]);                   /* the finishing blow is the bigger one */
 }
 
+static void test_what_stands_in_front_of_him_is_over_him_only_while_he_is_up_on_the_stairs(void)
+{
+    Game game;
+    Fx fx;
+    CHECK(game_init_room(&game, 480, HOUSE_STAIRCASE));
+    fx_init(&fx, 480, 1);
+    fx_update(&fx, &game);
+    CHECK(!game.player.on_steps && !fx.front_over_him);              /* he starts on the floor: behind him */
+    game.player.on_steps = true;                                     /* he has landed on a step */
+    fx_update(&fx, &game);
+    CHECK(fx.front_over_him);
+    game.player.on_ground = false;                                   /* jumping off it: in the air it stays over him */
+    game.player.body.pos.y = 192.0f - game.player.body.size.y;
+    fx_update(&fx, &game);
+    CHECK(fx.front_over_him);
+    game.player.on_steps = false;                                    /* landed on the floor */
+    game.player.on_ground = true;
+    fx_update(&fx, &game);
+    CHECK(!fx.front_over_him);
+    game.player.on_ground = false;                                   /* a jump on the floor, high: still behind him */
+    game.player.body.pos.y = 120.0f;
+    fx_update(&fx, &game);
+    CHECK(!fx.front_over_him);
+    game.player.on_steps = true;                                     /* up on the gallery */
+    fx_update(&fx, &game);
+    CHECK(fx.front_over_him);
+    CHECK(game_enter_room(&game, HOUSE_LIVING_ROOM, (Vec2){ 40.0f, 64.0f }, FACING_RIGHT));    /* into another room: a new player */
+    fx_update(&fx, &game);
+    CHECK(!game.player.on_steps && !fx.front_over_him);              /* it starts behind him */
+    game_free(&game);
+}
+
 void test_fx(void)
 {
+    test_what_stands_in_front_of_him_is_over_him_only_while_he_is_up_on_the_stairs();
     test_snow_fills_the_screen_in_three_depths();
     test_the_boomerang_sparkles_and_leaves_a_streak();
     test_flakes_fall_and_stay_on_screen();

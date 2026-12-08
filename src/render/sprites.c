@@ -275,6 +275,12 @@ bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
         sprites_destroy(sheet);
         return false;
     }
+    for (int room = 0; room < HOUSE_ROOM_COUNT; room++) {
+        if (!room_art_create(&sheet->rooms[room], renderer, (HouseRoom)room)) {
+            sprites_destroy(sheet);
+            return false;
+        }
+    }
     return true;
 }
 
@@ -282,6 +288,9 @@ void sprites_destroy(SpriteSheet *sheet)
 {
     if (sheet->atlas != NULL) {
         SDL_DestroyTexture(sheet->atlas);
+    }
+    for (int room = 0; room < HOUSE_ROOM_COUNT; room++) {
+        room_art_destroy(&sheet->rooms[room]);
     }
     backdrop_destroy(&sheet->backdrop);
     lighting_destroy(&sheet->lighting);

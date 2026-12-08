@@ -747,8 +747,28 @@ static void test_a_tick_has_room_for_only_so_many_sounds(void)
     game_free(&game);
 }
 
+static void test_coming_into_another_room_is_heard_once(void)
+{
+    Game game;
+    Sfx sfx;
+    CHECK(game_init_room(&game, 480, HOUSE_KITCHEN));
+    sfx_init(&sfx, 1);
+    sfx_update(&sfx, &game);
+    CHECK(heard(&sfx, SOUND_ROOM_SHIFT) == 0);          /* standing in a room is silent (the first one too) */
+    CHECK(game_enter_room(&game, HOUSE_LIVING_ROOM, (Vec2){ 100.0f, 192.0f }, FACING_RIGHT));
+    sfx_update(&sfx, &game);
+    CHECK(heard(&sfx, SOUND_ROOM_SHIFT) == 1);
+    sfx_update(&sfx, &game);
+    CHECK(heard(&sfx, SOUND_ROOM_SHIFT) == 0);          /* once */
+    CHECK(game_enter_room(&game, HOUSE_KITCHEN, (Vec2){ 100.0f, 192.0f }, FACING_RIGHT));
+    sfx_update(&sfx, &game);
+    CHECK(heard(&sfx, SOUND_ROOM_SHIFT) == 1);          /* and again for the next */
+    game_free(&game);
+}
+
 void test_sfx(void)
 {
+    test_coming_into_another_room_is_heard_once();
     test_a_quiet_game_makes_no_sound();
     test_each_number_of_the_countdown_bleeps();
     test_each_coin_taken_blings_in_alternate_ears();

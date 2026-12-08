@@ -1321,6 +1321,71 @@ static void test_a_second_press_in_the_air_starts_a_somersault(void)
     fixture_free(&fx);
 }
 
+/* A shelf (one-way tile) over the floor, 3 tiles up (row 9, columns 4-9): he walks under it upright, jumps up through it
+ * with no head bump and stands on it; ducking on it keeps his feet where they are; and a press just before landing on it is
+ * an early press for the next jump, not a somersault. */
+static void put_under_the_shelf(Fixture *fx, int col)
+{
+    for (int c = 4; c <= 9; c++) {
+        tilemap_set(&fx->map, c, 9, TILE_SHELF);
+    }
+    fx->player.body.pos = (Vec2){ (float)(col * TILE_SIZE + 2), 12.0f * TILE_SIZE - PLAYER_HEIGHT };
+    fx->player.body.vel = (Vec2){ 0.0f, 0.0f };
+    tick(fx, 0);
+}
+
+static void test_a_shelf_is_walked_under_jumped_up_through_and_stood_on(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    put_under_the_shelf(&fx, 6);
+    ticks(&fx, BUTTON_RIGHT, 8);                    /* upright under it: 22 px in 32 */
+    CHECK(fx.player.on_ground && !fx.player.ducking && fabsf(feet(&fx) - 12.0f * TILE_SIZE) < 0.01f);
+    ticks(&fx, 0, 10);
+    float highest = feet(&fx);
+    bool bumped = false;
+    tick(&fx, BUTTON_JUMP);
+    for (int i = 0; i < 90 && !(fx.player.on_ground && i > 5); i++) {
+        tick(&fx, i < 30 ? BUTTON_JUMP : 0);
+        highest = fminf(highest, feet(&fx));
+        bumped = bumped || (fx.player.body.vel.y == 0.0f && !fx.player.on_ground && i < 10);
+    }
+    CHECK(!bumped);
+    CHECK(highest < 9.0f * TILE_SIZE - 1.0f);       /* he went right up through it */
+    CHECK(fx.player.on_ground && fabsf(feet(&fx) - 9.0f * TILE_SIZE) < 0.01f);      /* and stands on top of it */
+    ticks(&fx, BUTTON_DOWN, 10);                    /* ducking keeps his feet on it */
+    CHECK(fx.player.ducking && fx.player.on_ground && fabsf(feet(&fx) - 9.0f * TILE_SIZE) < 0.01f);
+    ticks(&fx, 0, 10);
+    CHECK(!fx.player.ducking && fabsf(feet(&fx) - 9.0f * TILE_SIZE) < 0.01f);
+    ticks(&fx, BUTTON_RIGHT, 120);                  /* he walks off its end and falls to the floor */
+    CHECK(fx.player.on_ground && fabsf(feet(&fx) - 12.0f * TILE_SIZE) < 0.01f);
+    fixture_free(&fx);
+}
+
+static void test_a_press_just_before_landing_on_a_shelf_is_a_buffered_jump(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    settle(&fx);
+    put_under_the_shelf(&fx, 6);
+    ticks(&fx, 0, 10);
+    tick(&fx, BUTTON_JUMP);
+    for (int i = 0; i < 60 && fx.player.body.vel.y <= 0.0f; i++) {      /* up to the apex, 2 px over the shelf's top */
+        tick(&fx, BUTTON_JUMP);
+    }
+    tick(&fx, 0);
+    tick(&fx, BUTTON_JUMP);                         /* a press as he is about to land on it */
+    CHECK(!fx.player.somersaulting);
+    bool jumped_again = false;
+    for (int i = 0; i < 20 && !jumped_again; i++) {
+        tick(&fx, 0);
+        jumped_again = fx.player.body.vel.y < -100.0f;
+    }
+    CHECK(jumped_again);
+    fixture_free(&fx);
+}
+
 static void test_a_press_on_the_ground_is_only_a_jump(void)
 {
     Fixture fx;
@@ -2548,6 +2613,8 @@ void test_player(void)
     test_jump_needs_a_fresh_press();
     test_jump_buffer();
     test_a_second_press_in_the_air_starts_a_somersault();
+    test_a_shelf_is_walked_under_jumped_up_through_and_stood_on();
+    test_a_press_just_before_landing_on_a_shelf_is_a_buffered_jump();
     test_a_press_on_the_ground_is_only_a_jump();
     test_the_somersault_does_not_change_the_flight();
     test_early_and_ledge_presses_stay_ordinary_jumps();

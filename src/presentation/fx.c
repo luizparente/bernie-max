@@ -9,6 +9,7 @@
 #include "presentation/fx_coins.h"
 #include "presentation/fx_debris.h"
 #include "presentation/fx_flakes.h"
+#include "presentation/fx_front_layer.h"
 #include "presentation/fx_goal.h"
 #include "presentation/fx_particles.h"
 #include "presentation/fx_penguins.h"
@@ -95,5 +96,6 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_snowmen(fx, game);
     fx_observe_coins(fx, game);
     fx_observe_stage_clear(fx, game);
+    fx_observe_front_layer(fx, game);
     fx_update_money(fx, game);
 }

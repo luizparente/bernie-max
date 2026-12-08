@@ -13,6 +13,7 @@
 #include "render/draw_penguins.h"
 #include "render/draw_player.h"
 #include "render/draw_present_glows.h"
+#include "render/draw_room.h"
 #include "render/draw_projectiles.h"
 #include "render/draw_shadow.h"
 #include "render/draw_shooting_star.h"
@@ -49,9 +50,20 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     const int origin_x = -camera_px;
     const float time = fx->time;
 
-    render_sky(renderer, sheet, fx, camera_px);
+    if (game->indoors) {
+        /* Indoors: the room is the scenery (and the furniture), so no sky, no snow, no tiles. */
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        SDL_RenderClear(renderer);
+        draw_room(renderer, sheet, game->room, camera_px, time);
+        if (!fx->front_over_him) {
+            draw_room_front(renderer, sheet, game->room, camera_px);       /* on the floor: the banisters are behind him */
+        }
+        lighting_vignette(renderer, &sheet->lighting);
+    } else {
+        render_sky(renderer, sheet, fx, camera_px);
+    }
 
-    if (camera_px < 0) {
+    if (camera_px < 0 && !game->indoors) {            /* a room narrower than the screen has black beside it, not brick */
         draw_side_walls(renderer, sheet, &game->map, origin_x);
     }
     if (game->has_goal) {
@@ -59,7 +71,9 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     }
     draw_present_glows(renderer, sheet, fx, &game->map, origin_x, view_w);
     draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, false);
-    draw_tiles(renderer, sheet, fx, &game->map, origin_x, view_w, time);
+    if (!game->indoors) {
+        draw_tiles(renderer, sheet, fx, &game->map, origin_x, view_w, time);
+    }
     draw_snowmen(renderer, sheet, fx, &game->snowmen, origin_x, view_w);
     const bool down = game_player_down(game);      /* fallen: out of the game */
     if (!down) {
@@ -102,12 +116,17 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
      * pieces his blows make included: all of it is behind the tree with him.
      */
     draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, true);
+    if (game->indoors && fx->front_over_him) {
+        draw_room_front(renderer, sheet, game->room, camera_px);           /* up on the stairs: over him */
+    }
     draw_particles(renderer, sheet, fx, origin_x);
     if (game->has_goal) {
         draw_goal_glow(renderer, sheet, game, origin_x, time);
     }
 
-    draw_snowfall(renderer, fx, camera_px, SNOW_IN_FRONT);
+    if (!game->indoors) {
+        draw_snowfall(renderer, fx, camera_px, SNOW_IN_FRONT);
+    }
 }
 
 void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,

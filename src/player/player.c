@@ -113,8 +113,12 @@ void player_update(Player *player, const Input *input, TileMap *map,
     }
 
     /* Landing is detected by the downward push gravity applies every tick. */
-    const Contacts contacts = physics_move(map, &player->body, TICK_DT);
+    const Contacts contacts = player->on_steps ? physics_move_on_steps(map, &player->body, TICK_DT)
+                                               : physics_move(map, &player->body, TICK_DT);
     player->on_ground = contacts.bottom;
+    if (contacts.bottom) {
+        player->on_steps = !player_standing_on_solid(player, map);      /* landed on a one-way tile, or on solid ground */
+    }
     if (contacts.top) {
         player_bump_head(player, map, debris);
     }

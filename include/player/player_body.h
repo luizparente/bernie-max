@@ -13,6 +13,9 @@ float player_feet_y(const Player *player);
 /* True when the tile under the middle of his feet is snow-topped ground. */
 bool player_standing_on_snow(const Player *player, const TileMap *map);
 
+/* True when a solid tile (not a one-way one) is under his feet: he is on the ground, not up on a step. */
+bool player_standing_on_solid(const Player *player, const TileMap *map);
+
 int player_middle_col(const Player *player);
 
 bool player_is_busy(const Player *player);

@@ -58,6 +58,7 @@ typedef struct Player {
     Body body;
     Facing facing;
     bool on_ground;
+    bool on_steps;              /* he last landed on a one-way tile (a step, the gallery, the counter): its risers are walls to him until he lands on solid ground */
     bool ducking;
     bool jumping;               /* rising because of a jump (variable height) */
     bool somersaulting;         /* in the mid-air somersault (until he lands) */

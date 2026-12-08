@@ -10,6 +10,9 @@
  */
 #define MAX_STEP_PX ((float)TILE_SIZE / 2.0f)
 
+/* How far under a one-way tile's top his feet may already be and still land on it (float noise, not a ledge). */
+#define SHELF_LAND_SLACK 0.01f
+
 /* Solid, except where the body is allowed through. */
 static bool blocks(const TileMap *map, const PassBand *pass, int col, int row)
 {
@@ -20,11 +23,13 @@ static bool blocks(const TileMap *map, const PassBand *pass, int col, int row)
     return tilemap_is_solid(map, col, row);
 }
 
+/* A column stops a body moving sideways: a solid tile, or (`risers`) a one-way tile too, which is then a wall. */
 static bool column_blocked(const TileMap *map, const PassBand *pass, int col,
-                           int row_lo, int row_hi)
+                           int row_lo, int row_hi, bool risers)
 {
     for (int row = row_lo; row <= row_hi; row++) {
-        if (blocks(map, pass, col, row)) {
+        if (blocks(map, pass, col, row) ||
+            (risers && tile_type_is_one_way(tilemap_get(map, col, row)))) {
             return true;
         }
     }
@@ -44,7 +49,7 @@ static bool row_blocked(const TileMap *map, const PassBand *pass, int row,
 
 /* Moves along X by `dx`; returns true if a wall stopped the body. */
 static bool sweep_x(const TileMap *map, const PassBand *pass, Body *body,
-                    float dx)
+                    float dx, bool risers)
 {
     while (dx != 0.0f) {
         const float step = clampf(dx, -MAX_STEP_PX, MAX_STEP_PX);
@@ -58,10 +63,28 @@ static bool sweep_x(const TileMap *map, const PassBand *pass, Body *body,
             ? tile_last_overlapped(body->pos.x + body->size.x)
             : tile_first_overlapped(body->pos.x);
 
-        if (column_blocked(map, pass, col, row_lo, row_hi)) {
+        if (column_blocked(map, pass, col, row_lo, row_hi, risers)) {
             body->pos.x = moving_right
                 ? (float)(col * TILE_SIZE) - body->size.x
                 : (float)((col + 1) * TILE_SIZE);
+            return true;
+        }
+    }
+    return false;
+}
+
+/*
+ * Does a one-way tile in `row` (under the columns the body spans) hold him up? Only when his feet were at or above
+ * its top before this sub-step: a body rising through it, or already inside it, is not caught.
+ */
+static bool shelf_catches(const TileMap *map, int row, int col_lo, int col_hi,
+                          float feet_before)
+{
+    if (feet_before > (float)(row * TILE_SIZE) + SHELF_LAND_SLACK) {
+        return false;
+    }
+    for (int col = col_lo; col <= col_hi; col++) {
+        if (tile_type_is_one_way(tilemap_get(map, col, row))) {
             return true;
         }
     }
@@ -76,6 +99,7 @@ static bool sweep_y(const TileMap *map, const PassBand *pass, Body *body,
         const float step = clampf(dy, -MAX_STEP_PX, MAX_STEP_PX);
         const bool moving_down = step > 0.0f;
         dy -= step;
+        const float feet_before = body->pos.y + body->size.y;
         body->pos.y += step;
 
         const int col_lo = tile_first_overlapped(body->pos.x);
@@ -84,7 +108,8 @@ static bool sweep_y(const TileMap *map, const PassBand *pass, Body *body,
             ? tile_last_overlapped(body->pos.y + body->size.y)
             : tile_first_overlapped(body->pos.y);
 
-        if (row_blocked(map, pass, row, col_lo, col_hi)) {
+        if (row_blocked(map, pass, row, col_lo, col_hi) ||
+            (moving_down && shelf_catches(map, row, col_lo, col_hi, feet_before))) {
             body->pos.y = moving_down
                 ? (float)(row * TILE_SIZE) - body->size.y
                 : (float)((row + 1) * TILE_SIZE);
@@ -94,12 +119,12 @@ static bool sweep_y(const TileMap *map, const PassBand *pass, Body *body,
     return false;
 }
 
-Contacts physics_move_through(const TileMap *map, Body *body, float dt,
-                              PassBand pass)
+static Contacts move_body(const TileMap *map, Body *body, float dt,
+                          PassBand pass, bool risers)
 {
     Contacts contacts = { false, false, false, false };
 
-    if (sweep_x(map, &pass, body, body->vel.x * dt)) {
+    if (sweep_x(map, &pass, body, body->vel.x * dt, risers)) {
         contacts.right = body->vel.x > 0.0f;
         contacts.left = body->vel.x < 0.0f;
         body->vel.x = 0.0f;
@@ -112,7 +137,18 @@ Contacts physics_move_through(const TileMap *map, Body *body, float dt,
     return contacts;
 }
 
+Contacts physics_move_through(const TileMap *map, Body *body, float dt,
+                              PassBand pass)
+{
+    return move_body(map, body, dt, pass, false);
+}
+
 Contacts physics_move(const TileMap *map, Body *body, float dt)
 {
-    return physics_move_through(map, body, dt, (PassBand){ false, 0, 0, 0 });
+    return move_body(map, body, dt, (PassBand){ false, 0, 0, 0 }, false);
+}
+
+Contacts physics_move_on_steps(const TileMap *map, Body *body, float dt)
+{
+    return move_body(map, body, dt, (PassBand){ false, 0, 0, 0 }, true);
 }

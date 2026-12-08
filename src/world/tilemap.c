@@ -14,14 +14,16 @@
 typedef struct TileProps {
     bool solid;
     bool breakable;
+    bool one_way;
 } TileProps;
 
 static const TileProps k_tile_props[TILE_TYPE_COUNT] = {
-    [TILE_EMPTY]   = { false, false },
-    [TILE_GROUND]  = { true,  false },
-    [TILE_BRICK]   = { true,  false },
-    [TILE_PRESENT] = { true,  true  },
-    [TILE_LADDER]  = { false, false },
+    [TILE_EMPTY]   = { false, false, false },
+    [TILE_GROUND]  = { true,  false, false },
+    [TILE_BRICK]   = { true,  false, false },
+    [TILE_PRESENT] = { true,  true,  false },
+    [TILE_LADDER]  = { false, false, false },
+    [TILE_SHELF]   = { false, false, true  },
 };
 
 int tile_first_overlapped(float lo)
@@ -37,6 +39,11 @@ int tile_last_overlapped(float hi)
 bool tile_type_is_solid(TileType type)
 {
     return type >= 0 && type < TILE_TYPE_COUNT && k_tile_props[type].solid;
+}
+
+bool tile_type_is_one_way(TileType type)
+{
+    return type >= 0 && type < TILE_TYPE_COUNT && k_tile_props[type].one_way;
 }
 
 bool tile_type_is_breakable(TileType type)
@@ -88,6 +95,9 @@ static bool tile_from_char(char ch, TileType *type)
         return true;
     case 'H':
         *type = TILE_LADDER;
+        return true;
+    case '=':
+        *type = TILE_SHELF;
         return true;
     default:
         return false;
@@ -171,6 +181,30 @@ bool tilemap_is_solid(const TileMap *map, int col, int row)
         return true;    /* side walls */
     }
     return tile_type_is_solid(tilemap_get(map, col, row));
+}
+
+bool tilemap_is_support(const TileMap *map, int col, int row)
+{
+    return tilemap_is_solid(map, col, row) || tile_type_is_one_way(tilemap_get(map, col, row));
+}
+
+bool tilemap_rect_has_support(const TileMap *map, Rect rect)
+{
+    const int col_lo = tile_first_overlapped(rect.x);
+    const int col_hi = tile_last_overlapped(rect.x + rect.w);
+    const int row_lo = tile_first_overlapped(rect.y);
+    const int row_hi = tile_last_overlapped(rect.y + rect.h);
+
+    for (int row = row_lo; row <= row_hi; row++) {
+        for (int col = col_lo; col <= col_hi; col++) {
+            const bool top_is_under_the_edge = (float)(row * TILE_SIZE) >= rect.y;
+            if (tilemap_is_solid(map, col, row) ||
+                (top_is_under_the_edge && tile_type_is_one_way(tilemap_get(map, col, row)))) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 bool tilemap_rect_is_blocked(const TileMap *map, Rect rect)

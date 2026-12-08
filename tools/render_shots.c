@@ -14,8 +14,11 @@
 #include "world/game.h"
 #include "world/levels.h"
 #include "core/input.h"
+#include "render/draw_transition.h"
 #include "render/render.h"
 #include "render/render_menu.h"
+#include "render/room_art.h"
+#include "world/house.h"
 #include "render/render_worldmap.h"
 #include "ui/worldmap.h"
 #include "ui/menu.h"
@@ -686,6 +689,142 @@ static bool shoot_wide_scene(const char *dir, int display_w, int display_h,
     }
     canvas_destroy(&canvas);
     return ok;
+}
+
+
+/* ---- The rooms of the house ------------------------------------------------ */
+
+static bool save_canvas(Canvas *canvas, const char *dir, const char *name);
+
+/* Bernie standing with his feet at (x, y), still. */
+static void put_bernie(Game *game, float x, float y)
+{
+    Player *player = &game->player;
+    player->body.pos = (Vec2){ x - player->body.size.x / 2.0f, y - player->body.size.y };
+    player->body.vel = (Vec2){ 0.0f, 0.0f };
+}
+
+/* One shot of a room: its file name, the camera's x, where Bernie stands (his feet), and the ticks run before it (blinking lights move). */
+typedef struct RoomView {
+    const char *name;
+    float camera;
+    float x;
+    float y;
+    int ticks;
+} RoomView;
+
+#include "room_views_living_room.h"
+#include "room_views_staircase.h"
+#include "room_views_upper_staircase.h"
+#include "room_views_bedroom.h"
+#include "room_views_playroom.h"
+#include "room_views_kitchen.h"
+
+/* What is shot of each room: its key (`render-shots DIR room KEY`), its pano's name, its views. */
+typedef struct RoomShots {
+    HouseRoom room;
+    const char *pano;
+    const RoomView *views;
+    size_t view_count;
+} RoomShots;
+
+#define VIEWS(array) array, sizeof (array) / sizeof (array)[0]
+static const RoomShots k_room_shots[HOUSE_ROOM_COUNT] = {
+    { HOUSE_LIVING_ROOM, "35_room_pano", VIEWS(k_views_living_room) },
+    { HOUSE_STAIRCASE, "36_staircase_pano", VIEWS(k_views_staircase) },
+    { HOUSE_UPPER_STAIRCASE, "37_upper_staircase_pano", VIEWS(k_views_upper_staircase) },
+    { HOUSE_BEDROOM, "38_bedroom_pano", VIEWS(k_views_bedroom) },
+    { HOUSE_PLAYROOM, "39_playroom_pano", VIEWS(k_views_playroom) },
+    { HOUSE_KITCHEN, "40_kitchen_pano", VIEWS(k_views_kitchen) },
+};
+
+/* The whole room as one picture, 2x: how it is painted, before anyone walks in it. */
+static bool shoot_room_pano(const char *dir, const RoomShots *shots)
+{
+    RoomLights lights;
+    SDL_Surface *room = room_art_paint(shots->room, &lights);
+    if (room == NULL) {
+        return false;
+    }
+    SDL_Surface *scaled = SDL_CreateRGBSurfaceWithFormat(0, room->w * 2, room->h * 2, 32, SDL_PIXELFORMAT_RGBA32);
+    char path[512];
+    snprintf(path, sizeof path, "%s/%s.bmp", dir, shots->pano);
+    const bool ok = scaled != NULL && SDL_BlitScaled(room, NULL, scaled, NULL) == 0 &&
+                    SDL_SaveBMP(scaled, path) == 0;
+    printf(ok ? "wrote %s\n" : "could not write %s\n", path);
+    SDL_FreeSurface(scaled);
+    SDL_FreeSurface(room);
+    return ok;
+}
+
+/* A room played at 1920x1080 (480 wide): its pano, then its views along it, Bernie on each of its steps. */
+static bool shoot_house_room(const char *dir, const RoomShots *shots)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!shoot_room_pano(dir, shots) || !canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    Scene scene = { .view_w = view.width };
+    scene.input = (Input){ 0, 0, 0 };
+    fx_init(&scene.fx, scene.view_w, SHOT_SEED);
+    bool ok = game_init_room(&scene.game, scene.view_w, shots->room);
+    if (ok) {
+        scene_ticks(&scene, 0, 40);
+        for (size_t i = 0; ok && i < shots->view_count; i++) {
+            const RoomView *at = &shots->views[i];
+            put_bernie(&scene.game, at->x, at->y);
+            scene.game.camera.x = at->camera;
+            scene_ticks(&scene, 0, at->ticks);
+            scene.game.camera.x = at->camera;
+            render_game(canvas.renderer, &canvas.sheet, &scene.game, &scene.fx, false);
+            ok = save_canvas(&canvas, dir, at->name);
+        }
+        game_free(&scene.game);
+    }
+    canvas_destroy(&canvas);
+    return ok;
+}
+
+/* The fade between two rooms: the staircase, a quarter, half and three quarters of the way to black. */
+static bool shoot_transition(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    Scene scene = { .view_w = view.width };
+    scene.input = (Input){ 0, 0, 0 };
+    fx_init(&scene.fx, scene.view_w, SHOT_SEED);
+    bool ok = game_init_room(&scene.game, scene.view_w, HOUSE_STAIRCASE);
+    if (ok) {
+        scene_ticks(&scene, 0, 40);
+        const char *const names[] = { "41_transition_2", "41_transition_4", "41_transition_6" };
+        for (int i = 0; ok && i < 3; i++) {
+            render_game(canvas.renderer, &canvas.sheet, &scene.game, &scene.fx, false);
+            draw_transition(canvas.renderer, view.width, (float)(2 * (i + 1)) / (float)TRANSITION_STEPS);
+            ok = save_canvas(&canvas, dir, names[i]);
+        }
+        game_free(&scene.game);
+    }
+    canvas_destroy(&canvas);
+    return ok;
+}
+
+/* The rooms of the house: all of them, or just the one with this key (NULL: all). False when the key is not a room's. */
+static bool shoot_rooms(const char *dir, const char *key)
+{
+    HouseRoom only = HOUSE_LIVING_ROOM;
+    if (key != NULL && !house_room_find(key, &only)) {
+        fprintf(stderr, "no such room: %s\n", key);
+        return false;
+    }
+    bool ok = true;
+    for (int i = 0; ok && i < HOUSE_ROOM_COUNT; i++) {
+        ok = (key != NULL && k_room_shots[i].room != only) || shoot_house_room(dir, &k_room_shots[i]);
+    }
+    return ok && (key != NULL || shoot_transition(dir));
 }
 
 /* ---- Generated levels ---------------------------------------------------- */
@@ -1970,6 +2109,7 @@ static bool shoot_maps(const char *dir)
 int main(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : "build/shots";
+    const bool only_room = argc > 2 && strcmp(argv[2], "room") == 0;     /* just the rooms (or just one: `room KEY`): quick */
     mkdir("build", 0777);
     mkdir(dir, 0777);
 
@@ -1978,6 +2118,11 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
 
+    if (only_room) {
+        const bool done = shoot_rooms(dir, argc > 3 ? argv[3] : NULL);
+        SDL_Quit();
+        return done ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
     Canvas canvas;
     bool ok = canvas_create(&canvas, MIN_SCREEN_W);
     if (ok) {
@@ -2003,6 +2148,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_tree_scenes(dir);
     ok = ok && shoot_menus(dir);
     ok = ok && shoot_maps(dir);
+    ok = ok && shoot_rooms(dir, NULL);
 
     SDL_Quit();
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

@@ -78,6 +78,7 @@ typedef struct Sfx {
     bool was_hurt;                      /* ...and in the grace period after a shove */
     bool cane_standing[MAX_CANES];      /* which canes stood */
     int8_t penguin_state[MAX_PENGUINS];    /* each penguin's PenguinState, -1 if none */
+    int last_room_entries;              /* the rooms he had come into last tick: a rise is a new room */
     int last_countdown;                 /* the number counted down last tick (0: none) */
     int last_money;                     /* what he had last tick: a rise is a coin taken */
     int coin_side;                      /* -1 or +1: the ear the next bling is heard in */

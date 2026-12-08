@@ -12,6 +12,7 @@
 #include "platform/basepath.h"
 #include "core/config.h"
 #include "presentation/fx.h"
+#include "world/carry.h"
 #include "world/game.h"
 #include "core/input.h"
 #include "world/levelgen.h"
@@ -19,6 +20,8 @@
 #include "ui/pause.h"
 #include "ui/worldmap.h"
 #include "world/game_stage_clear.h"
+#include "world/housewalk.h"
+#include "render/draw_transition.h"
 #include "world/savefile.h"
 #include "world/worlds.h"
 #include "platform/platform.h"
@@ -47,6 +50,9 @@ typedef enum MapSwitch {
 typedef struct Options {
     bool show_help;
     bool skip_menu;
+    bool in_room;           /* start in a room of the house (see world/house.h): the design in progress */
+    HouseRoom room;         /* which */
+    bool all_rooms;         /* `--room all`: the rooms of the house linked, walking out of one into the next (world/housewalk.h) */
     MapSwitch world_map;
     bool have_seed;
     uint32_t seed;
@@ -57,7 +63,7 @@ static void print_usage(const char *program)
 {
     printf("%s\n\n"
            "usage: %s [--map | --no-map] [--seed N] [--difficulty D] [--no-menu]\n"
-           "          [--help]\n\n"
+           "          [--room KEY | --room all | --living-room] [--help]\n\n"
            "START GAME opens the map of the world, to choose a stage (a new\n"
            "random level each time; the stages you clear are saved). Without the map\n"
            "every level is generated at random, one after another.\n"
@@ -65,6 +71,11 @@ static void print_usage(const char *program)
            "  --map / --no-map use the map / do not (the \"world_map\" setting of\n"
            "                   %s next to the game says which, default on)\n"
            "  --no-menu        skip the menu and play at once\n"
+           "  --room KEY       start in a room of the house, where the first stage will begin\n"
+           "                   (still being designed: it is the whole game for now); KEY is\n"
+           "                   living-room, staircase, upper-staircase, bedroom, playroom or kitchen;\n"
+           "                   `--room all` links them: walk out of one into the next\n"
+           "  --living-room    the same as --room living-room\n"
            "  --seed N         play the random level built from seed N, with no\n"
            "                   map (each level's seed is printed as it starts)\n"
            "  --difficulty D   from 0 (gentle) to 1 (demanding), default %.1f;\n"
@@ -130,6 +141,20 @@ static bool parse_args(int argc, char **argv, Options *options)
             options->show_help = true;
         } else if (strcmp(arg, "--no-menu") == 0) {
             options->skip_menu = true;
+        } else if (strcmp(arg, "--living-room") == 0) {
+            options->in_room = true;
+            options->room = HOUSE_LIVING_ROOM;
+        } else if (strcmp(arg, "--room") == 0 && has_value && strcmp(argv[i + 1], "all") == 0) {
+            i++;
+            options->in_room = true;
+            options->all_rooms = true;
+            options->room = HOUSE_STAIRCASE;        /* the head of the house */
+        } else if (strcmp(arg, "--room") == 0 && has_value) {
+            if (!house_room_find(argv[++i], &options->room)) {
+                fprintf(stderr, "no such room: %s\n", argv[i]);
+                return false;
+            }
+            options->in_room = true;
         } else if (strcmp(arg, "--map") == 0) {
             options->world_map = MAP_SWITCH_ON;
         } else if (strcmp(arg, "--no-map") == 0) {
@@ -271,10 +296,11 @@ typedef enum RunEnd {
  * map (`has_map`: the pause menu offers it), or wins the stage it was started for.
  */
 static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
-                  Audio *audio, bool fade_in, bool has_map)
+                  Audio *audio, bool fade_in, bool has_map, HouseWalk *walk)
 {
     Fx fx;
     fx_init(&fx, platform->view.width, game->seed);
+    fx.money_shown = game->money;       /* the counter starts at what he brought along */
     Sfx sfx;
     sfx_init(&sfx, game->seed);
     Clock clock;
@@ -335,7 +361,10 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
                 continue;
             }
             since_start += (double)TICK_DT;
-            game_update(game, &input);
+            (void)housewalk_update(walk, game, &input);     /* (no walk: the one-room and level games) */
+            if (!housewalk_frozen(walk)) {
+                game_update(game, &input);
+            }
             fx_update(&fx, game);
             sfx_update(&sfx, game);
             for (int i = 0; i < sfx.count; i++) {
@@ -363,6 +392,7 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
         if (game_stage_cleared(game)) {
             render_fade(platform->renderer, platform->view.width, game_stage_fade(game));
         }
+        draw_transition(platform->renderer, platform->view.width, housewalk_darkness(walk));
         SDL_RenderPresent(platform->renderer);
         if (!platform->vsync) {
             SDL_Delay(1);   /* do not spin a core when vsync is unavailable */
@@ -474,6 +504,7 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
     }
     bool to_menu = false;
     bool quit = false;
+    Carry carry = { 0, 0, false };      /* his money and what is in his hand, from stage to stage */
     while (!to_menu && !quit) {
         const MapEnd end = run_map(platform, sheet, audio, &map, &art, seed);
         if (end == MAP_END_QUIT) {
@@ -489,8 +520,10 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
                 worldmap_resume(&map);
                 continue;
             }
+            carry_apply(&game, &carry);
             printf("stage: %s\n", stage->name);
-            const RunEnd result = run(platform, sheet, &game, audio, true, true);
+            const RunEnd result = run(platform, sheet, &game, audio, true, true, NULL);
+            carry = carry_of(&game);
             game_free(&game);
             if (result == RUN_CLEARED) {
                 worldmap_stage_cleared(&map, index);
@@ -571,11 +604,27 @@ int main(int argc, char **argv)
         const LevelParams params =
             level_params_for_difficulty(options.difficulty);
         /* The menu, a game, and (from the pause menu) the menu again, until quit. */
-        bool show_menu = !options.skip_menu;
+        bool show_menu = !options.skip_menu && !options.in_room;
+        bool room_first = options.in_room;      /* the first game is in that room */
         status = EXIT_SUCCESS;
         for (bool again = true; again;) {
             if (show_menu && !run_menu(&platform, &sheet, &audio, options.seed)) {
                 break;
+            }
+            if (room_first) {
+                room_first = false;
+                if (!game_init_room(&game, platform.view.width, options.room)) {
+                    fprintf(stderr, "failed to build the room\n");
+                    status = EXIT_FAILURE;
+                    break;
+                }
+                HouseWalk walk;
+                housewalk_init(&walk);
+                again = run(&platform, &sheet, &game, &audio, false, false,
+                            options.all_rooms ? &walk : NULL) == RUN_MAIN_MENU;
+                game_free(&game);
+                show_menu = true;
+                continue;
             }
             if (use_map) {
                 /* The map, and the stages on it, until the menu is asked for again. */
@@ -588,7 +637,7 @@ int main(int argc, char **argv)
                 status = EXIT_FAILURE;
                 break;
             }
-            again = run(&platform, &sheet, &game, &audio, show_menu, false) == RUN_MAIN_MENU;
+            again = run(&platform, &sheet, &game, &audio, show_menu, false, NULL) == RUN_MAIN_MENU;
             game_free(&game);
             show_menu = true;
             if (!options.have_seed) {

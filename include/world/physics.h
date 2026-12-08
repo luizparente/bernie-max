@@ -40,10 +40,19 @@ typedef struct PassBand {
  * Moves `body` by vel * dt, resolving X then Y against solid tiles. A body
  * that is blocked along an axis is snapped flush to the tile and has that
  * velocity component zeroed. Fast bodies never tunnel through walls.
+ * A one-way tile (TILE_SHELF) stops a body only coming down onto it from above (its feet at or over the tile's top
+ * when the step began): it is passed going up, sideways and from below, and counts as the floor (Contacts.bottom).
  */
 Contacts physics_move(const TileMap *map, Body *body, float dt);
 
-/* The same, but the tiles in `pass` do not stop the body. */
+/*
+ * The same for a body that is up on one-way tiles (the steps, the counter): there every one-way tile that overlaps its
+ * rows is also a wall to its sideways movement, the riser of the step it cannot walk into (it must jump and clear it). A body
+ * that is on the floor uses physics_move instead, and passes through them all.
+ */
+Contacts physics_move_on_steps(const TileMap *map, Body *body, float dt);
+
+/* The same as physics_move, but the tiles in `pass` do not stop the body. */
 Contacts physics_move_through(const TileMap *map, Body *body, float dt,
                               PassBand pass);
 

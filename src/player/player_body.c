@@ -23,6 +23,18 @@ bool player_standing_on_snow(const Player *player, const TileMap *map)
     return tilemap_is_snowy(map, col, row);
 }
 
+bool player_standing_on_solid(const Player *player, const TileMap *map)
+{
+    const Body *body = &player->body;
+    const int row = (int)floorf((player_feet_y(player) + 0.5f) / (float)TILE_SIZE);
+    for (int col = tile_first_overlapped(body->pos.x); col <= tile_last_overlapped(body->pos.x + body->size.x); col++) {
+        if (tilemap_is_solid(map, col, row)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 int player_middle_col(const Player *player)
 {
     return (int)floorf((player->body.pos.x + player->body.size.x / 2.0f) /

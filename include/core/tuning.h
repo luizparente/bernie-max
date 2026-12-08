@@ -426,4 +426,11 @@
 #define TREE_EDGE_START_COLS       6    /* none this close to the spawn... */
 #define TREE_EDGE_END_COLS         6    /* ...or the goal */
 
+/* ---- The house: from one room to the next (world/housewalk.h) --------- */
+#define HOUSEWALK_FADE_SECONDS  0.32f   /* the screen going dark, and the same again coming back */
+#define HOUSEWALK_EDGE_MARGIN   28.0f   /* px: how far in from a wall he appears, when he enters by the side */
+#define HOUSEWALK_HIGH_FEET_Y   128.0f  /* feet above this line (y grows down): he is up on the gallery, not on the floor */
+#define HOUSEWALK_GALLERY_FEET_Y 64.0f  /* the gallery's floor, where he appears when he comes back up from the landing */
+#define HOUSEWALK_FLOOR_FEET_Y  192.0f  /* the floor of every room */
+
 #endif /* BERNIE_TUNING_H */

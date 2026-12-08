@@ -26,9 +26,18 @@ int main(void)
     RUN_SUITE(test_view);
     RUN_SUITE(test_keymap);
     RUN_SUITE(test_levels);
+    RUN_SUITE(test_livingroom);
+    RUN_SUITE(test_house);
+    RUN_SUITE(test_room_staircase);
+    RUN_SUITE(test_room_upper_staircase);
+    RUN_SUITE(test_room_bedroom);
+    RUN_SUITE(test_room_playroom);
+    RUN_SUITE(test_room_kitchen);
     RUN_SUITE(test_camera);
     RUN_SUITE(test_levelgen);
     RUN_SUITE(test_game);
+    RUN_SUITE(test_carry);
+    RUN_SUITE(test_housewalk);
     RUN_SUITE(test_fx);
     RUN_SUITE(test_candycane);
     RUN_SUITE(test_penguin);

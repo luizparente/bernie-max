@@ -17,6 +17,7 @@ typedef enum TileType {
     TILE_BRICK,     /* solid, cannot be destroyed */
     TILE_PRESENT,   /* solid, destroyed by Bernie's punch */
     TILE_LADDER,    /* not solid: Bernie climbs it (see player.h) */
+    TILE_SHELF,     /* one-way: not solid, but a body falling onto it from above lands on it (see physics.h) */
     TILE_TYPE_COUNT
 } TileType;
 
@@ -39,7 +40,7 @@ void tilemap_free(TileMap *map);
 
 /*
  * Builds a map from ASCII rows (all of equal length):
- *   '.' empty   '#' ground   'B' brick   'X' present   'H' ladder
+ *   '.' empty   '#' ground   'B' brick   'X' present   'H' ladder   '=' shelf (one-way)
  *   'P' player spawn
  * When `spawn` is non-NULL a 'P' is required; it receives the bottom-centre
  * of that cell, i.e. where Bernie's feet go. Returns false on malformed input
@@ -55,6 +56,23 @@ TileType tilemap_get(const TileMap *map, int col, int row);
 void tilemap_set(TileMap *map, int col, int row, TileType type);
 
 bool tile_type_is_solid(TileType type);
+
+/*
+ * A one-way tile (TILE_SHELF) is a floor from above only: not solid for anything that asks "is it solid" (walls,
+ * ceilings, projectiles, enemies, the camera, level generation), it holds up a body that comes down onto it from
+ * above (physics_move) and nothing else, so he walks under it, jumps up through it and stands on it. Rooms use it
+ * for furniture he can walk in front of but also stand on (the kitchen's counter).
+ */
+bool tile_type_is_one_way(TileType type);
+
+/* True when the cell holds a body up from above: solid, or one-way (out of the map's sides: the walls). */
+bool tilemap_is_support(const TileMap *map, int col, int row);
+
+/*
+ * True when something in `rect` could hold a falling body whose feet are at the rect's top: a solid tile, or a
+ * one-way tile whose top lies at or under that edge (one already passed does not count). Used to see a landing coming.
+ */
+bool tilemap_rect_has_support(const TileMap *map, Rect rect);
 bool tile_type_is_breakable(TileType type);
 
 /*

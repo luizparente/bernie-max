@@ -8,6 +8,7 @@
 #include "sound/sfx_boomerang.h"
 #include "sound/sfx_coins.h"
 #include "sound/sfx_countdown.h"
+#include "sound/sfx_room_shift.h"
 #include "sound/sfx_debris.h"
 #include "sound/sfx_emit.h"
 #include "sound/sfx_penguins.h"
@@ -82,4 +83,5 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_balls(sfx, game, &game->foe_balls, MAX_PROJECTILES);
     sfx_observe_snowmen(sfx, game);
     sfx_observe_stage_clear(sfx, game);
+    sfx_observe_room_shift(sfx, game);
 }

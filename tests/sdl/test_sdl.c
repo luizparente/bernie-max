@@ -20,6 +20,7 @@
 #include "platform/keymap.h"
 #include "platform/platform.h"
 #include "sdl_check.h"
+#include "world/house.h"
 #include "sdl_harness.h"
 #include "sound/music.h"
 #include "sound/synth.h"
@@ -103,6 +104,52 @@ static void test_a_level_is_played(void)
     silence_audio(0);
 }
 
+/* ---- The living room ---------------------------------------------------------------------------- */
+
+static void test_the_living_room_is_played(void)
+{
+    fault_reset();
+    silence_audio(1);
+    const Step steps[] = {
+        { 10, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 40, STEP_TAP, SDL_SCANCODE_Z },
+        { 80, STEP_F1, 0 },
+        { 200, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 220, STEP_ESCAPE, 0 },                    /* pause: CONTINUE and MAIN MENU, no map */
+        { 240, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 250, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAIN MENU: the start menu, after the room */
+        { 400, STEP_QUIT, 0 },
+    };
+    const char *const args[] = { "--living-room" };
+    CHECK(play(steps, COUNT(steps), 1500, 1, args) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
+    /* a room that cannot be built: no game, a failure */
+    fault_reset();
+    fault_arm_always(FAULT_GAME_INIT_ROOM, 0);
+    CHECK(play_for(10, 1, args) == EXIT_FAILURE);
+    CHECK(fault_fired(FAULT_GAME_INIT_ROOM));
+    fault_reset();
+
+    /* --room KEY: any room of the house (played for a moment); a key that is none is refused, as is no key */
+    for (int room = 0; room < HOUSE_ROOM_COUNT; room++) {
+        const char *const by_key[] = { "--room", house_room((HouseRoom)room)->key };
+        CHECK(play_for(10, 2, by_key) == EXIT_SUCCESS);
+    }
+    /* --room all: the rooms linked; played for a moment, walking at the first wall */
+    const Step walk_right[] = {
+        { 5, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 90, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 100, STEP_QUIT, 0 },
+    };
+    const char *const all[] = { "--room", "all" };
+    CHECK(play(walk_right, COUNT(walk_right), 400, 2, all) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    CHECK(play_for(10, 2, (const char *const[]){ "--room", "the-garage" }) == EXIT_FAILURE);
+    CHECK(play_for(10, 1, (const char *const[]){ "--room" }) == EXIT_FAILURE);
+    silence_audio(0);
+}
+
 /* A machine with no vsync: the game waits a moment itself, on the menu and on the map too. */
 static void test_a_screen_without_vsync(void)
 {
@@ -183,6 +230,50 @@ static void test_the_map_and_a_stage_cleared(void)
     const char *const args[] = { "--map" };
     CHECK(play(steps, COUNT(steps), 3500, 1, args) == EXIT_SUCCESS);
     CHECK(!script_overran());
+    silence_audio(0);
+}
+
+/* ---- What he carries, from stage to stage ---------------------------------------------------------- */
+
+static void test_money_and_what_he_holds_go_with_him_through_the_map(void)
+{
+    fault_reset();
+    silence_audio(1);
+    remove_save_file();
+    const Step steps[] = {
+        { 30, STEP_TAP, SDL_SCANCODE_RETURN },       /* START GAME -> the map */
+        { 100, STEP_TAP, SDL_SCANCODE_RETURN },      /* the first stage: he has nothing */
+        { 160, STEP_GIVE_MONEY, 8 },
+        { 170, STEP_GIVE_CANE, 0 },
+        { 200, STEP_TELEPORT, 0 },                   /* the goal: stage cleared, back on the map */
+        { 900, STEP_TAP, SDL_SCANCODE_RETURN },      /* the stage again: money and the cane come along */
+        { 960, STEP_GIVE_MONEY, 4 },
+        { 970, STEP_GIVE_BOOMERANG, 0 },             /* the cane for the boomerang, in the air */
+        { 1000, STEP_ESCAPE, 0 },
+        { 1030, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 1040, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAP: the pause menu's way back */
+        { 1200, STEP_TAP, SDL_SCANCODE_RETURN },     /* the stage once more: money and the boomerang */
+        { 1300, STEP_ESCAPE, 0 },
+        { 1330, STEP_TAP, SDL_SCANCODE_UP },
+        { 1340, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAIN MENU: the next game starts empty-handed */
+        { 1400, STEP_TAP, SDL_SCANCODE_RETURN },     /* START GAME -> the map */
+        { 1500, STEP_TAP, SDL_SCANCODE_RETURN },     /* a stage */
+        { 1600, STEP_QUIT, 0 },
+    };
+    const char *const args[] = { "--map" };
+    CHECK(play(steps, COUNT(steps), 3500, 1, args) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    CHECK(carry_log_count() == 4);
+    if (carry_log_count() == 4) {
+        const Carry first = carry_log_at(0);
+        CHECK(first.money == 0 && first.sword_hits == 0 && !first.has_boomerang);
+        const Carry again = carry_log_at(1);
+        CHECK(again.money == 8 && again.sword_hits == 3 && !again.has_boomerang);
+        const Carry back = carry_log_at(2);
+        CHECK(back.money == 12 && back.sword_hits == 0 && back.has_boomerang);
+        const Carry fresh = carry_log_at(3);
+        CHECK(fresh.money == 0 && fresh.sword_hits == 0 && !fresh.has_boomerang);
+    }
     silence_audio(0);
 }
 
@@ -515,9 +606,11 @@ int main(void)
     setenv("SDL_AUDIODRIVER", "dummy", 1);
     RUN(test_the_command_line);
     RUN(test_a_level_is_played);
+    RUN(test_the_living_room_is_played);
     RUN(test_a_screen_without_vsync);
     RUN(test_the_menu_and_the_pause_menu);
     RUN(test_the_map_and_a_stage_cleared);
+    RUN(test_money_and_what_he_holds_go_with_him_through_the_map);
     RUN(test_what_fails_at_start_up);
     RUN(test_each_picture_failing_in_turn);
     RUN(test_what_fails_in_the_game_itself);
@@ -528,7 +621,13 @@ int main(void)
     RUN(test_draw_states);
     RUN(test_the_art_that_is_wrong);
     RUN(test_the_screens_that_fail_to_build);
+    RUN(test_room_staircase_drawn);
+    RUN(test_room_upper_staircase_drawn);
+    RUN(test_room_bedroom_drawn);
+    RUN(test_room_playroom_drawn);
+    RUN(test_room_kitchen_drawn);
     RUN(test_the_map_drawn_in_every_state);
+    RUN(test_the_room_drawn);
     RUN(test_the_keyboard_is_sampled);
     remove_save_file();
     printf("sdl tests: %d checks, %d failed\n", g_checks, g_failures);

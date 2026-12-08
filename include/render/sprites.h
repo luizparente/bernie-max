@@ -11,6 +11,7 @@
 
 #include "render/backdrop.h"
 #include "render/lighting.h"
+#include "render/room_art.h"
 #include "player/player_frames.h"
 #include "core/tuning.h"
 #include "presentation/tilestyle.h"
@@ -222,6 +223,7 @@ typedef struct SpriteSheet {
     SDL_Texture *atlas;
     Backdrop backdrop;          /* sky, stars, aurora, parallax scenery */
     Lighting lighting;          /* glows and the vignette */
+    RoomArt rooms[HOUSE_ROOM_COUNT];   /* every room of the house, painted whole (see room_art.h) */
     int view_w;                 /* logical screen width the sky was painted for */
     SDL_Rect rects[SPRITE_COUNT];
 } SpriteSheet;

@@ -17,6 +17,20 @@ All of this is **engine** code (no SDL), deterministic, fixed 60 Hz, pixels and 
   `PLAYER_JUMP_HEIGHT` 50.4 and `PLAYER_JUMP_APEX_TIME` 0.35 (user: "follow actual laws of physics", with air control).
   Do not add special gravity; tune height/time instead.
 
+## One-way tiles and the stairs "plane" (2026-12-08)
+
+`TILE_SHELF` ('=' in the ASCII maps) is solid only from above: he lands on it falling onto it with his feet at or above its top (`SHELF_LAND_SLACK`),
+and passes it going up, sideways or from below. Only `physics_move` treats it as a floor; penguins, snowballs, the camera and the level generator
+ignore it (`tilemap_is_support` / `tilemap_rect_has_support` are "solid or shelf", used by the jump buffer and the shadow). Used by the kitchen counter and
+the staircase's steps and gallery.
+
+Stairs need risers, but the floor under them must stay walkable: `Player.on_steps` is set when he lands on a one-way tile and cleared when he lands on solid
+ground (it stays set in the air after jumping off a step; a new room starts with it off). While it is set `physics_move_on_steps` makes every one-way tile that
+overlaps his rows also block sideways like a wall: from step k he cannot walk into step k+1, he must hop (blocked only until his feet clear its top), while
+walking left drops him down a step. On the floor the flag is off: he walks under the whole staircase and floor jumps pass through the tiles (a jump from the floor
+under steps 1-3, or forward over them, lands on a step: "jump at the entrance to climb"). The banisters (`ROOM_FRONT`) are over him exactly while `on_steps`
+(`fx_front_layer.c`). Test every cell: floor / each step / gallery x walking, jumping, hopping with the key held, ducking, walking off either end.
+
 ## Player (`include/player/player.h`; `src/player/player.c` sequences one `player_<ability>.c` per thing he does)
 
 - **No state machine.** Behaviour derives from facts + timers (`on_ground`, `ducking`, `jumping`, `climbing`, `punch_timer`,
