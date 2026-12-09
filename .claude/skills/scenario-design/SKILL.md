@@ -91,3 +91,13 @@ agreement (`tests/test_livingroom.c`), keep the walk from the window to the door
 ## Coverage (project rule: 100%, new code included)
 
 New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every generator part and every parameter extreme (weights 0, empty ranges, edge of world) is run by `test_levelgen.c` / `test_game.c`.
+
+## The cave theme (2026-12-09)
+
+`LevelParams.theme` / `Level.theme` / `Game.params.theme` (`LEVEL_THEME_CAVE`). `level_generate` lays out the same floor and pits, then `carve_cave` places the
+Fire Lantern, the worms (`penguins_make_worms`), burrowers and bats from streams of their own, and puts the roof (`TILE_ROCK`) LAST (the placers look for
+`TILE_GROUND` from the top of a column). Lava is not a tile: a pit column is lava (`lava_in_column`) and `draw_lava` paints it in front of Bernie. Forest
+levels must stay byte-identical (`make dump`; `make dump ... THEME=cave` prints a cave). The cave has **way more pits** and a few **wide lava fields**
+(`HAZARD_LAVA_FIELD`, weight 0 outside the cave: `emit_lava_field`): single brick stones one row above the floor (`LAVA_STONE_RISE_ROWS`, clear of the lava) with gaps the bot can jump (`lava_gap_*`, each at
+most `level_limit_pit_cols()`), presents only as extra footholds. The lakes throw fire (`world/lava_spit.c`; the bot test sets `lava_spits.percent = 0` because it
+does not dodge). A tile-free hazard still needs the bot test: it brakes in the air (`lands_ahead`) to hit a single stone.

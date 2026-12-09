@@ -51,6 +51,10 @@ void update_particles(Fx *fx)
             p->vel.x *= 0.98f;
             p->vel.y += 260.0f * TICK_DT;
             break;
+        case PARTICLE_EMBER:
+            p->vel.x = p->vel.x * 0.97f + sinf(p->age * 9.0f + p->pos.y) * 14.0f * TICK_DT;
+            p->vel.y = p->vel.y * 0.97f - 34.0f * TICK_DT;     /* heat carries it up */
+            break;
         case PARTICLE_SMOKE:
             p->vel.x = p->vel.x * 0.99f +
                        sinf(p->age * 3.1f + p->pos.y) * 2.5f * TICK_DT;

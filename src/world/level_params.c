@@ -54,6 +54,12 @@ LevelParams level_params_for_difficulty(float difficulty)
         .block_present_percent = lerp_int(60, 25, t),
         .bar_min_cols          = lerp_int(2, 3, t),
         .bar_max_cols          = lerp_int(3, 4, t),
+        .lava_field_weight     = 0,                 /* the cave turns them on (level_params_for_theme) */
+        .lava_field_min_cols   = 10,
+        .lava_field_max_cols   = 16,
+        .lava_gap_min_cols     = 2,
+        .lava_gap_max_cols     = 3,
+        .lava_present_percent  = 50,
         .overhead_percent      = lerp_int(70, 40, t),
         .terrace_percent       = lerp_int(32, 22, t),
         .snowman_activate_percent = SNOWMAN_ACTIVATE_PERCENT,
@@ -61,6 +67,26 @@ LevelParams level_params_for_difficulty(float difficulty)
         .snowman_contact_percent  = SNOWMAN_CONTACT_PERCENT,
         .snowman_mirrored_percent = SNOWMAN_MIRRORED_PERCENT,
     };
+    return params;
+}
+
+LevelParams level_params_for_theme(LevelTheme theme, float difficulty)
+{
+    LevelParams params = level_params_for_difficulty(difficulty);
+    params.theme = theme;
+    if (theme == LEVEL_THEME_CAVE) {
+        const float t = clampf(difficulty, 0.0f, 1.0f);
+        params.pit_weight = lerp_int(16, 22, t);    /* the lava lakes are what the cave is about: way, way more of them */
+        params.flat_min_cols = lerp_int(6, 4, t);   /* ...and less floor between */
+        params.flat_max_cols = lerp_int(10, 8, t);
+        params.lava_field_weight = lerp_int(5, 8, t);       /* more of the much wider ones, of varying lengths, crossed on stones */
+        params.lava_field_min_cols = lerp_int(9, 12, t);
+        params.lava_field_max_cols = lerp_int(17, 28, t);
+        params.lava_gap_min_cols = 2;
+        params.lava_gap_max_cols = lerp_int(3, 4, t);
+        params.lava_present_percent = 55;
+        params.terrace_percent = 0;                 /* no snowy ledges: the cave has its own constructs */
+    }
     return params;
 }
 
@@ -92,6 +118,12 @@ void level_params_sanitize(LevelParams *p)
                                   level_limit_climb_rows());
     p->block_max_cols = clampi(p->block_max_cols, 1, MAX_BLOCK_COLS);
     p->block_present_percent = clampi(p->block_present_percent, 0, 100);
+    p->lava_field_weight = p->theme == LEVEL_THEME_CAVE ? clampi(p->lava_field_weight, 0, MAX_WEIGHT) : 0;   /* a cave thing */
+    p->lava_gap_max_cols = clampi(p->lava_gap_max_cols, 1, level_limit_pit_cols());
+    p->lava_gap_min_cols = clampi(p->lava_gap_min_cols, 1, p->lava_gap_max_cols);
+    p->lava_field_min_cols = clampi(p->lava_field_min_cols, level_limit_pit_cols() + 2, MAX_LAVA_FIELD_COLS);
+    p->lava_field_max_cols = clampi(p->lava_field_max_cols, p->lava_field_min_cols, MAX_LAVA_FIELD_COLS);
+    p->lava_present_percent = clampi(p->lava_present_percent, 0, 100);
     p->bar_max_cols = clampi(p->bar_max_cols, 1, MAX_BAR_COLS);
     p->bar_min_cols = clampi(p->bar_min_cols, 1, p->bar_max_cols);
     p->overhead_percent = clampi(p->overhead_percent, 0, 100);

@@ -6,7 +6,7 @@
  * World 1, the north pole: all twenty planned stages (stage.c), laid out as an
  * island to walk round. Stage numbers below are the 1-based ones the map shows.
  *
- *   - the south coast, west to east: 1 Frozen Forest, 2 Crystal Cave, 3 Frozen
+ *   - the south coast, west to east: 1 Frozen Forest, 2 Ember Caverns, 3 Frozen
  *     Lake, 4 Gingerbread Village, then a fork: straight on to 5 Blizzard Pass or
  *     up and over 6 Elf Workshop (two bends), the two meeting again at 7 Aurora
  *     Ridge; 8 Icebound Wreck is the south-east corner;
@@ -26,7 +26,7 @@
 
 static const MapNode k_nodes_north_pole[] = {
     N(0, 22, 172),      /*  0: 1 Frozen Forest */
-    N(1, 57, 172),      /*  1: 2 Crystal Cave */
+    N(1, 57, 172),      /*  1: 2 Ember Caverns */
     N(2, 92, 172),      /*  2: 3 Frozen Lake */
     N(3, 127, 172),     /*  3: 4 Gingerbread Village */
     N(4, 162, 172),     /*  4: 5 Blizzard Pass */

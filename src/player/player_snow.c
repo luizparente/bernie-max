@@ -115,7 +115,7 @@ void player_snow_try_start(Player *player, const Input *input,
     const bool sword = player_has_sword(player);
     const bool wanted = sword ? input_was_pressed(input, BUTTON_SNOW)
                               : input_is_held(input, BUTTON_SNOW);
-    if (!wanted || player->has_boomerang || player->ducking || player_is_busy(player) ||
+    if (!wanted || player->has_boomerang || player->has_lantern || player->ducking || player_is_busy(player) ||
         player->stagger_timer > 0.0f || player->snow_cooldown > 0.0f ||
         !projectile_pool_has_room(projectiles)) {
         return;

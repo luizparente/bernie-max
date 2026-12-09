@@ -1,0 +1,257 @@
+/*
+ * test_music_tracks.c - The four soundtracks (sound/music_tracks.h): each the right length and level, seamless, the
+ * same every time, and in the key it is written in (the house has no minor third: the user asked for nothing sad;
+ * the cave keeps the flat second and the flat fifth that make it dark), and the choice of which plays where.
+ */
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "sound/music_cave.h"
+#include "sound/music_house.h"
+#include "sound/music_map.h"
+#include "sound/music_tracks.h"
+#include "world/game.h"
+#include "world/house.h"
+#include "world/stage.h"
+#include "test.h"
+
+/* A soundtrack takes a second to render: once for every test. */
+static const Music *soundtrack(MusicTrack track)
+{
+    static Music music[MUSIC_TRACK_COUNT];
+    static bool rendered[MUSIC_TRACK_COUNT];
+    if (!rendered[track]) {
+        rendered[track] = true;
+        CHECK(music_track_render(track, &music[track]));
+    }
+    return &music[track];
+}
+
+static float sample_at(const Music *music, int frame, int channel)
+{
+    const int wrapped = ((frame % music->frames) + music->frames) % music->frames;
+    return (float)music->data[2 * wrapped + channel] / 32768.0f;
+}
+
+static const int k_frames[MUSIC_TRACK_COUNT] = {
+    [MUSIC_TRACK_WINTER] = MUSIC_FRAMES,
+    [MUSIC_TRACK_MAP] = MUSIC_MAP_FRAMES,
+    [MUSIC_TRACK_HOUSE] = MUSIC_HOUSE_FRAMES,
+    [MUSIC_TRACK_CAVE] = MUSIC_CAVE_FRAMES,
+};
+
+static void test_every_loop_is_a_whole_number_of_bars(void)
+{
+    CHECK(MUSIC_MAP_FRAMES == MUSIC_RATE * 60 / MUSIC_MAP_BPM * MUSIC_MAP_BEATS_PER_BAR * MUSIC_MAP_BARS);
+    CHECK(MUSIC_HOUSE_FRAMES == 48 * MUSIC_RATE);           /* 16 bars at 80 BPM */
+    CHECK(MUSIC_MAP_FRAMES == 2540160);                     /* 24 bars at 100 BPM: 57.6 s */
+    CHECK(MUSIC_CAVE_FRAMES == 2540160);                    /* 12 bars at 50 BPM: 57.6 s */
+    for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
+        const Music *music = soundtrack((MusicTrack)t);
+        CHECK(music->data != NULL);
+        CHECK(music->frames == k_frames[t]);
+    }
+}
+
+static void test_every_loop_is_healthy_and_never_clips(void)
+{
+    for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
+        const Music *music = soundtrack((MusicTrack)t);
+        int peak = 0;
+        double sum = 0.0;
+        double mean = 0.0;
+        for (int i = 0; i < music->frames * 2; i++) {
+            const int v = abs(music->data[i]);
+            peak = v > peak ? v : peak;
+            sum += (double)music->data[i] * (double)music->data[i];
+            mean += (double)music->data[i];
+        }
+        const double rms_db = 10.0 * log10(sum / (2.0 * (double)music->frames) / (32768.0 * 32768.0));
+        CHECK(peak < 32767);                                /* the limiter holds */
+        CHECK(peak > 8000);                                 /* and it is not whispering */
+        CHECK(rms_db > -24.0 && rms_db < -16.0);            /* about as loud as the others */
+        CHECK(fabs(mean / (2.0 * (double)music->frames)) < 50.0);       /* no DC */
+    }
+}
+
+/* Every loop opens with its full weight: the user found the cave's slow to begin (a drone with nothing over it). */
+static void test_every_loop_starts_at_once(void)
+{
+    for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
+        const Music *music = soundtrack((MusicTrack)t);
+        const int opening = 2 * MUSIC_RATE;
+        double all = 0.0;
+        double first = 0.0;
+        for (int i = 0; i < music->frames * 2; i++) {
+            const double sq = (double)music->data[i] * (double)music->data[i];
+            all += sq;
+            first += i < opening * 2 ? sq : 0.0;
+        }
+        const double all_db = 10.0 * log10(all / (2.0 * (double)music->frames));
+        const double first_db = 10.0 * log10(first / (2.0 * (double)opening));
+        CHECK(first_db > all_db - 2.5);                     /* the first two seconds are as present as the whole loop */
+    }
+}
+
+static void test_every_loop_joins_without_a_click(void)
+{
+    for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
+        const Music *music = soundtrack((MusicTrack)t);
+        double steps = 0.0;
+        for (int i = 1; i < music->frames; i += 7) {
+            steps += fabs((double)sample_at(music, i, 0) - (double)sample_at(music, i - 1, 0));
+        }
+        const double typical = steps / ((double)music->frames / 7.0);
+        const double seam = fabs((double)sample_at(music, 0, 0) - (double)sample_at(music, -1, 0));
+        const double seam_right = fabs((double)sample_at(music, 0, 1) - (double)sample_at(music, -1, 1));
+        CHECK(seam < 8.0 * typical + 0.004);                /* the last frame leads into the first as any two do */
+        CHECK(seam_right < 8.0 * typical + 0.004);
+    }
+}
+
+static void test_a_loop_is_the_same_every_time(void)
+{
+    for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
+        Music again;
+        CHECK(music_track_render((MusicTrack)t, &again));
+        const Music *music = soundtrack((MusicTrack)t);
+        CHECK(again.frames == music->frames);
+        CHECK(memcmp(again.data, music->data, (size_t)music->frames * 2 * sizeof *music->data) == 0);
+        music_free(&again);
+    }
+}
+
+/* Share of the energy (80 Hz to 3 kHz, summed over the octaves) that is pitch class `pc` (0 = C), by Goertzel at
+ * the exact pitches: long held notes weigh most, so ask "is it there?" and "is the wrong one absent?", not for a mix. */
+static double pitch_share(const Music *music, int pc)
+{
+    double total[12] = { 0 };
+    const int stride = 4;                                   /* every 4th frame: still 11 kHz, plenty */
+    const int count = music->frames / stride;
+    for (int cls = 0; cls < 12; cls++) {
+        for (int midi = 36 + cls; midi < 100; midi += 12) {
+            const double freq = 440.0 * pow(2.0, ((double)midi - 69.0) / 12.0);
+            if (freq < 80.0 || freq > 3000.0) {
+                continue;
+            }
+            const double w = 2.0 * 3.14159265358979 * freq * (double)stride / (double)MUSIC_RATE;
+            const double coeff = 2.0 * cos(w);
+            double s1 = 0.0;
+            double s2 = 0.0;
+            for (int i = 0; i < count; i++) {
+                const double window = 0.5 - 0.5 * cos(2.0 * 3.14159265358979 * (double)i / (double)count);
+                const double s = (double)sample_at(music, i * stride, 0) * window + coeff * s1 - s2;
+                s2 = s1;
+                s1 = s;
+            }
+            total[cls] += s1 * s1 + s2 * s2 - coeff * s1 * s2;
+        }
+    }
+    double sum = 0.0;
+    for (int cls = 0; cls < 12; cls++) {
+        sum += total[cls];
+    }
+    return total[pc] / sum;
+}
+
+enum { C = 0, CS, D, EB, E, F, FS, G, AB, A, BB, B };
+
+static void test_the_house_is_in_a_major_key_with_no_minor_third(void)
+{
+    const Music *house = soundtrack(MUSIC_TRACK_HOUSE);
+    CHECK(pitch_share(house, G) > 0.2);                     /* G major: the tonic... */
+    CHECK(pitch_share(house, B) > 0.02);                    /* ...its major third... */
+    CHECK(pitch_share(house, D) > 0.02);                    /* ...and its fifth */
+    CHECK(pitch_share(house, BB) < 0.01);                   /* never the minor third (B flat) */
+    CHECK(pitch_share(house, EB) < 0.01);                   /* nor the flat sixth or the flat seventh's cousins */
+    CHECK(pitch_share(house, AB) < 0.01);
+    CHECK(pitch_share(house, CS) < 0.01);
+}
+
+static void test_the_map_is_in_d_major(void)
+{
+    const Music *map = soundtrack(MUSIC_TRACK_MAP);
+    CHECK(pitch_share(map, D) > 0.03);
+    CHECK(pitch_share(map, FS) > 0.05);                     /* the major third */
+    CHECK(pitch_share(map, A) > 0.3);                       /* the fifth: the dominant everything leans on */
+    CHECK(pitch_share(map, F) < 0.03);                      /* never the minor third */
+    CHECK(pitch_share(map, C) < 0.03);
+    CHECK(pitch_share(map, BB) < 0.03);
+}
+
+static void test_the_cave_is_dark(void)
+{
+    const Music *cave = soundtrack(MUSIC_TRACK_CAVE);
+    CHECK(pitch_share(cave, D) > 0.1);                      /* the drone never leaves D */
+    CHECK(pitch_share(cave, F) > 0.05);                     /* the minor third */
+    CHECK(pitch_share(cave, EB) > 0.03);                    /* the flat second: the Phrygian shadow */
+    CHECK(pitch_share(cave, AB) > 0.1);                     /* the flat fifth: the devil's interval over the D */
+    CHECK(pitch_share(cave, FS) < 0.02);                    /* never the major third, never bright */
+}
+
+static void test_the_house_is_calmer_than_the_map(void)
+{
+    /* Calm: a slower pulse (80 against 100 BPM), softer peaks, a narrower swing in loudness from bar to bar. */
+    CHECK(MUSIC_HOUSE_BPM < MUSIC_MAP_BPM);
+    CHECK(MUSIC_CAVE_BPM < MUSIC_HOUSE_BPM);
+    double peak_house = 0.0;
+    double peak_map = 0.0;
+    const Music *house = soundtrack(MUSIC_TRACK_HOUSE);
+    const Music *map = soundtrack(MUSIC_TRACK_MAP);
+    for (int i = 0; i < house->frames; i += 3) {
+        peak_house = fmax(peak_house, fabs((double)sample_at(house, i, 0)));
+    }
+    for (int i = 0; i < map->frames; i += 3) {
+        peak_map = fmax(peak_map, fabs((double)sample_at(map, i, 0)));
+    }
+    CHECK(peak_house < peak_map);
+}
+
+static void test_the_registry_names_and_refuses(void)
+{
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_WINTER), "Winter Magic") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_MAP), "Over the Snowfields") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_HOUSE), "Sunday Morning") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_CAVE), "Beneath the Embers") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_COUNT), "") == 0);
+    CHECK(strcmp(music_track_name((MusicTrack)-1), "") == 0);
+    Music music;
+    CHECK(!music_track_render(MUSIC_TRACK_COUNT, &music));
+    CHECK(music.data == NULL && music.frames == 0);
+    CHECK(!music_track_render((MusicTrack)-1, &music));
+    CHECK(!music_track_render(MUSIC_TRACK_MAP, NULL));
+}
+
+static void test_the_music_follows_the_place(void)
+{
+    StageList list = stage_list();
+    const Stage *cave = stage_at(&list, stage_find(&list, "ember-caverns"));
+    const Stage *forest = stage_at(&list, stage_find(&list, "frozen-forest"));
+    Game game;
+    CHECK(game_init_room(&game, 480, HOUSE_PLAYROOM));
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_HOUSE);
+    game_free(&game);
+    CHECK(game_init_stage(&game, 480, cave, 7u));
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_CAVE);
+    game_free(&game);
+    CHECK(game_init_stage(&game, 480, forest, 7u));
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_WINTER);
+    game_free(&game);
+    CHECK(music_track_for_game(NULL) == MUSIC_TRACK_WINTER);
+}
+
+void test_music_tracks(void)
+{
+    test_every_loop_is_a_whole_number_of_bars();
+    test_every_loop_is_healthy_and_never_clips();
+    test_every_loop_joins_without_a_click();
+    test_a_loop_is_the_same_every_time();
+    test_the_house_is_in_a_major_key_with_no_minor_third();
+    test_the_map_is_in_d_major();
+    test_every_loop_starts_at_once();
+    test_the_cave_is_dark();
+    test_the_house_is_calmer_than_the_map();
+    test_the_registry_names_and_refuses();
+    test_the_music_follows_the_place();
+}

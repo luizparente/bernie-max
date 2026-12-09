@@ -297,8 +297,52 @@ static void test_a_body_up_on_steps_cannot_walk_into_the_side_of_a_shelf(void)
     tilemap_free(&map);
 }
 
+/* A roof of rock two tiles thick over a floor: the cave. */
+static void test_a_body_dropping_in_falls_through_the_roof_and_lands_on_the_floor(void)
+{
+    TileMap map;
+    CHECK(tilemap_init(&map, 8, 8));
+    for (int col = 0; col < 8; col++) {
+        tilemap_set(&map, col, 0, TILE_ROCK);
+        tilemap_set(&map, col, 1, TILE_ROCK);
+        tilemap_set(&map, col, 7, TILE_GROUND);
+    }
+    /* An ordinary body coming from above is stopped by the roof and stands on it. */
+    Body plain = make_body(40.0f, -30.0f, 12.0f, 22.0f);
+    bool stood = false;
+    for (int i = 0; i < 120 && !stood; i++) {
+        plain.vel.y += 600.0f * (1.0f / 60.0f);
+        stood = physics_move(&map, &plain, 1.0f / 60.0f).bottom;
+    }
+    CHECK(stood && plain.pos.y + plain.size.y == 0.0f);
+    /* One dropping in goes through the rock and is stopped by the floor. */
+    Body drop = make_body(40.0f, -30.0f, 12.0f, 22.0f);
+    bool landed = false;
+    float deepest_in_roof = 0.0f;
+    for (int i = 0; i < 240 && !landed; i++) {
+        drop.vel.y += 600.0f * (1.0f / 60.0f);
+        const Contacts contacts = physics_move_dropping(&map, &drop, 1.0f / 60.0f);
+        landed = contacts.bottom;
+        deepest_in_roof = drop.pos.y + drop.size.y > deepest_in_roof ? drop.pos.y + drop.size.y : deepest_in_roof;
+        CHECK(!contacts.top);
+    }
+    CHECK(landed && drop.pos.y + drop.size.y == (float)(7 * TILE_SIZE) && deepest_in_roof > 2.0f * TILE_SIZE);
+    /* Rock is not a wall to it sideways either; ground still is. */
+    Body side = make_body(2.0f, 4.0f, 12.0f, 10.0f);
+    side.vel.x = -120.0f;
+    (void)physics_move_dropping(&map, &side, 1.0f / 60.0f);
+    CHECK(side.pos.x < 2.0f);
+    tilemap_set(&map, 0, 0, TILE_GROUND);
+    Body wall = make_body(2.0f, 4.0f, 12.0f, 10.0f);
+    wall.vel.x = -120.0f;
+    (void)physics_move_dropping(&map, &wall, 1.0f / 60.0f);
+    CHECK(wall.pos.x == (float)TILE_SIZE);
+    tilemap_free(&map);
+}
+
 void test_physics(void)
 {
+    test_a_body_dropping_in_falls_through_the_roof_and_lands_on_the_floor();
     test_a_shelf_holds_a_body_coming_down_onto_it();
     test_a_shelf_lets_a_body_through_from_below_and_the_sides();
     test_a_body_up_on_steps_cannot_walk_into_the_side_of_a_shelf();

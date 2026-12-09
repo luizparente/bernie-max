@@ -62,6 +62,18 @@ description: Design menus, the pause menu, the title logo, the HUD, bitmap fonts
 | flow, loops, fades | `src/main.c`, `src/render/render_menu.c` |
 | input for menus | `include/core/input.h` (`BUTTON_CONFIRM`), `src/platform/keymap.c`, `src/platform/platform.c` (`escape`/`quit` events) |
 
+## The world map's show (2026-12-09)
+
+The map is the showpiece screen: each living thing is its own `draw_map_<thing>.c` (`aurora`, `waves`, `marker`, `banner`, `caption`),
+`render_worldmap.c` only sequences them (back to front: land, aurora, waves, roads with glints, props/markers/Bernie by their feet, the
+bobbing arrow, particles/snow, money, banner, caption, fade). Rules kept: whole pixels, quantised alpha steps and Bayer dither
+(`map_aurora.c`, the baked vignette in `map_land.c`), nothing smoothed; everything is a function of the map's clock (`fx.time`), so
+a shot at a time is reproducible. Add life = a new file + one line. Check at 256 and 1920 wide. The user's own display is the **1920 one** (480 px
+logical): ~110 px of sea on each side, so sea life matters most there (`MapSeaSpot`s from `map_land`; none fit at 256). Busy layers
+(2026-12-09): gulls, sea life, skaters, road walkers, ice glints, comet, cloud shadows, beacons, dust, tally. Write them so every line runs at any
+clock time (sizes and alphas go to 0, no `if (visible)` around drawing) or a shot may never reach it: `render_shots` takes the map at 0, +4.5, +9, +13.5 s
+(`92_map_*_i/j/k_later`). Dark art on the dark sea is invisible: outline white-on-white (polar bears) and light-rim dark things (whales).
+
 ## Coverage (project rule: 100%, new code included)
 
 New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every new menu/HUD state and key path is run by `test_menu.c`/`test_pause.c`/`test_worldmap.c`; every draw branch by a shot (blink on and off, open and closed).

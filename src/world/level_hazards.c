@@ -80,6 +80,7 @@ static int hazard_weight(const Builder *b, HazardKind kind)
         [HAZARD_STEP] = step_up_limit(b) > 0 || step_down_limit(b) > 0 ? p->step_weight : 0,
         [HAZARD_BLOCK] = p->block_weight,
         [HAZARD_BAR] = p->bar_weight,
+        [HAZARD_LAVA_FIELD] = b->elevation == 0 ? p->lava_field_weight : 0,
     };
     return kind >= 0 && kind < HAZARD_KIND_COUNT ? weights[kind] : 0;
 }
@@ -134,10 +135,42 @@ Hazard plan_hazard(Builder *b)
         h.cols = rng_range(&b->rng, p->bar_min_cols, p->bar_max_cols);
         h.tile = TILE_BRICK;
         break;
+    case HAZARD_LAVA_FIELD:
+        h.cols = rng_range(&b->rng, p->lava_field_min_cols, p->lava_field_max_cols);
+        break;
     default:
         break;
     }
     return h;
+}
+
+/*
+ * The cave's wide pit over `cols` columns: nothing but lava, with single brick stones standing LAVA_STONE_RISE_ROWS above the floor (clear of the lava, not half sunk in it).
+ * They are laid from the near bank, each after a random gap, until what is left to the far bank is a jump he can make;
+ * then the longer gaps may get a present half-way. Every stone is a brick, so the way across never depends on a
+ * present that a fireball or a fist could break.
+ */
+static void emit_lava_field(Builder *b, int cols)
+{
+    const LevelParams *p = b->params;
+    const int row = surface_row(b) - LAVA_STONE_RISE_ROWS;
+    int stones[MAX_LAVA_FIELD_COLS + 2];
+    int count = 0;
+    stones[count++] = -1;                           /* the near bank, as a stone that is not there */
+    int pos = 0;                                    /* the first column not yet crossed */
+    while (cols - pos > p->lava_gap_max_cols) {
+        const int gap = mini(rng_range(&b->rng, p->lava_gap_min_cols, p->lava_gap_max_cols), cols - pos - 2);
+        stones[count++] = pos + gap;
+        tilemap_set(b->map, b->col + pos + gap, row, TILE_BRICK);
+        pos += gap + 1;
+    }
+    stones[count++] = cols;                         /* the far bank */
+    for (int i = 0; i + 1 < count; i++) {
+        const int gap = stones[i + 1] - stones[i] - 1;
+        if (gap >= 3 && rng_percent(&b->rng, p->lava_present_percent)) {
+            tilemap_set(b->map, b->col + stones[i] + 1 + gap / 2, row, TILE_PRESENT);
+        }
+    }
 }
 
 void emit_hazard(Builder *b, const Hazard *h)
@@ -146,6 +179,9 @@ void emit_hazard(Builder *b, const Hazard *h)
     case HAZARD_PIT:
     default:                                /* (HAZARD_NONE builds nothing either) */
         break;                              /* the floor simply stops */
+    case HAZARD_LAVA_FIELD:
+        emit_lava_field(b, h->cols);
+        break;
     case HAZARD_STEP:
         b->elevation += h->delta;           /* the floor changes from here on */
         break;

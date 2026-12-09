@@ -9,8 +9,8 @@
 #include "test.h"
 
 static const Stage k_stages[4] = {
-    { "alpha", "ALPHA", 0.5f, false }, { "beta", "BETA", 0.5f, false },
-    { "gamma", "GAMMA", 0.5f, false }, { "delta", "DELTA", 0.5f, false },
+    { "alpha", "ALPHA", 0.5f, false, LEVEL_THEME_FOREST }, { "beta", "BETA", 0.5f, false, LEVEL_THEME_FOREST },
+    { "gamma", "GAMMA", 0.5f, false, LEVEL_THEME_FOREST }, { "delta", "DELTA", 0.5f, false, LEVEL_THEME_FOREST },
 };
 static const StageList k_list = { k_stages, 4 };
 
@@ -156,6 +156,35 @@ static void test_what_is_written_reads_back_the_same(void)
     CHECK(back.world_map && back.progress.cleared == 0 && back.progress.last_stage == -1);
 }
 
+static void test_money_is_saved_and_read_back_and_kept_in_range(void)
+{
+    SaveData data;
+    save_defaults(&data);
+    CHECK(data.money == 0);
+    data.money = 1234;
+    char text[512];
+    (void)save_format(&data, &k_list, text, sizeof text);
+    CHECK(strstr(text, "\"money\": 1234") != NULL);
+    SaveData back;
+    save_defaults(&back);
+    CHECK(save_parse(text, &k_list, &back) && back.money == 1234);
+
+    /* By hand: any number is brought into 0 .. SAVE_MAX_MONEY, whole dollars. */
+    const struct { const char *text; int want; } cases[] = {
+        { "{\"money\": 55}", 55 }, { "{\"money\": 55.9}", 55 }, { "{\"money\": -3}", 0 },
+        { "{\"money\": 0.5}", 0 }, { "{\"money\": 1e30}", SAVE_MAX_MONEY },
+        { "{\"money\": 99999999}", SAVE_MAX_MONEY },
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        save_defaults(&back);
+        CHECK(save_parse(cases[i].text, &k_list, &back) && back.money == cases[i].want);
+    }
+    /* A file without the key leaves it as it was; a wrong type spoils the file. */
+    back.money = 77;
+    CHECK(save_parse("{\"world_map\": true}", &k_list, &back) && back.money == 77);
+    CHECK(!save_parse("{\"money\": \"rich\"}", &k_list, &back) && back.money == 77);
+}
+
 static void test_a_short_buffer_gets_a_cut_but_terminated_text(void)
 {
     SaveData data;
@@ -221,7 +250,7 @@ static void test_a_bad_file_is_refused_and_changes_nothing(void)
 
 static void test_stage_keys_with_odd_characters_survive(void)
 {
-    static const Stage odd[1] = { { "a\"b\\c", "ODD", 0.5f, false } };
+    static const Stage odd[1] = { { "a\"b\\c", "ODD", 0.5f, false, LEVEL_THEME_FOREST } };
     const StageList list = { odd, 1 };
     SaveData data;
     save_defaults(&data);
@@ -341,7 +370,7 @@ static void test_progress_too_big_for_the_file_is_not_written(void)
         memset(keys[i], 'a' + i % 26, sizeof keys[i] - 1);
         keys[i][0] = (char)('a' + i % 26);
         snprintf(keys[i] + 190, 10, "%09d", i);
-        stages[i] = (Stage){ keys[i], "S", 0.5f, false };
+        stages[i] = (Stage){ keys[i], "S", 0.5f, false, LEVEL_THEME_FOREST };
     }
     const StageList list = { stages, PROGRESS_MAX_STAGES };
     SaveData data;
@@ -383,6 +412,7 @@ void test_savefile(void)
     test_json_writes_strings_it_can_read_back();
     test_the_defaults_have_the_map_on_and_nothing_cleared();
     test_what_is_written_reads_back_the_same();
+    test_money_is_saved_and_read_back_and_kept_in_range();
     test_a_short_buffer_gets_a_cut_but_terminated_text();
     test_a_hand_edited_file_is_read_forgivingly();
     test_missing_keys_keep_what_was_there();

@@ -16,11 +16,11 @@ make run          # the same build and gate, then play
 make stage        # build (no gate) and start straight in one stage, to test it (STAGE=house, the default, or STAGE=frozen-forest; one key per stage)
 make test         # engine unit tests (headless, no display needed)
 make shots        # render reference screenshots to build/shots/*.bmp
-make sounds       # write every sound effect and the soundtrack as WAVs to build/sounds/
+make sounds       # write every sound effect and the four soundtracks as WAVs to build/sounds/
 make SAN=1 test   # same, under AddressSanitizer + UBSan
 make sdltest      # the real game played headless on SDL's dummy drivers (key script, forced failures)
 make coverage     # THE GATE: instrumented build, runs everything, fails below 100% line/function coverage
-make dump SEED=7 DIFFICULTY=0.5   # print a generated level as ASCII
+make dump SEED=7 DIFFICULTY=0.5   # print a generated level as ASCII (add THEME=cave for the Ember Caverns)
 ```
 
 The game opens on its **start menu** (see below). `./build/bernie-max --seed N
@@ -34,9 +34,10 @@ house stitched together, started in the playroom (see "The house"); `frozen-fore
 time. The keys are the stages' own (`world/stage.c`), so every stage built from now on is tested the same way:
 `make stage STAGE=<its key>`. A stage not built yet (`coming_soon`) is refused. The house's rooms are not started alone any more.
 
-A **new game** (no stage cleared yet in the save file) starts in the house, in the playroom; out of the kitchen's sliding door
-is `frozen-forest`; clearing it is saved and the **world map** follows. Once a stage has been cleared, START GAME opens the
-map. (`--seed` and `--no-map` still play the endless run of random levels, with no house.)
+START GAME opens the **world map** from the very first game (2026-12-09: the map is there before any stage is cleared). The first
+stage, `frozen-forest`, **always begins in the house** (2026-12-09, cleared or not): Enter on its marker starts him in the playroom, and
+out of the kitchen's sliding door is the forest, a new random level each time; clearing it is saved and the map follows. (`--seed` and
+`--no-map` still play the endless run of random levels, with no house.)
 
 START GAME opens the **world map** (see "The world map") unless it is switched
 off: `--no-map` for one run, `--map` to force it, or the `"world_map"` setting in
@@ -61,11 +62,11 @@ absolute, so any uncovered new line fails it. See `CLAUDE.md` ("Code coverage") 
 | Action | Keys |
 | --- | --- |
 | Move | Left / Right, A / D |
-| Duck (in front of a candy cane: take it as a sword; in front of the golden boomerang: pick it up; with a full hand: swap it for what he holds) | Down, S |
+| Duck (in front of a candy cane: take it as a sword; in front of the golden boomerang or the Fire Lantern: pick it up; with a full hand: swap it for what he holds) | Down, S |
 | Jump (hold = higher); press again in the air for a somersault | Z, Space, Up, W |
 | Climb a ladder: Up grabs it and climbs, Down goes down. Jump off with Z or Space | Up, W / Down, S |
-| Punch forward (breaks presents) | X, J, Ctrl, Alt (either side) |
-| Scoop and throw snow (hold; snowy ground only). In front of a candy cane: grab it and throw it instead. With a cane in hand: throw it (press; also in mid-air). With the golden boomerang: throw it (press; also in mid-air) | Shift (either side) |
+| Punch forward (breaks presents). With the Fire Lantern in his hand Ctrl and Alt cast a fireball instead (they are fire keys too: X and J still punch) | X, J, Ctrl, Alt (either side) |
+| Scoop and throw snow (hold; snowy ground only). In front of a candy cane: grab it and throw it instead. With a cane in hand: throw it (press; also in mid-air). With the golden boomerang: throw it (press; also in mid-air). With the Fire Lantern (the cave): cast a fireball (press; one on screen at a time; Ctrl and Alt cast it too). In the house and in the cave there is no snow, so no snowball | Shift (either side) |
 | Hitbox / grid overlay | F1 |
 | Pause (the pause menu: Continue / Stage map / Main menu; Esc again continues; "Stage map" only in a stage chosen from the map) | Esc |
 | In the menu: choose an entry / confirm / back or quit | Up, Down (W, S) / Enter, Space, Z, X, J, Ctrl, Alt / Esc |
@@ -279,7 +280,10 @@ world/         the level and the simulation that runs it
   savefile.[ch]  `.bernie-max.json`: parse, format, load, store (atomic: temporary file + rename); the "world_map" setting and the progress
   game.[ch]      whole simulation state (level, deaths, goal, money, the wait after a fall); game_update(input)
   game_stage_clear.[ch] finishing a stage chosen from the map: Bernie's hop for joy, the countdown, the fade
-  game_fall.[ch]       falling into a pit: safe ground, landing, the boomerang put back
+  game_fall.[ch]       falling into a pit: safe ground, landing, the boomerang and the lantern put back
+  game_lava.[ch]       the cave's lava: a lake in every pit, falling into it; game_lava_spits.[ch] the fire the lakes throw up and the world
+  game_fireball.[ch]   the Fire Lantern's fireball and the world; game_bats.[ch], game_burrowers.[ch] the bats and the worms in the floor and the world
+  level_cave.[ch]      what makes a level a cave: the lantern, the worms, the bats, the burrowers, the roof of rock
   game_penguins.[ch]   penguins thrown by what strikes them; shoving Bernie
   game_snowballs.[ch]  snowballs bursting on the boomerang or hurting Bernie
   game_coins.[ch]      coins thrown from broken presents
@@ -293,16 +297,22 @@ player/        Bernie
   player_hands.[ch]    item pickup and swap
   player_snow.[ch]     scoop and throw a snowball or a cane
   player_boomerang.[ch] the golden boomerang throw and catch
+  player_lantern.[ch]     the Fire Lantern in his hand: casting a fireball
   player_pose.c        which pose and gait frame to show (declared in player.h)
   player_frames.h  the list of Bernie's frames (shared by anim and sprites)
   projectile.[ch]  snowball and thrown-cane pool
 npc/           things that move on their own
   penguin.[ch]   evil penguins: placement, walking, chasing, being thrown
   snowman.[ch]   snowmen: placement, waking, the throwing state machine, the pose
+  wake.[ch]      when a sleeper wakes (the snowmen's rules, shared with the bats)
+  bat.[ch]       the cave's bats: placement, waking, the flight script, the pose
+  (world/) lava_spit.[ch]  the blobs of fire a lake throws up: launch, flight, touch
+  burrower.[ch]  the worms in the cave floor: the ambush, the burst, the grab
 items/         things Bernie picks up or collects
   candycane.[ch] candy canes planted in the snow, and standing in front of one
   boomerang.[ch] the golden boomerang: the one in the snow, and its flight
   coins.[ch]     gold coins thrown out of broken presents: burst, bounce, blink
+  fire_lantern.[ch] the Fire Lantern on the floor of a cave; fireball.[ch] its one fireball
 ui/            menus, text, the logo (engine side: no drawing)
   font.[ch]      the 5x7 bitmap font (letters, digits, a few marks)
   hud.[ch]       where the "$ amount" counter sits (shared by render and fx)
@@ -315,7 +325,9 @@ sound/         what is heard (engine side: samples and decisions, no output)
   chip.[ch]      the building blocks of a voice: oscillators, noise, fades, stepped pitch
   voice_<sound>.[ch] one file per sound effect (jump, punch, coin, ...), plus the shared voice_bell, voice_squawk
   dsp.h          filters, band-limited sawtooth, panning (shared by synth and music)
-  music.[ch]     the soundtrack: a one-minute seamless loop, composed and mixed in code
+  music.[ch]     "Winter Magic", the first soundtrack: a one-minute seamless loop, composed and mixed in code
+  music_kit.[ch] what every soundtrack is built from: the looping mix bus, struck tones, noise and drum tones, the pad, the reverb, the master
+  music_tracks.[ch] the four soundtracks (MusicTrack) and which plays where; music_map / music_house / music_cave.[ch] one file per new track
   sfx.[ch]       which sounds a tick earned, where from, how loud; reads a Game, never writes
   sfx_<thing>.[ch] one observer per thing that is heard (player, penguins, snowmen, coins, ...); sfx_emit is the shared queue
 presentation/  how the game looks and moves (read-only observers of Game)
@@ -329,14 +341,16 @@ render/        drawing (SDL2)
   sprite_art.[ch]  the palette, Bitmap and SpriteDef every sprite is built from
   sprite_<thing>.[ch] one file per painted thing (bernie, penguin, tree, tiles, coin, cane, ...), with its own <thing>_sprites_define()
   render.[ch]    draws a Game and its effects (render_world: the draw order; render_game adds the overlays)
-  draw_<thing>.[ch] one file per thing that is drawn (tiles, trees, snowman, penguins, player, particles, money, ...); draw_util has the shared helpers
+  draw_<thing>.[ch] one file per thing that is drawn (tiles, trees, snowman, penguins, player, particles, money, ...); draw_util has the shared helper;
+                 the cave: draw_lava, draw_lava_spits, draw_fire_lantern, draw_fireball, draw_worms, draw_bats, draw_burrowers, draw_cave_mouth; backdrop_cave, sprite_cave_tiless
   render_menu.[ch] draws the start menu and the pause menu over their worlds; the fade
   menu_style.[ch]  the menu look shared by every menu screen: colours, gradient, panel, blink
   map_land.[ch]  the world map's island, sea, cliff and ground patches, painted once
   map_props.[ch] the world map's atlas: procedural landmarks, trees, markers, flag
   map_scenery.[ch] where the map's props stand (kept clear of roads and markers)
   map_bernie.[ch] mini Bernie, 12x12 frames for the map only
-  render_worldmap.[ch] draws the world map (land, sea, roads, props and markers sorted by their feet, mini Bernie, caption)
+  render_worldmap.[ch] draws the world map (land, sea, roads, props and markers sorted by their feet, mini Bernie): it only sequences
+                 map_aurora.[ch] (the northern lights, painted once) and draw_map_aurora / waves / marker / banner / caption / birds / sea_life / skaters / walkers / glints / comet / cloud_shadows / beacon / dust / tally
   backdrop.[ch]  sky, stars, aurora, parallax scenery
   lighting.[ch]  dithered glows and the vignette
   paint.[ch]     pixel painting helpers: colour mixing, Bayer dithering, the outline pass
@@ -653,7 +667,7 @@ surface, back to front in the order of `k_pieces`; light and shadow are quantise
 
 ### The house (design in progress)
 
-**`make stage STAGE=house` (`--stage house`), and every new game: the house, linked, and its door to the first stage** (2026-12-08, `world/housewalk.[ch]`, `world/game_enter.c`). He starts in the playroom; pushing against a side wall that leads on, or Up in front of a door, fades the screen out to black (a Bayer-dithered fade in 8 steps, `HOUSEWALK_FADE_SECONDS` = 0.32 s each way, `render/draw_transition.c`), builds the next room and fades back in, with a soft "whoosh-bip" (`SOUND_ROOM_SHIFT`) at the darkest moment. Money, the cane and the boomerang go with him (`Carry`). The links are the table `k_exits` in `housewalk.c` (the user's own wiring, with the side he appears on explicit in every row):
+**`make stage STAGE=house` (`--stage house`), and the first stage every time: the house, linked, and its door to the forest** (2026-12-08, `world/housewalk.[ch]`, `world/game_enter.c`). He starts in the playroom; pushing against a side wall that leads on, or Up in front of a door, fades the screen out to black (a Bayer-dithered fade in 8 steps, `HOUSEWALK_FADE_SECONDS` = 0.32 s each way, `render/draw_transition.c`), builds the next room and fades back in, with a soft "whoosh-bip" (`SOUND_ROOM_SHIFT`) at the darkest moment. Money, the cane and the boomerang go with him (`Carry`). The links are the table `k_exits` in `housewalk.c` (the user's own wiring, with the side he appears on explicit in every row):
 - ground floor: kitchen <-> living room <-> staircase. Leaving the staircase's right edge **on the floor** he appears at the living room's **right** edge; leaving the living room's left he appears at the kitchen's **left** (the user: "follow my answers literally": the same side glues to the same side, and the living room's right edge leads back to the staircase's right edge); the kitchen's other end is the tail.
 - upstairs: the staircase's right edge **up on the gallery** -> upper-staircase (in by its left); its left leads back to the gallery's right end; its right -> playroom (in by its left, the tail); Up in front of the bedroom doorway on the landing enters the bedroom (at its start) and Up in front of the bedroom's doorway comes out in front of the landing's. Those upstairs sides are my judgement (out of the right, in at the left): flip a row's `enter` if it should be otherwise.
 - Keys held through the fade count (the user, 2026-12-08: "I have to press them again for the triggers to kick in"): a side leads out as soon as the fade is over and he is leaning on it, however long ago he pressed the key, and Up at a doorway is a *held* key too. Two safeguards against going straight back (the user: "only in those transitions where Bernie starts the next scene on the same side of the screen that he was in"): a link that arrives on the side he left by (the ground floor's) makes that side wait for its key to be let go once, or he would bounce between the two rooms; and coming out of a door with Up still held does not take him straight back in. Every other link (the upstairs ones) is open at once, so the far wall of a room crossed holding one key leads on at the first touch. The one-room modes (`--room KEY`) have no links.
@@ -700,11 +714,37 @@ Cleared stages can be played again.
 `stage.c` row): he can walk to them, but Enter only plays the low "not yet" bleep. To
 build one, give its row a real difficulty and drop `coming_soon`.
 
+**The map is alive** (the 2026-12-09 revamp, all in the render layer: `render_worldmap.c` only sequences it, each thing is its own
+`draw_map_<thing>.c`): **northern lights** drift over sea and island (three curtains, green / ice blue / violet, painted once by
+`map_aurora.c`, Bayer-dithered into four faint steps of alpha, then slid in two layers at different speeds, swaying and breathing:
+`draw_map_aurora.c`); the sea's **wave crests** roll to and fro with a shadow under each, among the blinking glints (`draw_map_waves.c`);
+**glints of light run along every open road**; a cleared stage's **flag waves**, a stage still to play has a **ring of light**
+that swells and fades, and a **golden arrow bobs over Bernie's head** on the stage he stands on, over everything
+(`draw_map_marker.c`); the title sits on an arcade **ribbon** with two stars that take turns to blaze and a **glint that sweeps
+the letters** every 5 s (`draw_map_banner.c`); the caption panel has a round **medallion with the stage's number**, the name, its
+state and **five snowflakes for how hard it is** (`draw_map_caption.c`); the pines wear blinking fairy lights, the gingerbread
+houses smoke, the cave's mouth flickers with embers (Ember Caverns), the wreck rocks on the swell, the clouds drift wider; the
+corners fall into the polar night (a baked, dithered vignette in `map_land.c`). Its flag sprite is gone (`MAP_PROP_FLAG`): the flag
+is drawn.
+
+**The map is busy** (the user, 2026-12-09, "much improved ... busier ... more animated ... WOW factor x1000"; all render-only, one file per
+thing): **gulls** in V formations cross it on three lanes, each with a shadow on the ground (`draw_map_birds.c`); in the sea
+(the wide screen's margins; `map_land.c` picks up to `MAP_SEA_SPOTS` = 16 spots of open water 34 px apart) a **whale** surfaces, spouts and
+dives with its tail, a **dolphin** leaps in an arc, a **penguin** waddles about a drifting floe, a **polar bear** paces its floe and sniffs the
+ice, all with rings of ripples (`draw_map_sea_life.c`); two **skaters**, an elf and a penguin, glide in figures of eight on the frozen lake
+leaving scratches that fade (`draw_map_skaters.c`, the lake's place is `MAP_LAKE_*` in `map_land.h`); an **elf, a penguin in a scarf
+or a reindeer with a red nose** trots up and down every second open road (`draw_map_walkers.c`); **stars of light** flash on the ice, the
+crystals, the peaks and the plain snow (`draw_map_glints.c`); a **shooting star** falls every 6.5 s from somewhere new
+(`draw_map_comet.c`); **cloud shadows** drift over everything on the ground (`draw_map_cloud_shadows.c`); a **pillar of golden light** with
+rising motes stands over every open stage still to play but the one he is on (`draw_map_beacon.c`); he kicks up **puffs of snow**
+behind him while he walks (`draw_map_dust.c`); and the top-left corner holds a **gold star and "3/20"**, the stages cleared out of all of them,
+facing the money counter (`draw_map_tally.c`, the one HUD thing added to the map; remove the line in `render_worldmap.c` to lose it).
+
 The map's art is all code: `map_land.c` paints the island, sea, cliff, surf and ground
 patches once; `map_props.c` is an atlas of procedural props and markers (one painter
 each, with an automatic outline pass); `map_scenery.c` places them (only where no road
 or marker is, a landmark standing on a node owns it); `render_worldmap.c` sorts props,
-markers and Bernie by their feet and draws them with the snowfall, title and caption.
+markers and Bernie by their feet and draws them with the snowfall, banner and caption.
 
 - **Stages:** a stage is a name, a difficulty and (later) a theme (`stage.c`), **not
   one fixed level**: the game is always random, so every time a stage is entered a
@@ -742,7 +782,7 @@ markers and Bernie by their feet and draws them with the snowfall, title and cap
 - `make shots` writes `92_map_*` (at 256 and 1920 px: start, cleared, walking,
   walking, the fork, the far east, the reveal, every stage open).
 
-#### Planned stages (twenty, each its own theme; only the first exists)
+#### Planned stages (twenty, each its own theme; only the first two exist)
 
 Each has its own difficulty, tile set, backdrop and music variation (and, like every
 level in the game, a new random level on each play), to be added as `stage.c` rows plus nodes in `worlds.c`; the order is the
@@ -751,7 +791,7 @@ order of play (difficulty climbing):
 | # | Stage | Theme |
 | --- | --- | --- |
 | 1 | Frozen Forest | moonlit pines, the level that exists |
-| 2 | Crystal Cave | an ice cave: stalactites, glowing crystals, drips, a darker palette |
+| 2 | Ember Caverns | **built** (key `ember-caverns`): a brown and grey cave with glowing cracks, lakes of lava, bats and worms, and the Fire Lantern |
 | 3 | Frozen Lake | thin ice that cracks, skating on slippery ground, fishing holes |
 | 4 | Gingerbread Village | sugar houses, icing roofs, gumdrops, candy-cane fences |
 | 5 | Blizzard Pass | a mountain gap in a whiteout: gusts push Bernie, low visibility |
@@ -770,6 +810,50 @@ order of play (difficulty climbing):
 | 18 | Midnight Churchyard | spooky bare trees, fog, will-o'-the-wisps, a thin moon |
 | 19 | Krampus Keep | the villain's fortress: iron, red torchlight, the most penguins |
 | 20 | Santa's Cell | the summit tower where Santa is held: the last level |
+
+### The Ember Caverns, the Fire Lantern, bats and worms (stage 2, 2026-12-09)
+
+`make stage STAGE=ember-caverns` plays it at once; from the map it opens when the Frozen Forest is cleared (past the finish pole of a
+forest level there is the scary brown mouth of the cave: scenery only, `draw_cave_mouth.c`). A cave level is the same generator with
+`LevelParams.theme = LEVEL_THEME_CAVE` (`level_cave.c`): the same flat runs and pits, no terraces, trees, canes or snowmen, and a roof of
+`TILE_ROCK` (`CAVE_ROOF_ROWS`, unbreakable, never snowy) over all of it. **No snow in the cave or in the house**: `Player.snowless` (set
+each tick by `game_update`) means no snow cycle can start, so Shift throws no snowball there.
+
+- **Look:** brown and grey rock, cracks with a discreet lava glow, stalactites, a dark brown backdrop with a faint red haze (`sprite_cave_tiles.c`,
+  `backdrop_cave.c`, `draw_tiles.c`).
+- **Lava** (`game_lava.c`, `draw_lava.c`, `fx_lava.c`, `sfx_lava.c`): every pit is a lake of moving hot lava (surface `LAVA_SURFACE_Y`) with mild
+  semi-transparent smoke. It is drawn *in front of* Bernie, so he sinks into it; the fall is exactly a forest pit's (countdown, respawn on firm
+  ground, money kept, what was in his hand lost and put back where it was; **the Fire Lantern is put back on the nearest bank beside the pit he fell in**, `game_begin_lava_fall`, `LANTERN_PIT_REACH_COLS`, so it is easy to pick up again). **An airborne somersault knocks a bat out** like it does every other enemy (`game_bats.c`: the spinning body, and the box under his feet while he falls). He drops in from above the screen after the countdown, **through the roof**
+  (`Player.dropping_in`, `physics_move_dropping`: rock does not stop a body coming in from above, until he first lands). Splash of embers and `SOUND_LAVA_PLUNGE` on the fall, embers rising and
+  a bubble now and then (`SOUND_LAVA_BUBBLE`) off a lake that is on screen.
+  **There is way more of it** (cave pit weight 16..22 against the forest's 3..6, floors of only 4..10 columns between, and 5..8 of the wide fields), and a few **much wider lava fields**
+  (`HAZARD_LAVA_FIELD`, `emit_lava_field` in `level_hazards.c`, cave only; `lava_field_*` / `lava_gap_*` in `LevelParams`): 9..28 columns of nothing but
+  lava, crossed on single brick stones standing one row above the floor (`LAVA_STONE_RISE_ROWS`: clear of the lava, not half sunk in it), 2 to 3 (up to 4 at the top difficulty) empty columns apart, and in the longer gaps
+  sometimes a **present** half-way as an extra foothold (it can be broken or burned: the bricks alone always make a way across, and the test bot, which
+  brakes in the air to land on a stone, crosses every one). **The lakes throw fire up** (`world/lava_spit.c`, `game_lava_spits.c`, `draw_lava_spits.c`):
+  at random (`LAVA_SPIT_PERCENT_PER_TICK`, its own RNG stream, but **never two throws less than `LAVA_SPIT_MIN_GAP` = 1 s apart**, anywhere on screen, so there is always a window to cross) a lake on screen throws a blob of fire up at `LAVA_SPIT_SPEED_MIN..MAX` (an apex of
+  about 40..100 px), which slows, turns and falls back; **touching one shoves him like any enemy** (it is a hazard: a fist or a fireball does not stop it).
+  `SOUND_LAVA_SPIT` (a hot rising "fwoomp"), a puff of sparks at the lake, embers shed on the way.
+- **The Fire Lantern** (`items/fire_lantern.c`, `items/fireball.c`, `player_lantern.c`, `game_fireball.c`): one lies on flat floor 10-30% into every cave level
+  (`LANTERN_FIRST_SHARE`, `LANTERN_LAST_SHARE`). Ducking in front of it takes it into his one hand, swapping with a cane or the boomerang (a boomerang
+  brought from the forest stays in his hand until he swaps). It is a brass lantern with glass sides and a real moving flame inside (a teardrop of fire that
+  sways and breathes), hung from his fist while he holds it. **Shift, Ctrl and Alt all cast a fireball** from his fist (a punch's pose, nothing struck by the fist):
+  `FIREBALL_SIZE` 6 (a snowball's), `FIREBALL_SPEED` 240 px/s, dead level, with a fire sheath, a glow and a long fire trail with embers. It goes on
+  through enemies (knocking each out) and burns presents open, until it leaves the screen or meets something unbreakable (a flare). **Only one
+  fireball may exist at a time.** The lantern is carried to the next stage like the boomerang (`Carry.has_lantern`) and a fall puts it back where it was.
+- **Worms** replace the penguins in the cave (`Penguin.species`): the same placing, patrol, chase, strike, daze and banish, drawn as segmented
+  worms that are **caterpillars** (`draw_worms.c`; a serpent design was tried on 2026-12-09 and dropped: the user preferred the caterpillar): fat round segments in near-black outlines, a pale ring across every other one and a tuft of bristles on the back of the others, a dark spot on their sides, a pair of little legs under each segment (lifted by the hump as it passes), a head with two feelers ending in pale bulbs, a scowling red eye with a glint and pale mandibles. They crawl like inchworms: a hump runs along the body with the distance walked, with their own cry (`SOUND_WORM_HIT`). **Their colour is random**, rolled once per worm: mostly
+  green (`WORM_GREEN_PERCENT`, 65), the rest orange, purple, blue, pink or yellow (`npc/worm_colour.c`; the burrowing worms too).
+- **Bats** (`npc/bat.c`, `game_bats.c`, `draw_bats.c`, redesigned 2026-12-09): small furry brown bats with big pink-lined ears, a pale chest and muzzle, ember
+  eyes and wings of plum membrane on a bony arm with three fingers. **Asleep they are sunk head-down in the roof so only their ears show below the rock**
+  (an ear flicks now and then; `BAT_ROOST_INSET_PX`). They wake by the snowman's rules (`npc/wake.c`: its own distance, some never wake, late risers by touch or by
+  a timer, **a late riser's timer is 5 s: `BAT_LATE_DELAY`, the snowmen's is still 10**); waking, the ears flick and the eyes ignite, then the bat pushes out of the
+  rock, turns over, unwraps and drops. Awake: they flutter in a loop, dive in a curve at where he stands, sweep past, flap
+  back up, circle, and dive again. A touch shoves him like a penguin; a punch, the boomerang or a fireball knocks the bat out of the screen **for good**.
+  Sounds: wake, screech, wing flaps, "eek" when hit.
+- **Worms in the floor** (`npc/burrower.c`, `game_burrowers.c`): spots on flat floor. Each time he walks into one's reach it rolls
+  `BURROWER_AMBUSH_PERCENT` (10): on a hit the soil trembles, the upper body of a worm bursts out (`BURROWER_RISE_PX`), snaps at him (a shove) and
+  goes back in; a blow while it is out makes it recoil. It is armed again once he has walked out of its reach.
 
 ### Gold coins and money
 
@@ -835,7 +919,9 @@ costs him the cane or the boomerang, not the money. It lives for the session onl
 
 `penguin.[ch]`, with the shove in `game_penguins.c` and the hits in `game_penguins.c`/`player_punch.c`.
 
-- **Where:** scattered over flat open ground every 30 to 70 tiles (never within
+- **Where:** scattered over flat open ground every 15 to 35 tiles (twice as many as before 2026-12-09, when the user asked to double the enemies
+  except the snowmen: `PENGUIN_GAP_MIN/MAX_COLS` were 30 and 70; the bats' `BAT_GAP_*` were 36..70 and the floor worms' `BURROWER_GAP_*`
+  16..34, now halved too; the pools `MAX_PENGUINS`, `MAX_BATS`, `MAX_BURROWERS` doubled so none of it is cut off; the snowmen are as they were) (never within
   26 of the start or 10 of the goal), from a random stream of their own, so
   they never change a level's tiles and a level always has the same ones.
 - **Size:** each one gets a random height from 0.7 to 1.3 times Bernie's (seven
@@ -851,7 +937,10 @@ costs him the cane or the boomerang, not the money. It lives for the session onl
   screen: a high arc past the edge of whatever the camera shows, in the
   direction of the blow, tumbling. It does not die. It lands out of sight, is
   dazed for 1.8 s (stars, harmless), then walks back for him. If the throw drops
-  it into a pit it is put back where it last stood.
+  it into a pit it is put back where it last stood, unless there is ground in
+  reach beyond the pit: a throw aimed at a pit (the cave's lava lakes) is bent
+  to land on the first ground past it (`aim_throw` in `penguin.c`,
+  `PENGUIN_LAND_SEARCH_PX`), so a worm sent off-screen really is out of sight.
 - **Struck again while dazed:** the second blow banishes it. It is sent off the
   screen in the same arc, through walls, with a bigger burst of sparks, and is
   gone for good: it does not land and does not come back. (Falling in a pit does
@@ -1014,6 +1103,7 @@ game stays a single binary and every effect is the same on every run. `sfx.c`
 watches the game after each tick (like `fx.c`, read-only and unit-tested without
 a sound card) and reports what happened; `audio.c` mixes it out through SDL.
 Without a sound card the game simply runs silent.
+(Money is kept across stages and the map, and written to the save file's `"money"` key whenever play is left.)
 
 The output is never exact digital silence: `audio.c` mixes in a whisper of
 dither (about -86 dBFS, `KEEP_ALIVE_LSB`). Some speaker amplifiers and codecs
@@ -1042,6 +1132,14 @@ that is quiet until the first jump made that jump seem to have no sound.
 | A stage from the map is won (Bernie touches the goal pole) | a short arcade victory fanfare, 1.9 s: pulse-wave notes G4 C5 E5 G5, then E5 G5 and a held high C over an E-G chord, with a slight shake (`SOUND_STAGE_CLEAR`, `voice_stage_clear.c`, `sfx_stage_clear.c`) |
 | Bernie is hit (a penguin's shove or a snowman's ball) | a crunch and thud, then a wobbling square wave sagging from a yelp to a groan |
 
+| The Fire Lantern is taken | a warm "whump" of flame catching and a rising A-C-E fire-chord (`SOUND_LANTERN_PICKUP`) |
+| A fireball is cast | a hot whoosh with a zipping pulse and crackle (`SOUND_FIREBALL_THROW`) |
+| A fireball meets rock or knocks an enemy out | a sizzling pop (`SOUND_FIREBALL_HIT`) |
+| Bernie falls into the lava | a heavy wet "gloop" and a long hiss of steam (`SOUND_LAVA_PLUNGE`); a soft "blup" now and then off a lake on screen (`SOUND_LAVA_BUBBLE`) |
+| A lake throws a blob of fire up | a hot, rising "fwoomp" with a crackle (`SOUND_LAVA_SPIT`) |
+| A bat wakes / dives / beats its wings / is knocked out | an eerie rising squeal / a shrill falling shriek / a soft leathery flutter / a sharp "eek" (`SOUND_BAT_WAKE`, `_SCREECH`, `_FLAP`, `_HIT`) |
+| A worm is struck / bursts out of the floor | a wet "splut" / dirt crunching apart with a rumble (`SOUND_WORM_HIT`, `SOUND_WORM_BURST`) |
+
 Sounds pan toward where they happen and fade once off screen; the breaking
 sounds and the punch vary slightly in pitch so a run of them is not mechanical.
 `make sounds` writes the effects as WAV files to audition or edit. Tune a sound
@@ -1051,9 +1149,31 @@ A new kind of item only needs its "was there, now taken" line in
 
 ### The soundtrack
 
-"Winter Magic" is one minute of looping music, composed and mixed in code
+**Four loops, one for each place** (2026-12-09; the mixer, `platform/audio.c`, renders all four on its thread, begun by the first `audio_set_music`, the track asked for first and then the rest, and `audio_set_music` brings the one asked for in over 0.1 s, `MUSIC_FADE_IN_SECONDS` (as the user chose) as the one before fades out under it over 0.3 s, `MUSIC_FADE_OUT_SECONDS` (2026-12-09: the cave music "took a few seconds to begin" with a 1.5 s crossfade, a bare opening bar and the cave rendered last); `main.c` asks: the menus and the
+forest (and the endless run) **Winter Magic**, the world map **Over the Snowfields**, anywhere in the house **Sunday Morning**, Ember
+Caverns **Beneath the Embers**; `music_track_for_game` picks by `Game.indoors` and the level's theme). Each is a whole number of bars
+of a whole number of samples, written circularly, so the seam is as inaudible as Winter Magic's (below). `music_kit.c` holds what they
+share (the bus, tones, noise and drum tones, the pad, the reverb, the master; `music.c` was moved onto it **byte-identically**: the
+same samples), each track its own file:
+
+- **Over the Snowfields** (`music_map.c`): the overworld theme, D major, 24 bars of 4/4 at 100 BPM = 57.6 s. A marimba tune over a
+  plucked bass and backbeat guitar stabs (A); the tune again with a pad, a bell counter-line, snare and shakers (B); the first tune
+  again with the bells doubling it an octave up (A). A drum fill ends each eight, and each ends on A7, so it leaps back to D.
+- **Sunday Morning** (`music_house.c`): calm and warm, **G major and nothing minor in it** (the user asked for nothing sad or
+  melancholic; `tests/test_music_tracks.c` measures that B flat, E flat, A flat, C sharp and F never sound), 16 bars of 4/4 at 80 BPM
+  = 48 s: a kalimba tune with a soft echo, felt-piano broken chords, a round bass, a warm pad, brushes and a frame drum.
+- **Beneath the Embers** (`music_cave.c`): mysterious and a tad scary, D minor with the dark notes kept (the flat second E flat, the
+  flat fifth A flat, the dominant's flat ninth), 12 bars of 4/4 at 50 BPM = 57.6 s. A drone on D built from sines of a whole number of
+  cycles in the loop; cold chords over it, a glass music box with a sparse four-note figure and its echoes, drops of water far off, a
+  heartbeat that comes in for the second third, a rumble that swells like something turning over, a far metal clang, and a cluster
+  of high ghostly voices on the three tensest chords.
+- **Verified numerically, not by ear** (Claude cannot hear): the length, the level (about -20 dBFS RMS, peaks under full scale), the
+  seam, determinism, and the pitch classes present and absent per key. Expect tweaks: gains and notes are named tables at the top of
+  each file. `make sounds` writes `soundtrack_map.wav`, `soundtrack_house.wav`, `soundtrack_cave.wav` (and the `_two_loops` ones).
+
+**Winter Magic** is one minute of looping music, composed and mixed in code
 (`music.c`, rendered once at start-up on its own thread in about a second, so the
-game does not wait for it; it fades in over 0.1 s when ready (`MUSIC_FADE_IN_SECONDS`)).
+game does not wait for it; it fades in when it is the one asked for).
 
 - **Piece:** a hushed music-box waltz in E minor, 24 bars of 3/4 at 72 BPM, which
   is exactly 60.000 s (36750 samples a beat). Bars 1-8 are the *frost*: a celesta

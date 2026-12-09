@@ -83,3 +83,10 @@ PENGUIN_BANISH, BOOMERANG_THROW / CATCH / WHIRR (loop), COUNTDOWN, COIN. Table w
 ## Coverage (project rule: 100%, new code included)
 
 New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every new voice/observer branch is run by `test_synth.c`/`test_sfx.c`; audio-mixer paths by `tests/sdl`.
+
+## Sounds added with the cave (2026-12-09)
+
+Lantern pickup, fireball throw / hit, lava plunge / bubble, bat wake / screech / flap / hit, worm hit / burst: each a `voice_<sound>.c` + a `specs[]` row, heard
+through `sfx_fireball`, `sfx_lava`, `sfx_bats`, `sfx_burrowers`, `sfx_pickups` and `sfx_penguins` (by species). One-tick `events` bits on the thing
+(`Fireball.events`, `Bat.events`, `Burrower.events`) are the cues, so the observer needs no memory. Every voice needs a peak above 8000 (`test_synth`).
+Add the name to `tools/render_sounds.c` or `make sounds` writes `(null).wav`.

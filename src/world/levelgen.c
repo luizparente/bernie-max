@@ -5,6 +5,7 @@
 #include "core/config.h"
 #include "core/mathutil.h"
 #include "world/level_boomerang.h"
+#include "world/level_cave.h"
 #include "world/level_hazards.h"
 #include "world/level_terraces.h"
 
@@ -44,6 +45,11 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
                            (float)(BASE_SURFACE_ROW * TILE_SIZE) };
     level->goal_col = p.length_cols - GOAL_FROM_END_COLS;
     level->goal_row = surface_row(&b);
+    level->theme = p.theme;
+    if (p.theme == LEVEL_THEME_CAVE) {
+        carve_cave(level, &p, seed);        /* no snow, no pines: the cave has its own things */
+        return true;
+    }
     carve_terraces(level, &p, seed);
     place_boomerang(level, &p, seed);
     (void)canes_place(&level->canes, &level->map, seed,

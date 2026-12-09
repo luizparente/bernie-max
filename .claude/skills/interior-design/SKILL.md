@@ -5,7 +5,7 @@ description: Recreate or change an indoor place (a room of the user's house, a h
 
 # Interior design for Bernie Max (rooms of the house)
 
-The first stage is the user's real home recreated room by room from their photos (`~/Downloads/IMG_47xx.jpeg`; the mapping photo -> room is in the README "The house"). Rooms: living-room, staircase, upper-staircase, bedroom, playroom, kitchen, linked into one house by `make stage STAGE=house` (`--stage house`, `world/housewalk.c`; a new game starts there, in the playroom). Rooms are **fixed hand-made scenes: no randomness, ever** (user, 2026-12-07).
+The first stage is the user's real home recreated room by room from their photos (`~/Downloads/IMG_47xx.jpeg`; the mapping photo -> room is in the README "The house"). Rooms: living-room, staircase, upper-staircase, bedroom, playroom, kitchen, linked into one house by `make stage STAGE=house` (`--stage house`, `world/housewalk.c`; the first stage always begins there, in the playroom, cleared or not: START GAME opens the map, Enter on stage 1). Rooms are **fixed hand-made scenes: no randomness, ever** (user, 2026-12-07).
 
 ## How to read a photo
 

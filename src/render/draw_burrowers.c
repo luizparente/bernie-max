@@ -1,0 +1,53 @@
+/*
+ * draw_burrowers.[ch] - The worms that burst out of the cave floor.
+ */
+#include "render/draw_burrowers.h"
+
+#include <math.h>
+
+#include "render/draw_util.h"
+#include "render/draw_worms.h"
+
+#define BURROW_SEGMENTS 5
+#define BURROW_RADIUS 4
+#define SOIL_DARK 0x2a1a12
+#define SOIL_MID  0x4a3426
+
+void draw_burrowers(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int origin_x, int view_w)
+{
+    (void)sheet;
+    for (int i = 0; i < MAX_BURROWERS; i++) {
+        const Burrower *burrower = &game->burrowers.items[i];
+        const int x = origin_x + to_pixel(burrower->spot.x);
+        if (!burrower->active || burrower->phase == BURROWER_HIDDEN || x < -24 || x > view_w + 24) {
+            continue;
+        }
+        const BurrowerPose pose = burrower_pose(burrower);
+        const int floor_y = to_pixel(burrower->spot.y);
+        /* The soil: a mound of loose earth that shivers, with a dark crack across it. */
+        const int shiver = pose.shake > 0.0f ? (int)floorf(2.0f * sinf(burrower->time * 70.0f)) : 0;
+        fill_row(renderer, x - 7 + shiver, floor_y - 1, 14, SOIL_MID);
+        fill_row(renderer, x - 4 + shiver, floor_y - 2, 8, SOIL_MID);
+        fill_row(renderer, x - 2, floor_y - 1, 4, SOIL_DARK);
+        for (int speck = 0; speck < 4 && pose.shake > 0.0f; speck++) {
+            const int hop = (int)floorf(3.0f * fabsf(sinf(burrower->time * 24.0f + (float)speck * 1.7f)) * pose.shake);
+            fill_square(renderer, SOIL_MID, x - 6 + speck * 4, floor_y - 3 - hop, 1);
+        }
+        if (pose.out <= 0.0f) {
+            continue;
+        }
+        /* The worm, clipped at the floor so it comes out of the ground. */
+        const SDL_Rect clip = { 0, 0, view_w, floor_y };
+        SDL_RenderSetClipRect(renderer, &clip);
+        const int step = BURROW_RADIUS * 3 / 2;
+        const int head_y = floor_y - (int)pose.out;
+        for (int s = BURROW_SEGMENTS - 1; s >= 0; s--) {
+            const float along = (float)s / (float)(BURROW_SEGMENTS - 1);
+            const int sx = x + burrower->facing * (int)floorf(pose.lean * (1.0f - along) + 0.5f);
+            draw_worm_segment(renderer, sx, head_y + BURROW_RADIUS + s * step, BURROW_RADIUS, s & 1, burrower->colour);
+        }
+        draw_worm_face(renderer, x + burrower->facing * (int)floorf(pose.lean + 0.5f), head_y + BURROW_RADIUS,
+                       BURROW_RADIUS, burrower->facing, pose.jaws_open ? 3 : 0, false, burrower->colour);
+        SDL_RenderSetClipRect(renderer, NULL);
+    }
+}

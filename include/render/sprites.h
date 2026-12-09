@@ -10,6 +10,7 @@
 #include <stdbool.h>
 
 #include "render/backdrop.h"
+#include "render/backdrop_cave.h"
 #include "render/lighting.h"
 #include "render/room_art.h"
 #include "player/player_frames.h"
@@ -36,6 +37,9 @@ enum {
     FLAG_FRAMES = 3,
     SHADOW_SIZES = 3,
     PUFF_SIZES = 4,             /* 3, 5, 7 and 9 pixels across */
+    CAVE_CEILING_LOOKS = 4,     /* the roof's lower row: four patterns of stalactites */
+    CAVE_CRACK_LOOKS = 3,       /* the glowing cracks in the rock: three shapes */
+    CAVE_CRACK_ONE_IN = 7,      /* one tile in this many has one */
 
     TILE_EDGE_LEFT = 1,         /* flags: the neighbour on that side is open */
     TILE_EDGE_RIGHT = 2,
@@ -118,7 +122,15 @@ typedef enum SpriteId {
     SPRITE_SHADOW_0,            /* a blob shadow: large, medium, small */
     SPRITE_PUFF_0 = SPRITE_SHADOW_0 + SHADOW_SIZES,    /* dust balls, small to large */
 
-    SPRITE_COUNT = SPRITE_PUFF_0 + PUFF_SIZES
+    /* The cave's rock (sprite_cave_tiles.c): the floor's top and the deep rock, indexed like the snow and earth
+     * (look * 4 + TILE_EDGE_* flags), and the roof's lower row with its stalactites. */
+    SPRITE_CAVE_TOP_0 = SPRITE_PUFF_0 + PUFF_SIZES,
+    SPRITE_CAVE_ROCK_0 = SPRITE_CAVE_TOP_0 + GROUND_VARIANTS * 4,
+    SPRITE_CAVE_CEILING_0 = SPRITE_CAVE_ROCK_0 + GROUND_VARIANTS * 4,
+
+    SPRITE_CAVE_CRACK_0 = SPRITE_CAVE_CEILING_0 + CAVE_CEILING_LOOKS,     /* glowing cracks, laid over the rock */
+
+    SPRITE_COUNT = SPRITE_CAVE_CRACK_0 + CAVE_CRACK_LOOKS
 } SpriteId;
 
 /*
@@ -222,6 +234,7 @@ SpriteId sprite_coin(float turn);
 typedef struct SpriteSheet {
     SDL_Texture *atlas;
     Backdrop backdrop;          /* sky, stars, aurora, parallax scenery */
+    CaveBackdrop cave_backdrop; /* the cave's wall and rock formations */
     Lighting lighting;          /* glows and the vignette */
     RoomArt rooms[HOUSE_ROOM_COUNT];   /* every room of the house, painted whole (see room_art.h) */
     int view_w;                 /* logical screen width the sky was painted for */

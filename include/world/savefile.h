@@ -6,6 +6,7 @@
  *
  *   {
  *     "world_map": true,
+ *     "money": 120,
  *     "progress": {
  *       "last_stage": "frozen-forest",
  *       "cleared": ["frozen-forest"]
@@ -15,6 +16,10 @@
  *   world_map  true: START GAME opens the map of the world, to choose a stage.
  *              false: it plays one random level after another, as the game did
  *              before there was a map.
+ *   money      the dollars Bernie has. They are his for good: they go from stage to stage and
+ *              to and from the map (carry.h), and are written here every time he leaves a
+ *              place to play, so they are still his in the next session. Whole numbers,
+ *              0 .. SAVE_MAX_MONEY (others are brought into range); missing is 0.
  *   progress   stages are named by their key (stage.h), so adding or reordering
  *              stages never shuffles what a player has done. Keys this build does
  *              not know are ignored (and not written back).
@@ -34,12 +39,15 @@
 
 #define SAVEFILE_NAME ".bernie-max.json"
 
+#define SAVE_MAX_MONEY 99999999
+
 typedef struct SaveData {
     bool world_map;
+    int money;
     Progress progress;
 } SaveData;
 
-/* The map on, nothing cleared. */
+/* The map on, no money, nothing cleared. */
 void save_defaults(SaveData *data);
 
 /*

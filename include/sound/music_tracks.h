@@ -1,0 +1,40 @@
+/*
+ * music_tracks.h - The game's soundtracks and which one plays where.
+ *
+ * Four loops, each composed and mixed in code (nothing is a file) and each its own file:
+ *   WINTER  "Winter Magic" (music.h): the title, the menus, the frozen forest and the endless run;
+ *   MAP     "Over the Snowfields" (music_map.h): the world map, a bright and bouncy overworld theme;
+ *   HOUSE   "Sunday Morning" (music_house.h): the house, calm and warm, in a major key, never sad;
+ *   CAVE    "Beneath the Embers" (music_cave.h): Ember Caverns, mysterious and a tad scary.
+ * Every loop is a whole number of bars of a whole number of samples and seamless, as music.h explains. The mixer
+ * (platform/audio.c) renders all four away from the game (the one asked for first), plays the one asked for and moves over to another.
+ * No SDL.
+ */
+#ifndef BERNIE_MUSIC_TRACKS_H
+#define BERNIE_MUSIC_TRACKS_H
+
+#include <stdbool.h>
+
+#include "sound/music.h"
+#include "world/game.h"
+
+typedef enum MusicTrack {
+    MUSIC_TRACK_WINTER,
+    MUSIC_TRACK_MAP,
+    MUSIC_TRACK_HOUSE,
+    MUSIC_TRACK_CAVE,
+    MUSIC_TRACK_COUNT
+} MusicTrack;
+
+/* Renders one soundtrack into `out` (release it with music_free). False, `out` empty, when memory runs out
+ * or `track` is not one of the four. */
+bool music_track_render(MusicTrack track, Music *out);
+
+/* The music for what is being played: the house's inside, the cave's, else (the forest, a level of the endless
+ * run, NULL) the winter one. The menus and the map are chosen by main.c. */
+MusicTrack music_track_for_game(const Game *game);
+
+/* The soundtrack's title, for tools and tests ("" for a track that does not exist). */
+const char *music_track_name(MusicTrack track);
+
+#endif /* BERNIE_MUSIC_TRACKS_H */

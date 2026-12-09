@@ -6,9 +6,26 @@
 #include <string.h>
 
 #include "core/config.h"
+#include "render/draw_map_aurora.h"
+#include "render/draw_map_banner.h"
+#include "render/draw_map_beacon.h"
+#include "render/draw_map_birds.h"
+#include "render/draw_map_caption.h"
+#include "render/draw_map_cloud_shadows.h"
+#include "render/draw_map_comet.h"
+#include "render/draw_map_dust.h"
+#include "render/draw_map_glints.h"
+#include "render/draw_map_marker.h"
+#include "render/draw_map_sea_life.h"
+#include "render/draw_map_skaters.h"
+#include "render/draw_map_tally.h"
+#include "render/draw_map_walkers.h"
+#include "render/draw_map_waves.h"
+#include "render/draw_money.h"
 #include "render/draw_particles.h"
 #include "render/draw_snowfall.h"
 #include "render/draw_util.h"
+#include "render/map_aurora.h"
 #include "render/menu_style.h"
 #include "render/paint.h"
 #include "render/render.h"
@@ -16,14 +33,8 @@
 #include "render/text.h"
 
 enum {
-    TITLE_Y = 4,
-    PANEL_Y = 195,
-    PANEL_H = 26,
     ATLAS_PAD = 1
 };
-
-#define CLEARED_GREEN   0x6bff9au
-#define SOON_GREY       0xb3bdd8u
 
 /* The roads: sand packed down on the snow. */
 #define ROAD_EDGE       0x8c6a49u
@@ -44,11 +55,25 @@ bool worldmap_art_create(WorldMapArt *art, SDL_Renderer *renderer, const WorldDe
     if (land == NULL) {
         return false;
     }
-    map_land_paint(land, view_w, (view_w - MAP_BOARD_W) / 2, art->sparkles);
+    map_land_paint(land, view_w, (view_w - MAP_BOARD_W) / 2, art->sparkles, art->sea_spots);
     art->land = paint_texture(renderer, land);
     if (art->land == NULL) {
         return false;
     }
+
+    /* The northern lights: two periods side by side, so that they can slide without a seam. */
+    SDL_Surface *aurora = paint_surface(2 * map_aurora_period(view_w), MAP_AURORA_H);
+    if (aurora == NULL) {
+        worldmap_art_destroy(art);
+        return false;
+    }
+    map_aurora_paint(aurora, view_w);
+    art->aurora = paint_texture(renderer, aurora);
+    if (art->aurora == NULL) {
+        worldmap_art_destroy(art);
+        return false;
+    }
+    SDL_SetTextureBlendMode(art->aurora, SDL_BLENDMODE_BLEND);
 
     /* One atlas: the props, then the little Bernie's frames in a row under them. */
     const int props_h = map_props_layout(art->props);
@@ -85,6 +110,9 @@ void worldmap_art_destroy(WorldMapArt *art)
     if (art->atlas != NULL) {
         SDL_DestroyTexture(art->atlas);
     }
+    if (art->aurora != NULL) {
+        SDL_DestroyTexture(art->aurora);
+    }
     memset(art, 0, sizeof *art);
 }
 
@@ -97,34 +125,17 @@ static void draw_prop(SDL_Renderer *renderer, const WorldMapArt *art, MapProp pr
     SDL_RenderCopy(renderer, art->atlas, &src, &dst);
 }
 
-/* ---- The sea ---------------------------------------------------------------------------- */
-
-static void draw_sparkles(SDL_Renderer *renderer, const WorldMapArt *art, float time)
-{
-    for (int i = 0; i < MAP_SEA_SPARKLES; i++) {
-        const MapSparkle *s = &art->sparkles[i];
-        const float t = fmodf(time * 0.55f + s->phase, 1.0f);
-        if (t > 0.2f) {
-            continue;
-        }
-        menu_fill(renderer, s->x, s->y, 1, 1, 0xffffff, 255);
-        if (t < 0.1f) {
-            menu_fill(renderer, s->x - 1, s->y, 3, 1, 0xdcefff, 200);
-            menu_fill(renderer, s->x, s->y - 1, 1, 3, 0xdcefff, 200);
-        }
-    }
-}
-
 /* ---- Roads ---------------------------------------------------------------------------------- */
 
 /*
  * A road from (ax, ay) to (bx, by): three pixels of sand with a dark edge
  * beneath, a little light on top and the odd pebble. Drawn out from `a` as far as
  * `shown` (0..1) of its length when it is opening up; closed ones are only a
- * few pale dots, so the shape of the world is there to be seen.
+ * few pale dots, so the shape of the world is there to be seen. On a road that is all open, glints of light run
+ * along it, a little way apart, from `a` to `b`.
  */
 static void draw_road(SDL_Renderer *renderer, int ax, int ay, int bx, int by, bool open,
-                      float shown)
+                      float shown, float time)
 {
     const float length = hypotf((float)(bx - ax), (float)(by - ay));
     const int steps = (int)length;
@@ -132,6 +143,8 @@ static void draw_road(SDL_Renderer *renderer, int ax, int ay, int bx, int by, bo
         return;
     }
     const int lit = open ? (int)((float)steps * shown + 0.5f) : -1;
+    /* Where the head of a glint is along the road; it runs off the end and comes round again. */
+    const int glint = (int)fmodf(time * 18.0f + (float)((ax * 5 + ay * 3) % 40), (float)(steps + 14));
     for (int pass = 0; pass < 3; pass++) {
         for (int s = 0; s <= steps; s++) {
             const float t = (float)s / (float)steps;
@@ -146,6 +159,9 @@ static void draw_road(SDL_Renderer *renderer, int ax, int ay, int bx, int by, bo
                     menu_fill(renderer, x, y - 1, 1, 1, ROAD_LIGHT, 255);
                 } else if (s % 11 == 5) {
                     menu_fill(renderer, x + ((s / 11) % 2 == 0 ? 1 : -1), y, 1, 1, ROAD_PEBBLE, 255);
+                }
+                if (pass == 2 && shown >= 1.0f && glint - s >= 0 && glint - s < 4) {
+                    menu_fill(renderer, x - 1, y - 1, 3, 1, 0xffffff, 235 - 60 * (glint - s));
                 }
             } else if (pass == 2 && !open && s % 7 == 3) {
                 menu_fill(renderer, x, y, 1, 1, ROAD_CLOSED, 255);
@@ -197,15 +213,26 @@ static void draw_shadow(SDL_Renderer *renderer, int x, int y, int w)
     menu_fill(renderer, x - w / 2 + 2, y + 1, w - 4, 1, 0x4a62a8, 60);
 }
 
-static void draw_scenery(SDL_Renderer *renderer, const WorldMapArt *art, const WorldMap *map,
-                         int index, float time)
+/* Fairy lights on a pine: three bulbs that take turns to glow, in red, gold and ice blue. */
+static void draw_pine_lights(SDL_Renderer *renderer, int x, int y, int height, float time, uint32_t seed)
+{
+    static const uint32_t k_bulb[3] = { 0xff5a4c, 0xffe27a, 0x7fd8ff };
+    for (int i = 0; i < 3; i++) {
+        const float lit = fmodf(time * 0.8f + (float)i / 3.0f + (float)(seed % 5) * 0.2f, 1.0f);
+        const int alpha = lit < 0.5f ? 255 : 70;
+        menu_fill(renderer, x + 1 - i, y - height + 4 + 3 * i, 1, 1, k_bulb[i], alpha);
+    }
+}
+
+static void draw_scenery(SDL_Renderer *renderer, const SpriteSheet *sheet, const WorldMapArt *art,
+                         const WorldMap *map, int index, float time)
 {
     const MapPlacement *place = &art->scenery[index];
     const int x = map->offset_x + place->x;
     const int w = art->props[place->prop].w - 2;
     if (place->prop == MAP_PROP_CLOUD) {
         /* A cloud drifts a little and throws its shadow on the water or snow far below. */
-        const int drift = (int)(sinf(time * 0.5f + (float)place->x) * 2.0f);
+        const int drift = (int)(sinf(time * 0.35f + (float)place->x) * 5.0f);
         draw_shadow(renderer, x + drift, place->y + 18, w - 2);
         draw_prop(renderer, art, place->prop, x + drift, place->y);
         return;
@@ -213,8 +240,18 @@ static void draw_scenery(SDL_Renderer *renderer, const WorldMapArt *art, const W
     if (place->prop != MAP_PROP_SPRING) {
         draw_shadow(renderer, x, place->y, w);
     }
-    draw_prop(renderer, art, place->prop, x, place->y);
-    if (place->prop == MAP_PROP_WORKSHOP) {
+    /* The wreck is afloat: it rocks on the swell. */
+    const int bob = place->prop == MAP_PROP_WRECK ? (int)lroundf(sinf(time * 1.7f)) : 0;
+    draw_prop(renderer, art, place->prop, x, place->y + bob);
+    if (place->prop == MAP_PROP_PINE_SMALL || place->prop == MAP_PROP_PINE_LARGE) {
+        draw_pine_lights(renderer, x, place->y, art->props[place->prop].h - 2, time, (uint32_t)place->x);
+    } else if (place->prop == MAP_PROP_HOUSE) {
+        draw_vapour(renderer, x + 3, place->y - 11, time, 2u);              /* a chimney */
+    } else if (place->prop == MAP_PROP_CAVE) {
+        /* Embers glow in the cave's mouth: Ember Caverns. */
+        const float flicker = 0.5f + 0.5f * sinf(time * 7.0f + sinf(time * 2.3f) * 2.0f);
+        lighting_glow(renderer, &sheet->lighting, GLOW_EMBER, x, place->y - 4, 90 + (int)(100.0f * flicker));
+    } else if (place->prop == MAP_PROP_WORKSHOP) {
         draw_vapour(renderer, x + 5, place->y - 17, time, 3u);
     } else if (place->prop == MAP_PROP_SPRING) {
         draw_vapour(renderer, x - 3, place->y - 4, time, 1u);
@@ -257,12 +294,8 @@ static void draw_node(SDL_Renderer *renderer, const SpriteSheet *sheet, const Wo
     const SDL_Rect dst = { x - MAP_DOT_CX, y - MAP_DOT_CY, r->w, r->h };
     SDL_RenderCopy(renderer, art->atlas, &src, &dst);
 
-    if (cleared) {
-        const MapPropRect *f = &art->props[MAP_PROP_FLAG];
-        const SDL_Rect fsrc = { f->x, f->y, f->w, f->h };
-        const SDL_Rect fdst = { x + 4, y - 9, f->w, f->h };
-        SDL_RenderCopy(renderer, art->atlas, &fsrc, &fdst);
-    }
+    const MapMarkerState marker = { open, cleared, soon, here };
+    draw_map_marker(renderer, x, y, marker, time);
 }
 
 /* ---- Bernie ------------------------------------------------------------------------------------- */
@@ -292,7 +325,7 @@ static MiniFrame mini_frame(const WorldMap *map, bool *flip)
     }
 }
 
-static void draw_bernie(SDL_Renderer *renderer, const WorldMapArt *art, const WorldMap *map)
+static void draw_bernie(SDL_Renderer *renderer, const WorldMapArt *art, const WorldMap *map, float time)
 {
     const Vec2 ground = worldmap_bernie_feet(map);
     const Body *body = &map->world.player.body;
@@ -304,65 +337,12 @@ static void draw_bernie(SDL_Renderer *renderer, const WorldMapArt *art, const Wo
     const int bob = !worldmap_standing(map) && map->hop_ticks == 0 && (stride & 1) != 0 ? 1 : 0;
     const int feet_y = to_pixel(body->pos.y + body->size.y) - bob;
 
+    draw_map_dust(renderer, x, to_pixel(ground.y), worldmap_heading(map), !worldmap_standing(map) && map->hop_ticks == 0, time);
     draw_shadow(renderer, x, to_pixel(ground.y) + 1, 8);
     const SDL_Rect src = art->mini[frame];
     const SDL_Rect dst = { x - MINI_W / 2, feet_y + 1 - MINI_H, MINI_W, MINI_H };
     SDL_RenderCopyEx(renderer, art->atlas, &src, &dst, 0.0, NULL,
                      flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
-}
-
-/* ---- The captions ------------------------------------------------------------------------------- */
-
-static void draw_title(SDL_Renderer *renderer, const WorldMap *map)
-{
-    const char *name = map->def->name;
-    const int scale = text_width(name, 2) + 16 <= map->view_w ? 2 : 1;
-    const TextStyle style = menu_gradient(k_menu_gold_rows, MENU_INK, MENU_DARK_RED, 1);
-    text_draw(renderer, name, (map->view_w - text_width(name, scale)) / 2, TITLE_Y, scale, &style);
-}
-
-static void draw_caption(SDL_Renderer *renderer, const WorldMap *map, float time)
-{
-    const int node = worldmap_focus_node(map);
-    const MapNode *at = &map->def->nodes[node];
-    const Stage *stage = stage_at(&map->stages, at->stage);
-
-    char line[48];
-    const char *status = "";
-    uint32_t status_colour = MENU_CYAN;
-    bool blink = true;
-    if (stage == NULL) {
-        (void)snprintf(line, sizeof line, "%s", map->def->name);
-    } else {
-        (void)snprintf(line, sizeof line, "%d  %s", at->stage + 1, stage->name);
-        if (stage->coming_soon) {
-            status = "COMING SOON";
-            status_colour = SOON_GREY;
-            blink = false;
-        } else if (progress_cleared(&map->progress, at->stage)) {
-            status = "CLEARED";
-            status_colour = CLEARED_GREEN;
-            blink = false;
-        } else {
-            status = "ENTER > PLAY";
-        }
-    }
-    const int wide = text_width(line, 1);
-    const int hint = text_width("ENTER > PLAY", 1);
-    const int w = (wide > hint ? wide : hint) + 24;
-    const int x = (map->view_w - w) / 2;
-    menu_panel(renderer, x, PANEL_Y, w, PANEL_H);
-
-    const TextStyle name_style = text_style_plain(0x2a0a14, MENU_GOLD, 0xfff3a8);
-    text_draw(renderer, line, (map->view_w - text_width(line, 1)) / 2, PANEL_Y + 5, 1, &name_style);
-    const bool show = !blink || menu_blink_on(time, 1.0f);
-    if (status[0] != '\0' && show && map->to == MAP_NO_NODE) {
-        TextStyle status_style = text_style_plain(MENU_INK, status_colour, status_colour);
-        status_style.outlined = false;
-        status_style.top_edge = false;
-        text_draw(renderer, status, (map->view_w - text_width(status, 1)) / 2, PANEL_Y + 16, 1,
-                  &status_style);
-    }
 }
 
 /* ---- The frame ------------------------------------------------------------------------------------ */
@@ -375,7 +355,11 @@ void render_worldmap(SDL_Renderer *renderer, const SpriteSheet *sheet,
 
     const SDL_Rect whole = { 0, 0, art->view_w, SCREEN_H };
     SDL_RenderCopy(renderer, art->land, NULL, &whole);
-    draw_sparkles(renderer, art, time);
+    draw_map_aurora(renderer, art->aurora, art->view_w, time);
+    draw_map_waves(renderer, art->sparkles, time);
+    draw_map_cloud_shadows(renderer, art->view_w, time);
+    draw_map_sea_life(renderer, art->sea_spots, time);
+    draw_map_skaters(renderer, map->offset_x, time);
 
     /* Roads under everything on them. */
     for (int i = 0; i < def->path_count; i++) {
@@ -387,16 +371,19 @@ void render_worldmap(SDL_Renderer *renderer, const SpriteSheet *sheet,
         const float shown_b = worldmap_reveal(map, path->b);
         if (!open) {
             draw_road(renderer, to_pixel(a.x), to_pixel(a.y), to_pixel(b.x), to_pixel(b.y),
-                      false, 0.0f);
+                      false, 0.0f, time);
         } else if (shown_b < 1.0f) {
             draw_road(renderer, to_pixel(a.x), to_pixel(a.y), to_pixel(b.x), to_pixel(b.y),
-                      true, shown_b);                           /* growing towards b */
+                      true, shown_b, time);                     /* growing towards b */
         } else if (shown_a < 1.0f) {
             draw_road(renderer, to_pixel(b.x), to_pixel(b.y), to_pixel(a.x), to_pixel(a.y),
-                      true, shown_a);                           /* ...or towards a */
+                      true, shown_a, time);                     /* ...or towards a */
         } else {
             draw_road(renderer, to_pixel(a.x), to_pixel(a.y), to_pixel(b.x), to_pixel(b.y),
-                      true, 1.0f);
+                      true, 1.0f, time);
+            if (i % 2 == 0) {
+                draw_map_walker(renderer, to_pixel(a.x), to_pixel(a.y), to_pixel(b.x), to_pixel(b.y), time, (uint32_t)(i / 2));
+            }
         }
     }
 
@@ -414,22 +401,47 @@ void render_worldmap(SDL_Renderer *renderer, const SpriteSheet *sheet,
     for (int i = 0; i < count; i++) {
         switch (items[i].kind) {
         case DRAW_PROP:
-            draw_scenery(renderer, art, map, items[i].index, time);
+            draw_scenery(renderer, sheet, art, map, items[i].index, time);
             break;
         case DRAW_NODE:
             draw_node(renderer, sheet, art, map, items[i].index, time);
             break;
         case DRAW_BERNIE:
         default:
-            draw_bernie(renderer, art, map);
+            draw_bernie(renderer, art, map, time);
             break;
         }
     }
 
+    draw_map_glints(renderer, art->props, art->scenery, art->scenery_count, map->offset_x, time);
+
+    /* The arrow over the stage he stands on, above everything that stands on the island. */
+    const int here = worldmap_focus_node(map);
+    const MapNode *focus = &def->nodes[here];
+    const Stage *focus_stage = stage_at(&map->stages, focus->stage);
+    if (map->open[here] && focus_stage != NULL && !focus_stage->coming_soon && worldmap_standing(map)) {
+        const Vec2 feet = worldmap_node_feet(map, here);
+        draw_map_pointer(renderer, to_pixel(feet.x), to_pixel(feet.y), time);
+    }
+    /* A pillar of light over every stage still to play, but the one he stands on (it has the arrow). */
+    for (int i = 0; i < def->node_count; i++) {
+        const Stage *stage = stage_at(&map->stages, def->nodes[i].stage);
+        const bool to_play = stage != NULL && map->open[i] && !stage->coming_soon &&
+                             !progress_cleared(&map->progress, def->nodes[i].stage) && worldmap_reveal(map, i) >= 1.0f;
+        if (to_play && !(i == here && worldmap_standing(map))) {
+            const Vec2 feet = worldmap_node_feet(map, i);
+            draw_map_beacon(renderer, to_pixel(feet.x), to_pixel(feet.y), time);
+        }
+    }
+    draw_map_birds(renderer, art->view_w, time);
+    draw_map_comet(renderer, art->view_w, time);
+
     draw_particles(renderer, sheet, fx, 0);
     draw_snowfall(renderer, fx, 0, SNOW_IN_FRONT);
 
-    draw_title(renderer, map);
-    draw_caption(renderer, map, time);
+    draw_money(renderer, sheet, fx, map->view_w);       /* the money he has, as in a stage */
+    draw_map_tally(renderer, map, time);
+    draw_map_banner(renderer, map->def->name, map->view_w, time);
+    draw_map_caption(renderer, map, time);
     render_fade(renderer, map->view_w, worldmap_fade(map));
 }

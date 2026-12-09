@@ -16,6 +16,9 @@ float player_feet_y(const Player *player)
 
 bool player_standing_on_snow(const Player *player, const TileMap *map)
 {
+    if (player->snowless) {
+        return false;
+    }
     const Body *body = &player->body;
     const int col = (int)floorf((body->pos.x + body->size.x / 2.0f) /
                                 (float)TILE_SIZE);
@@ -79,7 +82,7 @@ bool player_snow_key_down(const Player *player, const Input *input)
     return !player->throw_airborne &&
            (player->cane_throw ||
             (player->on_snow && !player_has_sword(player) &&
-             !player->has_boomerang)) &&
+             !player->has_boomerang && !player->has_lantern)) &&
            input_is_held(input, BUTTON_SNOW);
 }
 

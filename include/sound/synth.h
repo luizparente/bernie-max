@@ -40,6 +40,18 @@ typedef enum SoundId {
     SOUND_COIN,             /* a coin taken: a bright rising two-note "bling", after Sonic's rings */
     SOUND_STAGE_CLEAR,      /* a stage won: a rising arcade fanfare ending on a held high C */
     SOUND_ROOM_SHIFT,       /* from one room of the house into the next: a mild rising "whoosh-bip" */
+    SOUND_FIREBALL_THROW,   /* the Fire Lantern lets a fireball go: a hot whoosh with a rising crackle */
+    SOUND_FIREBALL_HIT,     /* a fireball meets rock, or knocks an enemy out: a sizzling pop */
+    SOUND_LAVA_PLUNGE,      /* Bernie falls into the lava: a heavy "gloop" and a long hiss of steam */
+    SOUND_LANTERN_PICKUP,      /* the Fire Lantern taken: a warm ignition and a rising fire-chord */
+    SOUND_BAT_WAKE,         /* a bat's eyes ignite: an eerie rising squeal */
+    SOUND_BAT_SCREECH,      /* a bat dives: a shrill falling shriek */
+    SOUND_BAT_FLAP,         /* a bat's wings: a soft leathery flutter */
+    SOUND_BAT_HIT,          /* a bat knocked out of the screen: a sharp "eek" */
+    SOUND_WORM_HIT,         /* a worm struck: a wet "splut" */
+    SOUND_WORM_BURST,       /* a worm bursts out of the floor: dirt crunching apart */
+    SOUND_LAVA_BUBBLE,      /* a bubble bursts in the lava: a soft low "blup", now and then */
+    SOUND_LAVA_SPIT,        /* a lake throws a blob of fire up: a hot, rising "fwoomp" with a crackle */
     SOUND_COUNT
 } SoundId;
 

@@ -48,6 +48,8 @@ typedef struct RoomDef {
 
 /* The stage that is the whole house, stitched together (`--stage house`, `make stage STAGE=house`): not a level, no row in stage.c. */
 #define HOUSE_STAGE_KEY "house"
+/* The stage the house leads out to (the kitchen's door) and so the stage that begins in it: on the map, entering it starts in the house. */
+#define HOUSE_FIRST_STAGE_KEY "frozen-forest"
 
 /* The room, or NULL when `room` is not one. */
 const RoomDef *house_room(HouseRoom room);

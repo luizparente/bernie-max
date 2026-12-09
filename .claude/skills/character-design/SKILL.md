@@ -63,3 +63,15 @@ description: Design or redesign a character: Bernie Max (the player), evil pengu
 ## Coverage (project rule: 100%, new code included)
 
 New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): a new creature ships with its unit tests (every state and transition), its `fx_`/`sfx_` observers tested in `test_fx.c`/`test_sfx.c`, and its shots.
+
+## The cave's creatures (2026-12-09)
+
+- **Worms** are `Penguin.species == SPECIES_WORM`: same behaviour, drawn as **caterpillars** by `draw_worms.c` (round segments with a pale ring/bristle tuft alternating, side spots, little legs, feelers, glinting scowl, mandibles; the hump runs along it with `walk_distance`; `draw_burrowers.c` reuses `draw_worm_segment`/`draw_worm_face`). A snake/serpent redesign (2026-12-09, a per-pixel tube with fangs and a forked tongue) was tried and the user preferred the caterpillar: keep the concept, refine it. Look at `89`..`92b` and `99`..`102`.
+- **Bats** (`npc/bat.c`): painted from `bat_pose` in `draw_bats.c`: a small furry brown bat (big pink-lined ears, pale chest and muzzle, ember eyes that glow once awake,
+  plum membrane on a three-fingered bony arm), NOT a vampire head (the first design was refused: "looks like a vampire head flying around"). It is painted per
+  screen pixel through the inverse turn of its picture, so any tilt leaves no holes; asleep it is head down *inside the roof*, clipped at the rock's edge so only
+  the ears show (`BAT_ROOST_INSET_PX`), and it turns over as it pushes out on waking. Wake rules are `npc/wake.c`, the snowmen's, with a 5 s late timer
+  (`BAT_LATE_DELAY`). Flight is a script of curves per phase, not physics. Worms (`penguin.species`) have a random colour per worm, mostly green
+  (`npc/worm_colour.c`, palettes in `draw_worms.c`); look at `92b_cave_worm_colours`.
+- **Burrowers** (`npc/burrower.c`): the worm's upper body bursts out of the floor, clipped at the floor line (`draw_burrowers.c`).
+- Painted per frame from poses with whole pixels: nothing scaled, every angle clean.

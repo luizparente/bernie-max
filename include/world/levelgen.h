@@ -32,6 +32,9 @@
 
 #include "items/boomerang.h"
 #include "items/candycane.h"
+#include "items/fire_lantern.h"
+#include "npc/bat.h"
+#include "npc/burrower.h"
 #include "npc/penguin.h"
 #include "core/geometry.h"
 #include "npc/snowman.h"
@@ -41,7 +44,15 @@
 /* Height of the goal pole above the ground, in tiles. */
 #define LEVEL_GOAL_POLE_ROWS 5
 
+/* What a level is made of: the snowy forest the game began with, or the cave (brown rock, lava in the pits, no snow). */
+typedef enum LevelTheme {
+    LEVEL_THEME_FOREST = 0,
+    LEVEL_THEME_CAVE
+} LevelTheme;
+
 typedef struct LevelParams {
+    LevelTheme theme;           /* what it is made of (zero: the forest) */
+
     /* Layout. */
     int length_cols;            /* total width in tiles; same at any difficulty */
     int start_cols;             /* flat run-in at the start */
@@ -67,6 +78,19 @@ typedef struct LevelParams {
     int block_present_percent;  /* share of blocks that are breakable presents */
     int bar_min_cols;
     int bar_max_cols;
+
+    /*
+     * The cave's wide lava fields (weight 0 elsewhere): a pit longer than any jump, nothing in it but lava and, to cross
+     * it, single brick stones standing at the floor's height with `lava_gap_min_cols`..`lava_gap_max_cols` empty columns
+     * between one and the next (and the bank); a gap of at least three may also carry a present half-way, an extra
+     * foothold that can be broken (the bricks alone always make a way across).
+     */
+    int lava_field_weight;
+    int lava_field_min_cols;
+    int lava_field_max_cols;
+    int lava_gap_min_cols;
+    int lava_gap_max_cols;
+    int lava_present_percent;
 
     /* Chance that a long flat stretch carries floating bricks and presents. */
     int overhead_percent;
@@ -97,6 +121,9 @@ typedef struct LevelParams {
  */
 LevelParams level_params_for_difficulty(float difficulty);
 
+/* The same for a theme's levels: the forest's are the above; the cave has more pits (full of lava), no terraces. */
+LevelParams level_params_for_theme(LevelTheme theme, float difficulty);
+
 /*
  * Forces every field into its legal range: the physical limits below, sane
  * bounds on the layout, and min <= max. level_generate() does this itself, so
@@ -111,9 +138,13 @@ int level_limit_climb_rows(void);       /* tallest step or block he can jump ont
 int level_limit_recovery_cols(void);    /* flat needed to land and steady himself */
 
 typedef struct Level {
+    LevelTheme theme;           /* what it is made of (the params' theme) */
     TileMap map;
     CaneField canes;            /* candy canes planted in the snow */
     BoomerangPickup boomerang;  /* the golden boomerang, 10%-30% of the way through */
+    BatField bats;              /* a cave: bats hanging from the roof */
+    BurrowerField burrowers;    /* a cave: worms lying in the floor */
+    FireLanternPickup lantern;        /* the Fire Lantern, in a cave: the same stretch of the level */
     TreeField trees;            /* pine trees standing on the ground */
     PenguinField penguins;         /* evil penguins on the flat ground */
     SnowmanField snowmen;       /* one on top of every terrace platform */

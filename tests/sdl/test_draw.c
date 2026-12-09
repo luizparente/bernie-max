@@ -460,6 +460,16 @@ static bool build_backdrop(SDL_Renderer *renderer, int view_w)
     return ok;
 }
 
+static bool build_cave_backdrop(SDL_Renderer *renderer, int view_w)
+{
+    CaveBackdrop backdrop;
+    const bool ok = backdrop_cave_create(&backdrop, renderer, view_w);
+    if (ok) {
+        backdrop_cave_destroy(&backdrop);
+    }
+    return ok;
+}
+
 static bool build_lighting(SDL_Renderer *renderer, int view_w)
 {
     Lighting lighting;
@@ -496,13 +506,15 @@ void test_the_screens_that_fail_to_build(void)
     static const Fault faults[] = { FAULT_SURFACE, FAULT_TEXTURE_FROM_SURFACE, FAULT_CREATE_TEXTURE,
                                     FAULT_UPDATE_TEXTURE, FAULT_SDL_CALLOC, FAULT_MALLOC,
                                     FAULT_CALLOC, FAULT_MINI_PAINT };
-    static const BuildFn builds[] = { build_menu_art, build_map_art, build_backdrop, build_lighting };
+    static const BuildFn builds[] = { build_menu_art, build_map_art, build_backdrop, build_cave_backdrop,
+                                      build_lighting };
     for (int b = 0; b < COUNT(builds); b++) {
         for (int f = 0; f < COUNT(faults); f++) {
             fail_every_call(builds[b], r, view_w, faults[f]);
         }
     }
     CHECK(!build_backdrop(r, 10));                      /* a screen too narrow for the backdrop */
+    CHECK(!build_cave_backdrop(r, 10));                 /* ...nor for the cave's */
     SpriteSheet sheet;
     CHECK(!sprites_create(&sheet, r, 10));
     rig_close(&rig);

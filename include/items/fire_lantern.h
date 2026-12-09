@@ -1,0 +1,40 @@
+/*
+ * fire_lantern.h - The Fire Lantern: the one lying on the floor of a cave, waiting to be taken.
+ *
+ * Every cave level has exactly one, on flat ground between LANTERN_FIRST_SHARE and LANTERN_LAST_SHARE of the way through
+ * (the same ground a candy cane or the golden boomerang needs), the way the boomerang is guaranteed in the forest.
+ * Standing in front of it and ducking takes it (player.h) and fills his one hand; from then on Shift casts fireballs
+ * (fireball.h). A fall into the lava puts it back where it was taken from, as the boomerang is. No SDL.
+ */
+#ifndef BERNIE_FIRE_LANTERN_H
+#define BERNIE_FIRE_LANTERN_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "core/geometry.h"
+#include "core/tuning.h"
+#include "world/tilemap.h"
+
+typedef struct FireLanternPickup {
+    bool active;        /* false once taken (or when a level has none) */
+    Vec2 base;          /* where it meets the floor: x is its middle */
+} FireLanternPickup;
+
+/*
+ * Puts the level's lantern on the first suitable flat ground found from a random column between `first_col` and
+ * `last_col` (searching on to the right, wrapping round the range). The place depends only on `seed`. Returns false,
+ * leaving it inactive, when there is no such ground in the range.
+ */
+bool fire_lantern_pickup_place(FireLanternPickup *item, const TileMap *map, uint32_t seed, int first_col, int last_col);
+
+/* Puts it down by hand (tests, a fall that returns it). */
+void fire_lantern_pickup_set(FireLanternPickup *item, Vec2 base);
+
+/* The box it takes up, for standing in front of it. */
+Rect fire_lantern_pickup_rect(const FireLanternPickup *item);
+
+/* True when `body` is in front of it (and it is still there). */
+bool fire_lantern_pickup_touching(const FireLanternPickup *item, Rect body);
+
+#endif /* BERNIE_FIRE_LANTERN_H */

@@ -1,0 +1,51 @@
+/*
+ * music_tracks.[ch] - The four soundtracks: which renderer makes which.
+ */
+#include "sound/music_tracks.h"
+
+#include <stddef.h>
+
+#include "sound/music_cave.h"
+#include "sound/music_house.h"
+#include "sound/music_map.h"
+
+typedef struct TrackRow {
+    const char *name;
+    bool (*render)(Music *out);
+} TrackRow;
+
+static const TrackRow k_tracks[MUSIC_TRACK_COUNT] = {
+    [MUSIC_TRACK_WINTER] = { "Winter Magic", music_render },
+    [MUSIC_TRACK_MAP] = { "Over the Snowfields", music_map_render },
+    [MUSIC_TRACK_HOUSE] = { "Sunday Morning", music_house_render },
+    [MUSIC_TRACK_CAVE] = { "Beneath the Embers", music_cave_render },
+};
+
+bool music_track_render(MusicTrack track, Music *out)
+{
+    if (out == NULL) {
+        return false;
+    }
+    out->data = NULL;
+    out->frames = 0;
+    if ((int)track < 0 || (int)track >= MUSIC_TRACK_COUNT) {
+        return false;
+    }
+    return k_tracks[track].render(out);
+}
+
+const char *music_track_name(MusicTrack track)
+{
+    return (int)track < 0 || (int)track >= MUSIC_TRACK_COUNT ? "" : k_tracks[track].name;
+}
+
+MusicTrack music_track_for_game(const Game *game)
+{
+    if (game == NULL) {
+        return MUSIC_TRACK_WINTER;
+    }
+    if (game->indoors) {
+        return MUSIC_TRACK_HOUSE;
+    }
+    return game->params.theme == LEVEL_THEME_CAVE ? MUSIC_TRACK_CAVE : MUSIC_TRACK_WINTER;
+}

@@ -64,8 +64,8 @@ static void fixture_free(Fixture *fx)
 static void tick(Fixture *fx, uint32_t buttons)
 {
     input_update(&fx->input, buttons);
-    player_update(&fx->player, &fx->input, &fx->map, &fx->canes, NULL, &fx->penguins,
-                  &fx->projectiles, &fx->debris);
+    player_update(&fx->player, &fx->input, &fx->map, &fx->canes, NULL, NULL, &fx->penguins,
+                  &fx->projectiles, &fx->debris, NULL);
     projectile_pool_update(&fx->projectiles, &fx->map, &fx->debris);
     debris_pool_update(&fx->debris);
 }
@@ -1266,6 +1266,22 @@ static void test_respawn_after_falling(void)
     fixture_init(&fx);
     CHECK_NEAR(fx.spawn.y, 12.0 * TILE_SIZE, 0.001);
     CHECK_NEAR(fx.player.body.pos.x + PLAYER_WIDTH / 2.0f, fx.spawn.x, 0.001);
+    fixture_free(&fx);
+}
+
+static void test_he_drops_in_from_above_and_is_a_dropper_only_until_he_lands(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    CHECK(!fx.player.dropping_in);
+    player_respawn(&fx.player, (Vec2){ fx.spawn.x, -4.0f });
+    CHECK(fx.player.dropping_in);
+    for (int i = 0; i < 400 && fx.player.dropping_in; i++) {
+        tick(&fx, 0);
+    }
+    CHECK(!fx.player.dropping_in && fx.player.on_ground);
+    tick(&fx, 0);
+    CHECK(!fx.player.dropping_in);
     fixture_free(&fx);
 }
 
@@ -2669,6 +2685,7 @@ void test_player(void)
     test_shift_is_useless_without_snow();
     test_walking_onto_snow_makes_shift_work();
     test_respawn_after_falling();
+    test_he_drops_in_from_above_and_is_a_dropper_only_until_he_lands();
     test_scooping_needs_no_canes_to_look_at();
     test_a_ladder_that_goes_from_under_him_lets_him_go();
 }

@@ -6,6 +6,8 @@
 #include "core/config.h"
 #include "world/game.h"
 #include "core/input.h"
+#include "core/mathutil.h"
+#include "world/physics.h"
 #include "world/levelgen.h"
 #include "world/level_terraces.h"
 #include "test.h"
@@ -727,6 +729,30 @@ static bool ground_below(const TileMap *map, float x, int row, int depth)
  * let go on the way down. It never ducks or punches: jumping must be enough
  * for every level.
  */
+/*
+ * Where would he come down if he steered `dir` (+1 right, 0 coast, -1 brake) until he lands? True when it is on
+ * something ahead of where he is, not in the lava or back where he started: the same maths as the real player's
+ * air steering, so a single stone in a wide lava pit can be hit by braking in the air, as a human does.
+ */
+static bool lands_ahead(const Game *game, int dir)
+{
+    Body body = game->player.body;
+    const float start_x = body.pos.x;
+    for (int i = 0; i < 120; i++) {
+        const float rate = dir == 0 ? PLAYER_AIR_DRAG : PLAYER_AIR_ACCEL;
+        body.vel.x = approachf(body.vel.x, (float)dir * PLAYER_MAX_SPEED, rate * TICK_DT);
+        body.vel.y += GRAVITY * TICK_DT / 2.0f;
+        if (physics_move(&game->map, &body, TICK_DT).bottom) {
+            return body.pos.y + body.size.y < LAVA_SURFACE_Y && body.pos.x >= start_x - 0.5f;
+        }
+        body.vel.y += GRAVITY * TICK_DT / 2.0f;
+        if (body.pos.y > LAVA_SURFACE_Y) {
+            return false;
+        }
+    }
+    return false;
+}
+
 static uint32_t bot_buttons(const Game *game)
 {
     const Player *player = &game->player;
@@ -734,7 +760,12 @@ static uint32_t bot_buttons(const Game *game)
     uint32_t buttons = BUTTON_RIGHT;
 
     if (!player->on_ground) {
-        return player->body.vel.y < 0.0f ? buttons | BUTTON_JUMP : buttons;
+        const uint32_t hold = player->body.vel.y < 0.0f ? BUTTON_JUMP : 0u;
+        if (lands_ahead(game, 1)) {
+            return buttons | hold;                  /* straight on lands him on something */
+        }
+        /* Not that way: coast if it comes down on a stone ahead, else brake until coasting does. */
+        return (lands_ahead(game, 0) ? 0u : BUTTON_LEFT) | hold;
     }
 
     const float right = player->body.pos.x + player->body.size.x;
@@ -751,9 +782,9 @@ static uint32_t bot_buttons(const Game *game)
 #define BOT_PATIENCE_TICKS (8 * TICKS_PER_SECOND)       /* without progress */
 #define BOT_MAX_TICKS (20 * 60 * TICKS_PER_SECOND)      /* twenty minutes */
 
-static BotRun bot_play(uint32_t seed, float difficulty)
+static BotRun bot_play_theme(uint32_t seed, float difficulty, LevelTheme theme)
 {
-    const LevelParams params = level_params_for_difficulty(difficulty);
+    const LevelParams params = level_params_for_theme(theme, difficulty);
     BotRun run = { false, 0, 0, "ran out of time" };
     Game game;
 
@@ -765,6 +796,9 @@ static BotRun bot_play(uint32_t seed, float difficulty)
      * that penguins can be fought, so it plays without them (a level restart
      * would bring them back, but the bot never dies on a level it finishes). */
     penguins_clear(&game.penguins);
+    bats_clear(&game.bats);                 /* (nor bats, nor worms that burst from the floor) */
+    burrowers_clear(&game.burrowers);
+    game.lava_spits.percent = 0;            /* ...nor the fire the lakes throw: he does not dodge, he proves the way across */
 
     Input input = { 0, 0, 0 };
     float best_x = 0.0f;
@@ -794,6 +828,27 @@ static BotRun bot_play(uint32_t seed, float difficulty)
     }
     game_free(&game);
     return run;
+}
+
+static BotRun bot_play(uint32_t seed, float difficulty)
+{
+    return bot_play_theme(seed, difficulty, LEVEL_THEME_FOREST);
+}
+
+/* The cave: the same bot, and the lava in its pits is as deadly as a pit, so it must jump them all. */
+static void test_a_simple_bot_finishes_every_cave_level(void)
+{
+    const float difficulties[] = { 0.0f, 0.5f, 1.0f };
+    for (size_t d = 0; d < sizeof difficulties / sizeof difficulties[0]; d++) {
+        for (int i = 1; i <= 8; i++) {
+            const BotRun run = bot_play_theme((uint32_t)i * 6007u, difficulties[d], LEVEL_THEME_CAVE);
+            if (!run.completed) {
+                fprintf(stderr, "  cave bot, seed %u, difficulty %.1f: %s after %d ticks\n",
+                        (unsigned)i * 6007u, (double)difficulties[d], run.why, run.ticks);
+            }
+            CHECK(run.completed);
+        }
+    }
 }
 
 static void test_a_simple_bot_finishes_every_level(void)
@@ -863,6 +918,7 @@ void test_levelgen(void)
     test_terraces_are_off_when_asked();
     test_scenery_stays_on_the_path_and_off_the_ladders();
     test_a_simple_bot_finishes_every_level();
+    test_a_simple_bot_finishes_every_cave_level();
     test_a_terrace_cannot_be_forced_where_there_is_no_ground_to_build_on();
     test_with_no_hazard_wanted_the_level_is_flat_and_still_ends();
 }

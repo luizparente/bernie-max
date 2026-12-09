@@ -10,7 +10,7 @@
 void sfx_observe_player(Sfx *sfx, const Game *game)
 {
     const Player *player = &game->player;
-    const bool punching = player->punch_timer > 0.0f;
+    const bool punching = player->punch_timer > 0.0f && !player->lantern_cast;     /* a cast has its own sound */
 
     /* The somersault is a second press in the air and clears `jumping`, so
      * only a real take-off from the ground or a ladder counts. */

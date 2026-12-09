@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "sound/dsp.h"
+#include "sound/music_kit.h"
 #include "core/mathutil.h"
 #include "core/rng.h"
 
@@ -43,59 +44,9 @@ enum {
  * are circular: whatever runs past the end of the loop lands at its start.
  * ========================================================================== */
 
-typedef struct Mix {
-    float *l;
-    float *r;
-    float *send;
-} Mix;
-
-static bool mix_init(Mix *mix)
-{
-    mix->l = calloc(LOOP, sizeof *mix->l);
-    mix->r = calloc(LOOP, sizeof *mix->r);
-    mix->send = calloc(LOOP, sizeof *mix->send);
-    return mix->l != NULL && mix->r != NULL && mix->send != NULL;
-}
-
-static void mix_free(Mix *mix)
-{
-    free(mix->l);
-    free(mix->r);
-    free(mix->send);
-    *mix = (Mix){ NULL, NULL, NULL };
-}
-
-/* A position in the loop, from any (also negative or past-the-end) position. */
-static int wrap(long position)
-{
-    long m = position % LOOP;
-    if (m < 0) {
-        m += LOOP;
-    }
-    return (int)m;
-}
-
-/* The position after `at`, back at the start of the loop past its end. */
-static int next_position(int at)
-{
-    return at + 1 == LOOP ? 0 : at + 1;
-}
-
-static inline void put(Mix *mix, int at, float left, float right, float send)
-{
-    mix->l[at] += left;
-    mix->r[at] += right;
-    mix->send[at] += 0.5f * (left + right) * send;
-}
-
 /* ============================================================================
  * Tones: short sounds rendered once per pitch and placed many times.
  * ========================================================================== */
-
-typedef struct Tone {
-    float *data;
-    int length;
-} Tone;
 
 typedef struct Library {
     Tone celesta[128];      /* struck steel bars, bright */
@@ -125,85 +76,26 @@ static void library_free(Library *lib)
 
 static bool tone_alloc(Library *lib, Tone *tone, int length)
 {
-    tone->data = calloc((size_t)length, sizeof *tone->data);
-    if (tone->data == NULL) {
+    if (!kit_tone_alloc(tone, length)) {
         lib->failed = true;
-        tone->length = 0;
         return false;
     }
-    tone->length = length;
     return true;
 }
 
-/* A sine by rotation: one multiply-add per sample instead of a sinf(). */
-typedef struct Rotor {
-    double c, s, dc, ds;
-} Rotor;
-
-static Rotor rotor_make(float freq)
-{
-    const double w = 6.283185307179586 * (double)freq / (double)MUSIC_RATE;
-    return (Rotor){ 1.0, 0.0, cos(w), sin(w) };
-}
-
-static inline float rotor_next(Rotor *rotor)
-{
-    const float out = (float)rotor->s;
-    const double c = rotor->c * rotor->dc - rotor->s * rotor->ds;
-    const double s = rotor->s * rotor->dc + rotor->c * rotor->ds;
-    rotor->c = c;
-    rotor->s = s;
-    return out;
-}
-
-/*
- * A struck tone built from partials: each has its own frequency ratio, level and
- * decay (a share of `tau`, the fundamental's decay time in seconds). It begins
- * with a 1 ms ramp and ends with a 0.25 s taper, so it has no edges.
- */
+/* A struck tone built from partials (the kit's), noting a failed allocation in the library. */
 static void additive_tone(Library *lib, Tone *tone, float freq, float seconds,
                           int count, const float *ratio, const float *level,
                           const float *decay, float tau)
 {
-    const int length = (int)(seconds * RATE);
-    if (!tone_alloc(lib, tone, length)) {
-        return;
-    }
-    for (int p = 0; p < count; p++) {
-        const float f = freq * ratio[p];
-        if (f > 0.45f * RATE) {
-            continue;                       /* would alias */
-        }
-        const float tau_p = tau * decay[p];
-        const float step = expf(-1.0f / (tau_p * RATE));
-        const int n = (int)fminf((float)length, tau_p * RATE * 9.2f);
-        Rotor rotor = rotor_make(f);
-        float env = level[p];
-        for (int i = 0; i < n; i++) {
-            tone->data[i] += env * rotor_next(&rotor);
-            env *= step;
-        }
-    }
-    const int attack = (int)(0.001f * RATE);
-    for (int i = 0; i < attack && i < length; i++) {
-        tone->data[i] *= (float)i / (float)attack;
-    }
-    const int taper = (int)(0.25f * RATE);
-    for (int j = 0; j < taper && j < length; j++) {
-        tone->data[length - 1 - j] *= dsp_smooth((float)j / (float)taper);
+    if (!kit_additive_tone(tone, freq, seconds, count, ratio, level, decay, tau)) {
+        lib->failed = true;
     }
 }
 
-/* A burst of noise that dies away fast: the sound of a mallet striking. */
 static void add_click(Tone *tone, float level, float seconds, uint32_t seed)
 {
-    Rng rng;
-    rng_seed(&rng, seed);
-    const int n = (int)(seconds * RATE);
-    for (int i = 0; i < n && i < tone->length; i++) {
-        const float fade = 1.0f - (float)i / (float)n;
-        tone->data[i] += level * rng_float(&rng, -1.0f, 1.0f) * fade * fade;
-    }
+    kit_add_click(tone, level, seconds, seed);
 }
 
 static int clamp_midi(int midi)
@@ -352,22 +244,10 @@ static const Tone *sleigh(Library *lib)
     return tone;
 }
 
-/* Adds a tone starting at `start`, panned, with `send` of it to the reverb. */
 static void place(Mix *mix, long start, const Tone *tone, float gain, float pan,
                   float send)
 {
-    if (tone == NULL || tone->data == NULL) {
-        return;
-    }
-    float gl;
-    float gr;
-    dsp_pan(pan, &gl, &gr);
-    int at = wrap(start);
-    for (int i = 0; i < tone->length; i++) {
-        const float v = tone->data[i] * gain;
-        put(mix, at, v * gl, v * gr, send);
-        at = next_position(at);
-    }
+    mix_place(mix, start, tone, gain, pan, send);
 }
 
 /* ============================================================================
@@ -377,39 +257,11 @@ static void place(Mix *mix, long start, const Tone *tone, float gain, float pan,
 /* Half the time two chords overlap as one changes to the next, in samples. */
 #define CROSSFADE_HALF ((int)(0.6f * RATE))
 
-/*
- * One string-pad note held for `bars` bars. It fades in over 1.2 s centred on
- * `start` and out over 1.2 s centred on the end, so a chord handing over to the
- * next crosses smoothly. Two slightly detuned sawtooths (one to each side) and a
- * steady one, warmed by a two-pole low-pass: `bright` (0..1) opens the filter.
- */
+/* One string-pad note held for `bars` bars (the kit's pad, with the soundtrack's crossfade). */
 static void pad_note(Mix *mix, long start, int midi, float gain, float bright,
                      float send, int bars)
 {
-    const float freq = dsp_midi_hz((float)midi);
-    const int span = bars * BAR;
-    const int total = span + 2 * CROSSFADE_HALF;
-    const float a = dsp_onepole_coeff(520.0f + 1500.0f * bright, RATE);
-    float phase_l = 0.31f;
-    float phase_c = 0.0f;
-    float phase_r = 0.67f;
-    float l1 = 0.0f, l2 = 0.0f, r1 = 0.0f, r2 = 0.0f;
-    int at = wrap(start - CROSSFADE_HALF);
-
-    for (int i = 0; i < total; i++) {
-        const float rise = dsp_smooth((float)i / (float)(2 * CROSSFADE_HALF));
-        const float fall = i > span
-            ? dsp_smooth(1.0f - (float)(i - span) / (float)(2 * CROSSFADE_HALF))
-            : 1.0f;
-        const float env = rise * fall * gain;
-        const float c = 0.6f * dsp_saw(&phase_c, freq, RATE);
-        l1 += a * (dsp_saw(&phase_l, freq * 0.9955f, RATE) + c - l1);
-        l2 += a * (l1 - l2);
-        r1 += a * (dsp_saw(&phase_r, freq * 1.0045f, RATE) + c - r1);
-        r2 += a * (r1 - r2);
-        put(mix, at, l2 * env, r2 * env, send);
-        at = next_position(at);
-    }
+    mix_pad_note(mix, start, midi, gain, bright, send, bars * BAR, CROSSFADE_HALF);
 }
 
 /*
@@ -433,7 +285,7 @@ static void choir_note(Mix *mix, long start, int midi, float gain, float send,
     dsp_pan(pan, &gl, &gr);
     float phase[2] = { 0.13f, 0.58f };
     float lfo = 0.0f;
-    int at = wrap(start - CROSSFADE_HALF);
+    int at = mix_wrap(mix, start - CROSSFADE_HALF);
 
     for (int i = 0; i < total; i++) {
         const float t = (float)i / RATE;
@@ -451,8 +303,8 @@ static void choir_note(Mix *mix, long start, int midi, float gain, float send,
                      0.15f * biquad_run(&f3[c], x);
         }
         const float env = rise * fall * gain;
-        put(mix, at, out[0] * env * gl * 1.4f, out[1] * env * gr * 1.4f, send);
-        at = next_position(at);
+        mix_put(mix, at, out[0] * env * gl * 1.4f, out[1] * env * gr * 1.4f, send);
+        at = mix_next(mix, at);
     }
 }
 
@@ -471,7 +323,7 @@ static void cello_note(Mix *mix, long start, float beats, int midi, float gain,
     biquad_lowpass(&lp, 1000.0f, 0.8f, RATE);
     float phase[2] = { 0.2f, 0.7f };
     float lfo = 0.0f;
-    int at = wrap(start);
+    int at = mix_wrap(mix, start);
 
     for (int i = 0; i < total; i++) {
         const float t = (float)i / RATE;
@@ -483,8 +335,8 @@ static void cello_note(Mix *mix, long start, float beats, int midi, float gain,
         const float x = dsp_saw(&phase[0], freq * vib * 0.998f, RATE) +
                         dsp_saw(&phase[1], freq * vib * 1.002f, RATE);
         const float y = biquad_run(&lp, x) * attack * tail * gain;
-        put(mix, at, y * 0.85f, y * 0.55f, send);
-        at = next_position(at);
+        mix_put(mix, at, y * 0.85f, y * 0.55f, send);
+        at = mix_next(mix, at);
     }
 }
 
@@ -504,7 +356,7 @@ static void lead_note(Mix *mix, long start, float beats, int midi, float gain,
     dsp_pan(pan, &gl, &gr);
     float phase = 0.0f;
     float lfo = 0.0f;
-    int at = wrap(start);
+    int at = mix_wrap(mix, start);
 
     for (int i = 0; i < total; i++) {
         const float t = (float)i / RATE;
@@ -516,8 +368,8 @@ static void lead_note(Mix *mix, long start, float beats, int midi, float gain,
         phase -= floorf(phase);
         const float x = sinf(DSP_TAU * phase) + 0.14f * sinf(DSP_TAU * 2.0f * phase);
         const float y = x * attack * tail * gain;
-        put(mix, at, y * gl, y * gr, send);
-        at = next_position(at);
+        mix_put(mix, at, y * gl, y * gr, send);
+        at = mix_next(mix, at);
     }
 }
 
@@ -838,143 +690,9 @@ static void arrange(Mix *mix, Library *lib, unsigned layers)
  * never rumbles. Run twice around the loop, the second pass kept.
  * ========================================================================== */
 
-#define COMBS 8
-#define ALLPASSES 4
-#define ROOM_SCALE 1.5f
-#define MAX_COMB 2600     /* the longest comb: (1617 + 23) * ROOM_SCALE, with room to spare */
-#define MAX_ALLPASS 600
-
-typedef struct Reverb {
-    float comb[2][COMBS][MAX_COMB];
-    float allpass[2][ALLPASSES][MAX_ALLPASS];
-    int comb_len[2][COMBS];
-    int allpass_len[2][ALLPASSES];
-    int comb_at[2][COMBS];
-    int allpass_at[2][ALLPASSES];
-    float damp_state[2][COMBS];
-} Reverb;
-
-static void reverb_apply(Mix *mix, float wet_gain)
-{
-    static const int comb_tuning[COMBS] = { 1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617 };
-    static const int allpass_tuning[ALLPASSES] = { 556, 441, 341, 225 };
-    const float feedback = 0.915f;
-    const float damp = 0.12f;
-    const int pre_delay = (int)(0.030f * RATE);
-    const float input_gain = 0.030f;
-
-    Reverb *reverb = calloc(1, sizeof *reverb);
-    if (reverb == NULL) {
-        return;
-    }
-    for (int c = 0; c < 2; c++) {
-        for (int k = 0; k < COMBS; k++) {
-            reverb->comb_len[c][k] = (int)((float)(comb_tuning[k] + 23 * c) * ROOM_SCALE);
-        }
-        for (int k = 0; k < ALLPASSES; k++) {
-            reverb->allpass_len[c][k] = allpass_tuning[k] + 23 * c;
-        }
-    }
-    const float hp = dsp_onepole_coeff(230.0f, RATE);
-    float hp_low[2] = { 0.0f, 0.0f };
-
-    for (int pass = 0; pass < 2; pass++) {
-        for (int n = 0; n < LOOP; n++) {
-            const int from = wrap((long)n - pre_delay);
-            const float input = mix->send[from] * input_gain;
-            float wet[2];
-            for (int c = 0; c < 2; c++) {
-                float sum = 0.0f;
-                for (int k = 0; k < COMBS; k++) {
-                    float *line = reverb->comb[c][k];
-                    int *at = &reverb->comb_at[c][k];
-                    const float out = line[*at];
-                    reverb->damp_state[c][k] = out * (1.0f - damp) + reverb->damp_state[c][k] * damp;
-                    line[*at] = input + reverb->damp_state[c][k] * feedback;
-                    if (++*at >= reverb->comb_len[c][k]) {
-                        *at = 0;
-                    }
-                    sum += out;
-                }
-                for (int k = 0; k < ALLPASSES; k++) {
-                    float *line = reverb->allpass[c][k];
-                    int *at = &reverb->allpass_at[c][k];
-                    const float buffered = line[*at];
-                    line[*at] = sum + buffered * 0.5f;
-                    sum = buffered - sum;
-                    if (++*at >= reverb->allpass_len[c][k]) {
-                        *at = 0;
-                    }
-                }
-                hp_low[c] += hp * (sum - hp_low[c]);
-                wet[c] = sum - hp_low[c];
-            }
-            if (pass == 1) {
-                mix->l[n] += wet[0] * wet_gain;
-                mix->r[n] += wet[1] * wet_gain;
-            }
-        }
-    }
-    free(reverb);
-}
-
 /* ============================================================================
  * Mastering: level, glue, limit.
  * ========================================================================== */
-
-/* Passes everything below the knee untouched and eases the rest toward 1. */
-static float soft_limit(float x)
-{
-    const float knee = 0.72f;
-    const float a = fabsf(x);
-    if (a <= knee) {
-        return x;
-    }
-    const float y = knee + (1.0f - knee) * tanhf((a - knee) / (1.0f - knee));
-    return x < 0.0f ? -y : y;
-}
-
-/*
- * Levels the mix to TARGET_RMS, lifts the air above 5.5 kHz (a shelf), then a
- * gentle, linked compressor (2:1 above a threshold, 12 ms attack, 300 ms
- * release) glues the plucks to the pad, then the limiter. The compressor's envelope runs twice round so it is continuous across
- * the loop's seam as well.
- */
-static void master(Mix *mix, int16_t *out)
-{
-    double sum = 0.0;
-    for (int n = 0; n < LOOP; n++) {
-        sum += (double)mix->l[n] * (double)mix->l[n] + (double)mix->r[n] * (double)mix->r[n];
-    }
-    const float rms = (float)sqrt(sum / (2.0 * (double)LOOP));
-    const float scale = rms > 1e-9f ? TARGET_RMS / rms : 0.0f;
-
-    const float threshold = 0.26f;
-    const float ratio = 2.0f;
-    const float attack = expf(-1.0f / (0.012f * RATE));
-    const float release = expf(-1.0f / (0.300f * RATE));
-    float env = 0.0f;
-    Biquad air[2];
-    biquad_highshelf(&air[0], 5500.0f, 4.5f, RATE);
-    biquad_highshelf(&air[1], 5500.0f, 4.5f, RATE);
-
-    for (int pass = 0; pass < 2; pass++) {
-        for (int n = 0; n < LOOP; n++) {
-            const float l = biquad_run(&air[0], mix->l[n] * scale);
-            const float r = biquad_run(&air[1], mix->r[n] * scale);
-            const float level = fmaxf(fabsf(l), fabsf(r));
-            env = level > env ? level + attack * (env - level)
-                              : level + release * (env - level);
-            if (pass == 1) {
-                const float gain = env > threshold
-                    ? (threshold + (env - threshold) / ratio) / env
-                    : 1.0f;
-                out[2 * n] = (int16_t)lrintf(soft_limit(l * gain) * 32767.0f);
-                out[2 * n + 1] = (int16_t)lrintf(soft_limit(r * gain) * 32767.0f);
-            }
-        }
-    }
-}
 
 /* ============================================================================
  * Public interface.
@@ -985,10 +703,10 @@ bool music_render_layers(unsigned layers, Music *out)
     out->data = NULL;
     out->frames = 0;
 
-    Mix mix = { NULL, NULL, NULL };
+    Mix mix = { NULL, NULL, NULL, 0 };
     Library *lib = calloc(1, sizeof *lib);
     int16_t *data = malloc((size_t)LOOP * 2 * sizeof *data);
-    bool ok = lib != NULL && data != NULL && mix_init(&mix);
+    bool ok = lib != NULL && data != NULL && mix_init(&mix, LOOP);
 
     if (ok) {
         arrange(&mix, lib, layers);
@@ -998,8 +716,10 @@ bool music_render_layers(unsigned layers, Music *out)
         if (layers & MUSIC_LAYER_WIND) {
             render_wind(&mix, GAIN_WIND);
         }
-        reverb_apply(&mix, REVERB_WET);
-        master(&mix, data);
+        static const ReverbSpec hall_of_ice = { 1.5f, 0.915f, 0.12f, 0.030f, 0.030f, 230.0f };
+        static const MasterSpec master_spec = { TARGET_RMS, 0.26f, 4.5f };
+        mix_reverb(&mix, &hall_of_ice, REVERB_WET);
+        mix_master(&mix, &master_spec, data);
     }
 
     mix_free(&mix);

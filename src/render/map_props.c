@@ -639,18 +639,6 @@ static void paint_dot_grey(Pen p) { dot_marker(p, 0xcbd3e6, 0xa8b2cc, 0x7f8aa9, 
 
 static void paint_dot_locked(Pen p) { dot_marker(p, 0x818bad, 0x6e7898, 0x525b7d, 0x404868); }
 
-static void paint_flag(Pen p)
-{
-    box(p, 0, 0, 1, 10, 0xfff6e9);                           /* the pole */
-    box(p, 1, 0, 5, 4, RED_L);                               /* the flag */
-    box(p, 1, 0, 2, 4, RED_M);
-    dot(p, 5, 0, RED_M);
-    dot(p, 5, 3, RED_M);
-    dot(p, 6, 1, RED_L);
-    dot(p, 6, 2, RED_L);
-    dot(p, 0, 0, GOLD);
-}
-
 /* ---- The table ------------------------------------------------------------------------------ */
 
 typedef void (*PropPainter)(Pen pen);
@@ -686,7 +674,6 @@ static const struct { int w; int h; PropPainter paint; } k_props[MAP_PROP_COUNT]
     [MAP_PROP_DOT_GREEN] = { 14, 9, paint_dot_green },
     [MAP_PROP_DOT_GREY] = { 14, 9, paint_dot_grey },
     [MAP_PROP_DOT_LOCKED] = { 14, 9, paint_dot_locked },
-    [MAP_PROP_FLAG] = { 7, 10, paint_flag },
 };
 
 int map_props_layout(MapPropRect rects[MAP_PROP_COUNT])

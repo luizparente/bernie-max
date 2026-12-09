@@ -20,7 +20,9 @@ void sfx_observe_penguins(Sfx *sfx, const Game *game)
         const int8_t before = sfx->penguin_state[i];
         if (now == PENGUIN_FLYING && before >= 0 && before != PENGUIN_FLYING) {
             const float x = penguin->body.pos.x + penguin->body.size.x / 2.0f;
-            sfx_emit(sfx, game, before == PENGUIN_DAZED ? SOUND_PENGUIN_BANISH : SOUND_PENGUIN_HIT,
+            const bool worm = penguin->species == SPECIES_WORM;     /* the same blows, another creature's cry */
+            sfx_emit(sfx, game, worm ? SOUND_WORM_HIT
+                                     : (before == PENGUIN_DAZED ? SOUND_PENGUIN_BANISH : SOUND_PENGUIN_HIT),
                  x, SFX_PENGUIN_PITCH_SPREAD);
         }
         sfx->penguin_state[i] = now;

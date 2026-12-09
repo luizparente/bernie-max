@@ -1,13 +1,16 @@
 /*
  * dump_level.c - Prints a generated level as ASCII, for reviewing the generator.
  *
- *   make dump SEED=7 DIFFICULTY=0.5
+ *   make dump SEED=7 DIFFICULTY=0.5              (the forest)
+ *   make dump SEED=7 DIFFICULTY=0.5 THEME=cave   (the Ember Caverns: roof of rock ':')
  *
  * Legend: '.' empty  '#' ground  'B' brick  'X' present  'P' start  'F' goal.
  * The level is cut into chunks of --width columns so it fits a terminal.
  */
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "core/config.h"
 #include "world/levelgen.h"
@@ -25,6 +28,8 @@ static char glyph(TileType type)
         return 'X';
     case TILE_LADDER:
         return 'H';
+    case TILE_ROCK:
+        return ':';
     default:
         return '.';
     }
@@ -58,7 +63,8 @@ int main(int argc, char **argv)
     const float difficulty = argc > 2 ? strtof(argv[2], NULL) : 0.5f;
     const int width = argc > 3 ? atoi(argv[3]) : DEFAULT_WIDTH;
 
-    const LevelParams params = level_params_for_difficulty(difficulty);
+    const bool cave = argc > 4 && strcmp(argv[4], "cave") == 0;
+    const LevelParams params = level_params_for_theme(cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST, difficulty);
     Level level;
     if (width <= 0 || !level_generate(&level, &params, (uint32_t)seed)) {
         fprintf(stderr, "could not generate the level\n");

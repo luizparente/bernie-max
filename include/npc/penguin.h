@@ -27,6 +27,7 @@
 #include "world/physics.h"
 #include "world/tilemap.h"
 #include "core/tuning.h"
+#include "npc/worm_colour.h"
 
 typedef enum PenguinState {
     PENGUIN_WALKING,      /* patrolling, or chasing Bernie */
@@ -34,8 +35,17 @@ typedef enum PenguinState {
     PENGUIN_DAZED         /* landed after a throw: harmless for a moment */
 } PenguinState;
 
+/* What kind of walker it is: the behaviour is one (so "penguin" is the generic name of this creature), the looks and the
+ * sounds are the species'. The cave has worms where the forest has penguins. */
+typedef enum PenguinSpecies {
+    SPECIES_PENGUIN,
+    SPECIES_WORM
+} PenguinSpecies;
+
 typedef struct Penguin {
     bool active;
+    PenguinSpecies species;
+    WormColour colour;      /* a worm's colour (WORM_GREEN for every other species), rolled once and kept */
     PenguinState state;
     Body body;
     int size;               /* 0 (shortest) .. PENGUIN_SIZES - 1 (tallest) */
@@ -47,6 +57,7 @@ typedef struct Penguin {
     Vec2 safe;              /* where its feet last stood: where a fall puts it back */
     int thrown_dir;         /* which way it was last thrown (-1 or +1) */
     bool banished;          /* flying for good: it leaves and does not come back */
+    bool aimed;             /* a thrown one has chosen where it lands (on its first tick in the air, when the map is at hand) */
 } Penguin;
 
 typedef struct PenguinField {
@@ -77,6 +88,10 @@ float penguin_width(int size);
  */
 int penguins_place(PenguinField *penguins, const TileMap *map, uint32_t seed,
                   int first_col, int last_col);
+
+/* Turns every walker placed so far into a worm (the cave: same places, same sizes, another creature). */
+/* Turns every walker into a worm, each with a colour of its own rolled from `seed` and its place in the field. */
+void penguins_make_worms(PenguinField *penguins, uint32_t seed);
 
 /*
  * Puts one penguin of size step `size` with its feet at `feet` (bottom

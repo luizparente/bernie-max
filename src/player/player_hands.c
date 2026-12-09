@@ -26,7 +26,8 @@ bool player_has_sword(const Player *player)
 typedef enum ItemKind {
     ITEM_NONE,
     ITEM_CANE,          /* a candy cane, wielded as a sword */
-    ITEM_BOOMERANG      /* the golden boomerang, in his hand (not in the air) */
+    ITEM_BOOMERANG,     /* the golden boomerang, in his hand (not in the air) */
+    ITEM_LANTERN           /* the Fire Lantern */
 } ItemKind;
 
 /* Where an item stands, and how it looks standing there. */
@@ -42,13 +43,16 @@ static ItemKind held_item_of(const Player *player)
     if (player_has_sword(player)) {
         return ITEM_CANE;
     }
+    if (player->has_lantern) {
+        return ITEM_LANTERN;
+    }
     return player->has_boomerang ? ITEM_BOOMERANG : ITEM_NONE;
 }
 
 /* Sticks what he holds into the ground at `spot` (`avoid`: see canes_plant).
  * False, changing nothing, when there is nowhere to put it. */
 static bool put_down(Player *player, ItemKind kind, Spot spot, int avoid,
-                     CaneField *canes, BoomerangPickup *item)
+                     CaneField *canes, BoomerangPickup *item, FireLanternPickup *lantern)
 {
     switch (kind) {
     case ITEM_CANE:
@@ -67,25 +71,41 @@ static bool put_down(Player *player, ItemKind kind, Spot spot, int avoid,
         memset(&player->boomerang, 0, sizeof player->boomerang);
         player->boom_catch_timer = 0.0f;
         return true;
+    case ITEM_LANTERN:
+        if (lantern == NULL) {
+            return false;
+        }
+        fire_lantern_pickup_set(lantern, spot.base);
+        player->has_lantern = false;
+        player->lantern_cast = false;
+        return true;
     case ITEM_NONE:
         break;
     }
     return true;
 }
 
-/* Makes the boomerang, or else a cane with `hits_left` hits, the thing in his hand (it is empty). */
-static void take_up(Player *player, bool boomerang, int hits_left)
+/* Makes `kind` (a cane with `hits_left` hits, the boomerang or the lantern) the thing in his hand (it is empty). */
+static void take_up(Player *player, ItemKind kind, int hits_left)
 {
-    if (boomerang) {
+    switch (kind) {
+    case ITEM_BOOMERANG:
         player->has_boomerang = true;
         memset(&player->boomerang, 0, sizeof player->boomerang);
-    } else {
+        break;
+    case ITEM_LANTERN:
+        player->has_lantern = true;
+        break;
+    case ITEM_CANE:
+    case ITEM_NONE:
+    default:
         player->sword_hits = hits_left > 0 ? hits_left : PLAYER_SWORD_HITS;
+        break;
     }
 }
 
 void player_try_pick_up(Player *player, const Input *input, CaneField *canes,
-                        BoomerangPickup *item)
+                        BoomerangPickup *item, FireLanternPickup *lantern)
 {
     if (!input_is_held(input, BUTTON_DOWN)) {
         player->pickup_lock = false;
@@ -96,41 +116,67 @@ void player_try_pick_up(Player *player, const Input *input, CaneField *canes,
         return;
     }
 
+    /* The nearest item he is in front of (a cane, the boomerang or the lantern). */
     const Rect box = body_rect(&player->body);
     const float middle = box.x + box.w / 2.0f;
     const int cane = canes != NULL ? canes_touching(canes, box) : -1;
-    const bool boomerang = item != NULL && boomerang_pickup_touching(item, box);
-    if (cane < 0 && !boomerang) {
+    ItemKind target = ITEM_NONE;
+    float nearest = 0.0f;
+    const struct { ItemKind kind; bool there; float x; } candidates[] = {
+        { ITEM_CANE, cane >= 0, cane >= 0 ? canes->items[cane].base.x : 0.0f },
+        { ITEM_BOOMERANG, item != NULL && boomerang_pickup_touching(item, box), item != NULL ? item->base.x : 0.0f },
+        { ITEM_LANTERN, lantern != NULL && fire_lantern_pickup_touching(lantern, box), lantern != NULL ? lantern->base.x : 0.0f },
+    };
+    for (size_t i = 0; i < sizeof candidates / sizeof candidates[0]; i++) {
+        if (candidates[i].there &&
+            (target == ITEM_NONE || fabsf(candidates[i].x - middle) < nearest)) {
+            target = candidates[i].kind;
+            nearest = fabsf(candidates[i].x - middle);
+        }
+    }
+    if (target == ITEM_NONE) {
         return;
     }
-    const bool take_boomerang = boomerang &&
-        (cane < 0 || fabsf(item->base.x - middle) <
-                         fabsf(canes->items[cane].base.x - middle));
 
     /* Lift it out of the ground, remembering how it stood... */
-    const Cane planted = take_boomerang ? (Cane){ 0 } : canes->items[cane];
-    Spot spot;
-    if (take_boomerang) {
+    const Cane planted = target == ITEM_CANE ? canes->items[cane] : (Cane){ 0 };
+    Spot spot = { 0 };
+    switch (target) {
+    case ITEM_BOOMERANG:
         spot = (Spot){ item->base, item->flipped, item->tilt, 0 };
         item->active = false;
-    } else {
-        spot = (Spot){ planted.base, planted.hook_left, planted.tilt,
-                       planted.hits_left };
+        break;
+    case ITEM_LANTERN:
+        spot = (Spot){ lantern->base, false, 0.0f, 0 };
+        lantern->active = false;
+        break;
+    case ITEM_CANE:
+    case ITEM_NONE:
+    default:
+        spot = (Spot){ planted.base, planted.hook_left, planted.tilt, planted.hits_left };
         canes_take(canes, cane);
+        break;
     }
 
     /* ...stick what is in his hand where it stood... */
-    if (!put_down(player, held_item_of(player), spot, take_boomerang ? -1 : cane,
-                  canes, item)) {
-        if (take_boomerang) {               /* nowhere to put it: nothing happens */
+    if (!put_down(player, held_item_of(player), spot, target == ITEM_CANE ? cane : -1, canes, item, lantern)) {
+        switch (target) {                   /* nowhere to put it: nothing happens */
+        case ITEM_BOOMERANG:
             item->active = true;
-        } else {
+            break;
+        case ITEM_LANTERN:
+            lantern->active = true;
+            break;
+        case ITEM_CANE:
+        case ITEM_NONE:
+        default:
             canes->items[cane] = planted;
+            break;
         }
         return;
     }
 
     /* ...and the other is his. */
-    take_up(player, take_boomerang, spot.hits_left);
+    take_up(player, target, spot.hits_left);
     player->pickup_lock = true;
 }

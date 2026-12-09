@@ -13,12 +13,12 @@ mechanic; this file is the working agreement. Skills for each repeatable task ar
 make                      build (build/bernie-max) then THE GATE: fails unless all unit tests pass and `make coverage`
                           is at 100% (~5 min)                make build/bernie-max   build only (inner loop, no gate)
 make run                  the same build + gate, then play
-make stage STAGE=<key>      build (no gate) and start in ONE stage, to test it: `house` (default: the whole house stitched together, from the playroom, world/housewalk.c) or a stage key from world/stage.c (`frozen-forest`); i.e. --stage KEY. Every stage built from now on is tested like this
+make stage STAGE=<key>      build (no gate) and start in ONE stage, to test it: `house` (default: the whole house stitched together, from the playroom, world/housewalk.c) or a stage key from world/stage.c (`frozen-forest`, `ember-caverns`); i.e. --stage KEY. Every stage built from now on is tested like this
 make test                 unit tests, no display needed     make shots   headless screenshots -> build/shots/*.bmp
 make coverage             THE GATE: 100% of lines/functions (see "Code coverage"); instrumented build in build-cov/
 make sdltest              the real game played headless (tests/sdl/); also part of make coverage
 make sounds               every sound/the soundtrack as WAV -> build/sounds/
-make dump SEED=n DIFFICULTY=0..1   a level as ASCII  (the build puts objects in build/obj/src/<module>/)
+make dump SEED=n DIFFICULTY=0..1 [THEME=cave]   a level as ASCII  (the build puts objects in build/obj/src/<module>/)
 make BUILD=build-san SAN=1 test    ASan+UBSan run; then `rm -rf build-san`
 ./build/bernie-max --seed N --difficulty D --no-menu     (--map / --no-map: the world map on/off for one run)
 ```
@@ -40,12 +40,12 @@ Tests are flat in `tests/test_<name>.c` (plus `alloc_fault.*`, the allocation-fa
 | `core` | `config.h`, `tuning.h`, `geometry.h`, `mathutil.h`, `rng`, `input`, `camera`, `view`, `json` | no |
 | `world` | `tilemap`, `physics`, `levels`, `tree`, `debris`; the generator `levelgen` + `level_*`; the rules between things `game` + `game_*`; stages and the world map as data: `stage`, `worlds`, `progress`, `savefile`; the house as data: `house` (the list of rooms) + `roompiece.h` + `livingroom` and `room_<name>` (one file each); what he takes to the next level: `carry` | no |
 | `player` | `player` + one `player_<ability>` per thing he does, `player_frames.h`, `projectile` | no |
-| `npc` | `penguin`, `snowman` — anything that acts on its own | no |
-| `items` | `candycane`, `boomerang`, `coins` — anything picked up or collected | no |
-| `sound` | `synth` + `chip` + one `voice_<sound>` each; `sfx` + one `sfx_<thing>` each; `music`, `dsp.h` — samples and decisions, no output | no |
+| `npc` | `penguin` (also the cave's worms: `species`), `snowman`, `bat`, `burrower`, `wake` (the snowmen's wake rules, shared by the bats) — anything that acts on its own | no |
+| `items` | `candycane`, `boomerang`, `coins`, `fire_lantern` + `fireball` (the Fire Lantern: the pickup and its one fireball) — anything picked up or collected | no |
+| `sound` | `synth` + `chip` + one `voice_<sound>` each; `sfx` + one `sfx_<thing>` each; the soundtracks: `music` (Winter Magic), `music_kit` (the shared bus/tones/pad/reverb/master), `music_tracks` (registry + which plays where), one `music_<place>` per further track; `dsp.h` — samples and decisions, no output | no |
 | `ui` | `font`, `hud`, `menu`, `pause`, `title`, `worldmap` — menu/HUD/logo/map *logic and pixels*, no SDL calls | no |
 | `presentation` | `fx` + one `fx_<thing>` each, `bernie_anim`, `scarf`, `tilestyle.h` — read-only observers of the game | no |
-| `render` | `sprites` + one `sprite_<thing>` each; `render` + one `draw_<thing>` each; `render_menu` (+ shared `menu_style`), `render_worldmap` (+ `map_land`, `map_props`, `map_scenery`, `map_bernie`: the map's island, prop atlas, placements and mini Bernie), `room_art` + `room_pen` + `room_colors.h` + one `room_<thing>` painter each (the living room) and `room_<name>_<thing>` each (the other rooms, table in `room_<name>_art.c`) + `draw_room` (the rooms), `backdrop`, `lighting`, `paint`, `text` | **yes** |
+| `render` | `sprites` + one `sprite_<thing>` each; `render` + one `draw_<thing>` each; `render_menu` (+ shared `menu_style`), `render_worldmap` (+ `map_land`, `map_props`, `map_scenery`, `map_bernie`, `map_aurora`: the map's island, prop atlas, placements, mini Bernie and northern lights; the map's animated things are `draw_map_aurora/waves/marker/banner/caption/birds/sea_life/skaters/walkers/glints/comet/cloud_shadows/beacon/dust/tally`), `room_art` + `room_pen` + `room_colors.h` + one `room_<thing>` painter each (the living room) and `room_<name>_<thing>` each (the other rooms, table in `room_<name>_art.c`) + `draw_room` (the rooms), `backdrop`, `lighting`, `paint`, `text` | **yes** |
 | `platform` | `platform`, `audio`, `keymap` (keymap needs only SDL's scancode header), `basepath` (where the executable is; the save file sits there) | **yes** |
 
 ## One thing, one file (never break this)
@@ -286,12 +286,21 @@ has not confirmed. No recap of the request, no marketing language.
 
 ## The world map and stages (2026-12-07)
 
+- **The second stage, `ember-caverns`** (2026-12-09, the user): a brown and grey cave (`LEVEL_THEME_CAVE`: roof of `TILE_ROCK`, lava in every pit that he falls
+  into like a forest pit, drawn in front of him), with **no snow** (and none in the house: `Player.snowless`, so Shift throws no snowball there), a **Fire Lantern**
+  pickup (a brass lantern with a moving flame in it; **Shift, Ctrl and Alt** cast one fireball at a time (Ctrl/Alt still punch with no lantern in hand); it pierces enemies, burns presents, stops on unbreakable tiles or the screen edge), **worms** (drawn as caterpillars: `render/draw_worms.c`) instead of penguins
+  (`Penguin.species`; each worm a random colour, mostly green: `npc/worm_colour.c`), **bats** in the roof (asleep only their ears show below the rock; wake by the
+  snowmen's rules, `npc/wake.c`, but a late riser's timer is 5 s; struck = gone for good) and **worms that burst from the floor** (10% per visit). **Way more lava** (pit weight 16..22),
+  including a few much wider fields crossed on single brick stones (presents only as extras: `HAZARD_LAVA_FIELD`, `level_hazards.c`), and **the lakes throw fire up**
+  (`world/lava_spit.c`: arcs up and down, touching one shoves him; never two within `LAVA_SPIT_MIN_GAP` = 1 s; a lantern lost in the lava is put back on the bank beside the pit; an airborne somersault knocks a bat out; `LAVA_SPIT_*`). Past the forest's pole there is its mouth (scenery). **Money is always kept**: across stages and the map, and written to the save file's
+  `"money"` key whenever play is left (`main.c` `store_save`; the map shows the top-right counter).
 - **Stage identifiers and testing a stage** (2026-12-08, the user): every stage has a key (`world/stage.c`: `frozen-forest`, ...; the
   stage's own naming convention for every level to come) and `make stage STAGE=<key>` (`--stage KEY`) plays just that stage at once, no
   menu, no map; `STAGE=house` is the whole house. A new stage is therefore testable the day it is built. Rooms have no ids to start alone.
-- **A new game starts in the house** (2026-12-08): START GAME with *no stage cleared yet* starts in the house, in the playroom
-  (`main.c` `run_house`); the kitchen door's open leaf leads to `frozen-forest`, whose far left leads back (`world/housewalk.c`);
-  clearing the stage from the house saves it and opens the map. With any stage cleared START GAME opens the map as before.
+- **START GAME opens the map from the first game** (2026-12-09, the user: "enable the map even before the first stage is cleared";
+  it superseded 2026-12-08's "a new game starts in the house"): the first stage, `frozen-forest`, *begins in the house* (`main.c` `run_world_map` -> `run_house`, the pause menu offers MAP); since
+  2026-12-09 ("frozen forest should always start inside the house, not only on first play") **every time, cleared or not**; the kitchen door's
+  open leaf leads to the forest, whose far left leads back (`world/housewalk.c`); clearing it saves it and returns to the map.
   **One transition for the whole game**: the dithered fade-out/fade-in (`HouseWalk` + `render/draw_transition.c` + `SOUND_ROOM_SHIFT`)
   is used for every move between places (room/room, house/stage, and any link to come): add a row/door to `housewalk.c`, never a new fade.
 - START GAME opens a **free-roaming graph map** (`ui/worldmap.c`, `world/worlds.c`) unless it is off: the
@@ -312,6 +321,20 @@ has not confirmed. No recap of the request, no marketing language.
   hops, fade), then main.c returns to the map. The pause menu has MAP only in a stage.
 - Demo worlds exist only in `tests/`; the map shots use the real world.
 - Keep to the map's rules: no unrequested keys (the map uses arrows, Enter/Space/Z/X/J/Ctrl/Alt, Esc only).
+- **The map was revamped as a showpiece** (2026-12-09, "AAA elite designer ... a design award"): northern lights, rolling wave crests,
+  glints along the roads, waving flags, rings of light and a bobbing arrow, a ribbon title with a glint, a medallion caption with
+  difficulty snowflakes, fairy lights, chimney smoke, cave embers, a rocking wreck, a polar-night vignette. All render-only, each its own
+  `draw_map_<thing>.c`; `render_worldmap.c` just sequences them. New life on the map = a new `draw_map_<thing>.c` + one line there. Then "busier, WOW x1000" (2026-12-09) added gulls, sea life
+  (whale, dolphin, penguin and polar-bear floes at `MapSeaSpot`s), skaters on the lake, elves/penguins/reindeer on the roads, ice glints, shooting
+  stars, cloud shadows, light pillars over the next stages, snow dust behind Bernie and a stars-cleared tally (`draw_map_birds/sea_life/skaters/walkers/
+  glints/comet/cloud_shadows/beacon/dust/tally`).
+- **Twice the enemies, snowmen excepted** (2026-12-09, the user): the gaps between penguins/worms, bats and floor worms were halved (`PENGUIN_GAP_*`,
+  `BAT_GAP_*`, `BURROWER_GAP_*` in `tuning.h`) and their pools doubled; snowmen unchanged.
+- **Music is per place** (2026-12-09): `MusicTrack` = WINTER (menus, forest, endless run), MAP, HOUSE (calm, **major key only**: the user
+  said nothing sad or melancholic), CAVE (mysterious, a tad scary). `main.c` asks with `audio_set_music` (the menus, the map) and per tick by
+  `music_track_for_game`; `platform/audio.c` brings the new one in over 0.1 s as the old fades out under it over 0.3 s (the user disliked long fades, and found the
+  cave music slow to begin: so the thread renders the track asked for first, and every loop opens at full presence, tested). A new track = `music_<place>.[ch]` on `music_kit` + a row in `music_tracks.c` + its
+  tests (`test_music_tracks.c`: length, level, seam, determinism, key) — never a pad/reverb copy; extend the kit.
 
 ## Memory and docs
 

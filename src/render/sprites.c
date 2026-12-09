@@ -5,6 +5,7 @@
 #include "render/sprite_bernie.h"
 #include "render/sprite_boomerang.h"
 #include "render/sprite_cane.h"
+#include "render/sprite_cave_tiles.h"
 #include "render/sprite_coin.h"
 #include "render/sprite_goal.h"
 #include "render/sprite_ladder.h"
@@ -29,6 +30,7 @@ static void define_sprites(void)
     snowball_sprites_define(g_defs);
     shadow_sprites_define(g_defs);
     tiles_sprites_define(g_defs);
+    cave_tiles_sprites_define(g_defs);
     present_sprites_define(g_defs);
     ladder_sprites_define(g_defs);
     coin_sprites_define(g_defs);
@@ -271,7 +273,8 @@ bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
 
     if (sheet->atlas == NULL ||
         !lighting_create(&sheet->lighting, renderer, view_w) ||
-        !backdrop_create(&sheet->backdrop, renderer, view_w)) {
+        !backdrop_create(&sheet->backdrop, renderer, view_w) ||
+        !backdrop_cave_create(&sheet->cave_backdrop, renderer, view_w)) {
         sprites_destroy(sheet);
         return false;
     }
@@ -293,6 +296,7 @@ void sprites_destroy(SpriteSheet *sheet)
         room_art_destroy(&sheet->rooms[room]);
     }
     backdrop_destroy(&sheet->backdrop);
+    backdrop_cave_destroy(&sheet->cave_backdrop);
     lighting_destroy(&sheet->lighting);
     memset(sheet, 0, sizeof *sheet);
 }

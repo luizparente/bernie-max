@@ -52,6 +52,12 @@ Contacts physics_move(const TileMap *map, Body *body, float dt);
  */
 Contacts physics_move_on_steps(const TileMap *map, Body *body, float dt);
 
+/*
+ * The same as physics_move for a body dropping in from above the screen (Bernie after a fall): the cave's roof
+ * (TILE_ROCK) does not stop it, everything else does, so it comes through the ceiling and lands on the floor.
+ */
+Contacts physics_move_dropping(const TileMap *map, Body *body, float dt);
+
 /* The same as physics_move, but the tiles in `pass` do not stop the body. */
 Contacts physics_move_through(const TileMap *map, Body *body, float dt,
                               PassBand pass);

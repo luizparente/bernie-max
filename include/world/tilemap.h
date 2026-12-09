@@ -18,6 +18,7 @@ typedef enum TileType {
     TILE_PRESENT,   /* solid, destroyed by Bernie's punch */
     TILE_LADDER,    /* not solid: Bernie climbs it (see player.h) */
     TILE_SHELF,     /* one-way: not solid, but a body falling onto it from above lands on it (see physics.h) */
+    TILE_ROCK,      /* solid, cannot be destroyed, never has snow: the roof of the cave (level_cave.h) */
     TILE_TYPE_COUNT
 } TileType;
 

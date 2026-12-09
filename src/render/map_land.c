@@ -20,6 +20,7 @@
 
 /* The sea, shallow to deep. */
 static const uint32_t k_sea[6] = { 0x5aa6e8, 0x4a92d6, 0x3b7fc3, 0x2f6cae, 0x255b99, 0x1d4a82 };
+#define VIGNETTE_INK    0x081634u
 #define FOAM_LIGHT      0xf2f9ffu
 #define FOAM_BLUE       0xc3e2f7u
 
@@ -91,7 +92,7 @@ typedef struct Patch {
 static const Patch k_patches[] = {
     { GROUND_FOREST, 24.0f, 152.0f, 30.0f, 22.0f },
     { GROUND_ROCK, 56.0f, 156.0f, 17.0f, 14.0f },
-    { GROUND_LAKE, 96.0f, 138.0f, 27.0f, 13.0f },
+    { GROUND_LAKE, MAP_LAKE_X, MAP_LAKE_Y, MAP_LAKE_RX, MAP_LAKE_RY },
     { GROUND_CANDY, 127.0f, 160.0f, 26.0f, 14.0f },
     { GROUND_MOUNTAIN, 150.0f, 96.0f, 40.0f, 22.0f },
     { GROUND_CHURCHYARD, 34.0f, 76.0f, 22.0f, 14.0f },
@@ -234,9 +235,12 @@ static bool floe_at(int x, int y, uint32_t *rgb)
 }
 
 void map_land_paint(SDL_Surface *surface, int view_w, int offset_x,
-                    MapSparkle sparkles[MAP_SEA_SPARKLES])
+                    MapSparkle sparkles[MAP_SEA_SPARKLES], MapSeaSpot spots[MAP_SEA_SPOTS])
 {
     const int h = MAP_LAND_H;
+    for (int i = 0; i < MAP_SEA_SPOTS; i++) {
+        spots[i] = (MapSeaSpot){ -100, -100, 0.0f };        /* none until placed */
+    }
     /* First the coast, as a mask: which pixels are snow. */
     bool *land = SDL_calloc((size_t)view_w * (size_t)h, sizeof *land);
     float *distance = SDL_calloc((size_t)view_w * (size_t)h, sizeof *distance);
@@ -302,6 +306,12 @@ void map_land_paint(SDL_Surface *surface, int view_w, int offset_x,
                     }
                 }
             }
+            /* The corners fall into the dark of the polar night: a vignette, banded and dithered. */
+            const float nx = ((float)x + 0.5f) / (float)view_w * 2.0f - 1.0f;
+            const float ny = (float)y / (float)h * 2.0f - 1.0f;
+            const float fall = clampf((hypotf(nx * 0.85f, ny) - 0.74f) / 0.5f, 0.0f, 1.0f);
+            const int shade = clampi(dither_level(fall * fall * 2.6f, x, y), 0, 2);
+            rgb = rgb_mix(rgb, VIGNETTE_INK, shade * 36);
             paint_put(surface, x, y, rgb, 255);
         }
     }
@@ -318,6 +328,21 @@ void map_land_paint(SDL_Surface *surface, int view_w, int offset_x,
             continue;
         }
         sparkles[n++] = (MapSparkle){ x, y, (float)(hash2((int)i, 3, 0x5ecu) & 1023u) / 1024.0f };
+    }
+
+    /* Where the sea has life: open water well clear of the coast, the caption and the title, and 34 px from each other. */
+    int placed = 0;
+    for (uint32_t i = 0; placed < MAP_SEA_SPOTS && i < 4000u; i++) {
+        const int x = (int)(hash2((int)i, 4, 0x5edu) % (uint32_t)view_w);
+        const int y = 36 + (int)(hash2((int)i, 5, 0x5eeu) % 140u);
+        bool crowded = false;
+        for (int k = 0; k < placed; k++) {
+            crowded = crowded || (spots[k].x - x) * (spots[k].x - x) + (spots[k].y - y) * (spots[k].y - y) < 34 * 34;
+        }
+        if (land[y * view_w + x] || distance[y * view_w + x] < 22.0f || crowded) {
+            continue;
+        }
+        spots[placed++] = (MapSeaSpot){ x, y, (float)(hash2((int)i, 6, 0x5efu) & 1023u) / 1024.0f };
     }
     SDL_free(land);
     SDL_free(distance);

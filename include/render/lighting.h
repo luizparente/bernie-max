@@ -22,6 +22,9 @@ typedef enum GlowKind {
     GLOW_PRESENT_2,
     GLOW_EVIL_EYE,  /* a snowman's glaring eye, and the ball it has thrown */
     GLOW_EVIL_AURA, /* the red cast of both on the snow around its face */
+    GLOW_EMBER,     /* a crack in the cave's rock, an ember: small, orange */
+    GLOW_FIRE,      /* the Fire Lantern's fireball and what it lights: bright, orange-gold */
+    GLOW_LAVA,      /* a lake of lava: wide, red-orange */
     GLOW_COUNT
 } GlowKind;
 

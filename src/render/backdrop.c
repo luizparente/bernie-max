@@ -605,7 +605,7 @@ static SDL_Surface *build_near_pines(void)
  * Creation
  * ---------------------------------------------------------------------- */
 
-static bool make_layer(ParallaxLayer *layer, SDL_Renderer *renderer,
+bool backdrop_layer_make(ParallaxLayer *layer, SDL_Renderer *renderer,
                        SDL_Surface *surface, int speed_percent, float drift)
 {
     if (surface == NULL) {
@@ -639,21 +639,21 @@ static bool build_layers(Backdrop *bd, SDL_Renderer *renderer)
 
     /* Each surface is made as its layer is reached: a layer that fails leaves no later picture unclaimed. */
     const bool ok =
-        make_layer(&bd->layers[LAYER_CLOUDS], renderer, build_clouds(), 4,
+        backdrop_layer_make(&bd->layers[LAYER_CLOUDS], renderer, build_clouds(), 4,
                    2.2f) &&
-        make_layer(&bd->layers[LAYER_FAR_MOUNTAINS], renderer,
+        backdrop_layer_make(&bd->layers[LAYER_FAR_MOUNTAINS], renderer,
                    build_far_mountains(), 9, 0.0f) &&
-        make_layer(&bd->layers[LAYER_FAR_MIST], renderer,
+        backdrop_layer_make(&bd->layers[LAYER_FAR_MIST], renderer,
                    build_mist(HORIZON_Y - 18, 22, 0x9ab6e2, 150, 0.4f), 14,
                    3.0f) &&
-        make_layer(&bd->layers[LAYER_NEAR_MOUNTAINS], renderer,
+        backdrop_layer_make(&bd->layers[LAYER_NEAR_MOUNTAINS], renderer,
                    build_near_mountains(), 20, 0.0f) &&
-        make_layer(&bd->layers[LAYER_FAR_FOREST], renderer,
+        backdrop_layer_make(&bd->layers[LAYER_FAR_FOREST], renderer,
                    build_far_forest(&window), 34, 0.0f) &&
-        make_layer(&bd->layers[LAYER_LOW_MIST], renderer,
+        backdrop_layer_make(&bd->layers[LAYER_LOW_MIST], renderer,
                    build_mist(HORIZON_Y - 6, 13, 0xb4c8ee, 130, 2.0f), 44,
                    -2.0f) &&
-        make_layer(&bd->layers[LAYER_NEAR_PINES], renderer, build_near_pines(),
+        backdrop_layer_make(&bd->layers[LAYER_NEAR_PINES], renderer, build_near_pines(),
                    58, 0.0f);
     if (ok) {
         bd->lights[bd->light_count++] = window;
@@ -768,6 +768,12 @@ static void draw_layer(SDL_Renderer *renderer, const ParallaxLayer *layer,
         const SDL_Rect dst = { x, 0, layer->width, SCREEN_H };
         SDL_RenderCopy(renderer, layer->texture, NULL, &dst);
     }
+}
+
+void backdrop_layer_draw(SDL_Renderer *renderer, const ParallaxLayer *layer,
+                         int camera_px, float time, int view_w)
+{
+    draw_layer(renderer, layer, layer_shift(layer, camera_px, time), view_w);
 }
 
 /* Lit windows flicker like a fire behind the glass. */

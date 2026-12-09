@@ -61,6 +61,13 @@ typedef struct Backdrop {
     int view_w;
 } Backdrop;
 
+/* One parallax strip, shared with the cave's backdrop: makes a layer from a painted surface (which it takes, and
+ * frees; false for NULL or on failure), and draws one for the camera and time. */
+bool backdrop_layer_make(ParallaxLayer *layer, SDL_Renderer *renderer,
+                         SDL_Surface *surface, int speed_percent, float drift);
+void backdrop_layer_draw(SDL_Renderer *renderer, const ParallaxLayer *layer,
+                         int camera_px, float time, int view_w);
+
 /* Paints the scenery for a screen `view_w` pixels wide. On failure nothing is
  * left allocated. */
 bool backdrop_create(Backdrop *backdrop, SDL_Renderer *renderer,

@@ -120,7 +120,7 @@
  * back. Hit again while it is still dazed it is sent flying for good. Touching
  * a walking one shoves Bernie away.
  */
-#define MAX_PENGUINS               64
+#define MAX_PENGUINS               128   /* (doubled with the enemy count, 2026-12-09) */
 #define PENGUIN_SIZES                7    /* random heights, shortest to tallest... */
 #define PENGUIN_MIN_SCALE            0.70f /* ...as a share of Bernie's height: some */
 #define PENGUIN_MAX_SCALE            1.30f /* are shorter than him, some taller */
@@ -136,12 +136,13 @@
 #define PENGUIN_THROW_SPEED_Y      340.0f /* launch speed upward when struck */
 #define PENGUIN_THROW_GRAVITY      560.0f /* floatier than Bernie's: a long flight */
 #define PENGUIN_THROW_MARGIN        64.0f /* flies this far past the edge of the screen */
+#define PENGUIN_LAND_SEARCH_PX     480.0f /* ...and if that would be a pit (the cave's lava), it lands on the first ground within this much farther on */
 #define PENGUIN_MIN_RANGE          160.0f /* ...but at least this far */
 #define PENGUIN_DEFAULT_RANGE      300.0f /* how far it flies when no screen is set */
 #define PENGUIN_MAX_FLIGHT           3.0f /* seconds, then it is put back down */
 #define PENGUIN_DAZE_TIME            1.8f /* shaking its head after landing: time to run up and finish it */
-#define PENGUIN_GAP_MIN_COLS        30    /* tiles between penguins... */
-#define PENGUIN_GAP_MAX_COLS        70
+#define PENGUIN_GAP_MIN_COLS        15    /* tiles between penguins and worms... (halved 2026-12-09: twice as many enemies; was 30..70) */
+#define PENGUIN_GAP_MAX_COLS        35
 #define PENGUIN_START_MARGIN_COLS   26    /* none this close to the spawn... */
 #define PENGUIN_END_MARGIN_COLS     10    /* ...or the goal */
 #define PENGUIN_BODY_INSET           2.0f /* touching Bernie needs this much overlap */
@@ -425,6 +426,115 @@
 #define TREE_FRONT_PERCENT        45    /* chance a tree is in front of Bernie */
 #define TREE_EDGE_START_COLS       6    /* none this close to the spawn... */
 #define TREE_EDGE_END_COLS         6    /* ...or the goal */
+
+/*
+ * ---- Bats and burrowing worms (npc/bat.h, npc/burrower.h) ---------------------------------------------------------
+ * A bat hangs from the roof of the cave, folded up, until it wakes by the snowman's rules (npc/wake.h: its own
+ * distance, picked when it is made, between BAT_WAKE_MIN_SHARE of BAT_WAKE_RANGE and all of it; the same chances
+ * as a snowman's). Awake it drops, flutters in a loop, dives at him along a curve, climbs back up and circles, and
+ * dives again, for good. A blow (fist, boomerang, fireball) sends it out of the screen for good.
+ */
+#define MAX_BATS                  96     /* (doubled with the enemy count, 2026-12-09) */
+#define BAT_WAKE_RANGE            SNOWMAN_WAKE_RANGE
+#define BAT_WAKE_MIN_SHARE        SNOWMAN_WAKE_MIN_SHARE
+#define BAT_ACTIVATE_PERCENT      SNOWMAN_ACTIVATE_PERCENT
+#define BAT_LATE_PERCENT          SNOWMAN_LATE_PERCENT
+#define BAT_CONTACT_PERCENT       SNOWMAN_CONTACT_PERCENT
+#define BAT_LATE_DELAY            5.0f    /* seconds: a late riser wakes this long after he crosses it (the snowmen's is 10) */
+#define BAT_GAP_MIN_COLS          18      /* tiles between bats hanging in the roof... (halved 2026-12-09; was 36..70) */
+#define BAT_GAP_MAX_COLS          35
+#define BAT_START_MARGIN_COLS     20      /* none this close to the spawn... */
+#define BAT_END_MARGIN_COLS       8       /* ...or the goal */
+#define BAT_WIDTH                 14.0f   /* hit box */
+#define BAT_HEIGHT                 9.0f
+#define BAT_WAKE_TIME              1.00f  /* ears flick and the eyes ignite, it pushes out of the roof, unfurls and drops */
+#define BAT_ROOST_INSET_PX         5.0f   /* asleep, its middle is this far up inside the roof: only its ears show below it */
+#define BAT_WAKE_EMERGE_SHARE      0.35f  /* share of the wake spent shivering in the roof before it pushes out */
+#define BAT_DROP_PX               30.0f   /* how far it falls off the roof before it catches itself */
+#define BAT_FLUTTER_TIME           1.30f  /* a loop in the air, to size him up */
+#define BAT_FLUTTER_RADIUS        13.0f
+#define BAT_DIVE_TIME              1.00f  /* the curved swoop at where he stood */
+#define BAT_DIVE_OVERSHOOT_PX     56.0f   /* how far past him it sweeps before it pulls up */
+#define BAT_CLIMB_TIME             0.95f  /* flapping hard back up */
+#define BAT_CIRCLE_HEIGHT_PX      44.0f   /* below the roof: where it circles */
+#define BAT_CIRCLE_TIME            1.50f
+#define BAT_CIRCLE_RADIUS         17.0f
+#define BAT_EAR_FLICK_EVERY        3.7f   /* seconds between an asleep bat's ear flicks... */
+#define BAT_EAR_FLICK_TIME         0.18f  /* ...and how long one lasts */
+#define BAT_FLAP_HZ                9.0f   /* wing beats a second, awake */
+#define BAT_STRUCK_SPEED_X       250.0f   /* knocked out of the screen: sideways... */
+#define BAT_STRUCK_SPEED_Y      -200.0f   /* ...and up */
+#define BAT_STRUCK_MARGIN_PX      30.0f   /* gone once this far outside the screen */
+
+/*
+ * Burrowers: spots on the cave floor where a worm lies in the ground. When he walks into a spot's reach (and it is
+ * armed) it rolls BURROWER_AMBUSH_PERCENT: on a hit the soil trembles for a moment, a worm bursts partway out and
+ * snaps at him, then goes back in; on a miss it stays hidden until he has left and come back.
+ */
+#define MAX_BURROWERS             96     /* (doubled with the enemy count, 2026-12-09) */
+#define BURROWER_AMBUSH_PERCENT   10
+#define BURROWER_REACH_PX         26.0f   /* he sets it off this near its spot, sideways */
+#define BURROWER_GAP_MIN_COLS     8       /* (halved 2026-12-09; was 16..34) */
+#define BURROWER_GAP_MAX_COLS     17
+#define BURROWER_START_MARGIN_COLS 12
+#define BURROWER_END_MARGIN_COLS   8
+#define BURROWER_TREMBLE_TIME      0.55f
+#define BURROWER_RISE_TIME         0.22f
+#define BURROWER_GRAB_TIME         0.45f
+#define BURROWER_RETREAT_TIME      0.40f
+#define BURROWER_WALKER_CLEAR_PX  80.0f   /* no burrow spot this near the middle of a walker's patrol (it walks 56 px either way): two worms never share a place */
+#define BURROWER_RISE_PX          15.0f   /* how much of the worm comes out: only the upper body */
+#define BURROWER_WIDTH            12.0f   /* hit box, sideways */
+#define WORM_GREEN_PERCENT        65      /* % of the cave's worms (walking and in the floor) that are the usual green; the rest are orange, purple, blue, pink or yellow, evenly */
+
+/*
+ * ---- The Fire Lantern (items/fire_lantern.h, items/fireball.h, player/player_lantern.h) -------------------------
+ * One lies in every cave level, between LANTERN_FIRST_SHARE and LANTERN_LAST_SHARE of the way through; ducking in front of
+ * it takes it (it fills his one hand). Shift, a fresh press, then casts a fireball from his fist: a quick forward cast
+ * like a punch (the same pose and timing, but nothing is struck by the fist). The fireball is about the size of a
+ * snowball, flies dead level and fast, passes through presents (it burns them open) and through every enemy it meets
+ * (it knocks each out), and goes on until it leaves the screen or meets something that cannot be broken. There is
+ * only ever one at a time: no second cast while the first still exists.
+ */
+#define LANTERN_FIRST_SHARE          0.10f
+#define LANTERN_LAST_SHARE           0.30f
+#define LANTERN_GRAB_WIDTH          14.0f  /* how close in front of it he must be, as for the boomerang */
+#define LANTERN_HEIGHT              14.0f
+#define FIREBALL_SIZE             6.0f  /* hitbox, square: a snowball's */
+#define FIREBALL_SPEED          240.0f  /* px/s, level, no gravity */
+#define FIREBALL_EXIT_MARGIN_PX   6.0f  /* it is gone once it is this far outside the screen */
+#define FIREBALL_BURST_TIME       0.22f /* the flare where it meets a wall (it still counts as there) */
+#define LAVA_EMBER_PERCENT_PER_TICK 12  /* chance each tick (of 100) an ember lifts off a lake on screen */
+#define LAVA_BUBBLE_PERCENT_PER_TICK 1  /* chance each tick (of 100) that a bubble bursts, if a lake is on screen */
+#define PLAYER_LANTERN_RELEASE       0.08f /* seconds into the cast when it leaves his fist: when a punch is live */
+
+/*
+ * ---- The cave (world/level_cave.h, world/game_lava.h) ---------------------------
+ * A cave level has a roof of rock CAVE_ROOF_ROWS tiles thick over its whole length, and its pits are
+ * not dark but full of lava: a lake whose surface lies LAVA_SURFACE_Y down the screen (the floor's top is
+ * at 192, the bottom of the screen at 224), 8 px under the floor's edge so the lava is seen beside the
+ * ground, not at the bottom of a shaft. Bernie sinks into it: once his head is under the surface it is over.
+ */
+#define CAVE_ROOF_ROWS            2
+/*
+ * The lava spits (world/lava_spit.h): blobs of fire thrown up from the lakes that are on screen, up and then down
+ * again; touching one shoves him like any enemy. The chance is per tick for the whole screen; each blob leaves the
+ * surface at LAVA_SPIT_SPEED_MIN..MAX px/s (an apex of ~40 to ~100 px: Bernie's jump is 50) with a little sideways drift.
+ */
+#define MAX_LAVA_SPITS            8
+#define LAVA_SPIT_PERCENT_PER_TICK 3    /* chance each tick (of 100) that a lake on screen throws one, once the wait below is over */
+#define LAVA_SPIT_MIN_GAP         1.0f  /* seconds: never two throws closer than this, anywhere on screen, so there is always a window to cross */
+#define LAVA_SPIT_SPEED_MIN     230.0f
+#define LAVA_SPIT_SPEED_MAX     360.0f
+#define LAVA_SPIT_DRIFT          24.0f  /* sideways, px/s either way */
+#define LAVA_SPIT_GRAVITY       650.0f
+#define LAVA_SPIT_TRAIL_PERCENT   45    /* chance each tick (of 100) that a flying spit sheds an ember */
+#define LAVA_SPIT_SIZE            7.0f  /* hitbox, square */
+#define LAVA_SPIT_SEED     0x5b17a9c3u  /* its own random stream: rng_hash(level seed ^ this) */
+#define LAVA_STONE_RISE_ROWS      1     /* the stones and presents over a wide lava field stand this many rows above the floor, clear of the lava */
+#define LANTERN_PIT_REACH_COLS   40     /* a lantern lost in the lava is put back on the nearest bank within this many columns of the pit */
+#define LAVA_SURFACE_Y          200.0f
+#define LAVA_SINK_MARGIN_PX       2.0f  /* his head this far under the surface: he is gone (the waves ride a pixel or two) */
 
 /* ---- The house: from one room to the next (world/housewalk.h) --------- */
 #define HOUSEWALK_FADE_SECONDS  0.32f   /* the screen going dark, and the same again coming back */

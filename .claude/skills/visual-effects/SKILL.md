@@ -58,3 +58,9 @@ that has effects: after each `game_update`, `fx_update(fx, game)` runs the `fx_o
 ## Coverage (project rule: 100%, new code included)
 
 New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every new particle/glow branch (spawn, expiry, each trigger) is run by `test_fx.c`, and its draw by a shot.
+
+## Fire, embers and dirt (2026-12-09)
+
+`PARTICLE_EMBER` (rises, cools yellow-orange-red-gone, added to the background), tints `TINT_FLAME/EMBER/DIRT/PLUM`. The fireball's tail is the ring buffer
+`Fx.fire_trail` drawn as touching blobs (>= 4 px apart-sized so it reads as one tongue). A fall is a CUT for the effects (particles are cleared before the
+observers run), so an effect started by the fall itself must be emitted by an observer, and any "seen last tick" counter must not be reset in the cut block.

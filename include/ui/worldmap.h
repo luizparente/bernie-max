@@ -108,6 +108,12 @@ void worldmap_resume(WorldMap *map);
  */
 void worldmap_stage_cleared(WorldMap *map, int stage);
 
+/*
+ * The money he has, shown in the corner of the map: it is the money of the map's own game (`world.money`), which
+ * effects and the renderer read like any other game's. Set it when the map opens and after every stage played.
+ */
+void worldmap_set_money(WorldMap *map, int money);
+
 /* What the player has done so far (to save). */
 const Progress *worldmap_progress(const WorldMap *map);
 

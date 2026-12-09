@@ -7,6 +7,7 @@
 
 #include "core/config.h"
 #include "render/draw_util.h"
+#include "render/sprite_cave_tiles.h"
 #include "render/paint.h"
 
 /* Ground this many tiles under the snow is as dark as it gets. */
@@ -57,6 +58,49 @@ SpriteId tile_sprite(const TileMap *map, int col, int row)
     }
 }
 
+/*
+ * The cave's version of a tile: brown and grey rock (the floor's top where it is open above, deep rock under it
+ * and in the walls of a pit), the roof's rows (its lower one hung with stalactites), and the bricks and presents
+ * as they are, but with no snow or icicles on them: there is no snow in the cave.
+ */
+static SpriteId cave_tile_sprite(const TileMap *map, int col, int row)
+{
+    switch (tilemap_get(map, col, row)) {
+    case TILE_GROUND: {
+        const int look = tile_variant(col, row, GROUND_VARIANTS) * 4 +
+                         (is_open(map, col - 1, row) ? TILE_EDGE_LEFT : 0) +
+                         (is_open(map, col + 1, row) ? TILE_EDGE_RIGHT : 0);
+        return (is_open(map, col, row - 1) ? SPRITE_CAVE_TOP_0 : SPRITE_CAVE_ROCK_0) + look;
+    }
+    case TILE_ROCK:
+        return row == CAVE_ROOF_ROWS - 1
+            ? SPRITE_CAVE_CEILING_0 + tile_variant(col, row, CAVE_CEILING_LOOKS)
+            : SPRITE_CAVE_ROCK_0 + tile_variant(col, row, GROUND_VARIANTS) * 4;
+    case TILE_BRICK:
+        return SPRITE_TILE_BRICK_0 + tile_variant(col, row, BRICK_VARIANTS);
+    default:
+        return tile_sprite(map, col, row);
+    }
+}
+
+/* One tile in CAVE_CRACK_ONE_IN has a crack in it, glowing; each breathes a faint orange light on a beat of its own. */
+static void draw_crack(SDL_Renderer *renderer, const SpriteSheet *sheet, SpriteId id, int col, int row, int x, int y,
+                       float time)
+{
+    const bool rock = id >= SPRITE_CAVE_TOP_0 && id < SPRITE_CAVE_CEILING_0;
+    const uint32_t h = hash2(col, row, 0xe3b5u);
+    if (!rock || h % CAVE_CRACK_ONE_IN != 0) {
+        return;
+    }
+    const int look = (int)(h >> 8) % CAVE_CRACK_LOOKS;
+    int hot_x;
+    int hot_y;
+    cave_crack_hot(look, &hot_x, &hot_y);
+    draw_sprite(renderer, sheet, SPRITE_CAVE_CRACK_0 + look, x, y, false);
+    lighting_glow(renderer, &sheet->lighting, GLOW_EMBER, x + hot_x, y + hot_y,
+                  (int)(95.0f + 55.0f * sinf(time * 1.7f + (float)(h >> 16 & 63u) / 10.0f)));
+}
+
 /* Soil darkens, and cools toward blue, the deeper it lies under the snow. */
 static void set_depth_tint(const SpriteSheet *sheet, int depth)
 {
@@ -105,8 +149,9 @@ static bool is_ladder_sprite(SpriteId id)
 
 void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
                 const Fx *fx, const TileMap *map, int origin_x,
-                int view_w, float time)
+                int view_w, float time, LevelTheme theme)
 {
+    const bool cave = theme == LEVEL_THEME_CAVE;
     int first = (int)floorf((float)(-origin_x) / (float)TILE_SIZE);
     int last = (int)floorf((float)(view_w - origin_x - 1) / (float)TILE_SIZE);
     first = first < 0 ? 0 : first;
@@ -114,7 +159,7 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
 
     for (int row = 0; row < map->rows; row++) {
         for (int col = first; col <= last; col++) {
-            const SpriteId id = tile_sprite(map, col, row);
+            const SpriteId id = cave ? cave_tile_sprite(map, col, row) : tile_sprite(map, col, row);
             if (id == SPRITE_COUNT || is_ladder_sprite(id)) {
                 continue;
             }
@@ -128,11 +173,20 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
             if (earth) {
                 set_depth_tint(sheet, ground_depth(map, col, row));
             }
+            const bool brick = cave && id >= SPRITE_TILE_BRICK_0 && id < SPRITE_TILE_PRESENT_0;
+            if (brick) {
+                SDL_SetTextureColorMod(sheet->atlas, 238, 176, 124);      /* the ice-blue bricks are stone here: brown */
+            }
             draw_sprite(renderer, sheet, id, x, y, false);
             if (earth) {
                 set_depth_tint(sheet, 0);
             }
-            if (id < SPRITE_TILE_EARTH_0 || id >= SPRITE_TILE_BRICK_0) {
+            if (brick) {
+                SDL_SetTextureColorMod(sheet->atlas, 255, 255, 255);
+            }
+            if (cave) {
+                draw_crack(renderer, sheet, id, col, row, x, y, time);
+            } else if (id < SPRITE_TILE_EARTH_0 || id >= SPRITE_TILE_BRICK_0) {
                 draw_glint(renderer, col, row, x, y, time);
             }
         }

@@ -6,10 +6,10 @@
  * SDL's audio thread mixes all the voices that are sounding. A machine with no
  * sound card is not an error: the game just runs silent.
  *
- * The soundtrack (music.h) is rendered on a thread of its own while the game
- * starts, then loops by wrapping from its last frame to its first: nothing is
- * faded or skipped at the join, which is what keeps the seam inaudible. It
- * fades in over a quarter of a second, once, when it is ready.
+ * The four soundtracks (music_tracks.h) are rendered on a thread of their own, begun by the first audio_set_music and
+ * making the track asked for first, then the others; each then loops by wrapping from its last frame to its first: nothing is faded or skipped at the join,
+ * which is what keeps the seam inaudible. The one asked for fades in over a tenth of a second when it is ready, and the one before
+ * fades out under it in three tenths: a new place's music starts at once.
  *
  * The output is never digital silence: a whisper of dither (far below what the
  * ear can pick out) runs under everything from the moment the device opens.
@@ -23,7 +23,7 @@
 #include <SDL.h>
 #include <stdbool.h>
 
-#include "sound/music.h"
+#include "sound/music_tracks.h"
 #include "core/rng.h"
 #include "sound/sfx.h"
 #include "sound/synth.h"
@@ -65,16 +65,25 @@ typedef struct Audio {
     int next_voice;             /* where the next voice goes if none are free */
     Rng dither;                 /* the keep-alive noise; the mixer thread's alone */
 
-    SDL_Thread *music_thread;   /* renders the soundtrack; NULL once joined */
-    Music music;                /* the loop: read by the mixer once music_ready */
-    bool music_ready;
-    int music_position;         /* the next frame of the loop to play */
-    float music_gain;           /* the fade-in, 0 .. 1 */
+    SDL_Thread *music_thread;   /* renders the soundtracks; NULL before the first request and once joined */
+    bool music_started;         /* the thread has been tried (once: a failure is not retried every tick) */
+    Music tracks[MUSIC_TRACK_COUNT];        /* the loops: read by the mixer once track_ready */
+    bool track_ready[MUSIC_TRACK_COUNT];
+    int track_position[MUSIC_TRACK_COUNT];  /* the next frame of each loop to play */
+    float track_gain[MUSIC_TRACK_COUNT];    /* each one's fade, 0 .. 1 */
+    MusicTrack music_wanted;                /* the one that should be playing (the others fade out) */
 } Audio;
 
 /* Opens the output and renders the effects. False (no sound) if either fails. */
 bool audio_init(Audio *audio);
 void audio_shutdown(Audio *audio);
+
+/*
+ * Asks for a soundtrack: it fades in over a tenth of a second as the one before fades out over three tenths, from the top of its loop unless it is already playing. Call it every tick if it suits; asking for what already plays
+ * does nothing. A track not yet rendered is waited for in silence (the first call starts the rendering and makes this track
+ * first). Does nothing when there is no sound.
+ */
+void audio_set_music(Audio *audio, MusicTrack track);
 
 /* Starts a sound. Does nothing when there is no sound. */
 void audio_play(Audio *audio, const SoundEvent *event);

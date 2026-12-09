@@ -11,8 +11,8 @@
 #define TAU 6.28318530717958647692f
 
 enum {
-    OSCILLATORS = 3,
-    NOISE_CHANNELS = 2
+    OSCILLATORS = 4,
+    NOISE_CHANNELS = 3
 };
 
 /* Everything a voice needs to remember from one sample to the next. */

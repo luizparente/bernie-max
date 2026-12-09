@@ -18,8 +18,9 @@
  * and choosing one does nothing. Building a stage is giving its row a difficulty
  * (and later a theme) and dropping the flag.
  *
- * Later a stage will also carry its theme (the cave's tiles, backdrop and
- * music); the generator and the renderer will read it from here.
+ * A stage carries its theme (levelgen.h): the generator builds a forest or a cave
+ * from it, and the renderer dresses what was built (the cave's rock, lava and
+ * backdrop).
  */
 #ifndef BERNIE_STAGE_H
 #define BERNIE_STAGE_H
@@ -34,6 +35,7 @@ typedef struct Stage {
     const char *name;       /* what the map calls it, in the font's capitals */
     float difficulty;       /* 0 gentle .. 1 demanding: the level parameters of every play */
     bool coming_soon;       /* on the map, but its level is not built yet: it cannot be entered */
+    LevelTheme theme;       /* what its levels are made of: the forest, or the cave (zero: the forest) */
 } Stage;
 
 /* A table of stages: the real one, or any other (tests make their own). */

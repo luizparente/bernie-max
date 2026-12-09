@@ -62,3 +62,13 @@ The user said the item logic "applies to all future items" and "think deeply and
 ## Coverage (project rule: 100%, new code included)
 
 New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every new item verb (take, swap, throw, plant, break, land, pit-fall) and its failure case (no free slot, NULL field) is run by a unit test.
+
+## The Fire Lantern (2026-12-09)
+
+- A third kind of one-hand item (`ITEM_LANTERN` in `player_hands.c`: `held_item_of`, `put_down`, `take_up` and the nearest-candidate table). `Player.has_lantern`,
+  `Carry.has_lantern`, a fall puts it back (`return_lantern` in `game_fall.c`, same free-spot search as the boomerang).
+- Shift with it casts (`player_lantern.c`): a punch's pose and timer with `lantern_cast` set (the fist strikes nothing), the fireball leaves at
+  `PLAYER_LANTERN_RELEASE`. The fireball (`items/fireball.c`) is ONE struct in `Game`, not a pool: the one-at-a-time rule is `fireball_present`. It passes through
+  enemies (`game_strike_*` rules knock each out) and burns presents; only an unbreakable tile or the screen edge ends it.
+- Every new enemy (bat, burrower, penguin) must be added to the three strikers: fist (`player_fist_rect`), boomerang (`boomerang_rect`) and fireball (`fireball_rect`).
+- No snow in the house or the cave: `Player.snowless`; a new snow-less place sets it in `game_update`.

@@ -16,6 +16,8 @@
 
 #define SPAWN_COL           3
 
+#define MAX_LAVA_FIELD_COLS 40      /* the longest a wide lava pit may be */
+
 typedef struct Builder {
     TileMap *map;
     const LevelParams *params;

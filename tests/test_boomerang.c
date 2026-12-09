@@ -600,8 +600,8 @@ static void test_a_swap_needs_a_place_for_what_is_in_his_hand(void)
     TileMap *map = &rig.game.map;
     input_update(&input, BUTTON_DOWN);
     for (int i = 0; i < 6; i++) {
-        player_update(player, &input, map, &rig.game.canes, NULL, &rig.game.penguins,
-                      &rig.game.projectiles, &rig.game.debris);
+        player_update(player, &input, map, &rig.game.canes, NULL, NULL, &rig.game.penguins,
+                      &rig.game.projectiles, &rig.game.debris, NULL);
     }
     CHECK(player->has_boomerang);
     CHECK(!player_has_sword(player));

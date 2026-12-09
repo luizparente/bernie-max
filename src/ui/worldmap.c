@@ -147,6 +147,11 @@ bool worldmap_init(WorldMap *map, const WorldDef *def, const StageList *stages,
     return true;
 }
 
+void worldmap_set_money(WorldMap *map, int money)
+{
+    map->world.money = money;
+}
+
 void worldmap_free(WorldMap *map)
 {
     game_free(&map->world);

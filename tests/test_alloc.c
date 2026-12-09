@@ -14,6 +14,7 @@
 #include "alloc_fault.h"
 #include "core/config.h"
 #include "sound/music.h"
+#include "sound/music_tracks.h"
 #include "sound/synth.h"
 #include "test.h"
 #include "ui/menu.h"
@@ -188,6 +189,26 @@ static void test_a_soundtrack_that_cannot_be_rendered_is_refused(void)
     CHECK(alloc_sweep(music_body, &layers, 0) >= 10);
 }
 
+static void track_body(void *arg, int failed)
+{
+    const MusicTrack track = *(const MusicTrack *)arg;
+    Music music;
+    const bool ok = music_track_render(track, &music);
+    CHECK(ok || failed);
+    CHECK(ok || (music.data == NULL && music.frames == 0));
+    if (ok) {
+        music_free(&music);
+    }
+}
+
+static void test_a_new_soundtrack_that_cannot_be_rendered_is_refused(void)
+{
+    /* the bus, the buffers and the first tones of each track (each failure renders the track's score once more) */
+    for (MusicTrack track = MUSIC_TRACK_MAP; track < MUSIC_TRACK_COUNT; track++) {
+        CHECK(alloc_sweep(track_body, &track, 16) >= 16);
+    }
+}
+
 void test_alloc(void)
 {
     test_a_map_that_cannot_be_allocated_is_refused();
@@ -198,4 +219,5 @@ void test_alloc(void)
     test_a_title_that_cannot_be_painted_is_refused();
     test_a_sound_that_cannot_be_rendered_is_refused();
     test_a_soundtrack_that_cannot_be_rendered_is_refused();
+    test_a_new_soundtrack_that_cannot_be_rendered_is_refused();
 }

@@ -34,7 +34,8 @@ static void test_modifiers_punch(void)
         SDL_SCANCODE_LALT, SDL_SCANCODE_RALT,
     };
     for (size_t i = 0; i < sizeof k_punch_keys / sizeof k_punch_keys[0]; i++) {
-        CHECK(buttons_for(k_punch_keys[i]) == (uint32_t)BUTTON_PUNCH);
+        const bool fires = i >= 2;                  /* X and J only punch; Ctrl and Alt also cast with the lantern */
+        CHECK(buttons_for(k_punch_keys[i]) == (uint32_t)(fires ? BUTTON_PUNCH | BUTTON_FIRE : BUTTON_PUNCH));
     }
 }
 
@@ -50,18 +51,18 @@ static void test_several_punch_keys_are_one_button(void)
 {
     const SDL_Scancode both[] = { SDL_SCANCODE_LCTRL, SDL_SCANCODE_X,
                                   SDL_SCANCODE_RALT };
-    CHECK(buttons_with(both, 3) == (uint32_t)BUTTON_PUNCH);
+    CHECK(buttons_with(both, 3) == (uint32_t)(BUTTON_PUNCH | BUTTON_FIRE));
 }
 
 /* Shift, either one, is the hold-to-scoop-snow button and does not punch. */
 static void test_shift_is_the_snow_button(void)
 {
-    CHECK(buttons_for(SDL_SCANCODE_LSHIFT) == (uint32_t)BUTTON_SNOW);
-    CHECK(buttons_for(SDL_SCANCODE_RSHIFT) == (uint32_t)BUTTON_SNOW);
+    CHECK(buttons_for(SDL_SCANCODE_LSHIFT) == (uint32_t)(BUTTON_SNOW | BUTTON_FIRE));
+    CHECK(buttons_for(SDL_SCANCODE_RSHIFT) == (uint32_t)(BUTTON_SNOW | BUTTON_FIRE));
     const SDL_Scancode punch_and_snow[] = { SDL_SCANCODE_LSHIFT,
                                             SDL_SCANCODE_LCTRL };
     CHECK(buttons_with(punch_and_snow, 2) ==
-          (uint32_t)(BUTTON_SNOW | BUTTON_PUNCH));
+          (uint32_t)(BUTTON_SNOW | BUTTON_PUNCH | BUTTON_FIRE));
 }
 
 /* A modifier held while moving or jumping must not disturb those buttons. */
@@ -70,7 +71,7 @@ static void test_modifiers_combine_with_other_buttons(void)
     const SDL_Scancode run_jump_punch[] = {
         SDL_SCANCODE_RIGHT, SDL_SCANCODE_SPACE, SDL_SCANCODE_LCTRL };
     CHECK(buttons_with(run_jump_punch, 3) ==
-          (uint32_t)(BUTTON_RIGHT | BUTTON_JUMP | BUTTON_PUNCH));
+          (uint32_t)(BUTTON_RIGHT | BUTTON_JUMP | BUTTON_PUNCH | BUTTON_FIRE));
 }
 
 static void test_other_bindings_unchanged(void)

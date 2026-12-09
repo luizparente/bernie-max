@@ -55,7 +55,7 @@ static int play_for(int frames, int argc, const char *const *args)
 
 static void write_save_file(const char *text);
 
-/* A save that has the first stage cleared: START GAME opens the map, not the house of a new game. */
+/* A save that has the first stage cleared (the first stage still begins in the house, cleared or not). */
 static void give_progress(void)
 {
     write_save_file("{ \"world_map\": true, \"progress\": { \"cleared\": [\"frozen-forest\"] } }");
@@ -193,55 +193,71 @@ static void test_a_stage_is_played_alone_to_test_it(void)
 
     /* no such stage, one not built yet, no stage at all */
     CHECK(play_for(10, 2, (const char *const[]){ "--stage", "the-garage" }) == EXIT_FAILURE);
-    CHECK(play_for(10, 2, (const char *const[]){ "--stage", "crystal-cave" }) == EXIT_FAILURE);
+    CHECK(play_for(10, 2, (const char *const[]){ "--stage", "frozen-lake" }) == EXIT_FAILURE);
     CHECK(play_for(10, 1, (const char *const[]){ "--stage" }) == EXIT_FAILURE);
     CHECK(play_for(10, 2, (const char *const[]){ "--room", "kitchen" }) == EXIT_FAILURE);    /* (the rooms are no longer started alone) */
     silence_audio(0);
 }
 
-/* Up in front of the kitchen's open door, in the house of a new game, is the first stage; its far left is the kitchen again. */
-static void test_a_new_game_starts_in_the_house_and_its_kitchen_door_leads_to_the_forest(void)
+/* New game: START GAME opens the map, and the first stage (not cleared yet) begins in the house; up in front of the
+ * kitchen's open door is the forest, its far left the kitchen again. */
+static void test_the_first_stage_from_the_map_starts_in_the_house_and_its_kitchen_door_leads_to_the_forest(void)
 {
     fault_reset();
     silence_audio(1);
     remove_save_file();
     const char *const map[] = { "--map" };
     const Step steps[] = {
-        { 30, STEP_TAP, SDL_SCANCODE_RETURN },      /* START GAME: no stage is cleared, so the house, in the playroom */
-        { 100, STEP_ENTER_ROOM, HOUSE_KITCHEN },    /* (the way there is walked in tests/test_housewalk.c) */
-        { 110, STEP_PLACE, 612 },                   /* in front of the open half of the sliding door */
-        { 120, STEP_KEY_DOWN, SDL_SCANCODE_UP },    /* the stage: the screen fades out and in */
-        { 130, STEP_KEY_UP, SDL_SCANCODE_UP },
-        { 200, STEP_KEY_DOWN, SDL_SCANCODE_LEFT },  /* to the far left of the forest: back in the kitchen */
-        { 250, STEP_KEY_UP, SDL_SCANCODE_LEFT },     /* (let go while the screen is dark: he comes out standing at the door) */
-        { 340, STEP_TAP, SDL_SCANCODE_UP },         /* the forest once more */
-        { 420, STEP_TELEPORT, 0 },                  /* its goal: cleared, and the map after it */
-        { 1500, STEP_ESCAPE, 0 },                   /* the map: back to the menu */
-        { 1600, STEP_QUIT, 0 },
+        { 30, STEP_TAP, SDL_SCANCODE_RETURN },      /* START GAME: the map, even with no stage cleared */
+        { 200, STEP_TAP, SDL_SCANCODE_RETURN },     /* the first stage: the house, in the playroom */
+        { 260, STEP_ENTER_ROOM, HOUSE_KITCHEN },    /* (the way there is walked in tests/test_housewalk.c) */
+        { 270, STEP_PLACE, 612 },                   /* in front of the open half of the sliding door */
+        { 280, STEP_KEY_DOWN, SDL_SCANCODE_UP },    /* the stage: the screen fades out and in */
+        { 290, STEP_KEY_UP, SDL_SCANCODE_UP },
+        { 360, STEP_KEY_DOWN, SDL_SCANCODE_LEFT },  /* to the far left of the forest: back in the kitchen */
+        { 410, STEP_KEY_UP, SDL_SCANCODE_LEFT },     /* (let go while the screen is dark: he comes out standing at the door) */
+        { 500, STEP_TAP, SDL_SCANCODE_UP },         /* the forest once more */
+        { 580, STEP_TELEPORT, 0 },                  /* its goal: cleared, and the map after it */
+        { 1660, STEP_ESCAPE, 0 },                   /* the map: back to the menu */
+        { 1760, STEP_QUIT, 0 },
     };
-    CHECK(play(steps, COUNT(steps), 3500, 1, map) == EXIT_SUCCESS);
+    CHECK(play(steps, COUNT(steps), 3700, 1, map) == EXIT_SUCCESS);
     CHECK(!script_overran());
     CHECK(save_says_cleared("frozen-forest"));                  /* kept at once */
 
-    /* a house that cannot be built at START GAME: a failure; and the pause menu in it has no map */
+    /* a house that cannot be built from the map: the game says so and stays on the map */
     remove_save_file();
     fault_reset();
     fault_arm_always(FAULT_GAME_INIT_ROOM, 0);
-    CHECK(play(steps, 1, 300, 1, map) == EXIT_FAILURE);
+    const Step no_house[] = {
+        { 30, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 200, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 280, STEP_QUIT, 0 },
+    };
+    CHECK(play(no_house, COUNT(no_house), 900, 1, map) == EXIT_SUCCESS);
+    CHECK(fault_fired(FAULT_GAME_INIT_ROOM));
     fault_reset();
+    /* the pause menu in the house, from the map, offers the map: back on it, and then the menu */
     const Step pause[] = {
         { 30, STEP_TAP, SDL_SCANCODE_RETURN },
-        { 100, STEP_ESCAPE, 0 },
-        { 120, STEP_TAP, SDL_SCANCODE_DOWN },
-        { 130, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAIN MENU */
-        { 250, STEP_QUIT, 0 },
+        { 200, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 260, STEP_ESCAPE, 0 },
+        { 280, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 290, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAP */
+        { 450, STEP_ESCAPE, 0 },                    /* the map: back to the menu */
+        { 500, STEP_QUIT, 0 },
     };
-    CHECK(play(pause, COUNT(pause), 800, 1, map) == EXIT_SUCCESS);
+    CHECK(play(pause, COUNT(pause), 1100, 1, map) == EXIT_SUCCESS);
     CHECK(!script_overran());
     CHECK(!save_says_cleared("frozen-forest"));                 /* nothing was won */
 
-    /* the window closed in the house of a new game */
-    CHECK(play_for(100, 1, map) == EXIT_SUCCESS);
+    /* the window closed in the house */
+    const Step close_in_house[] = {
+        { 30, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 200, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 300, STEP_QUIT, 0 },
+    };
+    CHECK(play(close_in_house, COUNT(close_in_house), 1100, 1, map) == EXIT_SUCCESS);
     remove_save_file();
     silence_audio(0);
 }
@@ -332,6 +348,28 @@ static void test_the_map_and_a_stage_cleared(void)
 
 /* ---- What he carries, from stage to stage ---------------------------------------------------------- */
 
+/* The second stage is played from the map itself (the first begins in the house): the cave, cleared, is saved. */
+static void test_the_cave_stage_is_played_from_the_map(void)
+{
+    fault_reset();
+    silence_audio(1);
+    give_progress();
+    const Step steps[] = {
+        { 30, STEP_TAP, SDL_SCANCODE_RETURN },       /* START GAME -> the map */
+        { 100, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },  /* east along the road to Ember Caverns (open: the forest is cleared) */
+        { 330, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 350, STEP_TAP, SDL_SCANCODE_RETURN },      /* the stage: no house, the cave itself */
+        { 500, STEP_TELEPORT, 0 },                   /* its goal: cleared, and the map after it */
+        { 1500, STEP_ESCAPE, 0 },                    /* the map: back to the menu */
+        { 1600, STEP_QUIT, 0 },
+    };
+    const char *const args[] = { "--map" };
+    CHECK(play(steps, COUNT(steps), 3200, 1, args) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    CHECK(save_says_cleared("ember-caverns"));
+    silence_audio(0);
+}
+
 static void test_money_and_what_he_holds_go_with_him_through_the_map(void)
 {
     fault_reset();
@@ -339,37 +377,48 @@ static void test_money_and_what_he_holds_go_with_him_through_the_map(void)
     give_progress();
     const Step steps[] = {
         { 30, STEP_TAP, SDL_SCANCODE_RETURN },       /* START GAME -> the map */
-        { 100, STEP_TAP, SDL_SCANCODE_RETURN },      /* the first stage: he has nothing */
+        { 100, STEP_TAP, SDL_SCANCODE_RETURN },      /* the first stage, from the house: he has nothing */
         { 160, STEP_GIVE_MONEY, 8 },
         { 170, STEP_GIVE_CANE, 0 },
-        { 200, STEP_TELEPORT, 0 },                   /* the goal: stage cleared, back on the map */
-        { 900, STEP_TAP, SDL_SCANCODE_RETURN },      /* the stage again: money and the cane come along */
-        { 960, STEP_GIVE_MONEY, 4 },
-        { 970, STEP_GIVE_BOOMERANG, 0 },             /* the cane for the boomerang, in the air */
-        { 1000, STEP_ESCAPE, 0 },
-        { 1030, STEP_TAP, SDL_SCANCODE_DOWN },
-        { 1040, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAP: the pause menu's way back */
-        { 1200, STEP_TAP, SDL_SCANCODE_RETURN },     /* the stage once more: money and the boomerang */
-        { 1300, STEP_ESCAPE, 0 },
-        { 1330, STEP_TAP, SDL_SCANCODE_UP },
-        { 1340, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAIN MENU: the next game starts empty-handed */
-        { 1400, STEP_TAP, SDL_SCANCODE_RETURN },     /* START GAME -> the map */
-        { 1500, STEP_TAP, SDL_SCANCODE_RETURN },     /* a stage */
-        { 1600, STEP_QUIT, 0 },
+        { 210, STEP_ENTER_ROOM, HOUSE_KITCHEN },
+        { 220, STEP_PLACE, 612 },                    /* in front of the open half of the sliding door */
+        { 230, STEP_KEY_DOWN, SDL_SCANCODE_UP },     /* out into the forest */
+        { 240, STEP_KEY_UP, SDL_SCANCODE_UP },
+        { 330, STEP_TELEPORT, 0 },                   /* the goal: stage cleared, back on the map */
+        { 1100, STEP_TAP, SDL_SCANCODE_RETURN },     /* the stage again, from the house: money and the cane come along */
+        { 1160, STEP_GIVE_MONEY, 4 },
+        { 1170, STEP_GIVE_BOOMERANG, 0 },            /* the cane for the boomerang, in the air */
+        { 1200, STEP_ESCAPE, 0 },
+        { 1230, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 1240, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAP: the pause menu's way back */
+        { 1400, STEP_TAP, SDL_SCANCODE_RETURN },     /* the stage once more: money and the boomerang */
+        { 1500, STEP_ESCAPE, 0 },
+        { 1530, STEP_TAP, SDL_SCANCODE_UP },
+        { 1540, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAIN MENU: the next game keeps his money, not what he held */
+        { 1600, STEP_TAP, SDL_SCANCODE_RETURN },     /* START GAME -> the map */
+        { 1700, STEP_TAP, SDL_SCANCODE_RETURN },     /* a stage */
+        { 1800, STEP_QUIT, 0 },
     };
     const char *const args[] = { "--map" };
     CHECK(play(steps, COUNT(steps), 3500, 1, args) == EXIT_SUCCESS);
     CHECK(!script_overran());
-    CHECK(carry_log_count() == 4);
-    if (carry_log_count() == 4) {
+    /* Every way into a place applies what he carries (the house, and the door out of its kitchen into the forest): so the
+     * log is read from its ends, and for the one in the middle by what it holds. */
+    const int entries = carry_log_count();
+    CHECK(entries >= 4);
+    if (entries >= 4) {
         const Carry first = carry_log_at(0);
         CHECK(first.money == 0 && first.sword_hits == 0 && !first.has_boomerang);
-        const Carry again = carry_log_at(1);
-        CHECK(again.money == 8 && again.sword_hits == 3 && !again.has_boomerang);
-        const Carry back = carry_log_at(2);
+        bool again = false;
+        for (int i = 1; i < entries - 2; i++) {
+            const Carry c = carry_log_at(i);
+            again = again || (c.money == 8 && c.sword_hits == 3 && !c.has_boomerang);      /* money and the cane come along */
+        }
+        CHECK(again);
+        const Carry back = carry_log_at(entries - 2);
         CHECK(back.money == 12 && back.sword_hits == 0 && back.has_boomerang);
-        const Carry fresh = carry_log_at(3);
-        CHECK(fresh.money == 0 && fresh.sword_hits == 0 && !fresh.has_boomerang);
+        const Carry fresh = carry_log_at(entries - 1);
+        CHECK(fresh.money == 12 && fresh.sword_hits == 0 && !fresh.has_boomerang);    /* money is always kept (the save file) */
     }
     silence_audio(0);
 }
@@ -542,12 +591,13 @@ static void test_the_save_file_beside_the_game(void)
     /* nowhere to keep it at all (so nothing is cleared yet: the first stage is won from the house) */
     const Step from_the_house[] = {
         { 20, STEP_TAP, SDL_SCANCODE_RETURN },
-        { 100, STEP_ENTER_ROOM, HOUSE_KITCHEN },
-        { 110, STEP_PLACE, 612 },
-        { 120, STEP_KEY_DOWN, SDL_SCANCODE_UP },
-        { 130, STEP_KEY_UP, SDL_SCANCODE_UP },
-        { 250, STEP_TELEPORT, 0 },
-        { 1200, STEP_QUIT, 0 },
+        { 200, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 260, STEP_ENTER_ROOM, HOUSE_KITCHEN },
+        { 270, STEP_PLACE, 612 },
+        { 280, STEP_KEY_DOWN, SDL_SCANCODE_UP },
+        { 290, STEP_KEY_UP, SDL_SCANCODE_UP },
+        { 420, STEP_TELEPORT, 0 },
+        { 1300, STEP_QUIT, 0 },
     };
     fault_reset();
     fault_arm_always(FAULT_BASE_PATH, 0);
@@ -587,12 +637,12 @@ static void test_the_sound_card(void)
     fault_arm(FAULT_OPEN_AUDIO, 0);
     CHECK(!audio_init(&audio));
     audio_shutdown(&audio);
-    /* how many allocations the sound bank makes (no thread, so no soundtrack) */
+    /* how many allocations the sound bank makes (the soundtracks wait for the first request, so none are made) */
     static const Fault kinds[] = { FAULT_MALLOC, FAULT_CALLOC };
     long bank_calls[2];
     fault_reset();
-    fault_arm(FAULT_CREATE_THREAD, 0);
     CHECK(audio_init(&audio));
+    CHECK(audio.music_thread == NULL && !audio.music_started);
     bank_calls[0] = fault_calls(FAULT_MALLOC);
     bank_calls[1] = fault_calls(FAULT_CALLOC);
     audio_shutdown(&audio);
@@ -615,13 +665,34 @@ static void test_the_sound_card(void)
     fault_arm_always(FAULT_MALLOC, bank_calls[0]);
     fault_arm_always(FAULT_CALLOC, bank_calls[1]);
     CHECK(audio_init(&audio));
+    audio_set_music(&audio, MUSIC_TRACK_WINTER);
     audio_shutdown(&audio);
     fault_reset();
     fault_arm(FAULT_CREATE_THREAD, 0);
-    CHECK(audio_init(&audio));                  /* no music, but sound */
+    CHECK(audio_init(&audio));
+    audio_set_music(&audio, MUSIC_TRACK_WINTER);        /* no music, but sound */
+    CHECK(audio.music_thread == NULL && audio.music_started);
+    audio_set_music(&audio, MUSIC_TRACK_MAP);           /* not tried again */
     CHECK(audio.music_thread == NULL);
     audio_shutdown(&audio);
     fault_reset();
+
+    /* the soundtrack asked for first is made first: the cave's is ready while the winter one is still being made */
+    CHECK(audio_init(&audio));
+    audio_set_music(&audio, MUSIC_TRACK_CAVE);
+    bool cave_ready = false;
+    bool winter_ready = false;
+    for (int waited = 0; waited < 20000 && !cave_ready; waited += 2) {
+        SDL_LockAudioDevice(audio.device);
+        cave_ready = audio.track_ready[MUSIC_TRACK_CAVE];
+        winter_ready = audio.track_ready[MUSIC_TRACK_WINTER];
+        SDL_UnlockAudioDevice(audio.device);
+        if (!cave_ready) {
+            real_delay(2);
+        }
+    }
+    CHECK(cave_ready && !winter_ready);
+    audio_shutdown(&audio);
 
     /* silence when there is no device */
     Audio none;
@@ -630,9 +701,11 @@ static void test_the_sound_card(void)
     const SoundLoop whirr = { SOUND_BOOMERANG_WHIRR, 1.0f, 0.0f, 1.0f };
     audio_play(&none, &jump);
     audio_set_loop(&none, &whirr);
+    audio_set_music(&none, MUSIC_TRACK_CAVE);       /* (no device: nothing to do) */
 
     /* the real thing, on the dummy card */
     CHECK(audio_init(&audio));
+    audio_set_music(&audio, MUSIC_TRACK_WINTER);
     const SoundEvent wrong_low = { (SoundId)-1, 1.0f, 0.0f, 1.0f };
     const SoundEvent wrong_high = { SOUND_COUNT, 1.0f, 0.0f, 1.0f };
     audio_play(&audio, &wrong_low);
@@ -644,16 +717,37 @@ static void test_the_sound_card(void)
     audio_set_loop(&audio, &out_low);
     audio_set_loop(&audio, &out_high);
 
-    /* the soundtrack, once rendered, is replaced by a tiny one so that its seam is reached */
+    /* the soundtracks, once rendered, are replaced by tiny ones so that their seams are reached */
     SDL_WaitThread(audio.music_thread, NULL);
     audio.music_thread = NULL;
     SDL_LockAudioDevice(audio.device);
-    music_free(&audio.music);
-    audio.music.frames = 64;
-    audio.music.data = calloc((size_t)audio.music.frames * 2, sizeof *audio.music.data);
-    audio.music_position = 0;
-    audio.music_ready = audio.music.data != NULL;
+    for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
+        music_free(&audio.tracks[t]);
+        audio.tracks[t].frames = 64;
+        audio.tracks[t].data = calloc((size_t)audio.tracks[t].frames * 2, sizeof *audio.tracks[t].data);
+        audio.track_position[t] = 0;
+        audio.track_ready[t] = audio.tracks[t].data != NULL;
+        audio.track_gain[t] = 0.0f;
+    }
+    audio.track_ready[MUSIC_TRACK_CAVE] = false;        /* one that is still being rendered: waited for in silence */
     SDL_UnlockAudioDevice(audio.device);
+    CHECK(audio.music_wanted == MUSIC_TRACK_WINTER);
+
+    /* asking for another soundtrack: it fades in as the first fades out, and each wraps */
+    real_delay(100);
+    CHECK(audio.track_gain[MUSIC_TRACK_WINTER] > 0.0f);
+    audio_set_music(&audio, MUSIC_TRACK_MAP);
+    CHECK(audio.music_wanted == MUSIC_TRACK_MAP);
+    audio_set_music(&audio, MUSIC_TRACK_COUNT);         /* not a track: ignored */
+    audio_set_music(&audio, (MusicTrack)-1);
+    CHECK(audio.music_wanted == MUSIC_TRACK_MAP);
+    real_delay(1800);
+    CHECK(audio.track_gain[MUSIC_TRACK_MAP] >= 0.99f);
+    CHECK(audio.track_gain[MUSIC_TRACK_WINTER] <= 0.01f);
+    audio_set_music(&audio, MUSIC_TRACK_CAVE);          /* not rendered yet: everything fades out */
+    real_delay(1800);
+    CHECK(audio.track_gain[MUSIC_TRACK_MAP] <= 0.01f);
+    audio_set_music(&audio, MUSIC_TRACK_WINTER);
 
     /* more sounds than voices: the oldest is cut off; a loop that glides; the loop wrapping */
     for (int i = 0; i < AUDIO_MAX_VOICES + 4; i++) {
@@ -716,10 +810,11 @@ int main(void)
     RUN(test_a_level_is_played);
     RUN(test_the_house_is_played);
     RUN(test_a_stage_is_played_alone_to_test_it);
-    RUN(test_a_new_game_starts_in_the_house_and_its_kitchen_door_leads_to_the_forest);
+    RUN(test_the_first_stage_from_the_map_starts_in_the_house_and_its_kitchen_door_leads_to_the_forest);
     RUN(test_a_screen_without_vsync);
     RUN(test_the_menu_and_the_pause_menu);
     RUN(test_the_map_and_a_stage_cleared);
+    RUN(test_the_cave_stage_is_played_from_the_map);
     RUN(test_money_and_what_he_holds_go_with_him_through_the_map);
     RUN(test_what_fails_at_start_up);
     RUN(test_each_picture_failing_in_turn);

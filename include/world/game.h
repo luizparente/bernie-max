@@ -23,6 +23,11 @@
 #include "core/camera.h"
 #include "items/candycane.h"
 #include "items/coins.h"
+#include "items/fire_lantern.h"
+#include "npc/bat.h"
+#include "npc/burrower.h"
+#include "world/lava_spit.h"
+#include "items/fireball.h"
 #include "world/debris.h"
 #include "npc/penguin.h"
 #include "core/geometry.h"
@@ -39,6 +44,11 @@ typedef struct Game {
     TileMap map;
     CaneField canes;            /* candy canes still standing in the snow */
     BoomerangPickup boomerang_item; /* the golden boomerang, until he takes it */
+    BatField bats;              /* the cave's bats (bat.h) */
+    LavaSpitField lava_spits;   /* the fire the cave's lakes throw up (lava_spit.h) */
+    BurrowerField burrowers;    /* the cave's worms in the floor (burrower.h) */
+    FireLanternPickup lantern_item;   /* the Fire Lantern (a cave), until he takes it */
+    Fireball fireball;          /* the one fireball he may have on screen (fireball.h) */
     PenguinField penguins;         /* the evil penguins, walking or thrown */
     TreeField trees;            /* scenery: pines Bernie walks past, never into */
     SnowmanField snowmen;       /* scenery: one on top of every terrace platform */
@@ -63,6 +73,8 @@ typedef struct Game {
     uint32_t seed;              /* of the level being played */
     int level_ticks;            /* time spent on this level, in ticks */
     int deaths;                 /* falls into pits, over the whole game */
+    int lava_falls;             /* ...of them, the ones into the cave's lava (game_lava.h): the splash and its sound listen */
+    float lava_x;               /* where he went in (world x of his middle) */
     int levels_completed;
     bool single_stage;          /* one stage of the map: the goal ends the game */
     const struct Stage *stage;  /* which one (NULL when it is not a stage: the endless run, the test room, a room of the house) */

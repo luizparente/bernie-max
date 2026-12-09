@@ -17,7 +17,19 @@
 #include "sound/voice_jump.h"
 #include "sound/voice_penguin_banish.h"
 #include "sound/voice_penguin_hit.h"
+#include "sound/voice_bat_wake.h"
+#include "sound/voice_bat_screech.h"
+#include "sound/voice_bat_flap.h"
+#include "sound/voice_bat_hit.h"
+#include "sound/voice_worm_hit.h"
+#include "sound/voice_worm_burst.h"
+#include "sound/voice_lava_spit.h"
+#include "sound/voice_fireball_hit.h"
+#include "sound/voice_fireball_throw.h"
+#include "sound/voice_lava_bubble.h"
+#include "sound/voice_lava_plunge.h"
 #include "sound/voice_pickup.h"
+#include "sound/voice_lantern_pickup.h"
 #include "sound/voice_present_break.h"
 #include "sound/voice_punch.h"
 #include "sound/voice_snow_scoop.h"
@@ -61,7 +73,19 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_COUNTDOWN]     = { 0.13f, 0.40f, 27u, voice_countdown, false },
     [SOUND_COIN]          = { 0.42f, 0.52f, 28u, voice_coin, false },
     [SOUND_STAGE_CLEAR]   = { 1.90f, 0.62f, 29u, voice_stage_clear, false },
-    [SOUND_ROOM_SHIFT]    = { 0.34f, 0.40f, 30u, voice_room_shift, false }
+    [SOUND_ROOM_SHIFT]    = { 0.34f, 0.40f, 30u, voice_room_shift, false },
+    [SOUND_FIREBALL_THROW] = { 0.34f, 0.55f, 31u, voice_fireball_throw, false },
+    [SOUND_FIREBALL_HIT]  = { 0.26f, 0.55f, 32u, voice_fireball_hit, false },
+    [SOUND_LAVA_PLUNGE]   = { 0.95f, 0.70f, 33u, voice_lava_plunge, false },
+    [SOUND_LAVA_BUBBLE]   = { 0.14f, 0.28f, 34u, voice_lava_bubble, false },
+    [SOUND_LANTERN_PICKUP]   = { 0.50f, 0.60f, 35u, voice_lantern_pickup, false },
+    [SOUND_BAT_WAKE]      = { 0.60f, 0.55f, 36u, voice_bat_wake, false },
+    [SOUND_BAT_SCREECH]   = { 0.32f, 0.55f, 37u, voice_bat_screech, false },
+    [SOUND_BAT_FLAP]      = { 0.10f, 0.30f, 38u, voice_bat_flap, false },
+    [SOUND_BAT_HIT]       = { 0.24f, 0.60f, 39u, voice_bat_hit, false },
+    [SOUND_WORM_HIT]      = { 0.30f, 0.70f, 40u, voice_worm_hit, false },
+    [SOUND_WORM_BURST]    = { 0.50f, 0.65f, 41u, voice_worm_burst, false },
+    [SOUND_LAVA_SPIT]     = { 0.30f, 0.50f, 42u, voice_lava_spit, false }
 };
 
 static bool known(SoundId id)

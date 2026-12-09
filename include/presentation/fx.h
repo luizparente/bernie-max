@@ -31,7 +31,8 @@ enum {
     FX_MAX_DIPS = 12,       /* floating presents bearing a weight at once */
     FX_FLAKE_LAYERS = 3,    /* far, middle, near: slower and fainter when far */
     FX_BOOM_TRAIL = 9,      /* where the boomerang was, tick by tick, for its streak */
-    FX_MAX_FLYERS = 32      /* coins on their way to the money counter */
+    FX_MAX_FLYERS = 32,     /* coins on their way to the money counter */
+    FX_FIRE_TRAIL = 14      /* where the fireball was, tick by tick, for its fire trail */
 };
 
 typedef struct Flake {
@@ -46,7 +47,8 @@ typedef enum ParticleKind {
     PARTICLE_BREATH,    /* a pale vapour puff in the cold air */
     PARTICLE_SPARKLE,   /* a twinkling cross, tinted by `tint` */
     PARTICLE_FLECK,     /* a bit of snow thrown by a burst; falls */
-    PARTICLE_SMOKE      /* a faint wisp off a floating present, in its colour */
+    PARTICLE_SMOKE,     /* a faint wisp off a floating present, in its colour */
+    PARTICLE_EMBER      /* a glowing speck of fire that drifts up and cools: yellow, orange, red, gone */
 } ParticleKind;
 
 /* What colour a sparkle takes; the renderer owns the actual values. */
@@ -59,6 +61,10 @@ typedef enum Tint {
     TINT_BOX_0,         /* the box colours of the present variants */
     TINT_BOX_1 = TINT_BOX_0 + 1,
     TINT_BOX_2 = TINT_BOX_0 + 2,
+    TINT_FLAME,         /* orange fire */
+    TINT_EMBER,         /* a deeper red-orange: lava sparks */
+    TINT_DIRT,          /* brown cave soil */
+    TINT_PLUM,          /* a bat's purple */
     TINT_COUNT
 } Tint;
 
@@ -152,6 +158,13 @@ typedef struct Fx {
     int boom_ticks;                     /* ticks it has been in the air */
     bool boom_item_standing;            /* it was stuck in the snow last tick */
     bool boom_was_throwing;             /* ...and he was in the throw */
+
+    /* The Fire Lantern's fireball, and the cave's lava. */
+    Vec2 fire_trail[FX_FIRE_TRAIL];     /* its middle each of the last ticks, newest first */
+    int fire_trail_len;
+    int fire_ticks;                     /* ticks it has been flying */
+    int last_lava_falls;                /* the falls into lava so far: a rise is a splash */
+    int last_lava_spits;                /* the spits thrown so far: a rise is a burst of sparks at the lake */
 
     /* Coins and the money counter. */
     MoneyFlyer flyers[FX_MAX_FLYERS];

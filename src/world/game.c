@@ -7,6 +7,11 @@
 #include "world/carry.h"
 #include "world/game_coins.h"
 #include "world/game_fall.h"
+#include "world/game_bats.h"
+#include "world/game_burrowers.h"
+#include "world/game_lava_spits.h"
+#include "world/game_fireball.h"
+#include "world/game_lava.h"
 #include "world/game_penguins.h"
 #include "world/game_player.h"
 #include "world/game_snowballs.h"
@@ -29,6 +34,8 @@ static void reset_run(Game *game)
     projectile_pool_clear(&game->foe_balls);
     debris_pool_clear(&game->debris);
     coins_pool_clear(&game->coins);
+    fireball_clear(&game->fireball);
+    lava_spits_clear(&game->lava_spits, game->seed);
     game->level_ticks = 0;
     game->clear_ticks = 0;
     game->respawn_ticks = 0;
@@ -53,6 +60,9 @@ static bool load_generated_level(Game *game)
     game->map = level.map;
     game->canes = level.canes;
     game->boomerang_item = level.boomerang;
+    game->lantern_item = level.lantern;
+    game->bats = level.bats;
+    game->burrowers = level.burrowers;
     game->penguins = level.penguins;
     game->trees = level.trees;
     game->snowmen = level.snowmen;
@@ -202,10 +212,12 @@ void game_update(Game *game, const Input *input)
     const Input finish = game_clear_input(game);
     const Input *pressed = cleared ? &finish : input;
     game_show_screen_to_penguins(game);
+    /* No snow in the house or in the cave: nothing to scoop, no snowball to throw. */
+    game->player.snowless = game->indoors || game->params.theme == LEVEL_THEME_CAVE;
     if (!down) {
         player_update(&game->player, pressed, &game->map, &game->canes,
-                      &game->boomerang_item, &game->penguins, &game->projectiles,
-                      &game->debris);
+                      &game->boomerang_item, &game->lantern_item, &game->penguins,
+                      &game->projectiles, &game->debris, &game->fireball);
         player_update_boomerang(&game->player, &game->map, &game->penguins,
                                 &game->debris);
         game_note_safe_ground(game);
@@ -216,6 +228,11 @@ void game_update(Game *game, const Input *input)
                            : (Vec2){ game_player_center_x(game), body->pos.y + body->size.y };
     const Vec2 middle = down ? (Vec2){ feet.x, feet.y - body->size.y / 2.0f }
                              : (Vec2){ feet.x, body->pos.y + body->size.y / 2.0f };
+    game_update_fireball(game);
+    game_strike_penguins_with_fireball(game);
+    game_update_bats(game, middle, body->size);
+    game_update_burrowers(game, feet);
+    game_update_lava_spits(game);
     penguins_update(&game->penguins, &game->map, feet);
     snowmen_update(&game->snowmen, &game->map, &game->foe_balls, middle,
                    body->size, body->vel, (float)game->view_w);
@@ -231,6 +248,9 @@ void game_update(Game *game, const Input *input)
     game_strike_penguins_with_projectiles(game);
     if (!down && !cleared) {
         game_shove_player_from_penguins(game);
+        game_shove_player_from_bats(game);
+        game_shove_player_from_burrowers(game);
+        game_shove_player_from_lava_spits(game);
     }
     debris_pool_update(&game->debris);
     game_drop_coins_from_presents(game);
@@ -259,6 +279,8 @@ void game_update(Game *game, const Input *input)
         game->respawn_ticks--;      /* at zero he is let go, and falls in */
     } else if (cleared) {
         return;                     /* the stage is won: nothing more can happen to him */
+    } else if (game_fall_into_lava(game)) {
+        return;                     /* sunk in the cave's lava: the same as any pit, see game_lava.h */
     } else if (game->player.body.pos.y >
                tilemap_pixel_height(&game->map) + DEATH_MARGIN_PX) {
         game_begin_fall(game);

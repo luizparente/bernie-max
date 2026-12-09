@@ -12,8 +12,12 @@
 /* The soundtrack sits well under the effects. */
 #define MUSIC_VOLUME 0.50f
 
-/* How long the soundtrack takes to fade in once it has been rendered. */
+/* How long the soundtrack takes to fade in from silence once it has been rendered (the user's choice, 0.1 s: longer was disliked). */
 #define MUSIC_FADE_IN_SECONDS 0.1f
+
+/* How long a soundtrack takes to give way to another: the one asked for comes in at once (MUSIC_FADE_IN_SECONDS), the one
+ * before fades out under it (the user wanted the cave music to start immediately, not to wait out a slow crossfade). */
+#define MUSIC_FADE_OUT_SECONDS 0.3f
 
 /*
  * Size of the keep-alive dither, in 16-bit steps (its peak is twice this, its
@@ -32,22 +36,30 @@ static float dither(Audio *audio)
             rng_float(&audio->dither, -1.0f, 1.0f)) * step;
 }
 
-/* The next frame of the soundtrack, faded in; silent until it has been rendered. */
+/* The next frame of the soundtracks: the one wanted comes in quickly and the others fade out; silent until one is rendered. */
 static void music_frame(Audio *audio, float *left, float *right)
 {
     *left = 0.0f;
     *right = 0.0f;
-    if (!audio->music_ready) {
-        return;
-    }
-    const int16_t *frame = &audio->music.data[2 * audio->music_position];
-    audio->music_gain = approachf(audio->music_gain, 1.0f,
-                                  1.0f / (MUSIC_FADE_IN_SECONDS * (float)audio->rate));
-    const float level = audio->music_gain * MUSIC_VOLUME / 32768.0f;
-    *left = (float)frame[0] * level;
-    *right = (float)frame[1] * level;
-    if (++audio->music_position >= audio->music.frames) {
-        audio->music_position = 0;      /* the seam: straight back to the start */
+    const float fade_out = 1.0f / (MUSIC_FADE_OUT_SECONDS * (float)audio->rate);
+    const float fade_in = 1.0f / (MUSIC_FADE_IN_SECONDS * (float)audio->rate);
+    for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
+        if (!audio->track_ready[t]) {
+            continue;
+        }
+        const bool wanted = (int)audio->music_wanted == t;
+        audio->track_gain[t] = approachf(audio->track_gain[t], wanted ? 1.0f : 0.0f, wanted ? fade_in : fade_out);
+        if (audio->track_gain[t] <= 0.0f) {
+            audio->track_position[t] = 0;       /* silent: the next time it begins at the top */
+            continue;
+        }
+        const int16_t *frame = &audio->tracks[t].data[2 * audio->track_position[t]];
+        const float level = audio->track_gain[t] * MUSIC_VOLUME / 32768.0f;
+        *left += (float)frame[0] * level;
+        *right += (float)frame[1] * level;
+        if (++audio->track_position[t] >= audio->tracks[t].frames) {
+            audio->track_position[t] = 0;       /* the seam: straight back to the start */
+        }
     }
 }
 
@@ -127,22 +139,41 @@ static void SDLCALL fill(void *userdata, Uint8 *stream, int bytes)
     mix(audio, (int16_t *)(void *)stream, bytes / (int)(2 * sizeof(int16_t)));
 }
 
-/* Renders the soundtrack away from the game and the audio thread, then hands
- * it to the mixer. A failure just leaves the game without music. */
+/* The track to render next: the one asked for if it has not been done, else the first that has not. */
+static int next_track(Audio *audio, const bool done[])
+{
+    SDL_LockAudioDevice(audio->device);
+    int next = (int)audio->music_wanted;
+    SDL_UnlockAudioDevice(audio->device);
+    for (int t = 0; done[next]; t++) {
+        next = t;
+    }
+    return next;
+}
+
+/* Renders the soundtracks away from the game and the audio thread, the one wanted first and then the rest, handing each
+ * to the mixer as it is done. A failure just leaves the game without that music. */
 static int render_music(void *userdata)
 {
     Audio *audio = userdata;
-    Music music;
-    if (!music_render(&music)) {
-        fprintf(stderr, "no music: out of memory\n");
-        return 1;
+    int failed = 0;
+    bool done[MUSIC_TRACK_COUNT] = { false };
+    for (int round = 0; round < MUSIC_TRACK_COUNT; round++) {
+        const int t = next_track(audio, done);
+        done[t] = true;
+        Music music;
+        if (!music_track_render((MusicTrack)t, &music)) {
+            fprintf(stderr, "no music: out of memory\n");
+            failed++;
+            continue;
+        }
+        SDL_LockAudioDevice(audio->device);
+        audio->tracks[t] = music;
+        audio->track_position[t] = 0;
+        audio->track_ready[t] = true;
+        SDL_UnlockAudioDevice(audio->device);
     }
-    SDL_LockAudioDevice(audio->device);
-    audio->music = music;
-    audio->music_position = 0;
-    audio->music_ready = true;
-    SDL_UnlockAudioDevice(audio->device);
-    return 0;
+    return failed;
 }
 
 bool audio_init(Audio *audio)
@@ -180,10 +211,6 @@ bool audio_init(Audio *audio)
         }
     }
     SDL_PauseAudioDevice(audio->device, 0);
-    audio->music_thread = SDL_CreateThread(render_music, "music", audio);
-    if (audio->music_thread == NULL) {
-        fprintf(stderr, "no music: %s\n", SDL_GetError());
-    }
     return true;
 }
 
@@ -201,8 +228,10 @@ void audio_shutdown(Audio *audio)
     for (int id = 0; id < SOUND_COUNT; id++) {
         sample_free(&audio->bank[id]);
     }
-    music_free(&audio->music);
-    audio->music_ready = false;
+    for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
+        music_free(&audio->tracks[t]);
+        audio->track_ready[t] = false;
+    }
     memset(audio->voices, 0, sizeof audio->voices);
     memset(audio->loops, 0, sizeof audio->loops);
 }
@@ -239,6 +268,24 @@ void audio_play(Audio *audio, const SoundEvent *event)
     SDL_LockAudioDevice(audio->device);
     *pick_voice(audio) = voice;
     SDL_UnlockAudioDevice(audio->device);
+}
+
+void audio_set_music(Audio *audio, MusicTrack track)
+{
+    if (audio->device == 0 || (int)track < 0 || (int)track >= MUSIC_TRACK_COUNT) {
+        return;
+    }
+    SDL_LockAudioDevice(audio->device);
+    audio->music_wanted = track;
+    SDL_UnlockAudioDevice(audio->device);
+    if (!audio->music_started) {
+        /* The first request starts the rendering, so that the track the game opens with is the first one made. */
+        audio->music_started = true;
+        audio->music_thread = SDL_CreateThread(render_music, "music", audio);
+        if (audio->music_thread == NULL) {
+            fprintf(stderr, "no music: %s\n", SDL_GetError());
+        }
+    }
 }
 
 void audio_set_loop(Audio *audio, const SoundLoop *loop)

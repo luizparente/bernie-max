@@ -22,8 +22,7 @@ static PenguinFrame penguin_frame(const Penguin *penguin)
 }
 
 /* Three little stars circling a dazed penguin's head. */
-static void draw_daze_stars(SDL_Renderer *renderer, const Penguin *penguin,
-                            int origin_x)
+void draw_penguin_daze_stars(SDL_Renderer *renderer, const Penguin *penguin, int origin_x)
 {
     const float spun = (PENGUIN_DAZE_TIME - penguin->timer) * 9.0f;
     const int cx = origin_x + to_pixel(penguin->body.pos.x + penguin->body.size.x / 2.0f);
@@ -51,7 +50,7 @@ void draw_penguins(SDL_Renderer *renderer, const SpriteSheet *sheet,
     for (int i = 0; i < MAX_PENGUINS; i++) {
         const Penguin *penguin = &game->penguins.items[i];
         const Body *body = &penguin->body;
-        if (!penguin->active || origin_x + to_pixel(body->pos.x) > view_w + 40 ||
+        if (!penguin->active || penguin->species != SPECIES_PENGUIN || origin_x + to_pixel(body->pos.x) > view_w + 40 ||
             origin_x + to_pixel(body->pos.x + body->size.x) < -40) {
             continue;
         }
@@ -82,7 +81,7 @@ void draw_penguins(SDL_Renderer *renderer, const SpriteSheet *sheet,
                     origin_x + to_pixel(body->pos.x) - PENGUIN_PAD_X,
                     to_pixel(body->pos.y) - PENGUIN_PAD_Y, flip);
         if (penguin->state == PENGUIN_DAZED) {
-            draw_daze_stars(renderer, penguin, origin_x);
+            draw_penguin_daze_stars(renderer, penguin, origin_x);
         }
         lift_end(renderer, ride);
     }

@@ -12,7 +12,7 @@
 bool player_fist_rect(const Player *player, Rect *out)
 {
     const float elapsed = PLAYER_PUNCH_DURATION - player->punch_timer;
-    if (player->punch_timer <= 0.0f ||
+    if (player->punch_timer <= 0.0f || player->lantern_cast ||       /* (a cast is a punch that strikes nothing) */
         elapsed < PLAYER_PUNCH_ACTIVE_START ||
         elapsed > PLAYER_PUNCH_ACTIVE_END) {
         return false;
@@ -84,7 +84,9 @@ static void wear_sword(Player *player, Rect fist, DebrisPool *debris)
 void player_try_punch(Player *player, const Input *input, TileMap *map,
                       PenguinField *penguins, DebrisPool *debris)
 {
-    if (input_was_pressed(input, BUTTON_PUNCH) && !player_is_busy(player)) {
+    /* With the lantern in hand Ctrl and Alt cast a fireball instead (X and J still punch). */
+    const bool casting = player->has_lantern && input_was_pressed(input, BUTTON_FIRE);
+    if (input_was_pressed(input, BUTTON_PUNCH) && !casting && !player_is_busy(player)) {
         player->punch_timer = PLAYER_PUNCH_DURATION;
     }
 

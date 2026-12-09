@@ -99,13 +99,13 @@ static void test_a_new_stage_starts_with_what_he_carried(void)
     CHECK(game_init_stage(&game, VIEW_W, first_stage(), 3u));
     CHECK(game.boomerang_item.active);
     const BoomerangPickup home = game.boomerang_item;
-    const Carry cane = { 25, 3, false };
+    const Carry cane = { 25, 3, false, false };
     carry_apply(&game, &cane);
     CHECK(game.money == 25);
     CHECK(game.player.sword_hits == 3 && !game.player.has_boomerang);
     CHECK(game.boomerang_item.active);                  /* he has no boomerang of his own */
 
-    const Carry boom = { 40, 0, true };
+    const Carry boom = { 40, 0, true, false };
     carry_apply(&game, &boom);
     CHECK(game.money == 40);
     CHECK(player_boomerang_in_hand(&game.player));
@@ -158,7 +158,7 @@ static void test_coins_he_takes_in_the_next_stage_add_to_what_he_brought(void)
 {
     Game game;
     CHECK(game_init_stage(&game, VIEW_W, first_stage(), 3u));
-    const Carry carry = { 10, 0, false };
+    const Carry carry = { 10, 0, false, false };
     carry_apply(&game, &carry);
     const Rect box = body_rect(&game.player.body);
     /* A coin just come out of a present, right where he stands. */
@@ -177,7 +177,7 @@ static void test_a_fall_in_the_next_level_costs_what_is_in_his_hand_not_his_mone
     Game game;
     CHECK(game_init_stage(&game, VIEW_W, first_stage(), 3u));
     const BoomerangPickup home = game.boomerang_item;
-    const Carry carry = { 30, 0, true };
+    const Carry carry = { 30, 0, true, false };
     carry_apply(&game, &carry);
     game.player.body.pos.y = tilemap_pixel_height(&game.map) + 200.0f;
     tick(&game, 0, 1);
@@ -193,7 +193,7 @@ static void test_the_boomerang_he_brought_can_be_swapped_for_a_cane_on_the_groun
 {
     Game game;
     CHECK(game_init_stage(&game, VIEW_W, first_stage(), 3u));
-    const Carry carry = { 0, 0, true };
+    const Carry carry = { 0, 0, true, false };
     carry_apply(&game, &carry);
     tick(&game, 0, 10);
     CHECK(game.player.on_ground);

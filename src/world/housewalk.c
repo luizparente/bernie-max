@@ -35,7 +35,7 @@ static const HouseDoor k_doors[] = {
     { .from = HOUSE_BEDROOM, .kind = BEDROOM_DOORWAY, .to = HOUSE_UPPER_STAIRCASE, .to_kind = UPPER_STAIRCASE_KIND_DOORWAY },
     /* the kitchen's sliding door, in front of its open half (only), out to the first stage; its left edge leads back here */
     { .from = HOUSE_KITCHEN, .kind = KITCHEN_SLIDER, .trim_left = KITCHEN_SLIDER_OPEN_FROM,
-      .trim_right = KITCHEN_SLIDER_W - KITCHEN_SLIDER_OPEN_TO, .to_stage = "frozen-forest" },
+      .trim_right = KITCHEN_SLIDER_W - KITCHEN_SLIDER_OPEN_TO, .to_stage = HOUSE_FIRST_STAGE_KEY },
 };
 
 #define COUNT(a) ((int)(sizeof (a) / sizeof (a)[0]))

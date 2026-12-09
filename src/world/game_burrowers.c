@@ -1,0 +1,34 @@
+/*
+ * game_burrowers.[ch] - The worms in the floor and the world.
+ */
+#include "world/game_burrowers.h"
+
+#include "world/game_player.h"
+
+void game_update_burrowers(Game *game, Vec2 feet)
+{
+    burrowers_update(&game->burrowers, feet, game->player.on_ground);
+
+    Rect fist;
+    if (player_fist_rect(&game->player, &fist)) {
+        (void)burrowers_strike(&game->burrowers, fist);
+    }
+    if (game->player.has_boomerang && game->player.boomerang.flying) {
+        (void)burrowers_strike(&game->burrowers, boomerang_rect(&game->player.boomerang));
+    }
+    if (fireball_flying(&game->fireball) &&
+        burrowers_strike(&game->burrowers, fireball_rect(&game->fireball)) > 0) {
+        game->fireball.events |= FIREBALL_EVENT_STRUCK;
+    }
+}
+
+void game_shove_player_from_burrowers(Game *game)
+{
+    const int hit = burrowers_touching(&game->burrowers, body_rect(&game->player.body));
+    if (hit < 0) {
+        return;
+    }
+    const Burrower *burrower = &game->burrowers.items[hit];
+    const float away = game_player_center_x(game) - burrower->spot.x;
+    (void)player_bump(&game->player, away < 0.0f ? -1 : (away > 0.0f ? 1 : -burrower->facing));
+}

@@ -11,6 +11,8 @@
 
 #include "items/boomerang.h"
 #include "items/candycane.h"
+#include "items/fire_lantern.h"
+#include "items/fireball.h"
 #include "npc/penguin.h"
 #include "core/geometry.h"
 #include "world/debris.h"
@@ -59,6 +61,7 @@ typedef struct Player {
     Facing facing;
     bool on_ground;
     bool on_steps;              /* he last landed on a one-way tile (a step, the gallery, the counter): its risers are walls to him until he lands on solid ground */
+    bool dropping_in;           /* coming in from above the screen after a fall, until he first lands: the cave's roof lets him through */
     bool ducking;
     bool jumping;               /* rising because of a jump (variable height) */
     bool somersaulting;         /* in the mid-air somersault (until he lands) */
@@ -69,6 +72,8 @@ typedef struct Player {
     float uppercut_timer;       /* arm stays up this long after breaking one */
     bool present_overhead;      /* a present is within reach above his head */
     bool on_snow;               /* standing on ground with snow on top */
+    bool snowless;              /* he is somewhere with no snow at all (the house, the cave): set by the game every tick; there
+                                 * is nothing to scoop, so no snowball can be thrown, and he never stands "on snow" */
     bool snow_active;           /* in a scoop-and-throw cycle (Shift held) */
     bool cane_throw;            /* ...and it is a candy cane he is throwing */
     bool cane_grabbed;          /* ...and it has been taken from the ground */
@@ -92,6 +97,10 @@ typedef struct Player {
                                  * taken until he lets go of Down */
     bool throw_airborne;        /* the throw in progress (a cane's or the boomerang's)
                                  * began in the air: it never plants him */
+
+    bool has_lantern;              /* the Fire Lantern is in his hand (at most one thing is) */
+    bool lantern_cast;             /* the punch that is under way is a cast: Shift, not a blow (nothing is struck by the fist) */
+    bool lantern_released;         /* ...and the fireball has already left his fist */
 
     bool has_boomerang;         /* the golden boomerang is his: in hand or in the air */
     Boomerang boomerang;        /* ...its flight (flying false when it is in his hand) */
@@ -148,8 +157,16 @@ void player_respawn(Player *player, Vec2 feet);
  */
 void player_update(Player *player, const Input *input, TileMap *map,
                    CaneField *canes, BoomerangPickup *boomerang_item,
-                   PenguinField *penguins, ProjectilePool *projectiles,
-                   DebrisPool *debris);
+                   FireLanternPickup *lantern_item, PenguinField *penguins,
+                   ProjectilePool *projectiles, DebrisPool *debris,
+                   Fireball *fireball);
+
+/*
+ * The Fire Lantern (taken in player_update like the boomerang, from `lantern_item`). Shift, a fresh press, with it in his
+ * hand casts a fireball into `fireball` from his fist: a punch's pose and timing, but the fist strikes nothing, and
+ * the fireball leaves at PLAYER_LANTERN_RELEASE. Only one fireball may exist at a time: with one on screen, Shift does
+ * nothing. While he has the lantern Shift scoops no snow and throws no canes.
+ */
 
 /*
  * A penguin shoves him: up and away in `dir` (-1 or +1), cutting short a snow

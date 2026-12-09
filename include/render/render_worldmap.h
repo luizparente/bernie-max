@@ -4,8 +4,12 @@
  * a landmark for every stage, tan roads between round level markers (gold to
  * play, green with a flag when cleared, grey while the level is not built yet,
  * a dark, dim one while closed), and Bernie as a little half-size walker
- * who faces the way he goes. The world's name is on top and what the marker
- * under him is called is in a panel below.
+ * who faces the way he goes. The world's name is on a ribbon on top and what the marker
+ * under him is called is in a panel below. It is alive: northern lights drift over it, the sea's crests roll, glints
+ * run along the open roads, the cleared stages' flags wave, an arrow bobs over the stage he stands on, a
+ * glint sweeps the title; and it is busy: gulls cross it, a whale spouts and a penguin drifts on a floe in the sea,
+ * skaters circle the lake, elves trot along the roads, stars flash on the ice, a shooting star falls now and then,
+ * cloud shadows drift over it, a pillar of light stands over the next stage, he kicks up snow as he walks (draw_map_*.h).
  */
 #ifndef BERNIE_RENDER_WORLDMAP_H
 #define BERNIE_RENDER_WORLDMAP_H
@@ -24,12 +28,14 @@
 /* What the map draws that is not in the sprite atlas: its land, its props, its little Bernie. */
 typedef struct WorldMapArt {
     SDL_Texture *land;              /* the sea and the island, as wide as the screen */
+    SDL_Texture *aurora;            /* the northern lights: two periods side by side (map_aurora.h) */
     SDL_Texture *atlas;             /* the props and markers, then the mini Bernie frames */
     MapPropRect props[MAP_PROP_COUNT];
     SDL_Rect mini[MINI_FRAMES];
     MapPlacement scenery[MAP_SCENERY_MAX];
     int scenery_count;
     MapSparkle sparkles[MAP_SEA_SPARKLES];
+    MapSeaSpot sea_spots[MAP_SEA_SPOTS];        /* where whales and floes live */
     int view_w;
 } WorldMapArt;
 

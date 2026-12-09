@@ -648,6 +648,44 @@ static void test_a_penguin_thrown_over_a_pit_is_put_back_not_lost(void)
     tilemap_free(&map);
 }
 
+static void test_a_walker_thrown_toward_a_pit_lands_on_the_ground_beyond_it_not_back_where_it_was(void)
+{
+    TileMap map;
+    make_map(&map, 160, 160);
+    for (int col = 40; col < 72; col++) {                   /* a wide pit (the cave's lava), cols 40-71 */
+        for (int row = FLOOR_ROW; row < ROWS; row++) {
+            tilemap_set(&map, col, row, TILE_EMPTY);
+        }
+    }
+    PenguinField field;
+    penguins_clear(&field);
+    stand(&field, 36, FACING_LEFT);
+    const float home = centre(&field.items[0]);
+    penguins_set_screen(&field, home - 240.0f, home + 240.0f);   /* the edge, and the margin past it, are inside the pit */
+    CHECK(penguins_strike(&field, penguin_rect(&field.items[0]), 1) == 1);
+    CHECK(!field.items[0].aimed);
+    fly_until_down(&field, &map);
+    const Penguin *penguin = &field.items[0];
+    CHECK(field.items[0].aimed);
+    CHECK(penguin->active && penguin->state == PENGUIN_DAZED);
+    CHECK(centre(penguin) > 72.0f * (float)TILE_SIZE && centre(penguin) > home + 300.0f);   /* on the far bank, out of sight */
+    CHECK_NEAR(feet_of(penguin), FLOOR_Y, 0.01);
+    run(&field, &map, k_far, 3 * TICKS_PER_SECOND);
+    CHECK(penguin->state == PENGUIN_WALKING);              /* and it walks back from there */
+
+    /* Thrown to a spot that is already ground: the throw is exactly what it was (range, not a tile more). */
+    penguins_clear(&field);
+    stand(&field, 100, FACING_LEFT);
+    const float start = centre(&field.items[0]);
+    penguins_set_screen(&field, start - 240.0f, start + 240.0f);
+    penguins_strike(&field, penguin_rect(&field.items[0]), 1);
+    const float vx = field.items[0].body.vel.x;
+    run(&field, &map, k_far, 1);
+    CHECK_NEAR(field.items[0].body.vel.x, vx, 0.01);
+
+    tilemap_free(&map);
+}
+
 static void test_a_thrown_penguin_stops_at_a_wall(void)
 {
     TileMap map;
@@ -938,6 +976,7 @@ void test_penguin(void)
     test_a_banished_penguin_flies_through_walls();
     test_the_stun_lasts_long_enough_to_catch_up();
     test_a_penguin_thrown_over_a_pit_is_put_back_not_lost();
+    test_a_walker_thrown_toward_a_pit_lands_on_the_ground_beyond_it_not_back_where_it_was();
     test_a_thrown_penguin_stops_at_a_wall();
     test_only_a_walking_penguin_that_overlaps_touches();
     test_a_banished_penguin_with_no_screen_is_gone_at_the_end_of_its_arc();

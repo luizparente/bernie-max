@@ -41,7 +41,7 @@ SDL_LIBS   := $(shell $(PKG_CONFIG) --libs sdl2)
 #   npc           penguins, snowmen
 #   items         candy canes, the boomerang, coins
 #   ui            font, HUD layout, menus, the title logo
-#   sound         synth, music, the sfx observer
+#   sound         synth, the four soundtracks (music*), the sfx observer
 #   presentation  fx, Bernie's animation, scarves (all read-only observers)
 #   render        sprites, drawing, backdrop, lighting, text   (SDL)
 #   platform      window and event loop, key map, audio output (SDL)
@@ -54,18 +54,20 @@ CORE_SRC   := src/core/rng.c src/core/input.c src/core/camera.c src/core/view.c 
 GAME_SRC   := $(wildcard src/world/game_*.c)               # the rules between things
 LEVEL_SRC  := $(wildcard src/world/level_*.c)              # the parts of the level generator
 ROOMDATA_SRC := $(wildcard src/world/room_*.c)             # the rooms of the house, one file each
-WORLD_SRC  := src/world/tilemap.c src/world/physics.c src/world/levels.c \
+WORLD_SRC  := src/world/tilemap.c src/world/lava_spit.c src/world/physics.c src/world/levels.c \
               src/world/levelgen.c src/world/game.c src/world/tree.c src/world/debris.c \
               src/world/house.c src/world/housewalk.c src/world/livingroom.c src/world/carry.c $(ROOMDATA_SRC) src/world/stage.c src/world/worlds.c src/world/progress.c src/world/savefile.c \
               $(LEVEL_SRC) $(GAME_SRC)
 ABILITY_SRC := $(wildcard src/player/player_*.c)            # one file per thing Bernie does
 PLAYER_SRC := src/player/player.c src/player/projectile.c $(ABILITY_SRC)
-NPC_SRC    := src/npc/penguin.c src/npc/snowman.c
-ITEMS_SRC  := src/items/candycane.c src/items/boomerang.c src/items/coins.c
+NPC_SRC    := src/npc/penguin.c src/npc/snowman.c src/npc/wake.c src/npc/bat.c src/npc/burrower.c src/npc/worm_colour.c
+ITEMS_SRC  := src/items/candycane.c src/items/boomerang.c src/items/coins.c src/items/fire_lantern.c src/items/fireball.c
 UI_SRC     := src/ui/font.c src/ui/hud.c src/ui/menu.c src/ui/pause.c src/ui/title.c src/ui/worldmap.c
 VOICE_SRC  := src/sound/chip.c $(wildcard src/sound/voice_*.c)   # one file per sound
 SFX_SRC    := $(wildcard src/sound/sfx_*.c)                 # one file per thing that is heard
-SOUND_SRC  := src/sound/synth.c src/sound/music.c src/sound/sfx.c $(VOICE_SRC) $(SFX_SRC)
+MUSIC_SRC  := src/sound/music.c src/sound/music_kit.c src/sound/music_tracks.c \
+              src/sound/music_house.c src/sound/music_map.c src/sound/music_cave.c   # the four soundtracks + their kit
+SOUND_SRC  := src/sound/synth.c $(MUSIC_SRC) src/sound/sfx.c $(VOICE_SRC) $(SFX_SRC)
 FX_SRC     := $(wildcard src/presentation/fx_*.c)          # one file per thing that has effects
 PRESENTATION_SRC := src/presentation/fx.c src/presentation/bernie_anim.c \
                     src/presentation/scarf.c $(FX_SRC)
@@ -80,8 +82,8 @@ PLATFORM_SRC := src/platform/platform.c src/platform/audio.c src/platform/basepa
                 src/render/sprites.c src/render/render.c src/render/render_menu.c \
                 src/render/menu_style.c src/render/render_worldmap.c \
                 src/render/map_bernie.c src/render/map_props.c src/render/map_land.c \
-                src/render/map_scenery.c \
-                src/render/backdrop.c src/render/lighting.c src/render/paint.c \
+                src/render/map_scenery.c src/render/map_aurora.c \
+                src/render/backdrop.c src/render/backdrop_cave.c src/render/lighting.c src/render/paint.c \
                 src/render/text.c $(DRAW_SRC) $(SPRITE_SRC) $(ROOM_SRC)
 
 # The key bindings are data that needs only SDL's scancode header, so the tests
@@ -101,7 +103,7 @@ SDLTEST_WRAPS := SDL_Init SDL_InitSubSystem SDL_CreateWindow SDL_CreateRenderer 
     sprites_create audio_init save_store world_get stage_at SDL_GetPerformanceCounter SDL_Delay \
     SDL_GetKeyboardState SDL_RenderPresent game_update carry_apply SDL_GetRendererOutputSize
 SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
-SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c src/sound/music.c $(VOICE_SRC) src/core/rng.c
+SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c $(MUSIC_SRC) $(VOICE_SRC) src/core/rng.c
 
 comma := ,
 obj = $(patsubst %.c,$(BUILD)/obj/%.o,$(1))
@@ -147,7 +149,7 @@ sounds: $(SOUNDS_BIN)
 	./$(SOUNDS_BIN) $(BUILD)/sounds
 
 dump: $(DUMP_BIN)
-	./$(DUMP_BIN) $(SEED) $(DIFFICULTY)
+	./$(DUMP_BIN) $(SEED) $(DIFFICULTY) 120 $(THEME)
 
 # The coverage rule (CLAUDE.md, "Code coverage"): every line under src/ and include/ must run at
 # least once across the unit tests and the headless tools; the engine's by the unit tests alone.
@@ -166,6 +168,7 @@ cov-run: $(APP_BIN) $(TEST_BIN) $(SHOTS_BIN) $(SOUNDS_BIN) $(DUMP_BIN) $(SDLTEST
 	@mkdir -p $(BUILD)/sounds
 	./$(SOUNDS_BIN) $(BUILD)/sounds > /dev/null
 	./$(DUMP_BIN) $(SEED) $(DIFFICULTY) > /dev/null
+	./$(DUMP_BIN) $(SEED) $(DIFFICULTY) 120 cave > /dev/null
 	./$(SDLTEST_BIN) > /dev/null
 
 $(DUMP_BIN): $(call obj,$(DUMP_SRC))

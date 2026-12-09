@@ -28,6 +28,10 @@ int main(void)
     RUN_SUITE(test_levels);
     RUN_SUITE(test_livingroom);
     RUN_SUITE(test_house);
+    RUN_SUITE(test_cave);
+    RUN_SUITE(test_lantern);
+    RUN_SUITE(test_lava_spit);
+    RUN_SUITE(test_bat);
     RUN_SUITE(test_room_staircase);
     RUN_SUITE(test_room_upper_staircase);
     RUN_SUITE(test_room_bedroom);
@@ -46,6 +50,8 @@ int main(void)
     RUN_SUITE(test_bernie_anim);
     RUN_SUITE(test_synth);
     RUN_SUITE(test_music);
+    RUN_SUITE(test_music_kit);
+    RUN_SUITE(test_music_tracks);
     RUN_SUITE(test_sfx);
     RUN_SUITE(test_player);
     RUN_SUITE(test_boomerang);

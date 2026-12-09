@@ -8,6 +8,10 @@
 #include "sound/sfx_boomerang.h"
 #include "sound/sfx_coins.h"
 #include "sound/sfx_countdown.h"
+#include "sound/sfx_bats.h"
+#include "sound/sfx_burrowers.h"
+#include "sound/sfx_fireball.h"
+#include "sound/sfx_lava.h"
 #include "sound/sfx_room_shift.h"
 #include "sound/sfx_debris.h"
 #include "sound/sfx_emit.h"
@@ -55,6 +59,7 @@ static void follow_level(Sfx *sfx, const Game *game)
         sfx->cane_standing[i] = game->canes.items[i].active;
     }
     sfx->boom_standing = game->boomerang_item.active;
+    sfx->lantern_standing = game->lantern_item.active;
     sfx->was_boom_active = game->player.boom_active;
     sfx->boom_distance = -1.0f;
     for (int i = 0; i < MAX_PENGUINS; i++) {
@@ -84,5 +89,9 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_balls(sfx, game, &game->foe_balls, MAX_PROJECTILES);
     sfx_observe_snowmen(sfx, game);
     sfx_observe_stage_clear(sfx, game);
+    sfx_observe_fireball(sfx, game);
+    sfx_observe_bats(sfx, game);
+    sfx_observe_burrowers(sfx, game);
+    sfx_observe_lava(sfx, game);
     sfx_observe_room_shift(sfx, game);
 }

@@ -69,6 +69,14 @@ bool penguin_can_be_struck(const Penguin *penguin)
     return penguin->active && penguin->state != PENGUIN_FLYING;
 }
 
+void penguins_make_worms(PenguinField *penguins, uint32_t seed)
+{
+    for (int i = 0; i < MAX_PENGUINS; i++) {
+        penguins->items[i].species = SPECIES_WORM;
+        penguins->items[i].colour = worm_colour_roll(seed ^ ((uint32_t)i * 0x9E3779B1u));
+    }
+}
+
 int penguins_count(const PenguinField *penguins)
 {
     int count = 0;
@@ -282,9 +290,37 @@ static void update_banished(Penguin *penguin, const PenguinField *field,
     }
 }
 
+/*
+ * A thrown walker is to land past the edge of the screen, out of sight, and walk back; if that spot is a pit (the cave is
+ * full of lava) it would fall in and be put back where it was, in plain view. So it lands on the first firm ground at its
+ * own height from there on (a floor two tiles wide with room above), within PENGUIN_LAND_SEARCH_PX. Where the spot is
+ * already ground, or there is none in reach, the throw stays as it was.
+ */
+static void aim_throw(Penguin *penguin, const TileMap *map)
+{
+    const float flight = 2.0f * PENGUIN_THROW_SPEED_Y / PENGUIN_THROW_GRAVITY;
+    const int toward = penguin->thrown_dir;
+    const float from = centre_x(penguin);
+    const float target = from + penguin->body.vel.x * flight;
+    const int row = (int)floorf(feet_y(penguin) / (float)TILE_SIZE + 0.5f);
+    for (float reach = 0.0f; reach <= PENGUIN_LAND_SEARCH_PX; reach += (float)TILE_SIZE) {
+        const float x = target + (float)toward * reach;
+        const int col = (int)floorf(x / (float)TILE_SIZE);
+        if (tilemap_is_solid(map, col, row) && tilemap_is_solid(map, col + toward, row) &&
+            !tilemap_is_solid(map, col, row - 1) && !tilemap_is_solid(map, col, row - 2)) {
+            penguin->body.vel.x = (x - from) / flight;
+            return;
+        }
+    }
+}
+
 static void update_flying(Penguin *penguin, const TileMap *map)
 {
     Body *body = &penguin->body;
+    if (!penguin->aimed) {
+        penguin->aimed = true;
+        aim_throw(penguin, map);
+    }
     penguin->timer += TICK_DT;
     body->vel.y = minf(body->vel.y + PENGUIN_THROW_GRAVITY * TICK_DT,
                        PLAYER_MAX_FALL_SPEED);
@@ -347,6 +383,7 @@ bool penguins_throw(PenguinField *penguins, int index, int dir)
     penguin->state = PENGUIN_FLYING;
     penguin->timer = 0.0f;
     penguin->chasing = false;
+    penguin->aimed = false;
     penguin->thrown_dir = toward;
     penguin->facing = (Facing)-penguin->thrown_dir;    /* looking back at who did it */
     penguin->body.vel = (Vec2){ (float)toward * range / flight,

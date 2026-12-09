@@ -17,8 +17,8 @@ static const MapNode k_nodes[] = {
 static const MapPath k_paths[] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 2, 4 }, { 2, 5 } };
 static const WorldDef k_world = { "test", "TEST", k_nodes, 6, k_paths, 5, 0 };
 static const Stage k_stages[5] = {
-    { "a", "ONE", 0.0f, false }, { "b", "TWO", 0.5f, false }, { "c", "THREE", 1.0f, false },
-    { "d", "FOUR", 0.5f, false }, { "e", "FIVE", 0.5f, false },
+    { "a", "ONE", 0.0f, false, LEVEL_THEME_FOREST }, { "b", "TWO", 0.5f, false, LEVEL_THEME_FOREST }, { "c", "THREE", 1.0f, false, LEVEL_THEME_FOREST },
+    { "d", "FOUR", 0.5f, false, LEVEL_THEME_FOREST }, { "e", "FIVE", 0.5f, false, LEVEL_THEME_FOREST },
 };
 static const StageList k_list = { k_stages, 5 };
 
@@ -128,6 +128,43 @@ static void test_it_builds_at_every_screen_width(void)
         CHECK(map->outcome == WORLDMAP_OUTCOME_NONE);
         worldmap_free(&rig.map);
     }
+}
+
+static void test_the_map_holds_the_money_he_has_and_it_stays_through_every_walk(void)
+{
+    Progress progress;
+    progress_init(&progress);
+    Rig rig;
+    rig_init(&rig, 480, &progress);
+    CHECK(rig.map.world.money == 0);
+    worldmap_set_money(&rig.map, 345);
+    CHECK(rig.map.world.money == 345);
+    progress_clear_stage(&progress, 0);
+    worldmap_stage_cleared(&rig.map, 0);
+    for (int i = 0; i < 120; i++) {                           /* a walk along the first road changes nothing */
+        input_update(&rig.input, i < 60 ? BUTTON_RIGHT : 0u);
+        worldmap_update(&rig.map, &rig.input, false);
+    }
+    CHECK(rig.map.world.money == 345);
+    worldmap_free(&rig.map);
+}
+
+static void test_the_cave_is_closed_until_the_forest_is_cleared(void)
+{
+    const StageList stages = stage_list();
+    const int forest = stage_find(&stages, "frozen-forest");
+    const int cave = stage_find(&stages, "ember-caverns");
+    CHECK(forest == 0 && cave == 1 && !stages.stages[cave].coming_soon);
+    CHECK(stages.stages[cave].theme == LEVEL_THEME_CAVE && stages.stages[forest].theme == LEVEL_THEME_FOREST);
+    const WorldDef *world = world_get(0);
+    bool open[MAP_MAX_NODES];
+    Progress progress;
+    progress_init(&progress);
+    (void)world_open_nodes(world, &progress, open);
+    CHECK(open[world_node_of_stage(world, forest)] && !open[world_node_of_stage(world, cave)]);
+    progress_clear_stage(&progress, forest);
+    (void)world_open_nodes(world, &progress, open);
+    CHECK(open[world_node_of_stage(world, cave)]);
 }
 
 static void test_he_waits_where_he_last_played(void)
@@ -685,7 +722,7 @@ static void test_he_faces_the_way_he_last_walked_and_front_when_he_has_not(void)
 static void test_a_stage_that_is_not_built_yet_can_be_walked_to_but_not_entered(void)
 {
     static const Stage soon[2] = {
-        { "a", "ONE", 0.0f, false }, { "b", "TWO", 0.5f, true },
+        { "a", "ONE", 0.0f, false, LEVEL_THEME_FOREST }, { "b", "TWO", 0.5f, true, LEVEL_THEME_FOREST },
     };
     static const MapNode nodes[] = { { 0, 40, 100 }, { 1, 100, 100 } };
     static const MapPath paths[] = { { 0, 1 } };
@@ -774,6 +811,8 @@ static void test_the_caption_follows_the_stage_he_stands_on_when_he_stands(void)
 void test_worldmap(void)
 {
     test_it_builds_at_every_screen_width();
+    test_the_map_holds_the_money_he_has_and_it_stays_through_every_walk();
+    test_the_cave_is_closed_until_the_forest_is_cleared();
     test_he_waits_where_he_last_played();
     test_the_map_needs_no_scenery_of_its_own_at_any_width();
     test_a_closed_path_bumps_him_back_once_per_press();

@@ -13,6 +13,8 @@ static const uint32_t k_tint_rgb[TINT_COUNT] = {
     [TINT_GREEN] = 0x5fe07c, [TINT_ICE] = 0xa6d2ff,
     /* the colours of the present boxes themselves: their glow and smoke */
     [TINT_BOX_0] = 0xe0352b, [TINT_BOX_1] = 0x2f9a4a, [TINT_BOX_2] = 0x4a7de0,
+    [TINT_FLAME] = 0xff9a2e, [TINT_EMBER] = 0xff5a1e,
+    [TINT_DIRT] = 0x7a5a40, [TINT_PLUM] = 0xb078c0,
 };
 
 static void draw_puff(SDL_Renderer *renderer, const SpriteSheet *sheet,
@@ -70,6 +72,16 @@ void draw_particles(SDL_Renderer *renderer, const SpriteSheet *sheet,
                                    (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb),
                                    (Uint8)alpha);
             put_dot(renderer, x, y, t < 0.35f ? 2 : 1);
+            break;
+        }
+        case PARTICLE_EMBER: {
+            /* A speck of fire cooling: white-yellow, orange, red, then it is gone. Added to what is behind it. */
+            static const uint32_t k_cooling[4] = { 0xffe9a0, 0xffa83a, 0xe0501c, 0x7a2412 };
+            const uint32_t rgb = k_cooling[t < 0.2f ? 0 : t < 0.5f ? 1 : t < 0.8f ? 2 : 3];
+            SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_ADD);
+            SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb),
+                                   (Uint8)fade_alpha(t, 255));
+            put_dot(renderer, x, y, t < 0.5f ? 2 : 1);
             break;
         }
         case PARTICLE_SPARKLE: {

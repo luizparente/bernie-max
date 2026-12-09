@@ -25,6 +25,9 @@ static const GlowSpec k_glows[GLOW_COUNT] = {
     [GLOW_PRESENT_2] = { 18, 3, 0x4a7de0, 1.3f },
     [GLOW_EVIL_EYE]  = { 7, 4, 0xff2a1a, 1.5f },
     [GLOW_EVIL_AURA] = { 20, 4, 0xc01820, 2.2f },
+    [GLOW_EMBER] = { 9, 4, 0xff6a1e, 1.7f },
+    [GLOW_FIRE]  = { 24, 5, 0xff8a1e, 1.6f },
+    [GLOW_LAVA]  = { 36, 5, 0xff4a10, 2.1f },
 };
 
 static SDL_Texture *make_glow(SDL_Renderer *renderer, const GlowSpec *spec)

@@ -7,6 +7,7 @@
 #include <math.h>
 
 #include "core/config.h"
+#include "world/game_lava.h"
 
 static int col_of(float x)
 {
@@ -27,8 +28,8 @@ static bool open_ground(const TileMap *map, float left, float right, int row)
             return false;
         }
         for (int r = 0; r < row; r++) {
-            if (tilemap_is_solid(map, col, r)) {
-                return false;
+            if (tilemap_is_solid(map, col, r) && tilemap_get(map, col, r) != TILE_ROCK) {
+                return false;       /* (the cave's roof is over everything: it is not in his way) */
             }
         }
     }
@@ -39,7 +40,7 @@ static bool open_ground(const TileMap *map, float left, float right, int row)
 static int first_solid_row(const TileMap *map, float x)
 {
     for (int row = 0; row < map->rows; row++) {
-        if (tilemap_is_solid(map, col_of(x), row)) {
+        if (tilemap_is_solid(map, col_of(x), row) && tilemap_get(map, col_of(x), row) != TILE_ROCK) {
             return row;
         }
     }
@@ -142,13 +143,75 @@ static void return_boomerang(Game *game)
     boomerang_pickup_set(item, home, item->flipped, item->tilt);   /* no room: as it was */
 }
 
-void game_begin_fall(Game *game)
+/* The same for the Fire Lantern: back where it was taken, or on the nearest free floor beside. */
+static void return_lantern(Game *game)
+{
+    FireLanternPickup *item = &game->lantern_item;
+    const Vec2 home = item->base;
+    for (int step = 0; step <= 4; step++) {
+        for (int side = 0; side < 2; side++) {
+            if (step == 0 && side == 1) {
+                continue;
+            }
+            const float x = home.x + (float)((side == 0 ? step : -step) * TILE_SIZE);
+            if (boomerang_spot_is_free(game, x, home.y)) {
+                fire_lantern_pickup_set(item, (Vec2){ x, home.y });
+                return;
+            }
+        }
+    }
+    fire_lantern_pickup_set(item, home);   /* no room: as it was */
+}
+
+/*
+ * The lantern lost in the lava: on the floor of the nearest bank (outward from the pit, either side) with room for it,
+ * never on a stone standing in the lake. Nowhere in reach: back where it was taken from.
+ */
+static void return_lantern_near(Game *game, float x)
+{
+    const int from = col_of(x);
+    for (int step = 0; step <= LANTERN_PIT_REACH_COLS; step++) {
+        for (int side = 0; side < 2; side++) {
+            if (step == 0 && side == 1) {
+                continue;
+            }
+            const int col = from + (side == 0 ? step : -step);
+            const float at = ((float)col + 0.5f) * (float)TILE_SIZE;
+            const int row = first_solid_row(&game->map, at);
+            if (!lava_in_column(&game->map, col) &&
+                boomerang_spot_is_free(game, at, (float)(row * TILE_SIZE))) {
+                fire_lantern_pickup_set(&game->lantern_item, (Vec2){ at, (float)(row * TILE_SIZE) });
+                return;
+            }
+        }
+    }
+    return_lantern(game);
+}
+
+static void begin_fall(Game *game)
 {
     game->deaths++;
+    fireball_clear(&game->fireball);
     if (game->player.has_boomerang) {
         return_boomerang(game);
     }
     game->respawn_feet = find_landing(game);
     game->respawn_ticks = RESPAWN_COUNTDOWN_SECONDS * TICKS_PER_SECOND;
     player_respawn(&game->player, (Vec2){ game->respawn_feet.x, -4.0f });
+}
+
+void game_begin_fall(Game *game)
+{
+    if (game->player.has_lantern) {
+        return_lantern(game);
+    }
+    begin_fall(game);
+}
+
+void game_begin_lava_fall(Game *game, float x)
+{
+    if (game->player.has_lantern) {
+        return_lantern_near(game, x);
+    }
+    begin_fall(game);
 }

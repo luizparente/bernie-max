@@ -5,6 +5,10 @@
 
 #include "core/config.h"
 #include "presentation/fx_boomerang.h"
+#include "presentation/fx_bats.h"
+#include "presentation/fx_burrowers.h"
+#include "presentation/fx_fireball.h"
+#include "presentation/fx_lava.h"
 #include "presentation/fx_canes.h"
 #include "presentation/fx_coins.h"
 #include "presentation/fx_debris.h"
@@ -64,6 +68,8 @@ void fx_update(Fx *fx, const Game *game)
         fx->boom_ticks = 0;
         fx->boom_item_standing = game->boomerang_item.active;
         fx->boom_was_throwing = false;
+        fx->fire_trail_len = 0;
+        fx->fire_ticks = 0;
         memset(fx->snow_scarves, 0, sizeof fx->snow_scarves);
         for (int i = 0; i < MAX_CANES; i++) {
             fx->cane_standing[i] = game->canes.items[i].active;
@@ -92,6 +98,10 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_debris(fx, game);
     fx_observe_canes(fx, game);
     fx_observe_boomerang(fx, game);
+    fx_observe_fireball(fx, game);
+    fx_observe_bats(fx, game);
+    fx_observe_burrowers(fx, game);
+    fx_observe_lava(fx, game);
     fx_observe_penguins(fx, game);
     fx_observe_presents(fx, game);
     fx_observe_goal(fx, game);

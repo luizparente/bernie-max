@@ -24,6 +24,7 @@ static const TileProps k_tile_props[TILE_TYPE_COUNT] = {
     [TILE_PRESENT] = { true,  true,  false },
     [TILE_LADDER]  = { false, false, false },
     [TILE_SHELF]   = { false, false, true  },
+    [TILE_ROCK]    = { true,  false, false },
 };
 
 int tile_first_overlapped(float lo)

@@ -12,7 +12,7 @@ Everything is drawn in code; no image files exist. Read `art-style-consistency` 
 1. **ASCII bitmaps** with palette glyphs (hand-drawn pixels: Bernie's layers, penguin, boomerang arms, small props).
    Compose them as `SpriteDef { w, h, layers[MAX_LAYERS=8] { bitmap, x, y, swap_legs } }` so poses share layers.
 2. **Procedural painters** (`PaintFn(surface, x, y, arg)`): for anything geometric or parametric: `paint_cane`
-   (path + nearest-point distance fill, diagonal stripes by arc length, outline ring, shaded side, snow mound),
+   (path + nearest-point distance fill, diagonal stripes by arc length, outline lantern, shaded side, snow mound),
    `paint_tree` (size/snow-look/mirroring), `paint_coin` (16-frame cylinder), `paint_boomerang`, terrain/snow caps.
    Use `arg` for variants (lean, size, angle, frame). Pre-paint every variant needed at runtime.
 

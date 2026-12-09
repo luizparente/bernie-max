@@ -10,26 +10,26 @@
  * placeholders until each is built, one at a time.
  */
 static const Stage k_stages[] = {
-    { "frozen-forest",       "FROZEN FOREST",       0.50f, false },
-    { "crystal-cave",        "CRYSTAL CAVE",        0.50f, true },
-    { "frozen-lake",         "FROZEN LAKE",         0.50f, true },
-    { "gingerbread-village", "GINGERBREAD VILLAGE", 0.50f, true },
-    { "blizzard-pass",       "BLIZZARD PASS",       0.50f, true },
-    { "elf-workshop",        "ELF WORKSHOP",        0.50f, true },
-    { "aurora-ridge",        "AURORA RIDGE",        0.50f, true },
-    { "icebound-wreck",      "ICEBOUND WRECK",      0.50f, true },
-    { "abandoned-mine",      "ABANDONED MINE",      0.50f, true },
-    { "glacier-slide",       "GLACIER SLIDE",       0.50f, true },
-    { "reindeer-stables",    "REINDEER STABLES",    0.50f, true },
-    { "snow-fort",           "SNOW FORT",           0.50f, true },
-    { "frozen-falls",        "FROZEN FALLS",        0.50f, true },
-    { "clocktower",          "CLOCKTOWER",          0.50f, true },
-    { "hot-springs",         "HOT SPRINGS",         0.50f, true },
-    { "snow-queens-halls",   "SNOW QUEEN'S HALLS",  0.50f, true },
-    { "cloud-run",           "CLOUD RUN",           0.50f, true },
-    { "midnight-churchyard", "MIDNIGHT CHURCHYARD", 0.50f, true },
-    { "krampus-keep",        "KRAMPUS KEEP",        0.50f, true },
-    { "santas-cell",         "SANTA'S CELL",        0.50f, true },
+    { "frozen-forest",       "FROZEN FOREST",       0.50f, false, LEVEL_THEME_FOREST },
+    { "ember-caverns",       "EMBER CAVERNS",       0.50f, false, LEVEL_THEME_CAVE },
+    { "frozen-lake",         "FROZEN LAKE",         0.50f, true, LEVEL_THEME_FOREST },
+    { "gingerbread-village", "GINGERBREAD VILLAGE", 0.50f, true, LEVEL_THEME_FOREST },
+    { "blizzard-pass",       "BLIZZARD PASS",       0.50f, true, LEVEL_THEME_FOREST },
+    { "elf-workshop",        "ELF WORKSHOP",        0.50f, true, LEVEL_THEME_FOREST },
+    { "aurora-ridge",        "AURORA RIDGE",        0.50f, true, LEVEL_THEME_FOREST },
+    { "icebound-wreck",      "ICEBOUND WRECK",      0.50f, true, LEVEL_THEME_FOREST },
+    { "abandoned-mine",      "ABANDONED MINE",      0.50f, true, LEVEL_THEME_FOREST },
+    { "glacier-slide",       "GLACIER SLIDE",       0.50f, true, LEVEL_THEME_FOREST },
+    { "reindeer-stables",    "REINDEER STABLES",    0.50f, true, LEVEL_THEME_FOREST },
+    { "snow-fort",           "SNOW FORT",           0.50f, true, LEVEL_THEME_FOREST },
+    { "frozen-falls",        "FROZEN FALLS",        0.50f, true, LEVEL_THEME_FOREST },
+    { "clocktower",          "CLOCKTOWER",          0.50f, true, LEVEL_THEME_FOREST },
+    { "hot-springs",         "HOT SPRINGS",         0.50f, true, LEVEL_THEME_FOREST },
+    { "snow-queens-halls",   "SNOW QUEEN'S HALLS",  0.50f, true, LEVEL_THEME_FOREST },
+    { "cloud-run",           "CLOUD RUN",           0.50f, true, LEVEL_THEME_FOREST },
+    { "midnight-churchyard", "MIDNIGHT CHURCHYARD", 0.50f, true, LEVEL_THEME_FOREST },
+    { "krampus-keep",        "KRAMPUS KEEP",        0.50f, true, LEVEL_THEME_FOREST },
+    { "santas-cell",         "SANTA'S CELL",        0.50f, true, LEVEL_THEME_FOREST },
 };
 
 StageList stage_list(void)
@@ -54,5 +54,5 @@ int stage_find(const StageList *list, const char *key)
 
 LevelParams stage_params(const Stage *stage)
 {
-    return level_params_for_difficulty(stage->difficulty);
+    return level_params_for_theme(stage->theme, stage->difficulty);
 }

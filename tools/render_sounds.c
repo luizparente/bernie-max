@@ -8,7 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "sound/music.h"
+#include "sound/music_tracks.h"
 #include "sound/synth.h"
 
 static const char *const names[SOUND_COUNT] = {
@@ -30,7 +30,20 @@ static const char *const names[SOUND_COUNT] = {
     [SOUND_BOOMERANG_WHIRR] = "boomerang_whirr",
     [SOUND_COUNTDOWN] = "countdown",
     [SOUND_COIN] = "coin",
-    [SOUND_STAGE_CLEAR] = "stage_clear"
+    [SOUND_STAGE_CLEAR] = "stage_clear",
+    [SOUND_ROOM_SHIFT] = "room_shift",
+    [SOUND_FIREBALL_THROW] = "fireball_throw",
+    [SOUND_FIREBALL_HIT] = "fireball_hit",
+    [SOUND_LAVA_PLUNGE] = "lava_plunge",
+    [SOUND_LAVA_BUBBLE] = "lava_bubble",
+    [SOUND_LANTERN_PICKUP] = "lantern_pickup",
+    [SOUND_BAT_WAKE] = "bat_wake",
+    [SOUND_BAT_SCREECH] = "bat_screech",
+    [SOUND_BAT_FLAP] = "bat_flap",
+    [SOUND_BAT_HIT] = "bat_hit",
+    [SOUND_WORM_HIT] = "worm_hit",
+    [SOUND_WORM_BURST] = "worm_burst",
+    [SOUND_LAVA_SPIT] = "lava_spit"
 };
 
 static void put_u16(FILE *file, unsigned value)
@@ -71,26 +84,26 @@ static bool write_wav(const char *path, const int16_t *data, int frames, int cha
     return fclose(file) == 0;
 }
 
-/* The soundtrack, once, and twice in a row to hear the loop's seam. */
-static bool write_soundtrack(const char *dir)
+/* A soundtrack, once, and twice in a row to hear the loop's seam: `stem`.wav and `stem`_two_loops.wav. */
+static bool write_soundtrack(const char *dir, MusicTrack track, const char *stem)
 {
     Music music;
-    if (!music_render(&music)) {
-        fprintf(stderr, "could not render the soundtrack\n");
+    if (!music_track_render(track, &music)) {
+        fprintf(stderr, "could not render the soundtrack %s\n", stem);
         return false;
     }
     char path[512];
     bool ok = true;
 
-    snprintf(path, sizeof path, "%s/soundtrack.wav", dir);
+    snprintf(path, sizeof path, "%s/%s.wav", dir, stem);
     ok = write_wav(path, music.data, music.frames, 2);
-    printf("%s (%d s, loops)\n", path, music.frames / MUSIC_RATE);
+    printf("%s (%s, %d s, loops)\n", path, music_track_name(track), music.frames / MUSIC_RATE);
 
     int16_t *twice = malloc((size_t)music.frames * 4 * sizeof *twice);
     if (twice != NULL) {
         memcpy(twice, music.data, (size_t)music.frames * 2 * sizeof *twice);
         memcpy(twice + (size_t)music.frames * 2, music.data, (size_t)music.frames * 2 * sizeof *twice);
-        snprintf(path, sizeof path, "%s/soundtrack_two_loops.wav", dir);
+        snprintf(path, sizeof path, "%s/%s_two_loops.wav", dir, stem);
         ok = write_wav(path, twice, music.frames * 2, 2) && ok;
         printf("%s (the same twice: the seam is at %d s)\n", path, music.frames / MUSIC_RATE);
         free(twice);
@@ -120,8 +133,16 @@ int main(int argc, char **argv)
         }
         sample_free(&sample);
     }
-    if (!write_soundtrack(dir)) {
-        status = EXIT_FAILURE;
+    static const char *const stems[MUSIC_TRACK_COUNT] = {
+        [MUSIC_TRACK_WINTER] = "soundtrack",
+        [MUSIC_TRACK_MAP] = "soundtrack_map",
+        [MUSIC_TRACK_HOUSE] = "soundtrack_house",
+        [MUSIC_TRACK_CAVE] = "soundtrack_cave"
+    };
+    for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
+        if (!write_soundtrack(dir, (MusicTrack)t, stems[t])) {
+            status = EXIT_FAILURE;
+        }
     }
     return status;
 }

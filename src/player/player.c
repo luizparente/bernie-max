@@ -12,6 +12,7 @@
 #include "player/player_hands.h"
 #include "player/player_jump.h"
 #include "player/player_punch.h"
+#include "player/player_lantern.h"
 #include "player/player_run.h"
 #include "player/player_snow.h"
 
@@ -31,6 +32,7 @@ void player_respawn(Player *player, Vec2 feet)
     player_init(player, feet);
     player->facing = facing;
     player->invulnerable_timer = RESPAWN_INVULNERABLE_TIME;
+    player->dropping_in = true;
 }
 
 static void tick_timers(Player *player, const Input *input)
@@ -79,8 +81,9 @@ bool player_bump(Player *player, int dir)
 
 void player_update(Player *player, const Input *input, TileMap *map,
                    CaneField *canes, BoomerangPickup *boomerang_item,
-                   PenguinField *penguins, ProjectilePool *projectiles,
-                   DebrisPool *debris)
+                   FireLanternPickup *lantern_item, PenguinField *penguins,
+                   ProjectilePool *projectiles, DebrisPool *debris,
+                   Fireball *fireball)
 {
     const int dir = input_axis_x(input);
 
@@ -89,7 +92,8 @@ void player_update(Player *player, const Input *input, TileMap *map,
     if (player_update_climb(player, input, map)) {
         return;
     }
-    player_try_pick_up(player, input, canes, boomerang_item);
+    player_try_pick_up(player, input, canes, boomerang_item, lantern_item);
+    player_lantern_advance(player, fireball);
     player_snow_advance(player, input, map, canes, projectiles, debris);
     player_boom_advance(player);
     if (!player->snow_active && !player->boom_active) {
@@ -113,9 +117,11 @@ void player_update(Player *player, const Input *input, TileMap *map,
     }
 
     /* Landing is detected by the downward push gravity applies every tick. */
-    const Contacts contacts = player->on_steps ? physics_move_on_steps(map, &player->body, TICK_DT)
-                                               : physics_move(map, &player->body, TICK_DT);
+    const Contacts contacts = player->dropping_in ? physics_move_dropping(map, &player->body, TICK_DT)
+        : player->on_steps ? physics_move_on_steps(map, &player->body, TICK_DT)
+                           : physics_move(map, &player->body, TICK_DT);
     player->on_ground = contacts.bottom;
+    player->dropping_in = player->dropping_in && !contacts.bottom;
     if (contacts.bottom) {
         player->on_steps = !player_standing_on_solid(player, map);      /* landed on a one-way tile, or on solid ground */
     }
@@ -140,6 +146,7 @@ void player_update(Player *player, const Input *input, TileMap *map,
     }
 
     player_try_punch(player, input, map, penguins, debris);
+    player_lantern_try_cast(player, input, fireball);
     player_snow_try_start(player, input, canes, projectiles);
     player_boom_try_start(player, input);
 }

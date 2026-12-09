@@ -502,7 +502,7 @@ static void test_a_level_without_a_door_to_the_house_leads_nowhere(void)
 {
     Rig rig;
     const StageList stages = stage_list();
-    const Stage *cave = stage_at(&stages, stage_find(&stages, "crystal-cave"));        /* has no door in the house */
+    const Stage *cave = stage_at(&stages, stage_find(&stages, "ember-caverns"));        /* has no door in the house */
     CHECK(game_init_stage(&rig.game, VIEW_W, cave, 3u));
     housewalk_init(&rig.walk, 1u);
     rig.input = (Input){ 0 };
@@ -567,6 +567,54 @@ static void test_a_stage_that_cannot_be_built_leaves_him_in_the_kitchen(void)
     Game game;
     CHECK(game_init_room(&game, VIEW_W, HOUSE_KITCHEN));
     CHECK(!game_enter_stage(&game, NULL, 1u) && !game_enter_stage(NULL, forest(), 1u));
+    game_free(&game);
+}
+
+/* Holds Shift for two seconds from where he starts: did he ever scoop, or throw a ball? */
+static bool shift_throws_snow(Game *game)
+{
+    Input input = { 0 };
+    bool scooped = false;
+    for (int i = 0; i < 2 * TICKS_PER_SECOND; i++) {
+        input_update(&input, i < 20 ? 0u : BUTTON_SNOW);   /* let him settle first */
+        game_update(game, &input);
+        scooped = scooped || game->player.snow_active ||
+                  projectile_pool_flying_count(&game->projectiles) > 0;
+    }
+    return scooped;
+}
+
+static void test_no_snowballs_in_any_room_of_the_house_but_still_in_the_forest(void)
+{
+    for (int room = 0; room < HOUSE_ROOM_COUNT; room++) {
+        Game game;
+        CHECK(game_init_room(&game, VIEW_W, (HouseRoom)room));
+        CHECK(!shift_throws_snow(&game));                     /* no snow in the house: nothing to scoop */
+        CHECK(!game.player.on_snow && game.player.snowless);
+        game_free(&game);
+    }
+    Game game;
+    CHECK(game_init_stage(&game, VIEW_W, forest(), 5u));
+    CHECK(shift_throws_snow(&game) && !game.player.snowless);  /* the forest is snowy, as ever */
+    game_free(&game);
+}
+
+static void test_a_snow_cycle_under_way_ends_when_he_walks_into_the_house(void)
+{
+    Game game;
+    CHECK(game_init_stage(&game, VIEW_W, forest(), 5u));
+    Input input = { 0 };
+    for (int i = 0; i < 40; i++) {
+        input_update(&input, i < 20 ? 0u : BUTTON_SNOW);
+        game_update(&game, &input);
+    }
+    CHECK(game.player.snow_active);                          /* mid-scoop */
+    CHECK(game_enter_room(&game, HOUSE_KITCHEN, (Vec2){ 64.0f, HOUSEWALK_FLOOR_FEET_Y }, FACING_RIGHT));
+    for (int i = 0; i < 4; i++) {
+        input_update(&input, BUTTON_SNOW);
+        game_update(&game, &input);
+    }
+    CHECK(!game.player.snow_active && projectile_pool_flying_count(&game.projectiles) == 0);
     game_free(&game);
 }
 
@@ -635,6 +683,8 @@ void test_housewalk(void)
     test_a_level_without_a_door_to_the_house_leads_nowhere();
     test_the_observers_follow_him_out_of_the_house_and_back();
     test_a_stage_that_cannot_be_built_leaves_him_in_the_kitchen();
+    test_no_snowballs_in_any_room_of_the_house_but_still_in_the_forest();
+    test_a_snow_cycle_under_way_ends_when_he_walks_into_the_house();
     test_nothing_happens_without_a_walk_a_game_or_an_input();
     test_a_room_that_cannot_be_built_leaves_him_where_he_was();
 }

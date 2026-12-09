@@ -12,6 +12,7 @@
 #include "core/config.h"
 #include "presentation/fx.h"
 #include "world/game.h"
+#include "player/player_body.h"
 #include "world/levels.h"
 #include "core/input.h"
 #include "render/draw_transition.h"
@@ -23,6 +24,7 @@
 #include "ui/worldmap.h"
 #include "ui/menu.h"
 #include "ui/pause.h"
+#include "world/game_lava.h"
 #include "world/stage.h"
 #include "world/worlds.h"
 #include "render/sprites.h"
@@ -1817,6 +1819,267 @@ static bool shoot_respawn(const char *dir)
     return ok;
 }
 
+/* The cave stage on a game: Bernie `ahead` columns before its first lake of lava (or at the start). */
+static bool cave_scene(Scene *scene, int view_w, uint32_t seed)
+{
+    const StageList stages = stage_list();
+    const Stage *stage = stage_at(&stages, stage_find(&stages, "ember-caverns"));
+    *scene = (Scene){ .view_w = view_w };
+    fx_init(&scene->fx, view_w, SHOT_SEED);
+    return game_init_stage(&scene->game, view_w, stage, seed);
+}
+
+static int first_lake(const TileMap *map)
+{
+    int col = 0;
+    while (col < map->cols && !lava_in_column(map, col)) {
+        col++;
+    }
+    return col;
+}
+
+/* The cave: its rock and roof, a lake of lava with its smoke, and Bernie sinking into it (the lava in front of him). */
+/* Plays `count` ticks drawing every one (nothing saved): the beats of the lava's bubbles and a flame's flicker come round. */
+static void draw_ticks(Canvas *canvas, Scene *scene, int count)
+{
+    for (int i = 0; i < count; i++) {
+        scene_ticks(scene, 0, 1);
+        render_game(canvas->renderer, &canvas->sheet, &scene->game, &scene->fx, false);
+    }
+}
+
+static bool shoot_cave(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    Scene scene;
+    bool ok = cave_scene(&scene, view.width, 21u);
+    if (!ok) {
+        canvas_destroy(&canvas);
+        return false;
+    }
+    scene_ticks(&scene, 0, 30);
+    ok = save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "80_cave_start");
+
+    /* Standing at the edge of the first lake. */
+    const int lake = first_lake(&scene.game.map);
+    game_place_player(&scene.game, (Vec2){ (float)(lake * TILE_SIZE) - 10.0f, (float)((SCREEN_H / TILE_SIZE - 2) * TILE_SIZE) },
+                      FACING_RIGHT);
+    scene_ticks(&scene, 0, 90);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "81_cave_lava_edge");
+    draw_ticks(&canvas, &scene, 240);              /* the bubbles swell and burst, each on a beat of its own */
+    /* ...and every lake of the level, at a few moments, so every stage of every bubble is drawn. */
+    const float lake_view_x = scene.game.camera.x;
+    for (int moment = 0; moment < 4; moment++) {
+        for (float x = 0.0f; x < (float)(scene.game.map.cols * TILE_SIZE); x += 160.0f) {
+            scene.game.camera.x = x;
+            render_game(canvas.renderer, &canvas.sheet, &scene.game, &scene.fx, false);
+        }
+        scene_ticks(&scene, 0, 17);
+    }
+    scene.game.camera.x = lake_view_x;
+
+    /* Going in: his head just above, then under the surface. */
+    game_place_player(&scene.game, (Vec2){ (float)(lake * TILE_SIZE) + 8.0f, (float)((SCREEN_H / TILE_SIZE - 2) * TILE_SIZE) - 6.0f },
+                      FACING_RIGHT);
+    scene.game.player.body.vel = (Vec2){ 0.0f, 0.0f };
+    static const char *const k_sink[] = { "82_cave_lava_falling", "83_cave_lava_sinking" };
+    for (int shot = 0; shot < 2; shot++) {
+        for (int guard = 0; guard < 200; guard++) {
+            scene_ticks(&scene, 0, 1);
+            const float head = scene.game.player.body.pos.y;
+            if (head > LAVA_SURFACE_Y - (shot == 0 ? 14.0f : 0.0f)) {
+                break;
+            }
+        }
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, k_sink[shot]);
+    }
+
+    /* The Fire Lantern: on its stone, taken (ducking in front of it), cast, flying, and flaring against a wall. */
+    scene.game.lava_spits.percent = 0;             /* (no spit shoves him off the lantern while he takes it) */
+    scene_ticks(&scene, 0, 420);                   /* the fall is over (the countdown too): he is back on firm ground */
+    const Vec2 lantern = scene.game.lantern_item.base;
+    game_place_player(&scene.game, (Vec2){ lantern.x - 40.0f, lantern.y }, FACING_RIGHT);
+    scene_ticks(&scene, 0, 30);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "84_cave_ring_on_floor");
+    game_place_player(&scene.game, (Vec2){ lantern.x, lantern.y }, FACING_RIGHT);
+    scene_ticks(&scene, BUTTON_DOWN, 6);
+    scene_ticks(&scene, 0, 40);          /* (a shove that came before has worn off) */
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "85_cave_ring_held");
+    scene_ticks(&scene, BUTTON_SNOW | BUTTON_FIRE, 1);
+    draw_ticks(&canvas, &scene, 2);                /* drawn while the cast is on: the lantern thrusts out with its flame flaring */
+    scene_ticks(&scene, 0, 12);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "86_cave_fireball_cast");
+    scene_ticks(&scene, 0, 4);                     /* (a wall of the level may stand close in front of him: this is while it is still in the air) */
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "87_cave_fireball_flying");
+    /* The flame flickers between round and pointed: a ball sent the other way, which is clear whatever the level has in front of him. */
+    scene.game.fireball = (Fireball){ FIREBALL_FLYING, -1, (Vec2){ scene.game.player.body.pos.x - 14.0f, scene.game.player.body.pos.y + 8.0f },
+                                      0.0f, false, 0 };
+    draw_ticks(&canvas, &scene, 6);
+    scene.game.fireball = (Fireball){ FIREBALL_FLARE, 1, scene.game.fireball.pos, 0.07f, false, FIREBALL_EVENT_FLARED };
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "88_cave_fireball_flare");
+    /* The worms of the cave: crawling toward him, thrown, and dazed. */
+    int worm = 0;
+    while (worm < MAX_PENGUINS - 1 && !scene.game.penguins.items[worm].active) {
+        worm++;
+    }
+    Penguin *w = &scene.game.penguins.items[worm];
+    game_place_player(&scene.game, (Vec2){ w->body.pos.x - 90.0f, w->body.pos.y + w->body.size.y }, FACING_RIGHT);
+    scene_ticks(&scene, 0, 50);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "89_cave_worm_crawl_a");
+    scene_ticks(&scene, 0, 9);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "90_cave_worm_crawl_b");
+    w->state = PENGUIN_DAZED;
+    w->timer = 1.0f;
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "91_cave_worm_dazed");
+    w->state = PENGUIN_FLYING;
+    w->timer = 0.15f;
+    w->thrown_dir = 1;
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "92_cave_worm_thrown");
+    {
+        /* One worm of every colour in a row, walking. */
+        const Penguin proto = *w;
+        penguins_clear(&scene.game.penguins);
+        for (int i = 0; i < WORM_COLOUR_COUNT; i++) {
+            Penguin *each = &scene.game.penguins.items[i];
+            *each = proto;
+            each->state = PENGUIN_WALKING;
+            each->chasing = false;
+            each->colour = (WormColour)i;
+            each->body.vel = (Vec2){ 0.0f, 0.0f };
+            each->body.pos.x = proto.home_x + (float)i * 36.0f;
+            each->home_x = each->body.pos.x;
+            each->facing = i % 2 == 0 ? FACING_RIGHT : FACING_LEFT;
+            each->walk_distance = (float)i * 4.0f;
+        }
+        scene.game.camera.x = proto.home_x - 20.0f;
+        scene.game.player.invulnerable_timer = 9.0f;
+        game_place_player(&scene.game, (Vec2){ proto.home_x - 60.0f, proto.body.pos.y + proto.body.size.y }, FACING_RIGHT);
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "92b_cave_worm_colours");
+    }
+
+    /* A bat: asleep on the roof, waking, fluttering, diving at him, and knocked out. */
+    int b = 0;
+    while (b < MAX_BATS - 1 && !scene.game.bats.items[b].active) {
+        b++;
+    }
+    Bat *bat = &scene.game.bats.items[b];
+    *bat = (Bat){ .active = true, .perch = bat->perch, .pos = bat->perch, .facing = bat->facing,
+                  .rng = bat->rng, .waker = { .range = 0.2f, .awakens = true } };    /* asleep again, and light: it wakes at ~96 px */
+    game_place_player(&scene.game, (Vec2){ bat->perch.x - 150.0f, (float)((SCREEN_H / TILE_SIZE - 2) * TILE_SIZE) },
+                      FACING_RIGHT);
+    scene.game.camera.x = bat->perch.x - 200.0f;
+    scene_ticks(&scene, 0, 2);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "93_cave_bat_asleep");
+    static const char *const k_bat[] = { "93b_cave_bat_eyes_lit", "94_cave_bat_waking", "95_cave_bat_flutter",
+                                         "96_cave_bat_dive", "97_cave_bat_climb" };
+    static const BatPhase k_phase[] = { BAT_WAKE, BAT_WAKE, BAT_FLUTTER, BAT_DIVE, BAT_CLIMB };
+    static const float k_into[] = { 0.12f, 0.55f, 0.25f, 0.30f, 0.30f };
+    game_place_player(&scene.game, (Vec2){ bat->perch.x - 40.0f, (float)((SCREEN_H / TILE_SIZE - 2) * TILE_SIZE) },
+                      FACING_RIGHT);
+    for (int shot = 0; shot < 5; shot++) {
+        for (int guard = 0; guard < 1200 && bat->phase != k_phase[shot]; guard++) {
+            scene.game.player.invulnerable_timer = 9.0f;
+            scene_ticks(&scene, 0, 1);
+        }
+        while (bat->time < k_into[shot] - 0.02f && bat->phase == k_phase[shot]) {
+            scene_ticks(&scene, 0, 1);
+        }
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, k_bat[shot]);
+    }
+    (void)bats_strike(&scene.game.bats, bat_rect(bat), 1);
+    scene_ticks(&scene, 0, 8);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "98_cave_bat_struck");
+
+    /* The bat's whole range in one row, posed by hand: asleep (and an ear flicking), waking at four moments, a
+     * flutter with the wings up and then level, the dive's tuck and its pull-out, the climb, a knocked-out spin. */
+    {
+        static const struct { BatPhase phase; float time; float clock; float tilt_facing; } k_row[] = {
+            { BAT_ASLEEP, 0.0f, 0.0f, 1.0f }, { BAT_ASLEEP, 0.0f, 0.0f, 1.0f },
+            { BAT_WAKE, 0.10f, 0.1f, 1.0f }, { BAT_WAKE, 0.55f, 0.3f, 1.0f }, { BAT_WAKE, 0.75f, 0.0278f, 1.0f },
+            { BAT_WAKE, 0.95f, 0.0833f, 1.0f }, { BAT_FLUTTER, 0.2f, 0.0833f, 1.0f }, { BAT_FLUTTER, 0.2f, 0.0f, 1.0f },
+            { BAT_DIVE, 0.2f, 0.4f, 1.0f }, { BAT_DIVE, 0.8f, 0.0278f, -1.0f }, { BAT_CLIMB, 0.3f, 0.0278f, 1.0f },
+            { BAT_STRUCK, 0.1f, 0.0f, 1.0f } };
+        const int count = (int)(sizeof k_row / sizeof k_row[0]);
+        bats_clear(&scene.game.bats);
+        const float base = scene.game.camera.x + 16.0f;
+        for (int i = 0; i < count; i++) {
+            const float x = base + (float)i * 38.0f;
+            const bool flicking = i == 1;
+            /* A perch whose hang is the one that makes the ear flick: clock + perch.x * 0.37 is in the flick's window. */
+            ok = ok && bats_add(&scene.game.bats, (Vec2){ x, 32.0f }, 5u);
+            Bat *row = &scene.game.bats.items[i];
+            row->phase = k_row[i].phase;
+            row->time = k_row[i].time;
+            row->clock = flicking ? 3.7f - fmodf(x * 0.37f, 3.7f) + 0.05f : k_row[i].clock;
+            row->facing = (int)k_row[i].tilt_facing;
+            row->eyes = row->phase == BAT_ASLEEP ? 0.0f : (row->phase == BAT_WAKE ? fminf(1.0f, row->time / BAT_WAKE_TIME * 3.0f) : 1.0f);
+            row->spin = 60.0f;
+            const float u = row->phase == BAT_WAKE ? row->time / BAT_WAKE_TIME : 0.0f;
+            const float emerge = u < BAT_WAKE_EMERGE_SHARE ? 0.0f : (u - BAT_WAKE_EMERGE_SHARE) / (1.0f - BAT_WAKE_EMERGE_SHARE);
+            const float asleep_y = 32.0f - BAT_ROOST_INSET_PX;
+            row->pos = (Vec2){ x, row->phase == BAT_ASLEEP || row->phase == BAT_WAKE
+                                      ? asleep_y + (32.0f + BAT_DROP_PX - asleep_y) * emerge : 80.0f };
+        }
+        scene.game.camera.x = base - 16.0f;
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "98b_cave_bat_sheet");
+    }
+
+    /* A worm in the floor: the soil trembling, bursting out, and snapping at him. */
+    int bw = 0;
+    while (bw < MAX_BURROWERS - 1 && !scene.game.burrowers.items[bw].active) {
+        bw++;
+    }
+    Burrower *hole = &scene.game.burrowers.items[bw];
+    game_place_player(&scene.game, (Vec2){ hole->spot.x - 40.0f, hole->spot.y }, FACING_RIGHT);
+    scene.game.camera.x = hole->spot.x - 200.0f;
+    scene_ticks(&scene, 0, 3);
+    static const char *const k_hole[] = { "99_cave_worm_tremble", "100_cave_worm_burst", "101_cave_worm_grab",
+                                          "102_cave_worm_retreat" };
+    static const BurrowerPhase k_hphase[] = { BURROWER_TREMBLE, BURROWER_RISE, BURROWER_GRAB, BURROWER_RETREAT };
+    static const float k_hinto[] = { 0.3f, 0.16f, 0.12f, 0.15f };
+    hole->facing = -1;
+    hole->in_reach = true;
+    for (int shot = 0; shot < 4; shot++) {
+        hole->phase = k_hphase[shot];
+        hole->time = k_hinto[shot];
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, k_hole[shot]);
+    }
+
+    /* The first wide lava field: stepping stones and presents over it, and the fire the lake throws up. */
+    {
+        const TileMap *map = &scene.game.map;
+        int field = 0;
+        int width = 0;
+        for (int col = 0; col < map->cols && width <= level_limit_pit_cols(); col++) {
+            field = col;
+            for (width = 0; lava_in_column(map, col + width); width++) {
+            }
+        }
+        scene.game.lava_spits.percent = 0;                    /* only the ones thrown by hand below */
+        scene.game.player.invulnerable_timer = 9.0f;
+        scene.game.camera.x = (float)(field * TILE_SIZE) - 120.0f;
+        game_place_player(&scene.game, (Vec2){ (float)(field * TILE_SIZE) - 40.0f, (float)((SCREEN_H / TILE_SIZE - 2) * TILE_SIZE) },
+                          FACING_RIGHT);
+        scene_ticks(&scene, 0, 2);
+        scene.game.camera.x = (float)(field * TILE_SIZE) - 120.0f;
+        for (int i = 0; i < 6; i++) {
+            ok = ok && lava_spits_launch(&scene.game.lava_spits, (float)((field + 1 + i * 2) * TILE_SIZE) + 8.0f,
+                                         (float)i / 5.0f, (float)(i % 3 - 1));
+            for (int t = 0; t < 7; t++) {                    /* each at a different height of its flight */
+                lava_spits_update(&scene.game.lava_spits);
+            }
+        }
+        ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "103_cave_lava_field_spits");
+    }
+    game_free(&scene.game);
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 static bool shoot_level_scenes(const char *dir)
 {
     const ViewSize view = view_fit(1920, 1080);
@@ -2028,6 +2291,8 @@ static bool open_map(MapScene *scene, const StageList *stages, int cleared, int 
         return false;
     }
     fx_init(&scene->fx, view_w, SHOT_SEED);
+    worldmap_set_money(&scene->map, 1250);              /* the counter in the corner, as in a stage */
+    scene->fx.money_shown = 1250;
     memset(&scene->input, 0, sizeof scene->input);
     map_scene_ticks(scene, 0, 30);
     return true;
@@ -2095,6 +2360,15 @@ static bool shoot_map_at(int display_w, int display_h, const char *tag, const ch
     ok = ok && save_map(&canvas, &scene, dir, name);
     worldmap_free(&scene.map);
 
+    /* A while later, the clock running: the sea's whales and floes, the gulls, a shooting star, the elves on the road. */
+    ok = ok && open_map(&scene, &stages, 1, 0, view.width);
+    for (int later = 0; later < 3; later++) {
+        map_scene_ticks(&scene, 0, 270);
+        snprintf(name, sizeof name, "92_map_%s_%c_later", tag, 'i' + later);
+        ok = ok && save_map(&canvas, &scene, dir, name);
+    }
+    worldmap_free(&scene.map);
+
     worldmap_art_destroy(&scene.art);
     canvas_destroy(&canvas);
     return ok;
@@ -2110,6 +2384,7 @@ int main(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : "build/shots";
     const bool only_room = argc > 2 && strcmp(argv[2], "room") == 0;     /* just the rooms (or just one: `room KEY`): quick */
+    const bool only_cave = argc > 2 && strcmp(argv[2], "cave") == 0;     /* just the cave: quick */
     mkdir("build", 0777);
     mkdir(dir, 0777);
 
@@ -2120,6 +2395,11 @@ int main(int argc, char **argv)
 
     if (only_room) {
         const bool done = shoot_rooms(dir, argc > 3 ? argv[3] : NULL);
+        SDL_Quit();
+        return done ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    if (only_cave) {
+        const bool done = shoot_cave(dir);
         SDL_Quit();
         return done ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -2142,6 +2422,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_snowmen(dir);
     ok = ok && shoot_boomerang_levels(dir);
     ok = ok && shoot_respawn(dir);
+    ok = ok && shoot_cave(dir);
     ok = ok && shoot_coins(dir);
     ok = ok && shoot_coin_sheet(dir);
     ok = ok && shoot_terrace_levels(dir);
