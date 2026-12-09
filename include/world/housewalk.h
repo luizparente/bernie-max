@@ -1,5 +1,6 @@
 /*
- * housewalk.[ch] - The rooms of the house, linked: walking out of one into the next (`--room all`).
+ * housewalk.[ch] - The house, linked: walking out of one room into the next, and out of the house into the first stage
+ *   and back (`--stage house`, and the first game from scratch).
  *
  * The rooms are a graph: at the edge of a room (a side wall he is pushing against), or at a door (Up in
  * front of it), he leaves and arrives in the next one, with a retro dithered fade out and in between.
@@ -25,6 +26,12 @@
  * Every other link (the upstairs ones, in by the opposite side) is open at once, so the far wall of the room he
  * walks across holding one key leads on at the first touch.
  *
+ * The house and the stages (2026-12-08, the user): the kitchen's sliding door, in front of its OPEN half (Up), leads out to
+ * frozen-forest (a level built afresh from a seed that housewalk derives from the one it was started with), and walking out
+ * of the far left of that stage leads back into the kitchen, in front of the open half of the door, looking into the room.
+ * It is the same fade, the same sound and the same carry as between two rooms: that one transition is used throughout
+ * the whole game (interior-design skill). Only a game that was started with a HouseWalk (main.c) has any of this.
+ *
  * This is the engine half (SDL-free); main.c asks `housewalk_darkness` for the fade, and skips game_update
  * while `housewalk_frozen`. Money, a cane and the boomerang go with him (carry.h).
  */
@@ -32,6 +39,7 @@
 #define BERNIE_HOUSEWALK_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "core/input.h"
 #include "world/game.h"
@@ -58,12 +66,18 @@ typedef struct HouseExit {
     float feet_y;           /* and the height of his feet there */
 } HouseExit;
 
-/* A way through a door: Up in front of the doorway piece of `from` (kind `kind`). */
+/*
+ * A way through a door: Up in front of the doorway piece of `from` (kind `kind`). A door leads to a room, or (`to_stage`)
+ * to a stage, and a stage's left edge leads back to the door that has its key.
+ */
 typedef struct HouseDoor {
     HouseRoom from;
     int kind;               /* the RoomPiece kind of the doorway */
-    HouseRoom to;
-    int to_kind;            /* where he appears: in front of that room's doorway; -1: at the room's start */
+    int trim_left;          /* the way through is the part of that piece from this many pixels in from its left... */
+    int trim_right;         /* ...to this many from its right (a sliding door: its open half only); 0, 0: all of it */
+    HouseRoom to;           /* where it leads (a room)... */
+    int to_kind;            /* ...he appears in front of that room's doorway; -1: at the room's start */
+    const char *to_stage;   /* ...or the key of a stage (stage.h) instead: then `to` and `to_kind` are not used */
 } HouseDoor;
 
 typedef enum HouseWalkPhase {
@@ -83,9 +97,12 @@ typedef struct HouseWalk {
     bool armed_left;            /* the left wall leads out (not the side he came in by while its key is still held) */
     bool armed_right;
     bool armed_up;              /* Up was let go since he came through a door: a doorway leads in again */
+    const struct Stage *to_stage;   /* where he is going (in OUT): a stage, or NULL for the room `to` */
+    uint32_t seed;              /* the stages' levels come from it (and from how many times he has changed place) */
 } HouseWalk;
 
-void housewalk_init(HouseWalk *walk);
+/* Starts at rest. `seed` makes the levels of the stages he goes out to (a different one each time he goes). */
+void housewalk_init(HouseWalk *walk, uint32_t seed);
 
 /* The ways out of the house's rooms, and the doors (for tests): `count` receives how many. */
 const HouseExit *housewalk_exits(int *count);

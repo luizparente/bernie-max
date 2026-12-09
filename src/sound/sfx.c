@@ -41,11 +41,12 @@ void sfx_place(const Game *game, float x, float *gain, float *pan)
                           0.0f, 1.0f);
 }
 
-/* A death or a new level is a cut: what changed in it is not something that happened. */
+/* A death, a new level, or coming into another room or stage is a cut: what changed in it is not something that happened. */
 static void follow_level(Sfx *sfx, const Game *game)
 {
     if (game->deaths == sfx->last_deaths &&
-        game->levels_completed == sfx->last_levels) {
+        game->levels_completed == sfx->last_levels &&
+        game->room_entries == sfx->last_room_entries) {    /* (sfx_observe_room_shift, after this, takes note of it) */
         return;
     }
     sfx->last_deaths = game->deaths;

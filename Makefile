@@ -4,8 +4,8 @@
 #                   test passes and `make coverage` reports 100% (see "Code coverage" in CLAUDE.md)
 #   make build/bernie-max   only build the game (the inner loop; the gate is not run)
 #   make run        the same build and gate, then play (a game that fails the gate is not played)
-#   make room       build the game (no gate) and start it in a room of the house (ROOM=living-room, staircase,
-#                   upper-staircase, bedroom, playroom or kitchen; design in progress)
+#   make stage      build the game (no gate) and start it in one stage, to test it (STAGE=house, the whole house
+#                   stitched together, from the playroom, the default; or STAGE=frozen-forest; later one per stage)
 #   make test       build and run the engine unit tests (no display needed)
 #   make shots      render reference screenshots to build/shots/ (no display)
 #   make sounds     write every sound effect as a WAV to build/sounds/
@@ -115,7 +115,7 @@ SDLTEST_BIN := $(BUILD)/run-sdl-tests
 SEED       ?= 1
 DIFFICULTY ?= 0.5
 
-.PHONY: all gate run room test sdltest shots sounds dump coverage cov-run clean
+.PHONY: all gate run stage test sdltest shots sounds dump coverage cov-run clean
 all: $(APP_BIN) gate
 
 # The rule made a build failure: a game that does not pass all its tests, or does not have every
@@ -127,10 +127,11 @@ gate: $(APP_BIN)
 run: all
 	./$(APP_BIN)
 
-# A room of the house, for iterating on its design: the plain build (no gate), straight into the room.
-ROOM ?= living-room
-room: $(APP_BIN)
-	./$(APP_BIN) --room $(ROOM)
+# One stage, for testing it as stages are added: the plain build (no gate), straight into the stage, no menu, no map.
+# STAGE is the stage's key (stage.c: frozen-forest, ...) or `house`, the house of the first game.
+STAGE ?= house
+stage: $(APP_BIN)
+	./$(APP_BIN) --stage $(STAGE)
 
 test: $(TEST_BIN)
 	./$(TEST_BIN)

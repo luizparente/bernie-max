@@ -10,7 +10,7 @@
 
 bool game_enter_room(Game *game, HouseRoom room, Vec2 feet, Facing facing)
 {
-    if (game == NULL || !game->indoors) {
+    if (game == NULL) {
         return false;
     }
     const Carry carry = carry_of(game);
@@ -24,6 +24,24 @@ bool game_enter_room(Game *game, HouseRoom room, Vec2 feet, Facing facing)
     carry_apply(game, &carry);
     game->room_entries = entries + 1;
     game_place_player(game, feet, facing);
+    return true;
+}
+
+bool game_enter_stage(Game *game, const struct Stage *stage, uint32_t seed)
+{
+    if (game == NULL || stage == NULL) {
+        return false;
+    }
+    const Carry carry = carry_of(game);
+    const int entries = game->room_entries;
+    Game next;
+    if (!game_init_stage(&next, game->view_w, stage, seed)) {
+        return false;
+    }
+    game_free(game);
+    *game = next;
+    carry_apply(game, &carry);
+    game->room_entries = entries + 1;
     return true;
 }
 

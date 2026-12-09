@@ -1,7 +1,7 @@
 /*
  * house.h - The house: the rooms Bernie's first stage is made of, each a hand-made flat platformer room
  *   (a living room, a staircase, an upper staircase, a bedroom, a playroom, a kitchen), still being designed
- *   one by one (`--room KEY`, `make room ROOM=KEY`); how they are stitched together is decided later.
+ *   and linked into one house (housewalk.h; `--stage house`, `make stage STAGE=house`).
  *
  * A room is DATA, in a file of its own (world/room_<name>.c, the living room's is livingroom.c): its solid
  * blocks (ASCII, as in levels.h: what he stands on), and its pieces (roompiece.h: what stands where, in pixels,
@@ -33,7 +33,7 @@ typedef enum HouseRoom {
  * in it with black on both sides, so a room may end where its walls do); 'P' is where he starts, as in levels.h.
  */
 typedef struct RoomDef {
-    const char *key;            /* what `--room` and `make room ROOM=` take: "living-room", "upper-staircase" */
+    const char *key;            /* an id for the tools (`render-shots DIR room KEY`) and the tests: "living-room", "upper-staircase"; not a way to start a room */
     const char *name;           /* for people */
     int cols;
     const char *const *rows;
@@ -45,6 +45,9 @@ typedef struct RoomDef {
 /* A RoomDef for static arrays `rows` and `pieces` (their lengths are worked out here). */
 #define ROOM_DEF(key, name, cols, rows, pieces) \
     { key, name, cols, rows, (int)(sizeof (rows) / sizeof (rows)[0]), pieces, (int)(sizeof (pieces) / sizeof (pieces)[0]) }
+
+/* The stage that is the whole house, stitched together (`--stage house`, `make stage STAGE=house`): not a level, no row in stage.c. */
+#define HOUSE_STAGE_KEY "house"
 
 /* The room, or NULL when `room` is not one. */
 const RoomDef *house_room(HouseRoom room);

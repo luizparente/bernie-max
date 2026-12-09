@@ -12,8 +12,12 @@
 #include "world/game.h"
 #include "world/house.h"
 #include "world/housewalk.h"
+#include "presentation/fx.h"
+#include "sound/sfx.h"
 #include "world/room_bedroom.h"
+#include "world/room_kitchen.h"
 #include "world/room_upper_staircase.h"
+#include "world/stage.h"
 #include "test.h"
 
 #define VIEW_W 480
@@ -27,7 +31,7 @@ typedef struct Rig {
 static void rig_start(Rig *rig, HouseRoom room)
 {
     CHECK(game_init_room(&rig->game, VIEW_W, room));
-    housewalk_init(&rig->walk);
+    housewalk_init(&rig->walk, 0x5eedu);
     rig->input = (Input){ 0 };
 }
 
@@ -107,15 +111,26 @@ static void test_the_table_of_links_names_rooms_and_doors_that_exist(void)
     }
     int doors = 0;
     const HouseDoor *door_list = housewalk_doors(&doors);
-    CHECK(door_list != NULL && doors == 2);
+    CHECK(door_list != NULL && doors == 3);
     for (int i = 0; i < doors; i++) {
         int count = 0;
         const RoomPiece *pieces = house_room_pieces(door_list[i].from, &count);
         bool found = false;
         for (int p = 0; p < count; p++) {
             found = found || pieces[p].kind == door_list[i].kind;
+            if (pieces[p].kind == door_list[i].kind) {
+                CHECK(door_list[i].trim_left >= 0 && door_list[i].trim_right >= 0 &&
+                      door_list[i].trim_left + door_list[i].trim_right < pieces[p].w);    /* a way through, inside the doorway */
+            }
         }
         CHECK(found);
+        if (door_list[i].to_stage != NULL) {
+            const StageList stages = stage_list();
+            const int index = stage_find(&stages, door_list[i].to_stage);
+            CHECK(index >= 0 && !stage_at(&stages, index)->coming_soon);              /* a stage that is built */
+        } else {
+            CHECK(house_room(door_list[i].to) != NULL);
+        }
     }
     housewalk_exits(NULL);
     housewalk_doors(NULL);
@@ -396,19 +411,162 @@ static void test_up_in_front_of_the_bedroom_door_goes_in_and_up_again_comes_out(
     game_free(&rig.game);
 }
 
-static void test_a_game_that_is_not_in_a_room_is_not_moved(void)
+static void test_a_level_can_be_left_for_a_room_and_a_bad_room_changes_nothing(void)
 {
     Game game;
     CHECK(game_init_test_room(&game, VIEW_W));
-    CHECK(!game_enter_room(&game, HOUSE_KITCHEN, (Vec2){ 40.0f, 192.0f }, FACING_RIGHT));
     CHECK(!game_enter_room(NULL, HOUSE_KITCHEN, (Vec2){ 40.0f, 192.0f }, FACING_RIGHT));
     CHECK(!game_enter_room(&game, HOUSE_ROOM_COUNT, (Vec2){ 40.0f, 192.0f }, FACING_RIGHT));
-    game_free(&game);
-
-    CHECK(game_init_room(&game, VIEW_W, HOUSE_KITCHEN));
-    CHECK(!game_enter_room(&game, HOUSE_ROOM_COUNT, (Vec2){ 40.0f, 192.0f }, FACING_RIGHT));
-    CHECK(game.room == HOUSE_KITCHEN && game.map.tiles != NULL);
+    CHECK(!game.indoors && game.map.tiles != NULL && game.room_entries == 0);
+    CHECK(game_enter_room(&game, HOUSE_KITCHEN, (Vec2){ 40.0f, 192.0f }, FACING_RIGHT));        /* from a level (the stage's) too */
+    CHECK(game.indoors && game.room == HOUSE_KITCHEN && game.room_entries == 1);
     game_place_player(NULL, (Vec2){ 0.0f, 0.0f }, FACING_LEFT);
+    game_free(&game);
+}
+
+static const Stage *forest(void)
+{
+    const StageList stages = stage_list();
+    return stage_at(&stages, stage_find(&stages, "frozen-forest"));
+}
+
+/* The middle of the open half of the kitchen's sliding door, and the part of the door that is glass he cannot go through. */
+static float open_half_middle(void)
+{
+    const RoomPiece *slider = doorway_in(HOUSE_KITCHEN, KITCHEN_SLIDER);
+    return (float)slider->x + (float)(KITCHEN_SLIDER_OPEN_FROM + KITCHEN_SLIDER_OPEN_TO) / 2.0f;
+}
+
+static void test_up_in_front_of_the_open_half_of_the_kitchen_door_goes_out_to_the_forest(void)
+{
+    Rig rig;
+    rig_start(&rig, HOUSE_KITCHEN);
+    const RoomPiece *slider = doorway_in(HOUSE_KITCHEN, KITCHEN_SLIDER);
+    CHECK(slider != NULL);
+    rig.game.money = 9;
+
+    stand_at(&rig, (float)slider->x + 20.0f, HOUSEWALK_FLOOR_FEET_Y);                        /* in front of the fixed pane */
+    CHECK(!push_through(&rig, BUTTON_UP));
+    stand_at(&rig, (float)slider->x + (float)KITCHEN_SLIDER_OPEN_FROM - 3.0f, HOUSEWALK_FLOOR_FEET_Y);   /* just before the open half */
+    CHECK(!push_through(&rig, BUTTON_UP));
+    CHECK(rig.game.indoors && rig.game.room == HOUSE_KITCHEN);
+    stand_at(&rig, open_half_middle(), HOUSEWALK_FLOOR_FEET_Y);                              /* in front of the open leaf */
+    CHECK(!push_through(&rig, 0));                                                          /* not without Up */
+    CHECK(push_through(&rig, BUTTON_UP));
+    CHECK(!rig.game.indoors && rig.game.stage == forest() && rig.game.single_stage);          /* a level of the forest */
+    CHECK(rig.game.room_entries == 1 && rig.game.money == 9);                                 /* the same fade and sound, his money along */
+    CHECK_NEAR(feet_y(&rig), rig.game.spawn.y, 1.0);                                          /* at the level's start */
+    const uint32_t first = rig.game.seed;
+    game_free(&rig.game);
+
+    /* the same again is another forest */
+    rig_start(&rig, HOUSE_KITCHEN);
+    stand_at(&rig, open_half_middle(), HOUSEWALK_FLOOR_FEET_Y);
+    CHECK(push_through(&rig, BUTTON_UP));
+    CHECK(rig.game.seed == first);                                                            /* (the same walk, the same seed) */
+    game_free(&rig.game);
+}
+
+static void test_walking_out_of_the_far_left_of_the_forest_comes_back_into_the_kitchen(void)
+{
+    Rig rig;
+    rig_start(&rig, HOUSE_KITCHEN);
+    rig.game.money = 5;
+    stand_at(&rig, open_half_middle(), HOUSEWALK_FLOOR_FEET_Y);
+    CHECK(push_through(&rig, BUTTON_UP));
+    const uint32_t first = rig.game.seed;
+    CHECK(!rig.game.indoors);
+    settle(&rig);                                                                            /* (Up let go, the fade over) */
+    stand_at(&rig, 40.0f, rig.game.spawn.y);
+
+    /* he has to reach the far left: short of it nothing happens */
+    CHECK(!push_through(&rig, 0));
+    CHECK(!rig.game.indoors);
+    CHECK(push_through(&rig, BUTTON_LEFT));
+    CHECK(rig.game.indoors && rig.game.room == HOUSE_KITCHEN && rig.game.room_entries == 2);
+    CHECK_NEAR(feet_x(&rig), open_half_middle(), 1.0);                                       /* on the kitchen's right, in front of the open leaf */
+    CHECK_NEAR(feet_y(&rig), HOUSEWALK_FLOOR_FEET_Y, 1.0);
+    CHECK(rig.game.player.facing == FACING_LEFT || input_axis_x(&rig.input) < 0);            /* looking into the room */
+    CHECK(rig.game.money == 5);
+
+    /* Up still held does not take him straight back out; let go once and it does, into a different forest */
+    CHECK(!push_through(&rig, BUTTON_UP));
+    CHECK(rig.game.indoors);
+    settle(&rig);
+    CHECK(push_through(&rig, BUTTON_UP));
+    CHECK(!rig.game.indoors && rig.game.seed != first);
+    game_free(&rig.game);
+}
+
+static void test_a_level_without_a_door_to_the_house_leads_nowhere(void)
+{
+    Rig rig;
+    const StageList stages = stage_list();
+    const Stage *cave = stage_at(&stages, stage_find(&stages, "crystal-cave"));        /* has no door in the house */
+    CHECK(game_init_stage(&rig.game, VIEW_W, cave, 3u));
+    housewalk_init(&rig.walk, 1u);
+    rig.input = (Input){ 0 };
+    stand_at(&rig, PLAYER_WIDTH / 2.0f, rig.game.spawn.y);
+    CHECK(!push_through(&rig, BUTTON_LEFT));
+    CHECK(rig.game.stage == cave && rig.game.room_entries == 0);
+    game_free(&rig.game);
+
+    HouseWalk walk;                                                                         /* the endless run: not a stage at all */
+    Input input = { 0 };
+    LevelParams params = level_params_for_difficulty(0.5f);
+    CHECK(game_init(&rig.game, VIEW_W, 5u, &params));
+    housewalk_init(&walk, 1u);
+    stand_at(&rig, PLAYER_WIDTH / 2.0f, rig.game.spawn.y);
+    for (int i = 0; i < 60; i++) {
+        input_update(&input, BUTTON_LEFT);
+        CHECK(!housewalk_update(&walk, &rig.game, &input));
+    }
+    CHECK(rig.game.stage == NULL && rig.game.room_entries == 0 && !housewalk_frozen(&walk));
+    game_free(&rig.game);
+}
+
+static void test_the_observers_follow_him_out_of_the_house_and_back(void)
+{
+    Rig rig;
+    rig_start(&rig, HOUSE_KITCHEN);
+    Fx fx;
+    Sfx sfx;
+    fx_init(&fx, VIEW_W, 3u);
+    sfx_init(&sfx, 3u);
+    stand_at(&rig, open_half_middle(), HOUSEWALK_FLOOR_FEET_Y);
+    int shifts = 0;
+    for (int i = 0; i < 12 * TICKS_PER_SECOND; i++) {
+        rig_tick(&rig, i < 90 ? BUTTON_UP : (rig.game.indoors ? 0 : BUTTON_LEFT));
+        fx_update(&fx, &rig.game);
+        sfx_update(&sfx, &rig.game);
+        for (int e = 0; e < sfx.count; e++) {
+            shifts += sfx.events[e].sound == SOUND_ROOM_SHIFT ? 1 : 0;
+        }
+    }
+    CHECK(shifts == 2 && rig.game.indoors && rig.game.room == HOUSE_KITCHEN);                /* out and back: the sound each time */
+    game_free(&rig.game);
+}
+
+static void entering_body(void *arg, int failed)
+{
+    (void)arg;
+    Game game;
+    if (!game_init_room(&game, VIEW_W, HOUSE_KITCHEN)) {
+        CHECK(failed);
+        return;
+    }
+    const bool entered = game_enter_stage(&game, forest(), 11u);
+    CHECK(entered == !game.indoors);                          /* it is a stage, or it is still the kitchen: never half of each */
+    CHECK(entered || (game.room == HOUSE_KITCHEN && game.map.tiles != NULL && game.room_entries == 0));
+    game_free(&game);
+}
+
+static void test_a_stage_that_cannot_be_built_leaves_him_in_the_kitchen(void)
+{
+    CHECK(alloc_sweep(entering_body, NULL, 0) >= 2);
+    Game game;
+    CHECK(game_init_room(&game, VIEW_W, HOUSE_KITCHEN));
+    CHECK(!game_enter_stage(&game, NULL, 1u) && !game_enter_stage(NULL, forest(), 1u));
     game_free(&game);
 }
 
@@ -416,7 +574,7 @@ static void test_nothing_happens_without_a_walk_a_game_or_an_input(void)
 {
     Rig rig;
     rig_start(&rig, HOUSE_STAIRCASE);
-    housewalk_init(NULL);
+    housewalk_init(NULL, 1u);
     CHECK(!housewalk_update(NULL, &rig.game, &rig.input));
     CHECK(!housewalk_update(&rig.walk, NULL, &rig.input));
     CHECK(!housewalk_update(&rig.walk, &rig.game, NULL));
@@ -433,7 +591,7 @@ static void crossing_body(void *arg, int failed)
         CHECK(failed);
         return;
     }
-    housewalk_init(&rig.walk);
+    housewalk_init(&rig.walk, 7u);
     rig.input = (Input){ 0 };
     stand_at_the_right_wall(&rig, HOUSEWALK_FLOOR_FEET_Y);
     bool refused = false;
@@ -471,7 +629,12 @@ void test_housewalk(void)
     test_a_key_held_across_a_room_leads_on_at_the_first_touch_except_where_he_came_in_by_the_same_side();
     test_the_landing_leads_to_the_playroom_and_back();
     test_up_in_front_of_the_bedroom_door_goes_in_and_up_again_comes_out();
-    test_a_game_that_is_not_in_a_room_is_not_moved();
+    test_a_level_can_be_left_for_a_room_and_a_bad_room_changes_nothing();
+    test_up_in_front_of_the_open_half_of_the_kitchen_door_goes_out_to_the_forest();
+    test_walking_out_of_the_far_left_of_the_forest_comes_back_into_the_kitchen();
+    test_a_level_without_a_door_to_the_house_leads_nowhere();
+    test_the_observers_follow_him_out_of_the_house_and_back();
+    test_a_stage_that_cannot_be_built_leaves_him_in_the_kitchen();
     test_nothing_happens_without_a_walk_a_game_or_an_input();
     test_a_room_that_cannot_be_built_leaves_him_where_he_was();
 }

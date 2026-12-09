@@ -2,14 +2,18 @@
 
 #include <math.h>
 #include <stddef.h>
+#include <string.h>
 
 #include "core/config.h"
 #include "core/mathutil.h"
+#include "core/rng.h"
 #include "core/tuning.h"
 #include "world/game_player.h"
 #include "world/room_bedroom.h"
+#include "world/room_kitchen.h"
 #include "world/room_upper_staircase.h"
 #include "world/roompiece.h"
+#include "world/stage.h"
 
 /* Both sides glue on the ground floor (see the header); the upstairs links go out of one side into the other. */
 #define FLOOR HOUSEWALK_FLOOR_FEET_Y
@@ -27,8 +31,11 @@ static const HouseExit k_exits[] = {
 };
 
 static const HouseDoor k_doors[] = {
-    { HOUSE_UPPER_STAIRCASE, UPPER_STAIRCASE_KIND_DOORWAY, HOUSE_BEDROOM,         -1 },
-    { HOUSE_BEDROOM,         BEDROOM_DOORWAY,              HOUSE_UPPER_STAIRCASE, UPPER_STAIRCASE_KIND_DOORWAY },
+    { .from = HOUSE_UPPER_STAIRCASE, .kind = UPPER_STAIRCASE_KIND_DOORWAY, .to = HOUSE_BEDROOM, .to_kind = -1 },
+    { .from = HOUSE_BEDROOM, .kind = BEDROOM_DOORWAY, .to = HOUSE_UPPER_STAIRCASE, .to_kind = UPPER_STAIRCASE_KIND_DOORWAY },
+    /* the kitchen's sliding door, in front of its open half (only), out to the first stage; its left edge leads back here */
+    { .from = HOUSE_KITCHEN, .kind = KITCHEN_SLIDER, .trim_left = KITCHEN_SLIDER_OPEN_FROM,
+      .trim_right = KITCHEN_SLIDER_W - KITCHEN_SLIDER_OPEN_TO, .to_stage = "frozen-forest" },
 };
 
 #define COUNT(a) ((int)(sizeof (a) / sizeof (a)[0]))
@@ -49,24 +56,36 @@ const HouseDoor *housewalk_doors(int *count)
     return k_doors;
 }
 
-void housewalk_init(HouseWalk *walk)
+void housewalk_init(HouseWalk *walk, uint32_t seed)
 {
     if (walk == NULL) {
         return;
     }
-    *walk = (HouseWalk){ .phase = HOUSEWALK_PHASE_WALK, .disarm = -1, .armed_left = true, .armed_right = true, .armed_up = true };
+    *walk = (HouseWalk){ .phase = HOUSEWALK_PHASE_WALK, .disarm = -1, .armed_left = true, .armed_right = true, .armed_up = true,
+                         .seed = seed };
 }
 
-/* Starts the fade to `to`, his feet there at `feet`; `by_door`: it is a door he takes; `disarm`: the side to hold back on arrival (-1: none). */
-static void leave(HouseWalk *walk, HouseRoom to, Vec2 feet, Facing facing, bool by_door, int disarm)
+/* Where a way out leads: a room (his feet at `feet`, looking `facing`) or a stage; and what to hold back on arrival. */
+typedef struct Way {
+    HouseRoom room;
+    const Stage *stage;     /* not NULL: a stage, and the rest is not used */
+    Vec2 feet;
+    Facing facing;
+    bool by_door;           /* it is a door he takes */
+    int disarm;             /* the side to hold back on arrival (-1: none) */
+} Way;
+
+/* Starts the fade to that way. */
+static void leave(HouseWalk *walk, const Way *way)
 {
-    walk->by_door = by_door;
-    walk->disarm = disarm;
+    walk->by_door = way->by_door;
+    walk->disarm = way->disarm;
     walk->phase = HOUSEWALK_PHASE_OUT;
     walk->timer = 0.0f;
-    walk->to = to;
-    walk->feet = feet;
-    walk->facing = facing;
+    walk->to = way->room;
+    walk->to_stage = way->stage;
+    walk->feet = way->feet;
+    walk->facing = way->facing;
 }
 
 static bool level_matches(HouseLevel level, const Game *game)
@@ -88,11 +107,17 @@ static const RoomPiece *doorway_of(HouseRoom room, int kind)
     return &pieces[i];
 }
 
-/* Is the game's player in front of the doorway (the middle of his body between its jambs)? */
-static bool in_front_of(const Game *game, const RoomPiece *doorway)
+/* Is the game's player in front of the way through the door (the middle of his body between its jambs)? */
+static bool in_front_of(const Game *game, const HouseDoor *door, const RoomPiece *doorway)
 {
     const float x = game_player_center_x(game);
-    return x >= (float)doorway->x && x <= (float)(doorway->x + doorway->w);
+    return x >= (float)(doorway->x + door->trim_left) && x <= (float)(doorway->x + doorway->w - door->trim_right);
+}
+
+/* The middle of the way through the door, in the room. */
+static float door_middle(const HouseDoor *door, const RoomPiece *doorway)
+{
+    return (float)doorway->x + (float)(door->trim_left + doorway->w - door->trim_right) / 2.0f;
 }
 
 /* Up held at a door (and let go since the last one he came through): the way through it, or NULL. */
@@ -103,7 +128,7 @@ static const HouseDoor *door_at(const HouseWalk *walk, const Game *game, const I
     }
     for (int i = 0; i < COUNT(k_doors); i++) {
         const RoomPiece *doorway = doorway_of(k_doors[i].from, k_doors[i].kind);
-        if (k_doors[i].from == game->room && in_front_of(game, doorway)) {
+        if (k_doors[i].from == game->room && in_front_of(game, &k_doors[i], doorway)) {
             return &k_doors[i];
         }
     }
@@ -151,11 +176,56 @@ static Vec2 side_arrival(const HouseExit *exit)
     return (Vec2){ x, exit->feet_y };
 }
 
+/* The stage of a door that leads out to one. */
+static const Stage *stage_of(const HouseDoor *door)
+{
+    const StageList list = stage_list();
+    return stage_at(&list, stage_find(&list, door->to_stage));
+}
+
+/* The way through a door: out to its stage, or into its room. */
+static Way way_through(const HouseDoor *door)
+{
+    if (door->to_stage != NULL) {
+        return (Way){ .stage = stage_of(door), .by_door = true, .disarm = -1 };
+    }
+    return (Way){ .room = door->to, .feet = door_arrival(door), .facing = FACING_RIGHT, .by_door = true, .disarm = -1 };
+}
+
+/* The door that leads out to the stage he is in (NULL: there is none, or it is not a stage). */
+static const HouseDoor *door_to_stage_of(const Game *game)
+{
+    for (int i = 0; game->stage != NULL && i < COUNT(k_doors); i++) {
+        if (k_doors[i].to_stage != NULL && strcmp(k_doors[i].to_stage, game->stage->key) == 0) {
+            return &k_doors[i];
+        }
+    }
+    return NULL;
+}
+
+/* In a stage he came out to: its far left leads back to the house, in front of the door he went out by, looking into the room. */
+static void walk_in_a_stage(HouseWalk *walk, const Game *game, const Input *input)
+{
+    const HouseDoor *door = door_to_stage_of(game);
+    HouseSide side;
+    if (door == NULL || !leaning_on_wall(game, input, &side) || side != HOUSE_SIDE_LEFT || !walk->armed_left) {
+        return;
+    }
+    const RoomPiece *doorway = doorway_of(door->from, door->kind);
+    leave(walk, &(Way){ .room = door->from, .feet = { door_middle(door, doorway), HOUSEWALK_FLOOR_FEET_Y },
+                        .facing = FACING_LEFT, .by_door = true, .disarm = -1 });
+}
+
 static void walk_about(HouseWalk *walk, const Game *game, const Input *input)
 {
+    if (!game->indoors) {
+        walk_in_a_stage(walk, game, input);
+        return;
+    }
     const HouseDoor *door = door_at(walk, game, input);
     if (door != NULL) {
-        leave(walk, door->to, door_arrival(door), FACING_RIGHT, true, -1);
+        const Way way = way_through(door);
+        leave(walk, &way);
         return;
     }
     HouseSide side;
@@ -164,9 +234,9 @@ static void walk_about(HouseWalk *walk, const Game *game, const Input *input)
     }
     for (int i = 0; i < COUNT(k_exits); i++) {
         if (k_exits[i].from == game->room && k_exits[i].side == side && level_matches(k_exits[i].level, game)) {
-            leave(walk, k_exits[i].to, side_arrival(&k_exits[i]),
-                  k_exits[i].enter == HOUSE_SIDE_LEFT ? FACING_RIGHT : FACING_LEFT, false,
-                  k_exits[i].enter == side ? (int)side : -1);          /* the same side he left by: wait for the key to be let go */
+            leave(walk, &(Way){ .room = k_exits[i].to, .feet = side_arrival(&k_exits[i]),
+                                .facing = k_exits[i].enter == HOUSE_SIDE_LEFT ? FACING_RIGHT : FACING_LEFT,
+                                .disarm = k_exits[i].enter == side ? (int)side : -1 });   /* the same side he left by: wait for the key to be let go */
             return;
         }
     }
@@ -190,7 +260,9 @@ bool housewalk_update(HouseWalk *walk, Game *game, const Input *input)
         walk->timer += TICK_DT;
         if (walk->timer >= HOUSEWALK_FADE_SECONDS) {
             /* If the room cannot be built he stays where he is: back to playing. */
-            swapped = game_enter_room(game, walk->to, walk->feet, walk->facing);
+            swapped = walk->to_stage != NULL
+                          ? game_enter_stage(game, walk->to_stage, rng_hash(walk->seed + (uint32_t)game->room_entries * 0x9e3779b9u))
+                          : game_enter_room(game, walk->to, walk->feet, walk->facing);
             walk->phase = swapped ? HOUSEWALK_PHASE_IN : HOUSEWALK_PHASE_WALK;
             walk->timer = 0.0f;
             if (swapped) {                  /* (a refused room guards nothing: he is leaning on the wall still, and tries again) */

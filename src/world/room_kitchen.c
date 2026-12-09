@@ -58,7 +58,7 @@ static const RoomPiece k_pieces[] = {
     LIGHT(0), LIGHT(1), LIGHT(2),
     ROOM_PLAIN(KITCHEN_UPPER, 0, 24, 400, 80, 0),               /* the wall cabinets: one unbroken run, edge to pantry */
     ROOM_PLAIN(KITCHEN_PANTRY, 400, 24, 48, 168, 0),            /* the tall cabinet at the end of the run, behind the tower */
-    ROOM_PLAIN(KITCHEN_SLIDER, 492, 89, 144, 103, 0),
+    ROOM_PLAIN(KITCHEN_SLIDER, 492, 89, KITCHEN_SLIDER_W, 103, 0),
     ROOM_SHRUNK(ROOM_PLATE, 472, 130, 6, 9, 0, 9, 14),          /* the light switch beside the door */
     ROOM_PLAIN(KITCHEN_MAT, 496, FLOOR_Y + 6, 136, 12, 0),
     ROOM_PLAIN(ROOM_SHADOW, 0, FLOOR_Y, 448, 6, 0),             /* the cabinets */

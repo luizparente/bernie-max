@@ -52,9 +52,10 @@ void fx_update(Fx *fx, const Game *game)
 {
     fx->time += TICK_DT;
 
-    /* A death or a new level is a cut: leave nothing hanging in mid-air. */
+    /* A death, a new level, or coming into another room or stage is a cut: leave nothing hanging in mid-air. */
     if (!fx->seen || game->deaths != fx->last_deaths ||
-        game->levels_completed != fx->last_levels) {
+        game->levels_completed != fx->last_levels ||
+        game->room_entries != fx->last_room_entries) {
         memset(fx->particles, 0, sizeof fx->particles);
         memset(fx->last_projectile, 0, sizeof fx->last_projectile);
         memset(fx->trail_ticks, 0, sizeof fx->trail_ticks);
@@ -75,6 +76,7 @@ void fx_update(Fx *fx, const Game *game)
         fx->last_walk_distance = game->player.walk_distance;
         fx->last_deaths = game->deaths;
         fx->last_levels = game->levels_completed;
+        fx->last_room_entries = game->room_entries;
         fx->seen = true;
     }
 

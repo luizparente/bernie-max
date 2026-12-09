@@ -5,7 +5,7 @@ description: Recreate or change an indoor place (a room of the user's house, a h
 
 # Interior design for Bernie Max (rooms of the house)
 
-The first stage is the user's real home recreated room by room from their photos (`~/Downloads/IMG_47xx.jpeg`; the mapping photo -> room is in the README "The house"). Rooms: living-room, staircase, upper-staircase, bedroom, playroom, kitchen, linked by `--room all` (`world/housewalk.c`). Rooms are **fixed hand-made scenes: no randomness, ever** (user, 2026-12-07).
+The first stage is the user's real home recreated room by room from their photos (`~/Downloads/IMG_47xx.jpeg`; the mapping photo -> room is in the README "The house"). Rooms: living-room, staircase, upper-staircase, bedroom, playroom, kitchen, linked into one house by `make stage STAGE=house` (`--stage house`, `world/housewalk.c`; a new game starts there, in the playroom). Rooms are **fixed hand-made scenes: no randomness, ever** (user, 2026-12-07).
 
 ## How to read a photo
 
@@ -30,6 +30,16 @@ A room is data: `src/world/room_<name>.c` (ASCII solids: '#' floor, 'B' furnitur
 - **Closing the gaps**: "bring everything closer", "no gap between the cabinets": the user counts walking and bare wall as defects; check neighbours' spacing (a few px to ~16 px) and that an end has only a short bit of wall.
 - Doorways that lead somewhere are links (`housewalk.c` tables: sides and doors), not decor; a door the user says "doesn't exist" has no link.
 
+## Linking places: the one transition (2026-12-08, the user: "we'll use that one transition throughout the whole game")
+
+Every move between two places is `world/housewalk.c`: the screen fades out to black in a Bayer-dithered fade (`HOUSEWALK_FADE_SECONDS`, `render/draw_transition.c`), the next place is built (`game_enter_room` / `game_enter_stage`, `game_enter.c`), it fades back in, with `SOUND_ROOM_SHIFT`, and money/cane/boomerang go along (`Carry`). **Never write another fade or another way to change place**: add a row.
+- a **side** of a room: a row of `k_exits` (which side leads where, the side he appears on, the height of his feet);
+- a **door**: a row of `k_doors` (Up in front of the doorway piece; `trim_left`/`trim_right` when only part of the piece is the way through, like the kitchen's open leaf, with its pixel numbers as shared `#define`s that the painter `_Static_assert`s);
+- a **stage**: a door with `to_stage` (a key of `world/stage.c`); the same row is the way back (the stage's far left leads to that door, in front of it, looking into the room). A level cannot be told apart from a room by `game->room` (0 is a real room): use `game->indoors`/`game->stage`.
+- Entering a place is a **cut** for the observers (`fx_update`, `sfx_update` resync on `room_entries`), or the old place's canes and penguins make a burst of ghost sounds: a new kind of place must not skip this.
+- Keys held through the fade count; only a link that arrives on the side he left by, and coming out of a door with Up held, wait for a release. State every entry side in the report: they are the user's wiring, and the upstairs ones were a judgement call.
+- Test it as the bot does: `tests/test_housewalk.c` (walks the links), `tests/sdl/test_sdl.c` (the whole flow with the harness steps `STEP_ENTER_ROOM` / `STEP_PLACE`).
+
 ## Checking (never say "looks great" unseen)
 
-`make room ROOM=<key>` to play (ROOM=all for the house); `SDL_VIDEODRIVER=dummy ./build/render-shots build/room room [KEY]` -> `3x_<room>_*.bmp` (pano at 2x, then Bernie at each view) -> PNG with PIL (`python3 -I`) and look, zoomed. Look at: each new piece in context, Bernie in front of/behind each overlap pair, both ends of the room, the route. Sounds/feel of play cannot be verified by Claude: say so.
+`make stage STAGE=house` to play the whole house (rooms are no longer started alone; `render-shots` still takes a room key to look at one); `SDL_VIDEODRIVER=dummy ./build/render-shots build/room room [KEY]` -> `3x_<room>_*.bmp` (pano at 2x, then Bernie at each view) -> PNG with PIL (`python3 -I`) and look, zoomed. Look at: each new piece in context, Bernie in front of/behind each overlap pair, both ends of the room, the route. Sounds/feel of play cannot be verified by Claude: say so.

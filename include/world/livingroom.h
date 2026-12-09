@@ -17,7 +17,7 @@
  * (tests/test_livingroom.c checks that the sofa, the table and the chairs are painted where
  * the solid blocks are).
  *
- * For now the room is the whole game (`--living-room`); where in the game it finally
+ * It is one room of the house (`--stage house`, housewalk.h); where in the game it finally
  * belongs is still to be decided, which is why nothing else knows about it yet but the Game
  * (`living_room`) that tells the renderer what to draw.
  */

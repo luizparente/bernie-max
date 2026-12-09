@@ -73,6 +73,7 @@ make shots                               # then LOOK: see `verify-visuals`
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 4 build/bernie-max   # starts without crashing
 ```
 
+A new **stage** (a `stage.c` row built, `coming_soon` dropped) is tried with `make stage STAGE=<its key>` (`--stage KEY`: no menu, no map; `house` is the house of the first game), and gets its key in the SDL tests' list of stages; stage keys are kebab-case ids (`frozen-forest`) and never change once shipped.
 Add shots for the new thing (a sheet of its states, an in-level scene, each overlap/draw-order
 pair). Levels/placement changes: `make dump SEED=.. DIFFICULTY=..` before/after.
 

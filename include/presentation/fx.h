@@ -138,6 +138,7 @@ typedef struct Fx {
     float goal_timer;
     int last_deaths;
     int last_levels;
+    int last_room_entries;              /* a rise is a cut too: another room or stage */
     ProjectileState last_projectile[2 * MAX_PROJECTILES];   /* Bernie's, then the snowmen's */
     bool cane_standing[MAX_CANES];      /* which canes stood last tick */
     int8_t penguin_state[MAX_PENGUINS];    /* each penguin's PenguinState last tick, -1 if none */

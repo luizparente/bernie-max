@@ -68,16 +68,22 @@ The boomerang sits beside a snowman. Canes, trees and penguins are on the ground
 | tile art | `src/render/sprite_tiles.c`, `include/presentation/tilestyle.h` |
 | level tests | `tests/test_levelgen.c`, `tests/test_tree.c`, `tests/test_levels.c` |
 
+## Stages and their keys (2026-12-08)
+
+Each generated level family is a **stage** with a kebab-case key in `world/stage.c` (the first is `frozen-forest`; the same naming for all the stages to come).
+`make stage STAGE=<key>` plays only that stage (a new random level of it), to test it as it is built. In the game the first stage is reached through the
+kitchen door of the house and its far left leads back (`housewalk.c`); a new stage's way in is a door or a map node, decided with the user.
+
 ## The house (hand-made rooms): see the `interior-design` skill
 
-The rooms, their pieces, scale, one-way platforms, narrow rooms, the foreground layer and the `--room all` links are covered there; the paragraph
+The rooms, their pieces, scale, one-way platforms, narrow rooms, the foreground layer and the `--stage house` links are covered there; the paragraph
 below is the first room, kept for its history.
 
 ## The living room (hand-made, 2026-12-07, design in progress)
 
 Not generated: `world/livingroom.c` holds the solid blocks (ASCII) and `k_pieces`, the list of what stands where (pixels, back to front);
 `render/room_art.c` paints every piece with its own `room_<thing>.c` painter into one 1024x224 texture; `draw_room.c` shows it and blinks
-the lights. Use `--living-room` / `make room` to start in it. The look is a flat platformer view of the user's real room (two photos), in the
+the lights. It is one room of the house: `make stage STAGE=house`. The look is a flat platformer view of the user's real room (two photos), in the
 game's style; Bernie is toy-sized, so furniture is platforms (tile-aligned: a seat 2 tiles up, the table 4 up). Keep the art and the blocks in
 agreement (`tests/test_livingroom.c`), keep the walk from the window to the door possible for a bot that only runs and jumps, and look at
 `35_room_*` after every change (`SDL_VIDEODRIVER=dummy ./build/render-shots build/room room`).

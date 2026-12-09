@@ -16,6 +16,12 @@
 
 #define ROOM_KITCHEN_COLS 41         /* 656 px: the cabinets at the left edge, the door and about 20 px of wall */
 
+/* The sliding door (the KITCHEN_SLIDER piece) and its open half, the way out to the snow: Up in front of the open half leads
+ * to frozen-forest (housewalk.c), and the painter paints the night there. Pixels from the left of the piece. */
+#define KITCHEN_SLIDER_W 144
+#define KITCHEN_SLIDER_OPEN_FROM 96
+#define KITCHEN_SLIDER_OPEN_TO 140
+
 typedef enum KitchenKind {
     KITCHEN_WALL = ROOM_KIND_KITCHEN,   /* the painted wall, the white ceiling and the skirting board */
     KITCHEN_FLOOR,                      /* the large grey marble-look tiles */

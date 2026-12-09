@@ -377,6 +377,26 @@ static void test_a_death_clears_the_air(void)
     game_free(&game);
 }
 
+static void test_coming_into_another_place_clears_the_air_too(void)
+{
+    const LevelParams params = level_params_for_difficulty(0.5f);
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init(&game, VIEW_W, 5, &params));
+    fx_init(&fx, VIEW_W, 8);
+    step(&game, &fx, &input, 0, 5);
+    CHECK(debris_burst_tile(&game.debris, 4, 4, TILE_PRESENT) > 0);
+    fx_update(&fx, &game);
+    CHECK(fx_particle_count(&fx) > 0);
+
+    const StageList stages = stage_list();
+    CHECK(game_enter_stage(&game, stage_at(&stages, 0), 9u));      /* out of a level into a stage, as out of the house */
+    fx_update(&fx, &game);
+    CHECK(fx_particle_count(&fx) == 0);
+    game_free(&game);
+}
+
 static void test_a_shooting_star_comes_and_goes(void)
 {
     Game game;
@@ -1038,6 +1058,7 @@ void test_fx(void)
     test_a_new_coin_throws_glitter_and_a_bounce_a_glint();
     test_the_counter_never_reads_more_than_he_has();
     test_a_death_clears_the_air();
+    test_coming_into_another_place_clears_the_air_too();
     test_a_shooting_star_comes_and_goes();
     test_the_pool_never_overflows();
     test_same_seed_same_effects();

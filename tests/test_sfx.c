@@ -766,8 +766,27 @@ static void test_coming_into_another_room_is_heard_once(void)
     game_free(&game);
 }
 
+static void test_coming_into_a_stage_is_a_cut_and_not_a_pile_of_pickups(void)
+{
+    const StageList stages = stage_list();
+    const Stage *forest = stage_at(&stages, 0);
+    Game game;
+    Sfx sfx;
+    CHECK(game_init_stage(&game, 480, forest, 12u));
+    sfx_init(&sfx, 2);
+    sfx_update(&sfx, &game);                            /* he has been listening to the forest: its canes, penguins, presents */
+    CHECK(game_enter_room(&game, HOUSE_KITCHEN, (Vec2){ 100.0f, 192.0f }, FACING_RIGHT));
+    sfx_update(&sfx, &game);
+    CHECK(sfx.count == 1 && heard(&sfx, SOUND_ROOM_SHIFT) == 1);        /* the room's one sound, nothing of the forest left behind */
+    CHECK(game_enter_stage(&game, forest, 13u));
+    sfx_update(&sfx, &game);
+    CHECK(sfx.count == 1 && heard(&sfx, SOUND_ROOM_SHIFT) == 1);        /* and nothing of the other forest's standing things */
+    game_free(&game);
+}
+
 void test_sfx(void)
 {
+    test_coming_into_a_stage_is_a_cut_and_not_a_pile_of_pickups();
     test_coming_into_another_room_is_heard_once();
     test_a_quiet_game_makes_no_sound();
     test_each_number_of_the_countdown_bleeps();

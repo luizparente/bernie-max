@@ -18,6 +18,7 @@ description: Design menus, the pause menu, the title logo, the HUD, bitmap fonts
   Subtitle "AND THE RESCUE OF SANTA CLAUS" in the 5x7 font sheared (`TextStyle.slant`), gold chrome, climbing slightly right.
 - **Pause menu** (`ui/pause`): Esc → CONTINUE / MAIN MENU over the dimmed frozen game; game/fx not advanced, boomerang whirr
   silenced, music continues; Esc again = Continue; closing the window quits.
+- **Screen transitions between places** (room/room, house/stage, every stage to come) are ONE thing: the dithered fade in `world/housewalk.c` + `render/draw_transition.c` (see `interior-design`, "Linking places"); the plain `render_fade` is only for a game starting and a stage cleared. Do not add a third.
 - **How to play** page (controls), fade overlay (`render_fade`), main loop menu → game → (Main menu) → menu in `src/main.c`
   (`--no-menu` skips; new game after Main menu gets a fresh seed unless `--seed`).
 - **HUD** (`ui/hud`): "$ amount" top-right (`HUD_SCALE` 1.0, swell `HUD_SWELL` 1.5 as coins land), respawn countdown digits

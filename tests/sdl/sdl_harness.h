@@ -79,7 +79,9 @@ typedef enum StepKind {
     STEP_TELEPORT,      /* Bernie is put at the goal pole of the level he is in */
     STEP_GIVE_MONEY,    /* arg: dollars he finds in the level he is in */
     STEP_GIVE_CANE,     /* a worn cane (3 hits left) is put in his hand */
-    STEP_GIVE_BOOMERANG /* the golden boomerang is put in his hand, in the air */
+    STEP_GIVE_BOOMERANG,/* the golden boomerang is put in his hand, in the air */
+    STEP_ENTER_ROOM,    /* arg: a HouseRoom: he is taken into that room of the house (the fade is skipped), at its left */
+    STEP_PLACE          /* arg: x: his feet are put on the floor of the room he is in, at that x */
 } StepKind;
 
 typedef struct Step {

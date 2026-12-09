@@ -33,6 +33,8 @@
 #include "world/house.h"
 #include "world/tilemap.h"
 
+struct Stage;
+
 typedef struct Game {
     TileMap map;
     CaneField canes;            /* candy canes still standing in the snow */
@@ -63,6 +65,7 @@ typedef struct Game {
     int deaths;                 /* falls into pits, over the whole game */
     int levels_completed;
     bool single_stage;          /* one stage of the map: the goal ends the game */
+    const struct Stage *stage;  /* which one (NULL when it is not a stage: the endless run, the test room, a room of the house) */
     int clear_ticks;            /* 0 while playing; counts up from the goal pole */
 
     int respawn_ticks;          /* ticks left of the wait after a fall; 0 = playing */
@@ -86,7 +89,6 @@ bool game_init(Game *game, int view_w, uint32_t seed,
  * reports). When Bernie reaches the pole the game finishes (clear_ticks starts to
  * count) instead of building another level.
  */
-struct Stage;
 bool game_init_stage(Game *game, int view_w, const struct Stage *stage,
                      uint32_t seed);
 
@@ -104,12 +106,20 @@ bool game_init_test_room(Game *game, int view_w);
 bool game_init_room(Game *game, int view_w, HouseRoom room);
 
 /*
- * Moves a game that is in a room of the house into another one (housewalk.h): the room is built afresh and
+ * Moves a game (in a room of the house, or in a stage) into a room of the house (housewalk.h): the room is built afresh and
  * he stands in it with his feet at `feet`, looking `facing`; his money and what is in his hand come along
  * (carry.h), everything else of the room he left stays there. False (and nothing changes) when `game` is
- * NULL or not in a room, or when the room cannot be built.
+ * NULL, or when the room cannot be built.
  */
 bool game_enter_room(Game *game, HouseRoom room, Vec2 feet, Facing facing);
+
+/*
+ * Moves a game (a room of the house, or another stage) into `stage` (stage.h), a level built afresh from `seed` with
+ * Bernie at its start: what he carries stays (carry.h), and `room_entries` counts it, so the same sound and fade
+ * as between two rooms are used for it. False (and nothing changes) when `game` or `stage` is NULL or the level
+ * cannot be built.
+ */
+bool game_enter_stage(Game *game, const struct Stage *stage, uint32_t seed);
 
 /* Puts Bernie's feet at `feet`, looking `facing`, still, and the camera on him: where he starts, and respawns, from now on. */
 void game_place_player(Game *game, Vec2 feet, Facing facing);

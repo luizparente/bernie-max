@@ -368,6 +368,8 @@ static int g_teleport;
 static int g_give_money;            /* what a STEP_GIVE_* will put in his pockets or hand, next tick */
 static int g_give_cane;
 static int g_give_boomerang;
+static int g_enter_room;            /* a room to be taken into, plus one (0: none) */
+static int g_place_x = -1;          /* where his feet are to be put (-1: nowhere) */
 
 #define CARRY_LOG_MAX 16
 static Carry g_carry_log[CARRY_LOG_MAX];
@@ -384,6 +386,8 @@ void script_set(const Step *steps, int count, int limit)
     g_release_at = -1;
     g_teleport = 0;
     g_give_money = g_give_cane = g_give_boomerang = 0;
+    g_enter_room = 0;
+    g_place_x = -1;
     g_carry_count = 0;
     g_size_calls = 0;
     memset(g_keys, 0, sizeof g_keys);
@@ -466,6 +470,12 @@ void __wrap_SDL_RenderPresent(SDL_Renderer *renderer)
         case STEP_GIVE_BOOMERANG:
             g_give_boomerang = 1;
             break;
+        case STEP_ENTER_ROOM:
+            g_enter_room = step->arg + 1;
+            break;
+        case STEP_PLACE:
+            g_place_x = step->arg;
+            break;
         }
     }
     if (g_limit > 0 && g_frame >= g_limit) {
@@ -483,6 +493,14 @@ void __wrap_game_update(Game *game, const Input *input)
                                         (float)(game->goal_row * TILE_SIZE) -
                                         game->player.body.size.y };
         game->player.body.vel = (Vec2){ 0.0f, 0.0f };
+    }
+    if (g_enter_room > 0) {
+        (void)game_enter_room(game, (HouseRoom)(g_enter_room - 1), (Vec2){ 40.0f, 192.0f }, FACING_RIGHT);
+        g_enter_room = 0;
+    }
+    if (g_place_x >= 0) {
+        game_place_player(game, (Vec2){ (float)g_place_x, 192.0f }, FACING_RIGHT);
+        g_place_x = -1;
     }
     game->money += g_give_money;
     g_give_money = 0;

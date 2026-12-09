@@ -89,6 +89,7 @@ bool game_init_stage(Game *game, int view_w, const Stage *stage, uint32_t seed)
         return false;
     }
     game->single_stage = true;
+    game->stage = stage;
     return true;
 }
 

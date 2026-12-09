@@ -53,6 +53,27 @@ static int play_for(int frames, int argc, const char *const *args)
     return play(quit, 1, frames + 600, argc, args);
 }
 
+static void write_save_file(const char *text);
+
+/* A save that has the first stage cleared: START GAME opens the map, not the house of a new game. */
+static void give_progress(void)
+{
+    write_save_file("{ \"world_map\": true, \"progress\": { \"cleared\": [\"frozen-forest\"] } }");
+}
+
+/* Does the save file say this stage is cleared? */
+static int save_says_cleared(const char *key)
+{
+    FILE *file = fopen(save_file_path(), "r");
+    char text[2048] = { 0 };
+    if (file != NULL) {
+        (void)fread(text, 1, sizeof text - 1, file);
+        fclose(file);
+    }
+    const char *cleared = strstr(text, "\"cleared\"");
+    return cleared != NULL && strstr(cleared, key) != NULL;
+}
+
 /* ---- The command line -------------------------------------------------------------------------- */
 
 static void test_the_command_line(void)
@@ -104,9 +125,9 @@ static void test_a_level_is_played(void)
     silence_audio(0);
 }
 
-/* ---- The living room ---------------------------------------------------------------------------- */
+/* ---- The house and the stages ---------------------------------------------------------------------- */
 
-static void test_the_living_room_is_played(void)
+static void test_the_house_is_played(void)
 {
     fault_reset();
     silence_audio(1);
@@ -117,36 +138,111 @@ static void test_the_living_room_is_played(void)
         { 200, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
         { 220, STEP_ESCAPE, 0 },                    /* pause: CONTINUE and MAIN MENU, no map */
         { 240, STEP_TAP, SDL_SCANCODE_DOWN },
-        { 250, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAIN MENU: the start menu, after the room */
+        { 250, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAIN MENU: the start menu, after the house */
         { 400, STEP_QUIT, 0 },
     };
-    const char *const args[] = { "--living-room" };
-    CHECK(play(steps, COUNT(steps), 1500, 1, args) == EXIT_SUCCESS);
+    const char *const house[] = { "--stage", "house" };
+    CHECK(play(steps, COUNT(steps), 1500, 2, house) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
-    /* a room that cannot be built: no game, a failure */
+    /* a house that cannot be built: no game, a failure */
     fault_reset();
     fault_arm_always(FAULT_GAME_INIT_ROOM, 0);
-    CHECK(play_for(10, 1, args) == EXIT_FAILURE);
+    CHECK(play_for(10, 2, house) == EXIT_FAILURE);
     CHECK(fault_fired(FAULT_GAME_INIT_ROOM));
     fault_reset();
 
-    /* --room KEY: any room of the house (played for a moment); a key that is none is refused, as is no key */
-    for (int room = 0; room < HOUSE_ROOM_COUNT; room++) {
-        const char *const by_key[] = { "--room", house_room((HouseRoom)room)->key };
-        CHECK(play_for(10, 2, by_key) == EXIT_SUCCESS);
-    }
-    /* --room all: the rooms linked; played for a moment, walking at the first wall */
-    const Step walk_right[] = {
-        { 5, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
-        { 90, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
-        { 100, STEP_QUIT, 0 },
+    /* walking at the first wall of the playroom: it leads on, into the landing, and the fade is drawn */
+    const Step walk_left[] = {
+        { 5, STEP_KEY_DOWN, SDL_SCANCODE_LEFT },
+        { 400, STEP_KEY_UP, SDL_SCANCODE_LEFT },
+        { 410, STEP_QUIT, 0 },
     };
-    const char *const all[] = { "--room", "all" };
-    CHECK(play(walk_right, COUNT(walk_right), 400, 2, all) == EXIT_SUCCESS);
+    CHECK(play(walk_left, COUNT(walk_left), 800, 2, house) == EXIT_SUCCESS);
     CHECK(!script_overran());
-    CHECK(play_for(10, 2, (const char *const[]){ "--room", "the-garage" }) == EXIT_FAILURE);
-    CHECK(play_for(10, 1, (const char *const[]){ "--room" }) == EXIT_FAILURE);
+    silence_audio(0);
+}
+
+static void test_a_stage_is_played_alone_to_test_it(void)
+{
+    fault_reset();
+    silence_audio(1);
+    const char *const forest[] = { "--stage", "frozen-forest" };
+    const Step won[] = {
+        { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 60, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 100, STEP_TELEPORT, 0 },                  /* the goal: the stage is won, and the menu follows */
+        { 900, STEP_QUIT, 0 },
+    };
+    CHECK(play(won, COUNT(won), 2500, 2, forest) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    const Step menu[] = {
+        { 40, STEP_ESCAPE, 0 },
+        { 60, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 70, STEP_TAP, SDL_SCANCODE_RETURN },      /* MAIN MENU */
+        { 200, STEP_QUIT, 0 },
+    };
+    CHECK(play(menu, COUNT(menu), 800, 2, forest) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
+    /* a stage that cannot be built: a failure */
+    fault_reset();
+    fault_arm_always(FAULT_GAME_INIT_STAGE, 0);
+    CHECK(play_for(10, 2, forest) == EXIT_FAILURE);
+    fault_reset();
+
+    /* no such stage, one not built yet, no stage at all */
+    CHECK(play_for(10, 2, (const char *const[]){ "--stage", "the-garage" }) == EXIT_FAILURE);
+    CHECK(play_for(10, 2, (const char *const[]){ "--stage", "crystal-cave" }) == EXIT_FAILURE);
+    CHECK(play_for(10, 1, (const char *const[]){ "--stage" }) == EXIT_FAILURE);
+    CHECK(play_for(10, 2, (const char *const[]){ "--room", "kitchen" }) == EXIT_FAILURE);    /* (the rooms are no longer started alone) */
+    silence_audio(0);
+}
+
+/* Up in front of the kitchen's open door, in the house of a new game, is the first stage; its far left is the kitchen again. */
+static void test_a_new_game_starts_in_the_house_and_its_kitchen_door_leads_to_the_forest(void)
+{
+    fault_reset();
+    silence_audio(1);
+    remove_save_file();
+    const char *const map[] = { "--map" };
+    const Step steps[] = {
+        { 30, STEP_TAP, SDL_SCANCODE_RETURN },      /* START GAME: no stage is cleared, so the house, in the playroom */
+        { 100, STEP_ENTER_ROOM, HOUSE_KITCHEN },    /* (the way there is walked in tests/test_housewalk.c) */
+        { 110, STEP_PLACE, 612 },                   /* in front of the open half of the sliding door */
+        { 120, STEP_KEY_DOWN, SDL_SCANCODE_UP },    /* the stage: the screen fades out and in */
+        { 130, STEP_KEY_UP, SDL_SCANCODE_UP },
+        { 200, STEP_KEY_DOWN, SDL_SCANCODE_LEFT },  /* to the far left of the forest: back in the kitchen */
+        { 250, STEP_KEY_UP, SDL_SCANCODE_LEFT },     /* (let go while the screen is dark: he comes out standing at the door) */
+        { 340, STEP_TAP, SDL_SCANCODE_UP },         /* the forest once more */
+        { 420, STEP_TELEPORT, 0 },                  /* its goal: cleared, and the map after it */
+        { 1500, STEP_ESCAPE, 0 },                   /* the map: back to the menu */
+        { 1600, STEP_QUIT, 0 },
+    };
+    CHECK(play(steps, COUNT(steps), 3500, 1, map) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    CHECK(save_says_cleared("frozen-forest"));                  /* kept at once */
+
+    /* a house that cannot be built at START GAME: a failure; and the pause menu in it has no map */
+    remove_save_file();
+    fault_reset();
+    fault_arm_always(FAULT_GAME_INIT_ROOM, 0);
+    CHECK(play(steps, 1, 300, 1, map) == EXIT_FAILURE);
+    fault_reset();
+    const Step pause[] = {
+        { 30, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 100, STEP_ESCAPE, 0 },
+        { 120, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 130, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAIN MENU */
+        { 250, STEP_QUIT, 0 },
+    };
+    CHECK(play(pause, COUNT(pause), 800, 1, map) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    CHECK(!save_says_cleared("frozen-forest"));                 /* nothing was won */
+
+    /* the window closed in the house of a new game */
+    CHECK(play_for(100, 1, map) == EXIT_SUCCESS);
+    remove_save_file();
     silence_audio(0);
 }
 
@@ -155,6 +251,7 @@ static void test_a_screen_without_vsync(void)
 {
     fault_reset();
     silence_audio(1);
+    give_progress();
     fault_arm(FAULT_CREATE_RENDERER, 0);
     const Step steps[] = {
         { 20, STEP_TAP, SDL_SCANCODE_RETURN },
@@ -207,7 +304,7 @@ static void test_the_map_and_a_stage_cleared(void)
 {
     fault_reset();
     silence_audio(1);
-    remove_save_file();
+    give_progress();
     const Step steps[] = {
         { 30, STEP_TAP, SDL_SCANCODE_RETURN },       /* START GAME -> the map */
         { 160, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },  /* walk a path */
@@ -239,7 +336,7 @@ static void test_money_and_what_he_holds_go_with_him_through_the_map(void)
 {
     fault_reset();
     silence_audio(1);
-    remove_save_file();
+    give_progress();
     const Step steps[] = {
         { 30, STEP_TAP, SDL_SCANCODE_RETURN },       /* START GAME -> the map */
         { 100, STEP_TAP, SDL_SCANCODE_RETURN },      /* the first stage: he has nothing */
@@ -326,6 +423,7 @@ static void test_each_picture_failing_in_turn(void)
         }
     }
     /* the menu's and the map's pictures too */
+    give_progress();
     const char *const with_map[] = { "--map" };
     for (int k = 0; k < COUNT(kinds); k++) {
         fault_reset();
@@ -359,6 +457,7 @@ static void test_what_fails_in_the_game_itself(void)
     CHECK(play_for(10, 1, (const char *const[]){ "--no-map" }) == EXIT_SUCCESS);
 
     /* the map or a stage that cannot be built: back to the menu / the map */
+    give_progress();
     const char *const map[] = { "--map" };
     const Step to_map[] = { { 20, STEP_TAP, SDL_SCANCODE_RETURN }, { 400, STEP_QUIT, 0 } };
     const Fault map_faults[] = { FAULT_WORLD_GET, FAULT_WORLDMAP_ART, FAULT_WORLDMAP_INIT };
@@ -432,18 +531,27 @@ static void test_the_save_file_beside_the_game(void)
     CHECK(play_for(40, 1, (const char *const[]){ "--no-menu" }) == EXIT_SUCCESS);
 
     /* a stage cleared is kept; when it cannot be kept the game says so and goes on */
-    remove_save_file();
+    give_progress();
     fault_reset();
     CHECK(play(cleared, COUNT(cleared), 3000, 1, map) == EXIT_SUCCESS);
-    remove_save_file();
+    give_progress();
     fault_reset();
     fault_arm_always(FAULT_SAVE_STORE, 0);
     CHECK(play(cleared, COUNT(cleared), 3000, 1, map) == EXIT_SUCCESS);
 
-    /* nowhere to keep it at all */
+    /* nowhere to keep it at all (so nothing is cleared yet: the first stage is won from the house) */
+    const Step from_the_house[] = {
+        { 20, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 100, STEP_ENTER_ROOM, HOUSE_KITCHEN },
+        { 110, STEP_PLACE, 612 },
+        { 120, STEP_KEY_DOWN, SDL_SCANCODE_UP },
+        { 130, STEP_KEY_UP, SDL_SCANCODE_UP },
+        { 250, STEP_TELEPORT, 0 },
+        { 1200, STEP_QUIT, 0 },
+    };
     fault_reset();
     fault_arm_always(FAULT_BASE_PATH, 0);
-    CHECK(play(cleared, COUNT(cleared), 3000, 1, map) == EXIT_SUCCESS);
+    CHECK(play(from_the_house, COUNT(from_the_house), 3000, 1, map) == EXIT_SUCCESS);
     CHECK(fault_fired(FAULT_BASE_PATH));
     fault_reset();
     remove_save_file();
@@ -606,7 +714,9 @@ int main(void)
     setenv("SDL_AUDIODRIVER", "dummy", 1);
     RUN(test_the_command_line);
     RUN(test_a_level_is_played);
-    RUN(test_the_living_room_is_played);
+    RUN(test_the_house_is_played);
+    RUN(test_a_stage_is_played_alone_to_test_it);
+    RUN(test_a_new_game_starts_in_the_house_and_its_kitchen_door_leads_to_the_forest);
     RUN(test_a_screen_without_vsync);
     RUN(test_the_menu_and_the_pause_menu);
     RUN(test_the_map_and_a_stage_cleared);

@@ -13,7 +13,7 @@ mechanic; this file is the working agreement. Skills for each repeatable task ar
 make                      build (build/bernie-max) then THE GATE: fails unless all unit tests pass and `make coverage`
                           is at 100% (~5 min)                make build/bernie-max   build only (inner loop, no gate)
 make run                  the same build + gate, then play
-make room                 build (no gate) and start in a room of the house (ROOM=living-room|staircase|upper-staircase|bedroom|playroom|kitchen, i.e. --room KEY; ROOM=all links them: walk out of one into the next, world/housewalk.c): the design in progress
+make stage STAGE=<key>      build (no gate) and start in ONE stage, to test it: `house` (default: the whole house stitched together, from the playroom, world/housewalk.c) or a stage key from world/stage.c (`frozen-forest`); i.e. --stage KEY. Every stage built from now on is tested like this
 make test                 unit tests, no display needed     make shots   headless screenshots -> build/shots/*.bmp
 make coverage             THE GATE: 100% of lines/functions (see "Code coverage"); instrumented build in build-cov/
 make sdltest              the real game played headless (tests/sdl/); also part of make coverage
@@ -155,7 +155,8 @@ reported as NOT MEASURED. Where it goes in a change: `feature-workflow` step 5, 
 
 The first stage actually begins in a living room (the user's own, from two photos in `~/Downloads/IMG_4727.jpeg` and `IMG_4728.jpeg`, one the
 continuation of the other, joined into one wider room): a **flat, classic platformer view**, never realistic or isometric, a brand new
-recreation in the game's own style. Where it finally goes in the game is undecided, so for now `--living-room` / `make room` starts in it.
+recreation in the game's own style. It is one room of the house (`make stage STAGE=house`); there is no way to start a room alone any more (the room
+keys stay for `render-shots DIR room KEY`).
 Iterate on the *design* first: tweak a `room_<thing>.c`, `SDL_VIDEODRIVER=dummy ./build/render-shots build/room room`, convert `35_room_*.bmp`
 and look (`verify-visuals`). The plan (what stands where) is `k_pieces` in `src/world/livingroom.c`; the solid blocks (what he can stand on) are its
 ASCII; a piece painted where it is not solid, or solid where nothing is painted, is a bug (`tests/test_livingroom.c`). Bernie is a toy in it
@@ -164,11 +165,11 @@ ASCII; a piece painted where it is not solid, or solid where nothing is painted,
 
 The first stage will be the whole home: besides the living room there are the **staircase** (entrance hall), **upper-staircase**, **bedroom**, **playroom** and **kitchen**
 (photos `IMG_4734`..`IMG_4740` in `~/Downloads`), each recreated flat at the *same scale* as the living room and **tidied** (the user: "some of these rooms are a mess"), each
-playable alone (`make room ROOM=<key>` / `--room KEY`, keys in `world/house.c`) so the user can give feedback on each; they are stitched together later. A room is DATA in its own
+linked into one house (`make stage STAGE=house`; before 2026-12-08 each was playable alone with `--room KEY`, now gone: the user wanted stage identifiers, `house` and the stages' keys, not room ones). A room is DATA in its own
 `world/room_<name>.c` (ASCII solids ('B' furniture, '=' a one-way platform he can jump up through and stand on) + `RoomPiece`s, exported through a small accessor function `room_<name>()`, because gcov cannot measure a file that only holds tables), its kinds
 of piece are `ROOM_KIND_<NAME>` + n (`roompiece.h`: shared kinds below 100, then a range of 100 per room), its painters `render/room_<name>_<thing>.c` in the table of `room_<name>_art.c`
 (`room_<name>_painters()`), its views for screenshots `tools/room_views_<name>.h` (`render-shots DIR room KEY`). `tests/test_house.c` and `tests/sdl/test_room_draw.c` check every room the same
-way (a room may be narrower than the screen, >= 256 px: it is centred, black beside; a piece with `front` set, `ROOM_FRONT`, is drawn in front of Bernie); the rooms are fixed scenes, **no randomness**; `--room all` (`world/housewalk.c`) links them with a dithered fade (`render/draw_transition.c`); each room has its own `tests/test_room_<name>.c` (solid where painted, a bot that only runs and jumps reaches the exit) and `tests/sdl/test_room_<name>_draw.c`.
+way (a room may be narrower than the screen, >= 256 px: it is centred, black beside; a piece with `front` set, `ROOM_FRONT`, is drawn in front of Bernie); the rooms are fixed scenes, **no randomness**; `--stage house` (`world/housewalk.c`) links them with a dithered fade (`render/draw_transition.c`); each room has its own `tests/test_room_<name>.c` (solid where painted, a bot that only runs and jumps reaches the exit) and `tests/sdl/test_room_<name>_draw.c`.
 
 ## Architecture rules (never break these)
 
@@ -285,6 +286,14 @@ has not confirmed. No recap of the request, no marketing language.
 
 ## The world map and stages (2026-12-07)
 
+- **Stage identifiers and testing a stage** (2026-12-08, the user): every stage has a key (`world/stage.c`: `frozen-forest`, ...; the
+  stage's own naming convention for every level to come) and `make stage STAGE=<key>` (`--stage KEY`) plays just that stage at once, no
+  menu, no map; `STAGE=house` is the whole house. A new stage is therefore testable the day it is built. Rooms have no ids to start alone.
+- **A new game starts in the house** (2026-12-08): START GAME with *no stage cleared yet* starts in the house, in the playroom
+  (`main.c` `run_house`); the kitchen door's open leaf leads to `frozen-forest`, whose far left leads back (`world/housewalk.c`);
+  clearing the stage from the house saves it and opens the map. With any stage cleared START GAME opens the map as before.
+  **One transition for the whole game**: the dithered fade-out/fade-in (`HouseWalk` + `render/draw_transition.c` + `SOUND_ROOM_SHIFT`)
+  is used for every move between places (room/room, house/stage, and any link to come): add a row/door to `housewalk.c`, never a new fade.
 - START GAME opens a **free-roaming graph map** (`ui/worldmap.c`, `world/worlds.c`) unless it is off: the
   `"world_map"` key of `.bernie-max.json` (beside the executable, created at first run) or `--map`/`--no-map`.
   Map off or `--seed` given = the endless run of random levels, exactly as before.
@@ -335,5 +344,5 @@ index `MEMORY.md`. Record the user's *decisions and corrections* (with dates), n
 | `music-track` | the soundtrack and any new loop |
 | `verify-visuals` | the screenshot workflow for judging art and motion |
 | `docs-and-memory` | README, memory files, commit policy |
-| `interior-design` | rooms of the house: photos -> flat scenes, scale, tidying, pieces, narrow rooms, front layer, one-way platforms, `--room all` |
+| `interior-design` | rooms of the house: photos -> flat scenes, scale, tidying, pieces, narrow rooms, front layer, one-way platforms, linking rooms (`--stage house`), the door out to a stage and the one transition |
 | `agent-sandboxes` | delegating to parallel sub-agents: sandbox copies, briefs, merging by explicit file list, what to verify |

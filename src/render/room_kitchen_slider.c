@@ -9,12 +9,17 @@
 
 #include "render/paint.h"
 #include "render/room_kitchen_colors.h"
+#include "world/room_kitchen.h"
 
 #define FRAME 4                 /* the side posts */
 #define HEADER 5
 #define TRACK 6                 /* the foot: the track the panes slide in */
 #define GLASS_W 84              /* the fixed pane's width */
 #define STILE 8                 /* the sliding pane's edge: its stile and the handle */
+
+/* The open half the painter leaves, where the world map's door (housewalk.c) lets him through. */
+_Static_assert(FRAME + GLASS_W + STILE == KITCHEN_SLIDER_OPEN_FROM, "the open half starts where the sliding pane ends");
+_Static_assert(KITCHEN_SLIDER_W - FRAME == KITCHEN_SLIDER_OPEN_TO, "and ends at the frame's post");
 
 /* The glass takes a tint of what is reflected in it: `amount` of `rgb` over the night. */
 static uint32_t reflect(uint32_t base, uint32_t rgb, int amount)

@@ -20,7 +20,10 @@
 #include "ui/pause.h"
 #include "ui/worldmap.h"
 #include "world/game_stage_clear.h"
+#include "world/house.h"
 #include "world/housewalk.h"
+#include "world/progress.h"
+#include "world/stage.h"
 #include "render/draw_transition.h"
 #include "world/savefile.h"
 #include "world/worlds.h"
@@ -50,9 +53,8 @@ typedef enum MapSwitch {
 typedef struct Options {
     bool show_help;
     bool skip_menu;
-    bool in_room;           /* start in a room of the house (see world/house.h): the design in progress */
-    HouseRoom room;         /* which */
-    bool all_rooms;         /* `--room all`: the rooms of the house linked, walking out of one into the next (world/housewalk.h) */
+    bool in_house;          /* `--stage house`: the whole house, from the playroom, as a new game starts (world/housewalk.h) */
+    const Stage *stage;     /* `--stage KEY`: just that stage, a new level of it */
     MapSwitch world_map;
     bool have_seed;
     uint32_t seed;
@@ -63,19 +65,19 @@ static void print_usage(const char *program)
 {
     printf("%s\n\n"
            "usage: %s [--map | --no-map] [--seed N] [--difficulty D] [--no-menu]\n"
-           "          [--room KEY | --room all | --living-room] [--help]\n\n"
-           "START GAME opens the map of the world, to choose a stage (a new\n"
-           "random level each time; the stages you clear are saved). Without the map\n"
-           "every level is generated at random, one after another.\n"
+           "          [--stage house|STAGE] [--help]\n\n"
+           "A new game (no stage cleared yet) starts in the house, in the playroom: out of\n"
+           "the kitchen's sliding door is the first stage. After that START GAME opens\n"
+           "the map of the world, to choose a stage (a new random level each time; the\n"
+           "stages you clear are saved). Without the map every level is generated at\n"
+           "random, one after another.\n"
            "The game opens on its start menu (arrows, Enter, Esc).\n"
            "  --map / --no-map use the map / do not (the \"world_map\" setting of\n"
            "                   %s next to the game says which, default on)\n"
            "  --no-menu        skip the menu and play at once\n"
-           "  --room KEY       start in a room of the house, where the first stage will begin\n"
-           "                   (still being designed: it is the whole game for now); KEY is\n"
-           "                   living-room, staircase, upper-staircase, bedroom, playroom or kitchen;\n"
-           "                   `--room all` links them: walk out of one into the next\n"
-           "  --living-room    the same as --room living-room\n"
+           "  --stage KEY      play only that stage, at once (to test it): `house` is the whole\n"
+           "                   house, stitched together, from the playroom; the others are the\n"
+           "                   stages' keys (frozen-forest) that are built\n"
            "  --seed N         play the random level built from seed N, with no\n"
            "                   map (each level's seed is printed as it starts)\n"
            "  --difficulty D   from 0 (gentle) to 1 (demanding), default %.1f;\n"
@@ -141,20 +143,15 @@ static bool parse_args(int argc, char **argv, Options *options)
             options->show_help = true;
         } else if (strcmp(arg, "--no-menu") == 0) {
             options->skip_menu = true;
-        } else if (strcmp(arg, "--living-room") == 0) {
-            options->in_room = true;
-            options->room = HOUSE_LIVING_ROOM;
-        } else if (strcmp(arg, "--room") == 0 && has_value && strcmp(argv[i + 1], "all") == 0) {
-            i++;
-            options->in_room = true;
-            options->all_rooms = true;
-            options->room = HOUSE_STAIRCASE;        /* the head of the house */
-        } else if (strcmp(arg, "--room") == 0 && has_value) {
-            if (!house_room_find(argv[++i], &options->room)) {
-                fprintf(stderr, "no such room: %s\n", argv[i]);
+        } else if (strcmp(arg, "--stage") == 0 && has_value) {
+            const char *key = argv[++i];
+            const StageList stages = stage_list();
+            options->in_house = strcmp(key, HOUSE_STAGE_KEY) == 0;
+            options->stage = stage_at(&stages, stage_find(&stages, key));
+            if (!options->in_house && (options->stage == NULL || options->stage->coming_soon)) {
+                fprintf(stderr, "no such stage (or not built yet): %s\n", key);
                 return false;
             }
-            options->in_room = true;
         } else if (strcmp(arg, "--map") == 0) {
             options->world_map = MAP_SWITCH_ON;
         } else if (strcmp(arg, "--no-map") == 0) {
@@ -288,7 +285,8 @@ typedef enum RunEnd {
     RUN_QUIT,           /* the window was closed */
     RUN_MAIN_MENU,      /* back to the start menu from the pause menu */
     RUN_MAP,            /* back to the world map from the pause menu */
-    RUN_CLEARED         /* the stage was won (a single-stage game) */
+    RUN_CLEARED,        /* the stage was won (a single-stage game) */
+    RUN_FAILED          /* the game could not be built (run_house) */
 } RunEnd;
 
 /*
@@ -485,10 +483,11 @@ static void keep_progress(SaveFile *save, const Progress *progress)
 
 /*
  * The map and the stages chosen on it, until the player goes back to the menu
- * (true) or quits (false). Clearing a stage is saved at once.
+ * (true) or quits (false). Clearing a stage is saved at once. `carry` is what he
+ * brings to it (his money and what is in his hand), and keeps from stage to stage.
  */
 static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *audio,
-                          SaveFile *save, uint32_t seed)
+                          SaveFile *save, uint32_t seed, Carry carry)
 {
     const StageList stages = stage_list();
     const WorldDef *world = world_get(0);
@@ -504,7 +503,6 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
     }
     bool to_menu = false;
     bool quit = false;
-    Carry carry = { 0, 0, false };      /* his money and what is in his hand, from stage to stage */
     while (!to_menu && !quit) {
         const MapEnd end = run_map(platform, sheet, audio, &map, &art, seed);
         if (end == MAP_END_QUIT) {
@@ -539,6 +537,30 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
     worldmap_free(&map);
     worldmap_art_destroy(&art);
     return !quit;
+}
+
+/* ---- The house ---------------------------------------------------------------------- */
+
+/*
+ * The house, from the playroom (a new game, `--stage house`): he walks about its rooms, and out of the kitchen's door
+ * into the first stage (housewalk.h). Ends as `run` does; a stage cleared from here ends it too (RUN_CLEARED) with
+ * `cleared` the stage and `carry` what he has, or RUN_FAILED when the house cannot be built.
+ */
+static RunEnd run_house(Platform *platform, const SpriteSheet *sheet, Audio *audio, uint32_t seed,
+                        Carry *carry, const Stage **cleared)
+{
+    Game game;
+    if (!game_init_room(&game, platform->view.width, HOUSE_PLAYROOM)) {
+        fprintf(stderr, "failed to build the house\n");
+        return RUN_FAILED;
+    }
+    HouseWalk walk;
+    housewalk_init(&walk, seed);
+    const RunEnd end = run(platform, sheet, &game, audio, true, false, &walk);
+    *carry = carry_of(&game);
+    *cleared = game.stage;
+    game_free(&game);
+    return end;
 }
 
 /* Reads the save file beside the executable (making it, with the defaults, if it is not there). */
@@ -604,31 +626,56 @@ int main(int argc, char **argv)
         const LevelParams params =
             level_params_for_difficulty(options.difficulty);
         /* The menu, a game, and (from the pause menu) the menu again, until quit. */
-        bool show_menu = !options.skip_menu && !options.in_room;
-        bool room_first = options.in_room;      /* the first game is in that room */
+        const bool testing_a_stage = options.in_house || options.stage != NULL;
+        bool show_menu = !options.skip_menu && !testing_a_stage;
+        bool stage_first = testing_a_stage;     /* the first game is that stage */
         status = EXIT_SUCCESS;
         for (bool again = true; again;) {
             if (show_menu && !run_menu(&platform, &sheet, &audio, options.seed)) {
                 break;
             }
-            if (room_first) {
-                room_first = false;
-                if (!game_init_room(&game, platform.view.width, options.room)) {
-                    fprintf(stderr, "failed to build the room\n");
+            Carry carry = { 0, 0, false };      /* what he brings from the house, to the map */
+            if (stage_first) {
+                stage_first = false;
+                RunEnd end = RUN_FAILED;
+                if (options.in_house) {
+                    const Stage *cleared;
+                    end = run_house(&platform, &sheet, &audio, options.seed, &carry, &cleared);
+                } else if (game_init_stage(&game, platform.view.width, options.stage, fresh_seed())) {
+                    end = run(&platform, &sheet, &game, &audio, false, false, NULL);
+                    game_free(&game);
+                } else {
+                    fprintf(stderr, "failed to build the level\n");
+                }
+                if (end == RUN_FAILED) {
                     status = EXIT_FAILURE;
                     break;
                 }
-                HouseWalk walk;
-                housewalk_init(&walk);
-                again = run(&platform, &sheet, &game, &audio, false, false,
-                            options.all_rooms ? &walk : NULL) == RUN_MAIN_MENU;
-                game_free(&game);
+                again = end == RUN_MAIN_MENU || end == RUN_CLEARED;     /* (won: the menu, as after any game) */
                 show_menu = true;
                 continue;
             }
             if (use_map) {
+                /* A new game, no stage cleared yet, begins in the house; the map is for after that. */
+                if (progress_cleared_count(&save.data.progress) == 0) {
+                    const Stage *cleared = NULL;
+                    const RunEnd end = run_house(&platform, &sheet, &audio, options.seed, &carry, &cleared);
+                    if (end == RUN_FAILED) {
+                        status = EXIT_FAILURE;
+                        break;
+                    }
+                    if (end != RUN_CLEARED) {
+                        again = end == RUN_MAIN_MENU;
+                        show_menu = true;
+                        continue;
+                    }
+                    const StageList stages = stage_list();
+                    Progress progress = save.data.progress;
+                    progress_clear_stage(&progress, stage_find(&stages, cleared->key));
+                    keep_progress(&save, &progress);
+                }
                 /* The map, and the stages on it, until the menu is asked for again. */
-                again = run_world_map(&platform, &sheet, &audio, &save, options.seed);
+                again = run_world_map(&platform, &sheet, &audio, &save, options.seed, carry);
                 show_menu = true;
                 continue;
             }
