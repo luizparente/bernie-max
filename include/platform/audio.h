@@ -53,7 +53,7 @@ typedef struct LoopVoice {
 } LoopVoice;
 
 enum {
-    AUDIO_MAX_LOOPS = 2
+    AUDIO_MAX_LOOPS = 3     /* the boomerang's whirr, or the biplane's engine and its wind */
 };
 
 typedef struct Audio {
@@ -94,5 +94,8 @@ void audio_play(Audio *audio, const SoundEvent *event);
  * must be one that synth_is_loop. Does nothing when there is no sound.
  */
 void audio_set_loop(Audio *audio, const SoundLoop *loop);
+
+/* Lets every looping sound fade away (the pause menu, leaving a stage): audio_set_loop with gain 0 for each, without having to name them. */
+void audio_silence_loops(Audio *audio);
 
 #endif /* BERNIE_AUDIO_H */

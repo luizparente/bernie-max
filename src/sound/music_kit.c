@@ -181,6 +181,61 @@ bool kit_drum_tone(Tone *tone, float f_start, float f_end, float pitch_tau, floa
     return true;
 }
 
+bool kit_guitar_tone(Tone *tone, float root_hz, float seconds, float drive, float cutoff_hz, float tau)
+{
+    const int length = (int)(seconds * RATE);
+    if (!kit_tone_alloc(tone, length)) {
+        return false;
+    }
+    /* Root, fifth (a tempered 2^(7/12)) and octave, two strings' worth of each, a few cents apart. */
+    static const float ratio[6] = { 0.9985f, 1.0015f, 1.4983f * 0.9988f, 1.4983f * 1.0012f, 1.9970f, 2.0030f };
+    static const float weight[6] = { 1.0f, 1.0f, 0.8f, 0.8f, 0.55f, 0.55f };
+    float phase[6] = { 0.0f, 0.17f, 0.33f, 0.5f, 0.66f, 0.83f };
+    Biquad low[2];
+    biquad_lowpass(&low[0], cutoff_hz, 0.707f, RATE);
+    biquad_lowpass(&low[1], cutoff_hz, 0.707f, RATE);
+    const float decay = expf(-1.0f / (tau * RATE));
+    float env = 1.0f;
+    float before = 0.0f;                    /* the clipper is lopsided, which leaves a standing offset: a blocker takes it off */
+    float blocked = 0.0f;
+    for (int i = 0; i < length; i++) {
+        float x = 0.0f;
+        for (int k = 0; k < 6; k++) {
+            x += weight[k] * dsp_saw(&phase[k], root_hz * ratio[k], RATE);
+        }
+        x = tanhf(drive * x * 0.25f);
+        blocked = x - before + 0.998f * blocked;
+        before = x;
+        tone->data[i] = biquad_run(&low[1], biquad_run(&low[0], blocked)) * env;
+        env *= decay;
+    }
+    const int attack = (int)(0.001f * RATE);
+    for (int i = 0; i < attack && i < length; i++) {
+        tone->data[i] *= (float)i / (float)attack;
+    }
+    const int taper = (int)(0.02f * RATE);
+    for (int j = 0; j < taper && j < length; j++) {
+        tone->data[length - 1 - j] *= dsp_smooth((float)j / (float)taper);
+    }
+    return true;
+}
+
+void mix_remove_dc(Mix *mix)
+{
+    double left = 0.0;
+    double right = 0.0;
+    for (int i = 0; i < mix->loop; i++) {
+        left += (double)mix->l[i];
+        right += (double)mix->r[i];
+    }
+    const float off_left = (float)(left / (double)mix->loop);
+    const float off_right = (float)(right / (double)mix->loop);
+    for (int i = 0; i < mix->loop; i++) {
+        mix->l[i] -= off_left;
+        mix->r[i] -= off_right;
+    }
+}
+
 void mix_pad_note(Mix *mix, long start, int midi, float gain, float bright, float send, int span, int fade_half)
 {
     const float freq = dsp_midi_hz((float)midi);

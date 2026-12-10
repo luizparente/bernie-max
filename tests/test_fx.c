@@ -7,6 +7,9 @@
 #include "world/game.h"
 #include "ui/hud.h"
 #include "core/input.h"
+#include "presentation/fx_plane.h"
+#include "world/game_flight.h"
+#include "world/plane.h"
 #include "test.h"
 
 #define VIEW_W 480
@@ -1063,8 +1066,200 @@ static void test_what_stands_in_front_of_him_is_over_him_only_while_he_is_up_on_
     game_free(&game);
 }
 
+/* ---- The red biplane (fx_plane.h) ---- */
+
+static void sky_game(Game *game, Fx *fx)
+{
+    StageList list = stage_list();
+    CHECK(game_init_stage(game, VIEW_W, stage_at(&list, stage_find(&list, "aurora-ridge")), 3u));
+    fx_init(fx, VIEW_W, 1u);
+}
+
+static void test_the_wind_blows_his_scarf_back_harder_the_faster_he_flies(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    sky_game(&game, &fx);
+    step(&game, &fx, &input, 0, 60);
+    const float idle = fx_plane_wind(&fx, &game);
+    CHECK(idle < -PLANE_SCARF_WIND + PLANE_SCARF_GUST + 1e-4f);       /* always back, even sitting still */
+    CHECK(idle > -(PLANE_SCARF_WIND + PLANE_SCARF_GUST) - 1e-4f);
+    step(&game, &fx, &input, BUTTON_RIGHT, 120);
+    const float fast = fx_plane_wind(&fx, &game);
+    CHECK(fast < idle - 0.2f);                                          /* harder at full throttle */
+    step(&game, &fx, &input, BUTTON_LEFT, 150);
+    CHECK(fx_plane_wind(&fx, &game) < 0.0f);                            /* throttled back it is eased, never over his head */
+    CHECK(fx_plane_wind(&fx, &game) > fast);
+    game_free(&game);
+}
+
+static void test_his_scarf_streams_out_behind_him_in_flight(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    sky_game(&game, &fx);
+    step(&game, &fx, &input, BUTTON_RIGHT, 150);
+    CHECK(fx.bernie.wind < -0.3f && fx.bernie.ripple == PLANE_SCARF_RIPPLE);
+    const BernieAnim *anim = &fx.bernie;
+    const ScarfNode *tail = &anim->scarf[SCARF_NODES - 1];
+    CHECK(tail->pos.x < anim->neck.x - 8.0f);                           /* the end of it lies well back of his neck */
+    CHECK(fabsf(tail->pos.y - anim->neck.y) < 12.0f);                   /* streaming, not hanging */
+    game_free(&game);
+    /* On the ground the breeze is the old gentle one. */
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 1u);
+    step(&game, &fx, &input, 0, 30);
+    CHECK(fx.bernie.ripple == BERNIE_BREEZE_RIPPLE);
+    game_free(&game);
+}
+
+/* How many puffs of smoke are alive, each checked to be left behind and about the plane's own height. */
+static int smoke_puffs(const Fx *fx, Vec2 tail_tip)
+{
+    int puffs = 0;
+    for (int i = 0; i < FX_MAX_PARTICLES; i++) {
+        const Particle *p = &fx->particles[i];
+        if (p->active && p->kind == PARTICLE_CONTRAIL) {
+            puffs++;
+            CHECK(p->vel.x < 0.0f);                                     /* every one is left behind */
+            CHECK(fabsf(p->pos.y - tail_tip.y) < 60.0f);               /* along the plane's own height, not strewn about */
+        }
+    }
+    return puffs;
+}
+
+static void test_the_plane_leaves_a_faint_smoke_from_its_tail_that_hangs_behind_it(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    sky_game(&game, &fx);
+    step(&game, &fx, &input, BUTTON_RIGHT, 90);
+    Vec2 tip = plane_point(&game.plane, PLANE_SMOKE_DX, PLANE_SMOKE_DY);
+    const int puffs = smoke_puffs(&fx, tip);
+    CHECK(puffs >= 20);                                                 /* a ribbon of them: a puff every PLANE_SMOKE_TICKS for over a second */
+    CHECK(puffs <= 60);
+    float furthest = 0.0f;
+    for (int i = 0; i < FX_MAX_PARTICLES; i++) {
+        const Particle *p = &fx.particles[i];
+        if (p->active && p->kind == PARTICLE_CONTRAIL) {
+            CHECK(p->pos.x < tip.x + 1.0f);                             /* none is ahead of the tail */
+            furthest = fmaxf(furthest, tip.x - p->pos.x);
+        }
+    }
+    CHECK(furthest > 60.0f);                                            /* flying at full throttle, the trail is long */
+    CHECK(count_kind(&fx, PARTICLE_PUFF) == 0);                         /* the old puffs under the cowling are gone */
+    game_free(&game);
+    CHECK(game_init_test_room(&game, VIEW_W));                          /* none in the forest */
+    fx_init(&fx, VIEW_W, 1u);
+    step(&game, &fx, &input, 0, 60);
+    CHECK(count_kind(&fx, PARTICLE_CONTRAIL) == 0);
+    game_free(&game);
+}
+
+/* How the smoke moves across the screen (px/s, negative is leftwards) after `held` has been held a while: the mean over the live puffs of their own velocity less the scene's flow. */
+static float smoke_screen_drift(uint32_t held)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    sky_game(&game, &fx);
+    step(&game, &fx, &input, held, 150);
+    const float from = game.camera.x;
+    step(&game, &fx, &input, held, 30);
+    const float flow = (game.camera.x - from) / 0.5f;
+    float sum = 0.0f;
+    int n = 0;
+    for (int i = 0; i < FX_MAX_PARTICLES; i++) {
+        const Particle *p = &fx.particles[i];
+        if (p->active && p->kind == PARTICLE_CONTRAIL) {
+            sum += p->vel.x - flow;
+            n++;
+        }
+    }
+    CHECK(n > 10);
+    game_free(&game);
+    return n > 0 ? sum / (float)n : 0.0f;
+}
+
+static void test_the_smoke_always_moves_left_across_the_screen_faster_the_faster_the_plane_flies(void)
+{
+    const float none = smoke_screen_drift(0u);
+    const float slow = smoke_screen_drift(BUTTON_LEFT);
+    const float fast = smoke_screen_drift(BUTTON_RIGHT);
+    CHECK(slow < -PLANE_SLOW_SPEED * 0.9f);     /* with LEFT held the plane still flies forwards: the smoke still goes left, at the slow flow and more... */
+    CHECK(none < slow - 30.0f);                 /* ...and with no key pressed it goes left clearly faster... */
+    CHECK(fast < none - 30.0f);                 /* ...and fastest at full throttle */
+}
+
+static void test_the_plane_smokes_at_the_end_of_the_lake_while_it_stands_on_the_ice(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    StageList list = stage_list();
+    CHECK(game_init_stage(&game, VIEW_W, stage_at(&list, stage_find(&list, "glimmer-lake")), 5u));
+    fx_init(&fx, VIEW_W, 1u);
+    const Vec2 middle = plane_parked_middle(game.goal_col, game.goal_row);
+    const Vec2 tip = { middle.x + PLANE_SMOKE_DX, middle.y + PLANE_SMOKE_DY };
+    /* Far down the lake, off screen: nothing. */
+    step(&game, &fx, &input, 0, 90);
+    CHECK(game.camera.x + (float)VIEW_W + 96.0f < tip.x);
+    CHECK(count_kind(&fx, PARTICLE_CONTRAIL) == 0);
+    /* Bernie at the plane, the camera on it: the smoke comes out of the tail though the plane never moves. */
+    game_place_player(&game, (Vec2){ (float)(game.goal_col - 6) * (float)TILE_SIZE, (float)game.goal_row * (float)TILE_SIZE - 22.0f }, FACING_RIGHT);
+    step(&game, &fx, &input, 0, 120);
+    const int puffs = count_kind(&fx, PARTICLE_CONTRAIL);
+    CHECK(puffs >= 10);
+    for (int i = 0; i < FX_MAX_PARTICLES; i++) {
+        const Particle *p = &fx.particles[i];
+        if (p->active && p->kind == PARTICLE_CONTRAIL) {
+            CHECK(p->vel.x < 0.0f && p->vel.x > -PLANE_SMOKE_SPEED_MAX - PLANE_PARKED_WASH - 1.0f);     /* left behind gently: the plane is not going anywhere */
+            CHECK(p->pos.x < tip.x + 1.0f && p->pos.x > tip.x - 70.0f);             /* it hangs just behind the tail */
+            CHECK(fabsf(p->pos.y - tip.y) < 14.0f);
+            CHECK(p->age < 0.9f || fabsf(p->vel.x) < PLANE_SMOKE_SPEED_MIN + PLANE_PARKED_WASH);          /* and it slows as it ages: it hangs in the air */
+        }
+    }
+    game_free(&game);
+}
+
+static void test_the_gate_sparkles_the_height_of_the_screen(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    sky_game(&game, &fx);
+    game.plane.pos.x = game_goal_x(&game) - 150.0f;
+    game.plane.scroll = game.plane.pos.x - 150.0f;
+    float top = (float)SCREEN_H;
+    float bottom = 0.0f;
+    for (int i = 0; i < 40 * 20; i++) {
+        game.plane.pos.x = game_goal_x(&game) - 150.0f;
+        game.plane.scroll = game.plane.pos.x - 150.0f;
+        game.plane.vel.x = 0.0f;
+        step(&game, &fx, &input, 0, 1);
+        for (int k = 0; k < FX_MAX_PARTICLES; k++) {
+            const Particle *p = &fx.particles[k];
+            if (p->active && p->kind == PARTICLE_SPARKLE && fabsf(p->pos.x - game_goal_x(&game)) < 12.0f) {
+                top = p->pos.y < top ? p->pos.y : top;
+                bottom = p->pos.y > bottom ? p->pos.y : bottom;
+            }
+        }
+    }
+    CHECK(top < 40.0f && bottom > (float)SCREEN_H - 60.0f);             /* from the top of the sky to near its foot */
+    game_free(&game);
+}
+
 void test_fx(void)
 {
+    test_the_wind_blows_his_scarf_back_harder_the_faster_he_flies();
+    test_his_scarf_streams_out_behind_him_in_flight();
+    test_the_plane_leaves_a_faint_smoke_from_its_tail_that_hangs_behind_it();
+    test_the_smoke_always_moves_left_across_the_screen_faster_the_faster_the_plane_flies();
+    test_the_plane_smokes_at_the_end_of_the_lake_while_it_stands_on_the_ice();
+    test_the_gate_sparkles_the_height_of_the_screen();
     test_what_stands_in_front_of_him_is_over_him_only_while_he_is_up_on_the_stairs();
     test_snow_fills_the_screen_in_three_depths();
     test_the_boomerang_sparkles_and_leaves_a_streak();

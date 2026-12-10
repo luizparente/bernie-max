@@ -1,6 +1,6 @@
 ---
 name: stage-design
-description: Build a whole new playable stage of Bernie Max (the fourth stage onward; Ember Caverns and Glimmer Lake are built) end to end - the stage row and key, the theme, the generator part, hazards, enemies, weapon or item, look, music, the way in from the stage before and the map node, testing flags, saves and carry, and the checks that make it fair. Use when the user says "let's do the next stage/level", names a planned stage, or asks for a new theme.
+description: Build a whole new playable stage of Bernie Max (the fifth stage onward; Ember Caverns, Glimmer Lake and the flying Aurora Ridge are built) end to end - the stage row and key, the theme, the generator part, hazards, enemies, weapon or item, look, music, the way in from the stage before and the map node, testing flags, saves and carry, and the checks that make it fair. Use when the user says "let's do the next stage/level", names a planned stage, or asks for a new theme.
 ---
 
 **Art consistency is a hard rule (2026-12-10):** a new stage reuses the Frozen Forest's painters and sprites (backdrop parts, `tree_paint`, the same cloud/mountain functions, the same creature style), changing only palette and content; see `art-style-consistency` "One art style across every stage, no exceptions". **Items he loses always go back to the nearest free floor to where he fell** (`game_fall.c`); a new carried item joins that rule and `Carry`. A stage's ground may be a single flat material (the lake is 100% ice): floating things provide the vertical play, **each height reachable from a lower one**.
@@ -119,6 +119,16 @@ A stage is judged on whether it plays and looks like a different place.
 - **An item variant that reuses a slot** (the Icy Sword is a cane with `hits_left >= ICY_SWORD_HITS`) means the *sprite id* is chosen at draw time (`sprite_icy_*` in the cane's slots and grips) and every
   wear/throw rule gets one `player_sword_is_icy` guard; do not add a second pickup system.
 - **Storm weather** is `Fx.storm` easing 0..1 from the theme (`fx_set_storm`); raise `FX_MAX_FLAKES`, keep the calm stream's flakes exactly as they were (a storm's extra flakes come from their own RNG stream).
+
+## 2c. What Aurora Ridge (stage 4, 2026-12-10) added: a stage that is not a walk
+
+- **A stage can change the genre.** The sky stage is a **theme with its own rule**: `LEVEL_THEME_SKY` builds an empty level and `game_update` hands the whole tick to `game_update_flight` (`game_flying`), so none of the ground rules (physics, penguins, items) run. Everything the presentation reads
+  keeps working because **Bernie's body is seated** at the cockpit every tick (`game_flight_seat_player`): his anim, scarf, tuft and the stage-clear fireworks needed no special cases. Reuse this trick for any vehicle or mount.
+- **Vehicle feel is a few named knobs and a spring**: `steer()` approaches a target speed (accel against the motion, drag with no input), an idle **weave** of two non-repeating sines keeps it alive, and tilt is an underdamped **spring** whose rounded value picks one of N **pre-rendered rotated sprites** (paint by sampling the shapes through the rotation, never by rotating a bitmap). Test it numerically (overshoot, steps visited, per-tick jump) as well as by shot.
+- **A loop that follows a state needs a slot**: engine and wind are `SoundLoop`s in `Sfx`, `AUDIO_MAX_LOOPS` was raised, and anything left sounding must be silenced when play is left (`audio_silence_loops`). Loops are built from sines at whole cycles of the loop so the join cannot click.
+- **A rock track needs the kit, not a copy**: the guitar went into `music_kit` (`kit_guitar_tone`, with its DC blocker) and the drum DC offset into `mix_remove_dc`; both tested in `test_music_kit.c`.
+- **Moving a painter between files is a pure move**: the forest's aurora went to `backdrop_aurora.c` with a byte-identical `make shots` before/after; the sky then calls it with a lower alpha.
+- **Order changes touch the map**: inserting a stage moves the later ones (`stage.c` rows, `worlds.c` comments, `map_scenery.c` props); grep the keys in `tests/` too.
 
 ## 3. Fairness and playability checks (do them, then report the numbers)
 

@@ -16,10 +16,12 @@ static const MapPlacement k_north_pole[] = {
     { MAP_PROP_CAVE, 57, 160 }, { MAP_PROP_CRYSTAL, 42, 164 }, { MAP_PROP_CRYSTAL, 71, 160 },
     /* 3 Glimmer Lake: rocks on its shore */
     { MAP_PROP_ROCKS, 70, 150 }, { MAP_PROP_ROCKS, 121, 150 },
-    /* 4 Gingerbread Village */
-    { MAP_PROP_HOUSE, 108, 164 }, { MAP_PROP_HOUSE, 146, 164 }, { MAP_PROP_CANDY_POLE, 96, 164 },
-    { MAP_PROP_CANDY_POLE, 152, 154 }, { MAP_PROP_PRESENT, 140, 158 }, { MAP_PROP_PRESENT, 88, 162 },
-    /* 5 Blizzard Pass, 7 Aurora Ridge: a peak between the roads */
+    /* 4 Aurora Ridge: a pair of high peaks with a cloud drifting between them (it is flown over, not walked) */
+    { MAP_PROP_MOUNTAIN_SMALL, 112, 160 }, { MAP_PROP_MOUNTAIN_SMALL, 143, 161 }, { MAP_PROP_CLOUD, 127, 150 },
+    /* 5 Gingerbread Village */
+    { MAP_PROP_HOUSE, 143, 164 }, { MAP_PROP_HOUSE, 181, 164 }, { MAP_PROP_CANDY_POLE, 131, 164 },
+    { MAP_PROP_CANDY_POLE, 187, 154 }, { MAP_PROP_PRESENT, 175, 158 }, { MAP_PROP_PRESENT, 123, 162 },
+    /* 7 Blizzard Pass: a peak between the roads */
     { MAP_PROP_MOUNTAIN_SMALL, 180, 162 }, { MAP_PROP_MOUNTAIN_SMALL, 214, 161 },
     /* 6 Elf Workshop */
     { MAP_PROP_WORKSHOP, 162, 131 },

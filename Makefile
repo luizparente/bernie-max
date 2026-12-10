@@ -54,7 +54,7 @@ CORE_SRC   := src/core/rng.c src/core/input.c src/core/camera.c src/core/view.c 
 GAME_SRC   := $(wildcard src/world/game_*.c)               # the rules between things
 LEVEL_SRC  := $(wildcard src/world/level_*.c)              # the parts of the level generator
 ROOMDATA_SRC := $(wildcard src/world/room_*.c)             # the rooms of the house, one file each
-WORLD_SRC  := src/world/tilemap.c src/world/lava_spit.c src/world/thin_ice.c src/world/physics.c src/world/levels.c \
+WORLD_SRC  := src/world/tilemap.c src/world/plane.c src/world/lava_spit.c src/world/thin_ice.c src/world/physics.c src/world/levels.c \
               src/world/levelgen.c src/world/game.c src/world/tree.c src/world/debris.c \
               src/world/house.c src/world/housewalk.c src/world/livingroom.c src/world/carry.c $(ROOMDATA_SRC) src/world/stage.c src/world/worlds.c src/world/progress.c src/world/savefile.c \
               $(LEVEL_SRC) $(GAME_SRC)
@@ -66,7 +66,7 @@ UI_SRC     := src/ui/font.c src/ui/hud.c src/ui/menu.c src/ui/pause.c src/ui/tit
 VOICE_SRC  := src/sound/chip.c $(wildcard src/sound/voice_*.c)   # one file per sound
 SFX_SRC    := $(wildcard src/sound/sfx_*.c)                 # one file per thing that is heard
 MUSIC_SRC  := src/sound/music.c src/sound/music_kit.c src/sound/music_tracks.c \
-              src/sound/music_house.c src/sound/music_map.c src/sound/music_cave.c src/sound/music_lake.c   # the five soundtracks + their kit
+              src/sound/music_house.c src/sound/music_map.c src/sound/music_cave.c src/sound/music_lake.c src/sound/music_sky.c   # the six soundtracks + their kit
 SOUND_SRC  := src/sound/synth.c $(MUSIC_SRC) src/sound/sfx.c $(VOICE_SRC) $(SFX_SRC)
 FX_SRC     := $(wildcard src/presentation/fx_*.c)          # one file per thing that has effects
 PRESENTATION_SRC := src/presentation/fx.c src/presentation/bernie_anim.c \
@@ -83,7 +83,7 @@ PLATFORM_SRC := src/platform/platform.c src/platform/audio.c src/platform/basepa
                 src/render/menu_style.c src/render/render_worldmap.c \
                 src/render/map_bernie.c src/render/map_props.c src/render/map_land.c \
                 src/render/map_scenery.c src/render/map_aurora.c \
-                src/render/backdrop.c src/render/backdrop_parts.c src/render/frost.c src/render/backdrop_cave.c src/render/backdrop_lake.c src/render/lighting.c src/render/paint.c \
+                src/render/backdrop.c src/render/backdrop_aurora.c src/render/backdrop_parts.c src/render/frost.c src/render/backdrop_cave.c src/render/backdrop_lake.c src/render/backdrop_sky.c src/render/lighting.c src/render/paint.c \
                 src/render/text.c $(DRAW_SRC) $(SPRITE_SRC) $(ROOM_SRC)
 
 # The key bindings are data that needs only SDL's scancode header, so the tests

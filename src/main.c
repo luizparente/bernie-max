@@ -330,8 +330,7 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
             } else {
                 pause_open(&pause);
             }
-            const SoundLoop silence = { 0 };        /* the boomerang stops whirring */
-            audio_set_loop(audio, &silence);
+            audio_silence_loops(audio);             /* the boomerang stops whirring, the engine idles out */
         } else if (events.escape) {
             escape = true;
         }
@@ -371,6 +370,8 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
                 audio_play(audio, &sfx.events[i]);
             }
             audio_set_loop(audio, &sfx.loop);
+            audio_set_loop(audio, &sfx.engine);
+            audio_set_loop(audio, &sfx.wind);
             if (game_stage_over(game)) {
                 end = RUN_CLEARED;
                 running = false;
@@ -398,8 +399,7 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
             SDL_Delay(1);   /* do not spin a core when vsync is unavailable */
         }
     }
-    const SoundLoop silence = { 0 };            /* the boomerang stops whirring */
-    audio_set_loop(audio, &silence);
+    audio_silence_loops(audio);
     return end;
 }
 

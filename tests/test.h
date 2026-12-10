@@ -59,6 +59,8 @@ void test_carry(void);
 void test_housewalk(void);
 void test_cave(void);
 void test_lake(void);
+void test_plane(void);
+void test_sky(void);
 void test_gull(void);
 void test_sealion(void);
 void test_icy_sword(void);

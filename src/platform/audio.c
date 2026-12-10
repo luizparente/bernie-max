@@ -323,3 +323,15 @@ void audio_set_loop(Audio *audio, const SoundLoop *loop)
     }
     SDL_UnlockAudioDevice(audio->device);
 }
+
+void audio_silence_loops(Audio *audio)
+{
+    if (audio->device == 0) {
+        return;
+    }
+    SDL_LockAudioDevice(audio->device);
+    for (int v = 0; v < AUDIO_MAX_LOOPS; v++) {
+        audio->loops[v].gain_target = 0.0f;
+    }
+    SDL_UnlockAudioDevice(audio->device);
+}

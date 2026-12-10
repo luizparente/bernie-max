@@ -7,6 +7,7 @@
 #include <math.h>
 
 #include "core/mathutil.h"
+#include "core/tuning.h"
 #include "world/level_builder.h"
 
 #define MIN_LENGTH_COLS     48
@@ -96,6 +97,15 @@ LevelParams level_params_for_theme(LevelTheme theme, float difficulty)
         params.bar_weight = 0;
         params.step_weight = 0;
         params.overhead_percent = 0;                /* ...its stones and presents float in clusters of their own (level_floaters.c) */
+        params.terrace_percent = 0;
+    }
+    if (theme == LEVEL_THEME_SKY) {
+        params.length_cols = SKY_LENGTH_COLS;       /* no ground, so none of the ground's numbers matter: only how long the sky is */
+        params.pit_weight = 0;
+        params.step_weight = 0;
+        params.block_weight = 0;
+        params.bar_weight = 0;
+        params.overhead_percent = 0;
         params.terrace_percent = 0;
     }
     return params;

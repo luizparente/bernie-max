@@ -39,6 +39,7 @@
 #include "player/player.h"
 #include "player/projectile.h"
 #include "world/house.h"
+#include "world/plane.h"
 #include "world/tilemap.h"
 
 struct Stage;
@@ -63,6 +64,7 @@ typedef struct Game {
     int goal_col;
     int goal_row;
     Player player;
+    Plane plane;                /* the red biplane he flies in a level of the sky (plane.h, game_flight.h): his body sits in its cockpit */
     ProjectilePool projectiles;
     ProjectilePool foe_balls;   /* snowballs the snowmen have thrown at him */
     DebrisPool debris;

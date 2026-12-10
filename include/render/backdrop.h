@@ -50,7 +50,6 @@ typedef struct BackdropLight {
 typedef struct Backdrop {
     SDL_Texture *sky;
     SDL_Texture *aurora;
-    int aurora_h;
     ParallaxLayer layers[BACKDROP_LAYERS];  /* far to near */
     Star stars[BACKDROP_MAX_STARS];
     int star_count;

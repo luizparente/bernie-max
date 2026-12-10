@@ -6,6 +6,7 @@
  * it, and checks that the frame is not the same. Also the art that is wrong on purpose and the
  * screens that cannot be built (a texture that will not be made).
  */
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,13 +14,17 @@
 
 #include "core/config.h"
 #include "core/input.h"
+#include "core/tuning.h"
 #include "items/coins.h"
 #include "platform/platform.h"
 #include "presentation/fx.h"
 #include "render/backdrop.h"
+#include "render/draw_biplane.h"
 #include "render/draw_coins.h"
 #include "render/draw_debris.h"
 #include "render/draw_money.h"
+#include "render/draw_plane_trim.h"
+#include "render/draw_propeller.h"
 #include "render/draw_projectiles.h"
 #include "render/draw_transition.h"
 #include "render/draw_trees.h"
@@ -31,6 +36,7 @@
 #include "render/render_menu.h"
 #include "render/render_worldmap.h"
 #include "render/sprite_art.h"
+#include "render/sprite_biplane.h"
 #include "render/sprites.h"
 #include "render/text.h"
 #include "sdl_check.h"
@@ -38,6 +44,7 @@
 #include "ui/menu.h"
 #include "ui/worldmap.h"
 #include "world/game.h"
+#include "world/plane.h"
 #include "world/progress.h"
 #include "world/stage.h"
 #include "world/worlds.h"
@@ -334,6 +341,125 @@ static void test_the_fade_between_rooms_thickens_in_steps_to_black(void)
     SDL_FreeSurface(surface);
 }
 
+/* ---- The propeller turns with the plane ---- */
+
+/* Draws the propeller (hub at 100, 100) on a blank 200 x 200 software surface and says how far its top leans from its bottom, as a share of its height: positive when
+ * the top is to the right of the bottom. What it painted is whatever is not the blank colour; 0 when it painted nothing. */
+static double propeller_lean(float time, int step)
+{
+    enum { SIZE = 200 };
+    SDL_Surface *surface = SDL_CreateRGBSurfaceWithFormat(0, SIZE, SIZE, 32, SDL_PIXELFORMAT_ARGB8888);
+    SDL_Renderer *r = surface != NULL ? SDL_CreateSoftwareRenderer(surface) : NULL;
+    double lean = 0.0;
+    if (r != NULL) {
+        SDL_SetRenderDrawColor(r, 24, 30, 60, 255);
+        SDL_RenderClear(r);
+        const Uint32 background = ((Uint32 *)surface->pixels)[0];
+        draw_propeller(r, 100, 100, time, step);
+        const Uint32 *pixels = surface->pixels;
+        double sum_y = 0.0;
+        int count = 0;
+        int top = SIZE;
+        int bottom = 0;
+        for (int y = 0; y < SIZE; y++) {
+            for (int x = 0; x < SIZE; x++) {
+                if (pixels[y * SIZE + x] != background) {
+                    sum_y += (double)y;
+                    count++;
+                    top = y < top ? y : top;
+                    bottom = y > bottom ? y : bottom;
+                }
+            }
+        }
+        const double middle = count > 0 ? sum_y / (double)count : 0.0;
+        double upper_x = 0.0;
+        double lower_x = 0.0;
+        int upper = 0;
+        int lower = 0;
+        for (int y = 0; y < SIZE; y++) {
+            for (int x = 0; x < SIZE; x++) {
+                if (pixels[y * SIZE + x] != background) {
+                    if ((double)y < middle) {
+                        upper_x += (double)x;
+                        upper++;
+                    } else {
+                        lower_x += (double)x;
+                        lower++;
+                    }
+                }
+            }
+        }
+        if (upper > 0 && lower > 0 && bottom > top) {
+            lean = (upper_x / (double)upper - lower_x / (double)lower) / (double)(bottom - top);
+        }
+        SDL_DestroyRenderer(r);
+    }
+    if (surface != NULL) {
+        SDL_FreeSurface(surface);
+    }
+    return lean;
+}
+
+static void test_the_propeller_leans_with_the_planes_nose(void)
+{
+    for (int i = 0; i < 3; i++) {
+        const float time = 0.37f + 0.11f * (float)i;                        /* (the blade swings: at any moment of it) */
+        const double level = propeller_lean(time, 0);
+        const double up = propeller_lean(time, PLANE_PITCH_STEPS);
+        const double down = propeller_lean(time, -PLANE_PITCH_STEPS);
+        CHECK(fabs(level) < 0.05);                          /* level: the disc stands straight up... */
+        CHECK(up < -0.07);                                  /* nose up: its top leans back, towards the tail... */
+        CHECK(down > 0.07);                                 /* ...nose down: its top leans forward */
+        CHECK(fabs(up + down) < 0.05);                      /* and the two are mirror images */
+    }
+    CHECK(propeller_blade_reach(0.0f) == (float)PROPELLER_REACH);
+    float least = (float)PROPELLER_REACH;
+    for (int i = 0; i < 100; i++) {
+        const float reach = propeller_blade_reach((float)i * 0.01f);
+        CHECK(reach >= 0.0f && reach <= (float)PROPELLER_REACH);
+        least = reach < least ? reach : least;
+    }
+    CHECK(least < 3.0f);                                    /* the crisp blade swings through the blur: it shortens and grows */
+}
+
+/* ---- The wheel hub and the cowl gleam, shared by both planes ---- */
+
+/* A hash of what draw_plane_trim paints on a blank 200 x 200 software surface (0 when the surface could not be made). */
+static uint32_t plane_trim_hash(int step, float time, float wheel_turns)
+{
+    enum { SIZE = 200 };
+    SDL_Surface *surface = SDL_CreateRGBSurfaceWithFormat(0, SIZE, SIZE, 32, SDL_PIXELFORMAT_ARGB8888);
+    SDL_Renderer *r = surface != NULL ? SDL_CreateSoftwareRenderer(surface) : NULL;
+    uint32_t hash = 0;
+    if (r != NULL) {
+        SDL_SetRenderDrawColor(r, 24, 30, 60, 255);
+        SDL_RenderClear(r);
+        draw_plane_trim(r, step, 100, 100, time, wheel_turns);
+        hash = 2166136261u;
+        for (int i = 0; i < SIZE * SIZE; i++) {
+            hash = (hash ^ ((const Uint32 *)surface->pixels)[i]) * 16777619u;
+        }
+        SDL_DestroyRenderer(r);
+    }
+    if (surface != NULL) {
+        SDL_FreeSurface(surface);
+    }
+    return hash;
+}
+
+static void test_the_wheel_and_cowl_trim_is_shared(void)
+{
+    /* The parked plane's middle (tuning.h, which the smoke uses) is where draw_biplane puts the sprite: the tail tip a few px behind the goal line, the tyres on the ice. */
+    CHECK(PLANE_PARKED_MIDDLE_DX == (float)(-BIPLANE_TAIL_BEHIND_PX) - BIPLANE_TAIL_DX);
+    CHECK(PLANE_PARKED_MIDDLE_DY == -ceilf(BIPLANE_WHEEL_BOTTOM_DY));
+    CHECK(plane_trim_hash(0, 0.2f, 0.0f) != 0);
+    CHECK(plane_trim_hash(0, 0.2f, 0.0f) == plane_trim_hash(0, 0.2f, 0.0f));         /* deterministic */
+    CHECK(plane_trim_hash(0, 0.2f, 0.0f) != plane_trim_hash(0, 1.0f, 0.0f));         /* the gleam slides over the cowl in its sweep, and is gone after */
+    CHECK(plane_trim_hash(0, 1.0f, 0.0f) != plane_trim_hash(0, 1.0f, 0.25f));        /* a quarter turn of the wheel moves its dots */
+    CHECK(plane_trim_hash(0, 1.0f, 0.0f) == plane_trim_hash(0, 1.7f, 0.0f));         /* outside the sweep, time alone changes nothing */
+    CHECK(plane_trim_hash(PLANE_PITCH_STEPS, 0.2f, 0.0f) != plane_trim_hash(0, 0.2f, 0.0f));   /* it rides the tilt */
+}
+
 void test_draw_states(void)
 {
     Rig rig;
@@ -349,6 +475,8 @@ void test_draw_states(void)
     test_light_and_text_given_nothing_to_draw(&rig);
     test_the_menu_before_the_title_has_dropped(&rig);
     test_the_fade_between_rooms_thickens_in_steps_to_black();
+    test_the_propeller_leans_with_the_planes_nose();
+    test_the_wheel_and_cowl_trim_is_shared();
     rig_close(&rig);
 }
 
@@ -480,6 +608,16 @@ static bool build_lake_backdrop(SDL_Renderer *renderer, int view_w)
     return ok;
 }
 
+static bool build_sky_backdrop(SDL_Renderer *renderer, int view_w)
+{
+    SkyBackdrop backdrop;
+    const bool ok = backdrop_sky_create(&backdrop, renderer, view_w);
+    if (ok) {
+        backdrop_sky_destroy(&backdrop);
+    }
+    return ok;
+}
+
 static bool build_lighting(SDL_Renderer *renderer, int view_w)
 {
     Lighting lighting;
@@ -517,7 +655,7 @@ void test_the_screens_that_fail_to_build(void)
                                     FAULT_UPDATE_TEXTURE, FAULT_SDL_CALLOC, FAULT_MALLOC,
                                     FAULT_CALLOC, FAULT_MINI_PAINT };
     static const BuildFn builds[] = { build_menu_art, build_map_art, build_backdrop, build_cave_backdrop,
-                                      build_lake_backdrop, build_lighting };
+                                      build_lake_backdrop, build_sky_backdrop, build_lighting };
     for (int b = 0; b < COUNT(builds); b++) {
         for (int f = 0; f < COUNT(faults); f++) {
             fail_every_call(builds[b], r, view_w, faults[f]);
@@ -526,6 +664,7 @@ void test_the_screens_that_fail_to_build(void)
     CHECK(!build_backdrop(r, 10));                      /* a screen too narrow for the backdrop */
     CHECK(!build_cave_backdrop(r, 10));                 /* ...nor for the cave's */
     CHECK(!build_lake_backdrop(r, 10));                 /* ...nor for the lake's */
+    CHECK(!build_sky_backdrop(r, 10));                  /* ...nor for the sky's */
     SpriteSheet sheet;
     CHECK(!sprites_create(&sheet, r, 10));
     rig_close(&rig);

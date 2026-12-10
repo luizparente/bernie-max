@@ -8,7 +8,10 @@
 #include "render/draw_countdown.h"
 #include "render/draw_debris.h"
 #include "render/draw_debug.h"
+#include "render/draw_flight.h"
 #include "render/draw_goal.h"
+#include "render/draw_sky_gate.h"
+#include "render/draw_wind_streaks.h"
 #include "render/draw_held_cane.h"
 #include "render/draw_lava.h"
 #include "render/draw_lava_spits.h"
@@ -36,6 +39,8 @@
 #include "render/draw_tiles.h"
 #include "render/draw_trees.h"
 #include "render/draw_util.h"
+#include "world/game_flight.h"
+#include "world/plane.h"
 
 void render_sky(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx,
                 int camera_px)
@@ -74,6 +79,24 @@ static void render_lake_day(SDL_Renderer *renderer, const SpriteSheet *sheet, co
     draw_snowfall(renderer, fx, camera_px, SNOW_BEHIND);
 }
 
+/* Aurora Ridge: nothing but sky, the finish gate, the plane with Bernie in it and the air round it (no ground, no snow, no tiles). */
+static void render_flight(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, const Fx *fx)
+{
+    const int camera_px = to_pixel(game->camera.x);
+    const int origin_x = -camera_px;
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+    backdrop_sky_draw(renderer, &sheet->sky_backdrop, &sheet->lighting, camera_px, fx->time);
+    lighting_vignette(renderer, &sheet->lighting);
+    if (game->has_goal) {
+        draw_sky_gate(renderer, game, origin_x, fx->time);
+    }
+    draw_wind_streaks(renderer, sheet->view_w, plane_throttle(&game->plane), fx->time);
+    draw_flight(renderer, sheet, game, fx, origin_x, fx->time);
+    draw_particles(renderer, sheet, fx, origin_x);
+    backdrop_sky_draw_front(renderer, &sheet->sky_backdrop, camera_px, fx->time);     /* the nearest clouds pass over all of it */
+}
+
 void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
                   const Game *game, const Fx *fx)
 {
@@ -81,6 +104,11 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     const int camera_px = to_pixel(game->camera.x);
     const int origin_x = -camera_px;
     const float time = fx->time;
+
+    if (game_flying(game)) {
+        render_flight(renderer, sheet, game, fx);
+        return;
+    }
 
     if (game->indoors) {
         /* Indoors: the room is the scenery (and the furniture), so no sky, no snow, no tiles. */

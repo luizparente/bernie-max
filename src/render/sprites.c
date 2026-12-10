@@ -281,7 +281,8 @@ bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
         !lighting_create(&sheet->lighting, renderer, view_w) ||
         !backdrop_create(&sheet->backdrop, renderer, view_w) ||
         !backdrop_cave_create(&sheet->cave_backdrop, renderer, view_w) ||
-        !backdrop_lake_create(&sheet->lake_backdrop, renderer, view_w)) {
+        !backdrop_lake_create(&sheet->lake_backdrop, renderer, view_w) ||
+        !backdrop_sky_create(&sheet->sky_backdrop, renderer, view_w)) {
         sprites_destroy(sheet);
         return false;
     }
@@ -305,6 +306,7 @@ void sprites_destroy(SpriteSheet *sheet)
     backdrop_destroy(&sheet->backdrop);
     backdrop_cave_destroy(&sheet->cave_backdrop);
     backdrop_lake_destroy(&sheet->lake_backdrop);
+    backdrop_sky_destroy(&sheet->sky_backdrop);
     lighting_destroy(&sheet->lighting);
     memset(sheet, 0, sizeof *sheet);
 }

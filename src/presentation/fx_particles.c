@@ -55,6 +55,10 @@ void update_particles(Fx *fx)
             p->vel.x = p->vel.x * 0.97f + sinf(p->age * 9.0f + p->pos.y) * 14.0f * TICK_DT;
             p->vel.y = p->vel.y * 0.97f - 34.0f * TICK_DT;     /* heat carries it up */
             break;
+        case PARTICLE_CONTRAIL:
+            p->vel.x *= 0.985f;                              /* the air takes what push it was left with: it hangs in the sky */
+            p->vel.y *= 0.985f;
+            break;
         case PARTICLE_SMOKE:
             p->vel.x = p->vel.x * 0.99f +
                        sinf(p->age * 3.1f + p->pos.y) * 2.5f * TICK_DT;

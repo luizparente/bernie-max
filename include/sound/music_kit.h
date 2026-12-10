@@ -2,7 +2,7 @@
  * music_kit.h - What every soundtrack is built from: a looping mix bus, struck tones placed on it, a reverb
  * and a mastering stage.
  *
- * A soundtrack (music.h, music_map.h, music_house.h, music_cave.h) is a loop of a whole number of bars, written
+ * A soundtrack (music.h, music_map.h, music_house.h, music_cave.h, music_lake.h, music_sky.h) is a loop of a whole number of bars, written
  * into a Mix whose positions are circular: whatever runs past the end lands at the start, so the loop has no seam.
  * The reverb and the master run twice round the loop and keep the second pass, so their state at the end is their
  * state at the start. The kit knows nothing of any particular tune; each track brings its own instruments,
@@ -97,11 +97,23 @@ bool kit_noise_tone(Tone *tone, float seconds, float low_hz, float high_hz, floa
 bool kit_drum_tone(Tone *tone, float f_start, float f_end, float pitch_tau, float seconds, float tau, float click);
 
 /*
+ * An overdriven electric-guitar power chord: the root, the fifth above and the octave, each a pair of slightly detuned band-limited sawtooths,
+ * pushed through a tanh clipper `drive` times as hard as it is loud, then a two-pole low-pass at `cutoff_hz` (the amplifier's speaker) and an
+ * exponential decay `tau` (0.06..0.1 is a palm-muted chug, 0.8 a ringing chord). `root_hz` is the root's pitch. It begins with a 1 ms ramp and
+ * ends with a 20 ms taper. False (tone empty) when memory runs out.
+ */
+bool kit_guitar_tone(Tone *tone, float root_hz, float seconds, float drive, float cutoff_hz, float tau);
+
+/*
  * One string-pad note held for `span` samples. It fades in over 2 * `fade_half` samples centred on `start` and out
  * over the same centred on the end, so a chord handing over to the next crosses smoothly. Two slightly detuned
  * sawtooths (one to each side) and a steady one, warmed by a two-pole low-pass: `bright` (0..1) opens the filter.
  */
 void mix_pad_note(Mix *mix, long start, int midi, float gain, float bright, float send, int span, int fade_half);
+
+/* Takes the mean off each channel of the loop (the kicks and toms of a drum kit are sines that begin at zero and die away, which leaves a standing
+ * offset). The positions are circular, so the loop still joins. Call it before the reverb and the master. */
+void mix_remove_dc(Mix *mix);
 
 /* The character of a room. */
 typedef struct ReverbSpec {

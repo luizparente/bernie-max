@@ -51,21 +51,7 @@ static SDL_Surface *paint_sky(int view_w, int *sun_x, int *sun_y)
     backdrop_paint_depths(s, k_depths);
     *sun_x = view_w * 206 / MIN_SCREEN_W;           /* where the forest's moon is: upper right, at any width */
     *sun_y = 38;
-    for (int y = *sun_y - SUN_HALO_RADIUS; y <= *sun_y + SUN_HALO_RADIUS; y++) {
-        for (int x = *sun_x - SUN_HALO_RADIUS; x <= *sun_x + SUN_HALO_RADIUS; x++) {
-            const float d = sqrtf((float)((x - *sun_x) * (x - *sun_x) + (y - *sun_y) * (y - *sun_y)));
-            uint32_t rgb;
-            int alpha;
-            if (d > (float)SUN_HALO_RADIUS || !paint_get(s, x, y, &rgb, &alpha)) {
-                continue;
-            }
-            const float fall = 1.0f - d / (float)SUN_HALO_RADIUS;
-            const int level = dither_level(fall * fall * 3.0f, x, y);
-            if (level > 0) {
-                paint_put(s, x, y, rgb_mix(rgb, 0xfff6d0, level * 52), 255);
-            }
-        }
-    }
+    backdrop_paint_halo(s, *sun_x, *sun_y, SUN_HALO_RADIUS, 0xfff6d0);
     backdrop_paint_orb(s, *sun_x, *sun_y, k_sun, false);
     return s;
 }

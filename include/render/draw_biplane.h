@@ -1,7 +1,6 @@
 /*
- * draw_biplane.[ch] - The red biplane waiting at the end of Glimmer Lake, where the pole stands in the other stages: its sprite on the ice and its
- *   propeller. The propeller turns slowly at idle (a blade you can follow) and blurs into a dithered disc with yellow tips the moment the
- *   stage is won (the engine has caught). Read-only: it only looks at the game.
+ * draw_biplane.[ch] - The red biplane waiting at the end of Glimmer Lake, where the pole stands in the other stages: its sprite on the ice, its propeller (running from the first, ready to take off)
+ *   and the same wheel hub and cowl gleam (draw_plane_trim.h) as the plane Bernie flies in Aurora Ridge (draw_flight.h): one aeroplane in both stages. Level, with an empty cockpit.
  */
 #ifndef BERNIE_DRAW_BIPLANE_H
 #define BERNIE_DRAW_BIPLANE_H

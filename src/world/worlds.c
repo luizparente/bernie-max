@@ -6,10 +6,11 @@
  * World 1, the north pole: all twenty planned stages (stage.c), laid out as an
  * island to walk round. Stage numbers below are the 1-based ones the map shows.
  *
- *   - the south coast, west to east: 1 Frozen Forest, 2 Ember Caverns, 3 Frozen
- *     Lake, 4 Gingerbread Village, then a fork: straight on to 5 Blizzard Pass or
- *     up and over 6 Elf Workshop (two bends), the two meeting again at 7 Aurora
- *     Ridge; 8 Icebound Wreck is the south-east corner;
+ *   - the south coast, west to east: 1 Frozen Forest, 2 Ember Caverns, 3 Glimmer
+ *     Lake, 4 Aurora Ridge (the user, 2026-12-10: next after the lake, Blizzard
+ *     Pass later), 5 Gingerbread Village, then a fork: straight on to 7 Blizzard
+ *     Pass or up and over 6 Elf Workshop (two bends), the two meeting again at
+ *     7; 8 Icebound Wreck is the south-east corner;
  *   - the east coast, going up: 9 Abandoned Mine, 10 Glacier Slide, 11 Reindeer
  *     Stables, 12 Snow Fort in the corner;
  *   - the north coast, east to west: 13 Frozen Falls, 14 Clocktower, 15 Hot
@@ -28,12 +29,12 @@ static const MapNode k_nodes_north_pole[] = {
     N(0, 22, 172),      /*  0: 1 Frozen Forest */
     N(1, 57, 172),      /*  1: 2 Ember Caverns */
     N(2, 92, 172),      /*  2: 3 Glimmer Lake */
-    N(3, 127, 172),     /*  3: 4 Gingerbread Village */
-    N(4, 162, 172),     /*  4: 5 Blizzard Pass */
+    N(3, 127, 172),     /*  3: 4 Aurora Ridge */
+    N(4, 162, 172),     /*  4: 5 Gingerbread Village */
     N(BEND, 127, 143),  /*  5: the way over the top of 5, up from 4... */
     N(5, 162, 143),     /*  6: 6 Elf Workshop */
     N(BEND, 197, 143),  /*  7: ...and down to 7 */
-    N(6, 197, 172),     /*  8: 7 Aurora Ridge */
+    N(6, 197, 172),     /*  8: 7 Blizzard Pass */
     N(7, 232, 172),     /*  9: 8 Icebound Wreck */
     N(8, 232, 143),     /* 10: 9 Abandoned Mine */
     N(9, 232, 114),     /* 11: 10 Glacier Slide */

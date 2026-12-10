@@ -163,8 +163,68 @@ static void test_unknown_sounds_are_refused(void)
     sample_free(&sample);       /* safe on an empty sample */
 }
 
+/* The red biplane's six sounds: two loops that join cleanly, an engine that catches, a note that climbs, a whistle that falls, a pop. */
+static void test_the_plane_sounds(void)
+{
+    CHECK(synth_is_loop(SOUND_PLANE_ENGINE));
+    CHECK(synth_is_loop(SOUND_PLANE_WIND));
+    CHECK(!synth_is_loop(SOUND_PLANE_START) && !synth_is_loop(SOUND_PLANE_CLIMB));
+    CHECK(!synth_is_loop(SOUND_PLANE_DIVE) && !synth_is_loop(SOUND_PLANE_BACKFIRE));
+    const SoundId loops[2] = { SOUND_PLANE_ENGINE, SOUND_PLANE_WIND };
+    for (int i = 0; i < 2; i++) {
+        Sample loop;
+        CHECK(synth_render(loops[i], &loop));
+        int biggest = 0;
+        for (int k = 1; k < loop.length; k++) {
+            const int step = abs(loop.data[k] - loop.data[k - 1]);
+            biggest = step > biggest ? step : biggest;
+        }
+        CHECK(abs(loop.data[0] - loop.data[loop.length - 1]) <= biggest);     /* the join is as smooth as anywhere in it */
+        CHECK(level_between(&loop, 0, loop.length) > 0.05);                   /* and it is not a whisper */
+        sample_free(&loop);
+    }
+    Sample engine;
+    CHECK(synth_render(SOUND_PLANE_ENGINE, &engine));
+    /* The cylinders fire 25 times a second: the loudness beats at that rate (a 40 ms period, 8 windows of 5 ms). */
+    const int period = SYNTH_RATE / 25;
+    double loudest = 0.0;
+    double quietest = 1.0;
+    for (int from = 0; from + period / 8 <= period; from += period / 8) {
+        const double level = level_between(&engine, from, from + period / 8);
+        loudest = level > loudest ? level : loudest;
+        quietest = level < quietest ? level : quietest;
+    }
+    CHECK(loudest > 1.15 * quietest);
+    sample_free(&engine);
+
+    Sample start;
+    CHECK(synth_render(SOUND_PLANE_START, &start));
+    /* The engine catches: a spray at the start, then a drone that is still sounding at the end. */
+    CHECK(level_between(&start, 0, SYNTH_RATE / 5) > 0.03);
+    CHECK(level_between(&start, SYNTH_RATE * 6 / 10, SYNTH_RATE * 9 / 10) > 0.03);
+    sample_free(&start);
+
+    Sample backfire;
+    CHECK(synth_render(SOUND_PLANE_BACKFIRE, &backfire));
+    CHECK(level_between(&backfire, 0, SYNTH_RATE / 20) > 3.0 * level_between(&backfire, SYNTH_RATE / 5, SYNTH_RATE / 4));     /* a pop, then crackles */
+    sample_free(&backfire);
+
+    /* The climb swells as the nose comes up and is gone before it is held; the dive's rush swells in the middle and dies away at the end. */
+    Sample climb;
+    Sample dive;
+    CHECK(synth_render(SOUND_PLANE_CLIMB, &climb));
+    CHECK(synth_render(SOUND_PLANE_DIVE, &dive));
+    CHECK(level_between(&climb, SYNTH_RATE / 5, SYNTH_RATE * 3 / 10) > 1.5 * level_between(&climb, 0, SYNTH_RATE / 100));
+    CHECK(level_between(&climb, SYNTH_RATE / 5, SYNTH_RATE * 3 / 10) > 3.0 * level_between(&climb, SYNTH_RATE * 9 / 20, SYNTH_RATE / 2));
+    CHECK(level_between(&dive, SYNTH_RATE / 5, SYNTH_RATE * 3 / 10) > 3.0 * level_between(&dive, SYNTH_RATE * 1 / 2, SYNTH_RATE * 11 / 20));
+    CHECK(level_between(&dive, SYNTH_RATE / 5, SYNTH_RATE * 3 / 10) > 0.02);
+    sample_free(&climb);
+    sample_free(&dive);
+}
+
 void test_synth(void)
 {
+    test_the_plane_sounds();
     test_every_sound_renders_audibly_and_never_clips();
     test_rendering_is_the_same_every_time();
     test_sounds_differ_from_each_other();

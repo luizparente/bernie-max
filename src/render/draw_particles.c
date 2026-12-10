@@ -7,6 +7,8 @@
 #include "render/draw_util.h"
 #include "render/paint.h"
 
+#define CONTRAIL_ALPHA 150          /* the plane's smoke at its densest, of 255: faint but there */
+
 /* The colours a sparkle can take (indexed by Tint). */
 static const uint32_t k_tint_rgb[TINT_COUNT] = {
     [TINT_SNOW] = 0xf2f8ff, [TINT_GOLD] = 0xffd84a, [TINT_RED] = 0xff5a4a,
@@ -18,12 +20,13 @@ static const uint32_t k_tint_rgb[TINT_COUNT] = {
     [TINT_WATER] = 0x9ad8ff, [TINT_FUR] = 0xb07c50, [TINT_FEATHER] = 0xe6edf8,
 };
 
-static void draw_puff(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                      const Particle *p, int origin_x, int max_sizes,
-                      int max_alpha)
+/* A puff that swells through the sizes `first` to `max_sizes - 1` of the dust balls as it ages, thinning to nothing. */
+static void draw_puff_from(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                           const Particle *p, int origin_x, int first, int max_sizes,
+                           int max_alpha)
 {
     const float t = particle_progress(p);
-    const int size = (int)(t * (float)max_sizes);
+    const int size = first + (int)(t * (float)(max_sizes - first));
     const SpriteId id = SPRITE_PUFF_0 + (size >= max_sizes ? max_sizes - 1
                                                            : size);
     const SDL_Rect *src = &sheet->rects[id];
@@ -35,6 +38,13 @@ static void draw_puff(SDL_Renderer *renderer, const SpriteSheet *sheet,
         SDL_SetTextureAlphaMod(sheet->atlas, (Uint8)alpha);
         SDL_RenderCopy(renderer, sheet->atlas, src, &dst);
     }
+}
+
+static void draw_puff(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                      const Particle *p, int origin_x, int max_sizes,
+                      int max_alpha)
+{
+    draw_puff_from(renderer, sheet, p, origin_x, 0, max_sizes, max_alpha);
 }
 
 void draw_particles(SDL_Renderer *renderer, const SpriteSheet *sheet,
@@ -65,6 +75,9 @@ void draw_particles(SDL_Renderer *renderer, const SpriteSheet *sheet,
             SDL_SetTextureColorMod(sheet->atlas, 255, 255, 255);
             break;
         }
+        case PARTICLE_CONTRAIL:
+            draw_puff_from(renderer, sheet, p, origin_x, 2, PUFF_SIZES, CONTRAIL_ALPHA);   /* from 7 px to 9 px across, thinning as it goes */
+            break;
         case PARTICLE_FLECK: {
             const int alpha = fade_alpha(t, 240);
             const uint32_t rgb = k_tint_rgb[p->tint];

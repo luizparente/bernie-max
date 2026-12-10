@@ -134,6 +134,57 @@ static void test_a_drum_falls_in_pitch(void)
     free(drum.data);
 }
 
+static void test_a_guitar_chord_is_overdriven_dark_and_dies_by_its_decay(void)
+{
+    Tone chug;
+    Tone ring;
+    CHECK(kit_guitar_tone(&chug, 82.4f, 0.4f, 5.0f, 2600.0f, 0.07f));
+    CHECK(kit_guitar_tone(&ring, 82.4f, 1.2f, 5.0f, 2600.0f, 0.9f));
+    CHECK(fabsf(chug.data[0]) < 0.01f && fabsf(chug.data[chug.length - 1]) < 1e-4f);     /* no edges */
+    /* A palm-muted chug is gone in a tenth of a second; the ringing chord is still there. */
+    CHECK(tone_rms(&chug, 0, 2000) > 8.0 * tone_rms(&chug, 8000, 10000));
+    CHECK(tone_rms(&ring, 0, 2000) < 2.0 * tone_rms(&ring, 22000, 24000));
+    /* Overdrive: the clipper keeps it loud (a flat-topped wave: its rms is a large share of its peak). */
+    float peak = 0.0f;
+    for (int i = 0; i < 4000; i++) {
+        peak = fmaxf(peak, fabsf(ring.data[i]));
+    }
+    CHECK(peak > 0.2f && tone_rms(&ring, 1000, 4000) > 0.55 * (double)peak);
+    /* Opening the speaker up (a higher cutoff) brightens it: more zero crossings in the same stretch. */
+    Tone bright;
+    CHECK(kit_guitar_tone(&bright, 82.4f, 1.2f, 5.0f, 6000.0f, 0.9f));
+    CHECK(crossings(&bright, 2000, 6000) > crossings(&ring, 2000, 6000));
+    /* No standing offset. */
+    double mean = 0.0;
+    for (int i = 4000; i < 24000; i++) {
+        mean += (double)ring.data[i];
+    }
+    CHECK(fabs(mean / 20000.0) < 0.02);
+    free(chug.data);
+    free(ring.data);
+    free(bright.data);
+}
+
+static void test_a_mix_has_its_standing_offset_taken_off_and_stays_a_circle(void)
+{
+    Mix mix;
+    CHECK(mix_init(&mix, 1000));
+    for (int i = 0; i < 1000; i++) {
+        mix_put(&mix, i, 0.5f + 0.2f * (float)(i % 2), -0.25f, 0.0f);
+    }
+    mix_remove_dc(&mix);
+    double left = 0.0;
+    double right = 0.0;
+    for (int i = 0; i < 1000; i++) {
+        left += (double)mix.l[i];
+        right += (double)mix.r[i];
+    }
+    CHECK_NEAR(left / 1000.0, 0.0, 1e-5);
+    CHECK_NEAR(right / 1000.0, 0.0, 1e-5);
+    CHECK_NEAR(mix.l[1] - mix.l[0], 0.2, 1e-5);             /* the wave itself is untouched */
+    mix_free(&mix);
+}
+
 static void test_a_pad_note_fades_in_and_out_and_wraps(void)
 {
     Mix mix;
@@ -234,6 +285,8 @@ void test_music_kit(void)
     test_a_struck_tone_rings_at_its_pitch_and_dies();
     test_noise_is_shaped_in_time_and_in_band();
     test_a_drum_falls_in_pitch();
+    test_a_guitar_chord_is_overdriven_dark_and_dies_by_its_decay();
+    test_a_mix_has_its_standing_offset_taken_off_and_stays_a_circle();
     test_a_pad_note_fades_in_and_out_and_wraps();
     test_the_reverb_answers_after_its_pre_delay_and_rings_on();
     test_the_master_levels_the_mix_and_never_clips();

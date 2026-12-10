@@ -21,11 +21,11 @@ void fx_observe_goal(Fx *fx, const Game *game)
     fx->goal_timer += TICK_DT;
     if (fx->goal_timer >= GOAL_SPARKLE_PERIOD_S) {
         fx->goal_timer = 0.0f;
-        const float top = (float)((game->goal_row - LEVEL_GOAL_POLE_ROWS) *
-                                  TILE_SIZE);
+        const bool gate = game->params.theme == LEVEL_THEME_SKY;     /* the sky's gate is a column of light the height of the screen */
+        const float top = gate ? 0.0f : (float)((game->goal_row - LEVEL_GOAL_POLE_ROWS) * TILE_SIZE);
         fx_emit(fx, PARTICLE_SPARKLE, TINT_GOLD,
              fx_vec2(x + rng_float(&fx->rng, -9.0f, 9.0f),
-                  top + rng_float(&fx->rng, 0.0f, 9.0f)),
+                  top + rng_float(&fx->rng, 0.0f, gate ? (float)SCREEN_H : 9.0f)),
              fx_vec2(0.0f, -6.0f), rng_float(&fx->rng, 0.5f, 0.8f));
     }
 }

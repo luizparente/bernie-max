@@ -855,6 +855,9 @@ void bernie_sprites_define(SpriteDef *defs)
     for (size_t i = 0; i < sizeof k_sprite_defs / sizeof k_sprite_defs[0]; i++) {
         defs[i] = k_sprite_defs[i];
     }
+    /* His head alone, 14 x 12 (no tuft: it springs, so it is drawn each frame): what comes out of the biplane's cockpit. */
+    defs[SPRITE_BERNIE_HEAD] = (SpriteDef){ 14, 12, 3, { HEAD(0, 0, k_eye_open, k_mouth_smile) }, NULL, 0 };
+    defs[SPRITE_BERNIE_HEAD_BLINK] = (SpriteDef){ 14, 12, 3, { HEAD(0, 0, k_eye_blink, k_mouth_smile) }, NULL, 0 };
     for (int i = 0; i < PF_SOMERSAULT_FRAMES; i++) {
         sprite_define(defs, PF_SOMERSAULT_0 + i, SPRITE_PLAYER_SIZE,
                       SPRITE_PLAYER_SIZE, paint_somersault, i);

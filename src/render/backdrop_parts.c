@@ -198,6 +198,11 @@ static void paint_cloud(SDL_Surface *s, int cx, int cy, int w, int h,
 
 SDL_Surface *backdrop_build_clouds(const BackdropClouds *tones, uint32_t salt)
 {
+    return backdrop_build_clouds_sized(tones, salt, 100);
+}
+
+SDL_Surface *backdrop_build_clouds_sized(const BackdropClouds *tones, uint32_t salt, int size_percent)
+{
     SDL_Surface *s = paint_surface(STRIP_W, SCREEN_H);
     if (s == NULL) {
         return NULL;
@@ -206,8 +211,8 @@ SDL_Surface *backdrop_build_clouds(const BackdropClouds *tones, uint32_t salt)
         const uint32_t r = hash2(i, 9, salt);
         const int cx = i * STRIP_W / tones->count + (int)(r % 60u);
         const int cy = tones->y_min + (int)((r >> 8) % (uint32_t)tones->y_span);
-        const int w = 80 + (int)((r >> 16) % 90u);
-        paint_cloud(s, cx, cy, w, 12 + (int)((r >> 4) % 12u), (uint32_t)i, tones);
+        const int w = (80 + (int)((r >> 16) % 90u)) * size_percent / 100;
+        paint_cloud(s, cx, cy, w, (12 + (int)((r >> 4) % 12u)) * size_percent / 100, (uint32_t)i, tones);
     }
     return s;
 }
@@ -412,3 +417,22 @@ void backdrop_paint_pines(SDL_Surface *s, uint32_t seed, int min_gap, int jitter
     }
 }
 
+
+void backdrop_paint_halo(SDL_Surface *s, int cx, int cy, int radius, uint32_t tint)
+{
+    for (int y = cy - radius; y <= cy + radius; y++) {
+        for (int x = cx - radius; x <= cx + radius; x++) {
+            const float d = sqrtf((float)((x - cx) * (x - cx) + (y - cy) * (y - cy)));
+            uint32_t rgb;
+            int alpha;
+            if (d > (float)radius || !paint_get(s, x, y, &rgb, &alpha)) {
+                continue;
+            }
+            const float fall = 1.0f - d / (float)radius;
+            const int level = dither_level(fall * fall * 3.0f, x, y);
+            if (level > 0) {
+                paint_put(s, x, y, rgb_mix(rgb, tint, level * 52), 255);
+            }
+        }
+    }
+}

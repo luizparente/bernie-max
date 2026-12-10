@@ -11,6 +11,7 @@
 #include "sound/music_house.h"
 #include "sound/music_map.h"
 #include "sound/music_lake.h"
+#include "sound/music_sky.h"
 #include "sound/music_tracks.h"
 #include "world/game.h"
 #include "world/house.h"
@@ -41,6 +42,7 @@ static const int k_frames[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_HOUSE] = MUSIC_HOUSE_FRAMES,
     [MUSIC_TRACK_CAVE] = MUSIC_CAVE_FRAMES,
     [MUSIC_TRACK_LAKE] = MUSIC_LAKE_FRAMES,
+    [MUSIC_TRACK_SKY] = MUSIC_SKY_FRAMES,
 };
 
 static void test_every_loop_is_a_whole_number_of_bars(void)
@@ -50,6 +52,7 @@ static void test_every_loop_is_a_whole_number_of_bars(void)
     CHECK(MUSIC_MAP_FRAMES == 2540160);                     /* 24 bars at 100 BPM: 57.6 s */
     CHECK(MUSIC_CAVE_FRAMES == 2540160);                    /* 12 bars at 50 BPM: 57.6 s */
     CHECK(MUSIC_LAKE_FRAMES == 1512000);                    /* 16 bars at 112 BPM: 34.3 s */
+    CHECK(MUSIC_SKY_FRAMES == 1209600);                     /* 16 bars at 140 BPM: 27.4 s */
     for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
         const Music *music = soundtrack((MusicTrack)t);
         CHECK(music->data != NULL);
@@ -207,6 +210,56 @@ static void test_the_lake_is_bright_and_in_d_major(void)
     CHECK(MUSIC_LAKE_BPM > MUSIC_MAP_BPM);                  /* the liveliest of the loops */
 }
 
+static void test_the_sky_is_rock_in_e_minor(void)
+{
+    const Music *sky = soundtrack(MUSIC_TRACK_SKY);
+    /* E natural minor (E F# G A B C D): the minor third and the flat six and seven are the song; nothing outside the scale. */
+    CHECK(pitch_share(sky, G) > 0.15);                      /* the minor third (and the G chord) */
+    CHECK(pitch_share(sky, C) > 0.05);                      /* the flat six: the C chords */
+    CHECK(pitch_share(sky, D) > 0.1);                       /* the flat seven: the D chords */
+    CHECK(pitch_share(sky, E) > 0.01);                      /* the tonic (the bass sits under the 80 Hz floor of the measure) */
+    CHECK(pitch_share(sky, A) > 0.01);
+    CHECK(pitch_share(sky, EB) < 0.01);                     /* never out of the scale... */
+    CHECK(pitch_share(sky, F) < 0.01);
+    CHECK(pitch_share(sky, CS) < 0.01);
+    CHECK(pitch_share(sky, BB) < 0.01);
+    CHECK(MUSIC_SKY_BPM > MUSIC_LAKE_BPM);                  /* the fastest of the loops */
+}
+
+/* Energy in [from, from + 30 ms) of the left channel. */
+static double burst(const Music *music, int from)
+{
+    double sum = 0.0;
+    const int n = MUSIC_RATE * 30 / 1000;
+    for (int i = 0; i < n; i++) {
+        const double v = (double)sample_at(music, from + i, 0);
+        sum += v * v;
+    }
+    return sum / (double)n;
+}
+
+static void test_the_sky_hits_a_backbeat_on_every_beat(void)
+{
+    const Music *sky = soundtrack(MUSIC_TRACK_SKY);
+    const int bar = MUSIC_SKY_SAMPLES_PER_BEAT * MUSIC_SKY_BEATS_PER_BAR;
+    for (int beat = 0; beat < 4; beat++) {
+        const int at = bar + beat * MUSIC_SKY_SAMPLES_PER_BEAT;                          /* the second bar: past the opening crash */
+        const double hit = burst(sky, at + 40);
+        const double before = burst(sky, at - MUSIC_SKY_SAMPLES_PER_BEAT / 4);           /* the sixteenth before it: between the eighths */
+        CHECK(hit > 1.2 * before);                                                       /* a kick or a snare lands on each beat */
+    }
+    /* The sections open on a crash: the first and the ninth bars are louder in the highs than the bar after. */
+    double highs_first = 0.0;
+    double highs_second = 0.0;
+    for (int i = 1; i < bar; i++) {
+        const double a = (double)sample_at(sky, i, 0) - (double)sample_at(sky, i - 1, 0);
+        const double c = (double)sample_at(sky, bar + i, 0) - (double)sample_at(sky, bar + i - 1, 0);
+        highs_first += a * a;
+        highs_second += c * c;
+    }
+    CHECK(highs_first > 1.05 * highs_second);
+}
+
 static void test_the_house_is_calmer_than_the_map(void)
 {
     /* Calm: a slower pulse (80 against 100 BPM), softer peaks, a narrower swing in loudness from bar to bar. */
@@ -232,6 +285,7 @@ static void test_the_registry_names_and_refuses(void)
     CHECK(strcmp(music_track_name(MUSIC_TRACK_HOUSE), "Sunday Morning") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_CAVE), "Beneath the Embers") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_LAKE), "Glimmer") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_SKY), "Afterburner") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_COUNT), "") == 0);
     CHECK(strcmp(music_track_name((MusicTrack)-1), "") == 0);
     Music music;
@@ -247,6 +301,7 @@ static void test_the_music_follows_the_place(void)
     const Stage *cave = stage_at(&list, stage_find(&list, "ember-caverns"));
     const Stage *forest = stage_at(&list, stage_find(&list, "frozen-forest"));
     const Stage *lake = stage_at(&list, stage_find(&list, "glimmer-lake"));
+    const Stage *sky = stage_at(&list, stage_find(&list, "aurora-ridge"));
     Game game;
     CHECK(game_init_room(&game, 480, HOUSE_PLAYROOM));
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_HOUSE);
@@ -256,6 +311,9 @@ static void test_the_music_follows_the_place(void)
     game_free(&game);
     CHECK(game_init_stage(&game, 480, lake, 7u));
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_LAKE);
+    game_free(&game);
+    CHECK(game_init_stage(&game, 480, sky, 7u));
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_SKY);
     game_free(&game);
     CHECK(game_init_stage(&game, 480, forest, 7u));
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_WINTER);
@@ -274,6 +332,8 @@ void test_music_tracks(void)
     test_every_loop_starts_at_once();
     test_the_cave_is_dark();
     test_the_lake_is_bright_and_in_d_major();
+    test_the_sky_is_rock_in_e_minor();
+    test_the_sky_hits_a_backbeat_on_every_beat();
     test_the_house_is_calmer_than_the_map();
     test_the_registry_names_and_refuses();
     test_the_music_follows_the_place();

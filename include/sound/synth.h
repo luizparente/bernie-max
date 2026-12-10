@@ -69,6 +69,12 @@ typedef enum SoundId {
     SOUND_ICE_THAW,
     SOUND_ICY_SWORD_PICKUP,
     SOUND_ICY_SWORD_SWING,
+    SOUND_PLANE_ENGINE,     /* a LOOP: the biplane's rattling radial engine (Sfx.engine; pitch and loudness follow the throttle) */
+    SOUND_PLANE_WIND,       /* a LOOP: the rush of air past the cockpit (Sfx.wind; louder the faster, and in a dive) */
+    SOUND_PLANE_START,      /* the engine catching as the flight begins */
+    SOUND_PLANE_CLIMB,      /* the nose lifting: the engine note sweeps up */
+    SOUND_PLANE_DIVE,       /* the nose dropping: a falling whistle */
+    SOUND_PLANE_BACKFIRE,   /* the throttle cut: a pop and crackles */
     SOUND_COUNT
 } SoundId;
 

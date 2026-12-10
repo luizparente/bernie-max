@@ -50,7 +50,8 @@
 typedef enum LevelTheme {
     LEVEL_THEME_FOREST = 0,
     LEVEL_THEME_CAVE,
-    LEVEL_THEME_LAKE            /* Glimmer Lake: a frozen lake by day (level_lake.h) */
+    LEVEL_THEME_LAKE,           /* Glimmer Lake: a frozen lake by day (level_lake.h) */
+    LEVEL_THEME_SKY             /* Aurora Ridge: no ground at all, he flies the red biplane (level_sky.h, plane.h) */
 } LevelTheme;
 
 typedef struct LevelParams {
@@ -158,9 +159,9 @@ typedef struct Level {
     TreeField trees;            /* pine trees standing on the ground */
     PenguinField penguins;         /* evil penguins on the flat ground */
     SnowmanField snowmen;       /* one on top of every terrace platform */
-    Vec2 spawn;                 /* where Bernie's feet start */
-    int goal_col;               /* column of the goal pole */
-    int goal_row;               /* first ground row under it */
+    Vec2 spawn;                 /* where Bernie's feet start (the sky: where the plane's middle starts) */
+    int goal_col;               /* column of the goal pole (the sky: of the finish gate) */
+    int goal_row;               /* first ground row under it (the sky: the row the gate is centred on) */
 } Level;
 
 /*

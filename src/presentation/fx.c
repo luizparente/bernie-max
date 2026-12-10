@@ -4,6 +4,8 @@
 #include <string.h>
 
 #include "core/config.h"
+#include "core/tuning.h"
+#include "world/game_flight.h"
 #include "presentation/fx_boomerang.h"
 #include "presentation/fx_bats.h"
 #include "presentation/fx_burrowers.h"
@@ -23,6 +25,7 @@
 #include "presentation/fx_particles.h"
 #include "presentation/fx_penguins.h"
 #include "presentation/fx_player.h"
+#include "presentation/fx_plane.h"
 #include "presentation/fx_presents.h"
 #include "presentation/fx_projectiles.h"
 #include "presentation/fx_shooting_star.h"
@@ -102,8 +105,9 @@ void fx_update(Fx *fx, const Game *game)
         fx->seen = true;
     }
 
-    fx->bernie.wind = fx_wind(fx, 1000) * BERNIE_WIND_SHARE;
-    fx->bernie.ripple = BERNIE_BREEZE_RIPPLE;
+    const bool flying = game_flying(game);
+    fx->bernie.wind = flying ? fx_plane_wind(fx, game) : fx_wind(fx, 1000) * BERNIE_WIND_SHARE;
+    fx->bernie.ripple = flying ? PLANE_SCARF_RIPPLE : BERNIE_BREEZE_RIPPLE;
     bernie_anim_update(&fx->bernie, &game->player);
     update_snowman_scarves(fx, game);
     fx_set_storm(fx, game->params.theme == LEVEL_THEME_LAKE && !game->indoors);
@@ -111,6 +115,7 @@ void fx_update(Fx *fx, const Game *game)
     update_shooting_star(fx);
     update_particles(fx);
     fx_observe_player(fx, game);
+    fx_observe_plane(fx, game);
     fx_observe_projectiles(fx, game);
     fx_observe_debris(fx, game);
     fx_observe_canes(fx, game);

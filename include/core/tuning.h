@@ -644,4 +644,61 @@
 #define HOUSEWALK_GALLERY_FEET_Y 64.0f  /* the gallery's floor, where he appears when he comes back up from the landing */
 #define HOUSEWALK_FLOOR_FEET_Y  192.0f  /* the floor of every room */
 
+/*
+ * The sky: Aurora Ridge, flown in the red biplane (world/plane.h, the user, 2026-12-10). A free flight: the stick gives the plane's speed in the
+ * way it points and the plane eases to it (it keeps what it has while it turns round), and lets go it glides to a stop. It always faces right.
+ */
+#define SKY_LENGTH_COLS         1000    /* the sky stage's width in tiles: 16000 px, a little over two minutes at cruising speed */
+#define PLANE_CRUISE_SPEED      120.0f  /* px/s the plane flies forward, and the scene flows by, with no key pressed: an aeroplane never stops or flies backwards (the user, 2026-12-10) */
+#define PLANE_FORWARD_SPEED     180.0f  /* px/s with RIGHT held: full throttle (he runs at 100) */
+#define PLANE_SLOW_SPEED         60.0f  /* px/s with LEFT held: throttled right back, the scene flows by at half the pace, still forwards */
+#define PLANE_THROTTLE_ACCEL    140.0f  /* px/s^2 the speed changes at (about half a second from cruising to full throttle) */
+#define PLANE_SLIDE_RIGHT_SPEED  74.0f  /* px/s the sprite slides across the screen to the right with RIGHT held (on top of the scene's flow)... */
+#define PLANE_SLIDE_LEFT_SPEED   46.0f  /* ...and to the left with LEFT held: less than the slow flow (and the weave), so the sprite is still going forwards past the scenery, never back */
+#define PLANE_SCREEN_RIGHT_MARGIN 64.0f /* its middle stays this far from the right edge of the screen (its nose reaches 52 px ahead); PLANE_EDGE_MARGIN is the left */
+#define PLANE_CLIMB_SPEED        88.0f  /* px/s up */
+#define PLANE_DIVE_SPEED        104.0f  /* px/s down: a dive is a little faster than a climb */
+#define PLANE_ACCEL_X           320.0f  /* px/s^2 the sprite slides across the screen at... */
+#define PLANE_DRAG_X            150.0f  /* ...and what the air takes off when nothing is pressed (turning round gets both) */
+#define PLANE_ACCEL_Y           430.0f
+#define PLANE_DRAG_Y            330.0f
+#define PLANE_MIN_Y              42.0f  /* the highest its middle goes: the top wing stays on the screen (it reaches 36 px above) */
+#define PLANE_MAX_Y             190.0f  /* the lowest: the wheel (30 px below) stays on the screen */
+#define PLANE_EDGE_MARGIN        56.0f  /* its middle stays this far from the left edge of the screen (its tail reaches 50 px back) */
+#define PLANE_EXIT_MARGIN       200.0f  /* once the stage is won it flies on, off the end of the sky, this far */
+#define PLANE_START_X           112.0f  /* where it begins, and its height */
+#define PLANE_START_Y            96.0f
+#define SKY_GOAL_FROM_END_COLS    8     /* the finish gate stands this many tiles from the end of the sky */
+#define PLANE_HALF_W             34.0f  /* its hitbox (for what comes next: foes): the fuselage and the wings' middle... */
+#define PLANE_HALF_H             20.0f
+#define PLANE_PITCH_STEP_DEGREES  3.0f  /* the picture tilts in steps of this many degrees, PLANE_PITCH_STEPS each way: nose up (counter-clockwise) rising, nose down (clockwise) sinking */
+#define PLANE_PITCH_STEPS         4     /* (so the steepest dive or climb is 12 degrees; the idle float's rise and fall reach one or two steps) */
+/* It never sits still (the user, 2026-12-10: "even without player input, it should feel like it's floating around in all directions a little"): the air
+ * carries it round on a slow weave, added to whatever the stick does. Two sines each way with periods that never line up, so the path does not repeat. */
+#define PLANE_PITCH_STIFFNESS    90.0f  /* the nose is on a spring toward where the plane is going (the user: "make sure these transitions are nicely animated"): how hard it pulls, 1/s^2... */
+#define PLANE_PITCH_DAMPING      13.0f  /* ...and how much it is held back, 1/s: a damping ratio of about 0.7, so it eases in with a small overshoot, not a snap */
+#define PLANE_DRIFT_SPEED_X      10.0f  /* px/s at the most, along the screen both ways (it wanders about 7 px) */
+#define PLANE_DRIFT_SPEED_Y      14.0f  /* px/s at the most, up and down (about 8 px) */
+#define PLANE_DRIFT_PERIOD_X_A    5.3f  /* seconds of the two sines of each axis */
+#define PLANE_DRIFT_PERIOD_X_B    3.1f
+#define PLANE_DRIFT_PERIOD_Y_A    3.7f
+#define PLANE_DRIFT_PERIOD_Y_B    2.3f
+#define PLANE_NECK_DX             4.0f  /* where the head comes out of the cockpit, from the plane's middle, level (x forward, y down) */
+#define PLANE_NECK_DY           -10.0f
+#define PLANE_SMOKE_DX          -49.0f  /* where the smoke leaves, from the plane's middle, level: the very tip of the tail (the user, 2026-12-10: "a faint but visible white smoke comes out of the back of the biplane") */
+#define PLANE_SMOKE_DY            0.0f
+#define PLANE_SMOKE_TICKS         2     /* a puff of it every this many ticks (its own knob, not the snow's) */
+#define PLANE_SMOKE_SPEED_MIN    14.0f  /* px/s each puff is left behind at (the plane's own way adds to it)... */
+#define PLANE_SMOKE_SPEED_MAX    32.0f
+#define PLANE_PARKED_WASH        28.0f  /* the parked plane's propeller blows its smoke back this much faster (px/s) */
+#define PLANE_SMOKE_RISE_MAX      7.0f  /* ...and up at, at the most */
+#define PLANE_SMOKE_LIFE_MIN      1.1f  /* seconds until a puff has swelled and thinned away */
+#define PLANE_SMOKE_LIFE_MAX      1.5f
+#define PLANE_PARKED_MIDDLE_DX   44.0f  /* the plane parked at the end of Glimmer Lake: its middle, from the middle of the goal tile (x) and the ice (y, up negative): tail tip 4 px left of the goal line, tyres on the ice (render/sprite_biplane.h, checked by tests/sdl) */
+#define PLANE_PARKED_MIDDLE_DY  -26.0f
+#define PLANE_SCARF_WIND          0.42f /* px/tick^2 the propeller's wash and the air blow his scarf BACK, at rest (the user, 2026-12-10: "Bernie's scarf animated going backwards because of the wind")... */
+#define PLANE_SCARF_WIND_FAST     0.45f /* ...and more at full throttle (throttled back it eases to about half) */
+#define PLANE_SCARF_GUST          0.12f /* the gusts' share */
+#define PLANE_SCARF_RIPPLE        0.10f /* how hard it flutters (his scarf's still-moment ripple is 0.016) */
+
 #endif /* BERNIE_TUNING_H */

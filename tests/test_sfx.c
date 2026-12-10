@@ -8,6 +8,9 @@
 #include "core/input.h"
 #include "sound/sfx.h"
 #include "sound/sfx_emit.h"
+#include "sound/sfx_plane.h"
+#include "world/game_flight.h"
+#include "world/plane.h"
 #include "npc/snowman.h"
 #include "test.h"
 #include "core/tuning.h"
@@ -784,8 +787,131 @@ static void test_coming_into_a_stage_is_a_cut_and_not_a_pile_of_pickups(void)
     game_free(&game);
 }
 
+/* ---- The red biplane (sfx_plane.h) ---- */
+
+static const Stage *sky_stage_for_sfx(void)
+{
+    static StageList list;
+    list = stage_list();
+    return stage_at(&list, stage_find(&list, "aurora-ridge"));
+}
+
+static void sky_rig(Rig *rig)
+{
+    memset(&rig->input, 0, sizeof rig->input);
+    CHECK(game_init_stage(&rig->game, VIEW_W, sky_stage_for_sfx(), 3u));
+    sfx_init(&rig->sfx, 1);
+}
+
+static void test_the_engine_catches_as_the_flight_begins_and_never_again(void)
+{
+    Rig rig;
+    sky_rig(&rig);
+    tick(&rig.game, &rig.sfx, &rig.input, 0);
+    CHECK(heard(&rig.sfx, SOUND_PLANE_START) == 1);
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 300, SOUND_PLANE_START) == 0);
+    game_free(&rig.game);
+}
+
+static void test_the_engine_and_the_wind_run_in_the_sky_and_are_silent_on_the_ground(void)
+{
+    Rig rig;
+    sky_rig(&rig);
+    tick(&rig.game, &rig.sfx, &rig.input, 0);
+    CHECK(rig.sfx.engine.sound == SOUND_PLANE_ENGINE && rig.sfx.wind.sound == SOUND_PLANE_WIND);
+    CHECK(rig.sfx.engine.gain > 0.2f && rig.sfx.wind.gain > 0.0f);
+    CHECK(rig.sfx.engine.pan == 0.0f && rig.sfx.wind.pan == 0.0f);
+    game_free(&rig.game);
+    rig_init(&rig);                                     /* on the ground: nothing of it */
+    CHECK(rig.sfx.engine.gain == 0.0f && rig.sfx.wind.gain == 0.0f);
+    game_free(&rig.game);
+}
+
+static void test_the_engine_climbs_in_pitch_and_the_wind_swells_with_speed_and_a_dive(void)
+{
+    Rig rig;
+    sky_rig(&rig);
+    for (int i = 0; i < 90; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+    }
+    const float idle_pitch = rig.sfx.engine.pitch;
+    const float idle_gain = rig.sfx.engine.gain;
+    const float idle_wind = rig.sfx.wind.gain;
+    for (int i = 0; i < 90; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, BUTTON_RIGHT);
+    }
+    CHECK(rig.sfx.engine.pitch > idle_pitch + 0.15f);       /* a higher note at full throttle... */
+    CHECK(rig.sfx.engine.gain > idle_gain + 0.15f);         /* ...and louder */
+    const float fast_wind = rig.sfx.wind.gain;
+    CHECK(fast_wind > idle_wind + 0.2f);
+    for (int i = 0; i < 60; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, BUTTON_RIGHT | BUTTON_DOWN);
+    }
+    CHECK(rig.sfx.wind.gain >= fast_wind);                  /* a dive rushes harder still */
+    CHECK(rig.sfx.wind.pitch > 1.0f);
+    for (int i = 0; i < 90; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, BUTTON_LEFT);
+    }
+    CHECK(rig.sfx.engine.pitch < idle_pitch);               /* throttled back it idles lower */
+    game_free(&rig.game);
+}
+
+static void test_a_climb_a_dive_and_a_backfire_are_each_heard_when_they_begin(void)
+{
+    Rig rig;
+    sky_rig(&rig);
+    for (int i = 0; i < 60; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+    }
+    tick(&rig.game, &rig.sfx, &rig.input, BUTTON_UP);
+    CHECK(heard(&rig.sfx, SOUND_PLANE_CLIMB) == 1 && heard(&rig.sfx, SOUND_PLANE_DIVE) == 0);
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, BUTTON_UP, 100, SOUND_PLANE_CLIMB) == 0);    /* held: once */
+    for (int i = 0; i < 40; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+    }
+    tick(&rig.game, &rig.sfx, &rig.input, BUTTON_DOWN);
+    CHECK(heard(&rig.sfx, SOUND_PLANE_DIVE) == 1 && heard(&rig.sfx, SOUND_PLANE_CLIMB) == 0);
+    /* Full throttle, then let go: it backfires; let go from a crawl: it does not. */
+    for (int i = 0; i < 120; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, BUTTON_RIGHT);
+    }
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 3, SOUND_PLANE_BACKFIRE) == 1);
+    for (int i = 0; i < 200; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+    }
+    tick(&rig.game, &rig.sfx, &rig.input, BUTTON_RIGHT);
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 2, SOUND_PLANE_BACKFIRE) == 0);
+    game_free(&rig.game);
+}
+
+static void test_tapping_the_stick_is_not_a_machine_gun(void)
+{
+    Rig rig;
+    sky_rig(&rig);
+    for (int i = 0; i < 60; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+    }
+    int heard_climbs = 0;
+    for (int i = 0; i < 12; i++) {                      /* up, off, up, off... every tick for 12 ticks */
+        tick(&rig.game, &rig.sfx, &rig.input, (i & 1) ? 0 : BUTTON_UP);
+        heard_climbs += heard(&rig.sfx, SOUND_PLANE_CLIMB);
+    }
+    CHECK(heard_climbs == 1);
+    for (int i = 0; i < SFX_PLANE_GAP_TICKS; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+    }
+    tick(&rig.game, &rig.sfx, &rig.input, BUTTON_UP);
+    CHECK(heard(&rig.sfx, SOUND_PLANE_CLIMB) == 1);     /* after the gap it is heard again */
+    game_free(&rig.game);
+}
+
 void test_sfx(void)
 {
+    test_the_engine_catches_as_the_flight_begins_and_never_again();
+    test_the_engine_and_the_wind_run_in_the_sky_and_are_silent_on_the_ground();
+    test_the_engine_climbs_in_pitch_and_the_wind_swells_with_speed_and_a_dive();
+    test_a_climb_a_dive_and_a_backfire_are_each_heard_when_they_begin();
+    test_tapping_the_stick_is_not_a_machine_gun();
     test_coming_into_a_stage_is_a_cut_and_not_a_pile_of_pickups();
     test_coming_into_another_room_is_heard_once();
     test_a_quiet_game_makes_no_sound();

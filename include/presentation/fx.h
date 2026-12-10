@@ -49,7 +49,8 @@ typedef enum ParticleKind {
     PARTICLE_SPARKLE,   /* a twinkling cross, tinted by `tint` */
     PARTICLE_FLECK,     /* a bit of snow thrown by a burst; falls */
     PARTICLE_SMOKE,     /* a faint wisp off a floating present, in its colour */
-    PARTICLE_EMBER      /* a glowing speck of fire that drifts up and cools: yellow, orange, red, gone */
+    PARTICLE_EMBER,     /* a glowing speck of fire that drifts up and cools: yellow, orange, red, gone */
+    PARTICLE_CONTRAIL   /* a faint white puff of the biplane's smoke: it swells from 7 to 9 px and thins away over about a second (the plane's own) */
 } ParticleKind;
 
 /* What colour a sparkle takes; the renderer owns the actual values. */

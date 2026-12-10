@@ -8,14 +8,18 @@
 #include "core/mathutil.h"
 #include "render/paint.h"
 #include "render/sprites.h"
+#include "world/plane.h"
 
 #define OUTLINE      0x1b1018
-#define RED_LIT      0xff6650
+#define RED_LIT      0xff6a54
 #define RED          0xe0352b
 #define RED_SHADE    0xb02424
 #define RED_DEEP     0x7e1a24
+#define GOLD_LIT     0xffd75e
+#define GOLD         0xf6a02a
+#define GOLD_SHADE   0xc86a1c
+#define GOLD_DEEP    0x8f4a18
 #define CREAM        0xfff2d2
-#define CREAM_SHADE  0xe3c99c
 #define STEEL        0xcdd5e2
 #define STEEL_SHADE  0x8793a8
 #define IRON         0x3a3340
@@ -25,14 +29,16 @@
 #define HUB          0xb4bccb
 #define LEATHER      0x7a4a30
 #define LEATHER_LIT  0xa8693f
-#define SKIN         0xffe0cc
-#define LENS         0xdff6ff
 #define GLASS        0x9fd8f2
 #define GLASS_LIT    0xeafaff
-#define COCKPIT      0x2a1a1c
-#define SCARF_RED    0xe0352b
-#define SCARF_WHITE  0xf4f4ff
 #define NO_COLOUR    (-1)
+
+/* The level picture's own pixels: a box of DESIGN_W x DESIGN_H whose middle is MID_X, MID_Y. */
+#define MID_X 50.0f
+#define MID_Y 36.0f
+
+/* Parts of the airframe that are drawn as one piece with each other: no outline between them, only round the whole. */
+enum { G_BODY, G_WING, G_STRUT, G_COWL, G_WHEEL, G_TAIL, G_GLASS, G_RIM, G_SPINNER, G_GEAR };
 
 typedef struct Pt {
     float x, y;
@@ -86,106 +92,172 @@ static float rounded_box(Pt p, float x0, float y0, float x1, float y1, float rad
     return hypotf(fmaxf(qx, 0.0f), fmaxf(qy, 0.0f)) + fminf(fmaxf(qx, qy), 0.0f) - rad;
 }
 
-/* The colour of the skin of the airframe at `side`: a lit top, the body, a shaded belly. */
-static uint32_t red_at(float side)
+/* A wing's plank: lit along its top, shaded along its underside, a paler band at each end. */
+static uint32_t gold_at(float side, float t)
 {
-    return side < -0.55f ? RED_LIT : (side < 0.35f ? RED : (side < 0.75f ? RED_SHADE : RED_DEEP));
+    if ((t > 0.05f && t < 0.11f) || (t > 0.89f && t < 0.95f)) {
+        return side > 0.2f ? GOLD : GOLD_LIT;
+    }
+    return side < -0.45f ? GOLD_LIT : (side < 0.3f ? GOLD : (side < 0.7f ? GOLD_SHADE : GOLD_DEEP));
+}
+
+/* A wing plank at p: the gold of gold_at with a darker rib every 8 px, a line where the aileron is hinged, and red caps on both tips. */
+static uint32_t wing_at(Pt p, float x0, float x1, float side, float aileron_x)
+{
+    const float t = clampf((p.x - x0) / (x1 - x0), 0.0f, 1.0f);
+    if (p.x < x0 + 5.0f || p.x > x1 - 5.0f) {                                        /* the red tip caps */
+        return side < -0.35f ? RED_LIT : (side < 0.45f ? RED : RED_SHADE);
+    }
+    const uint32_t gold = gold_at(side, t);
+    const bool rib = fmodf(p.x - x0 + 3.0f, 8.0f) < 1.0f;
+    const bool hinge = p.x > aileron_x && p.x < aileron_x + 1.0f;
+    if (rib || hinge) {
+        return gold == GOLD_LIT ? GOLD : (gold == GOLD ? GOLD_SHADE : GOLD_DEEP);
+    }
+    return gold;
 }
 
 /*
- * The colour of the picture at p (x to the right, y down; the plane faces right), or NO_COLOUR. Parts are tried front to back and the first
- * that has p inside gives the colour; for the outline (`outline` true) the nearest rim within a pixel of any part. Thin wires are never outlined.
+ * The colour of the level picture at p (x to the right, y down; the plane faces right), or NO_COLOUR. Parts are tried front to back and the
+ * first that has p inside gives the colour, its `depth` (0 the front) and its `group`.
  */
-static int colour_at(Pt p, bool outline)
+static int colour_at(Pt p, int *depth, int *group)
 {
-    const float limit = outline ? 0.95f : 0.0f;
+    int order = 0;
     int colour = NO_COLOUR;
-    float best = limit + 1.0f;
-#define TRY(distance, rgb)                                  \
-    do {                                                     \
-        const float d_ = (distance);                         \
-        if (d_ <= limit && (!outline ? colour == NO_COLOUR : d_ < best)) { \
-            best = d_;                                       \
-            colour = (int)(rgb);                             \
-        }                                                    \
+#define TRY(grp, distance, rgb)                                  \
+    do {                                                         \
+        const int here_ = order++;                               \
+        if (colour == NO_COLOUR && (distance) <= 0.0f) {         \
+            colour = (int)(rgb);                                 \
+            *depth = here_;                                      \
+            *group = (grp);                                      \
+        }                                                        \
     } while (0)
     float t;
     float side;
     float d;
 
-    /* The spinner and the front of the cowling. */
-    d = ellipse(p, 74.6f, 26.0f, 3.8f, 3.3f);
-    TRY(d, p.y > 27.2f ? STEEL_SHADE : (hypotf(p.x - 75.5f, p.y - 24.4f) < 1.1f ? GLASS_LIT : STEEL));
-    /* The wheel: a fat tyre with a bright hub, in front of its struts. */
-    d = disc(p, 55.0f, 39.5f, 5.4f);
-    TRY(d, disc(p, 55.0f, 39.5f, 2.0f) <= 0.0f ? (p.y < 39.0f ? GLASS_LIT : HUB) : (disc(p, 55.0f, 39.5f, 3.4f) <= 0.0f ? STEEL_SHADE : (p.y < 37.0f && p.x < 56.0f ? TYRE_LIT : TYRE)));
-    /* The undercarriage: two struts to the axle. */
-    TRY(seg(p, (Pt){ 49.5f, 33.0f }, (Pt){ 54.5f, 39.0f }, NULL) - 1.0f, IRON_LIT);
-    TRY(seg(p, (Pt){ 60.0f, 32.5f }, (Pt){ 55.5f, 39.0f }, NULL) - 1.0f, IRON);
+    /* The glass in front of the cockpit and the leather rim round it: in front of him, behind nothing. */
+    TRY(G_GLASS, seg(p, (Pt){ 64.0f, 26.5f }, (Pt){ 66.8f, 19.8f }, NULL) - 1.4f, (p.y < 23.0f && p.x < 65.6f) ? GLASS_LIT : GLASS);
+    TRY(G_RIM, seg(p, (Pt){ 45.5f, 26.3f }, (Pt){ 62.5f, 26.3f }, NULL) - 1.7f, p.y < 25.4f ? LEATHER_LIT : LEATHER);
+    /* The spinner. */
+    d = ellipse(p, 90.0f, 37.0f, 4.4f, 5.6f);
+    TRY(G_SPINNER, d, hypotf(p.x - 89.0f, p.y - 34.2f) < 1.5f ? CREAM : (p.x > 91.0f ? RED_DEEP : (p.y < 35.5f ? RED_LIT : RED)));
+    /* The wheel: a fat tyre with a bright hub, in front of its legs. */
+    d = disc(p, 54.0f, 56.0f, 5.5f);
+    TRY(G_WHEEL, d, disc(p, 54.0f, 56.0f, 2.0f) <= 0.0f ? (p.y < 55.5f ? GLASS_LIT : HUB)
+                                                           : (disc(p, 54.0f, 56.0f, 3.5f) <= 0.0f ? STEEL_SHADE : (p.y < 53.5f && p.x < 55.0f ? TYRE_LIT : TYRE)));
+    /* The undercarriage: a leg from the cowling to the axle and a long brace back to the belly, in the body's red. */
+    TRY(G_GEAR, seg(p, (Pt){ 60.0f, 47.0f }, (Pt){ 54.0f, 55.0f }, NULL) - 1.2f, p.x < 57.5f ? RED : RED_SHADE);
+    TRY(G_GEAR, seg(p, (Pt){ 54.0f, 56.0f }, (Pt){ 33.0f, 44.5f }, NULL) - 0.9f, RED_SHADE);
 
-    /* The near wings, in front of everything behind them: the upper one forward and higher, the lower one under the fuselage. Each has a pale
-     * band near its tips and a stripe along it. */
-    d = capsule(p, (Pt){ 23.0f, 11.6f }, (Pt){ 77.0f, 7.4f }, 2.7f, 2.7f, &t, &side);
-    TRY(d, (t > 0.07f && t < 0.15f) || (t > 0.85f && t < 0.93f) ? CREAM : (side > 0.55f ? RED_SHADE : (side < -0.5f ? RED_LIT : RED)));
-    d = capsule(p, (Pt){ 27.0f, 36.2f }, (Pt){ 69.0f, 33.2f }, 2.4f, 2.4f, &t, &side);
-    TRY(d, (t > 0.08f && t < 0.17f) || (t > 0.83f && t < 0.92f) ? CREAM_SHADE : (side > 0.5f ? RED_DEEP : (side < -0.5f ? RED : RED_SHADE)));
-    /* The N-struts between the wings, and the cabane over the cockpits. */
-    TRY(seg(p, (Pt){ 27.0f, 12.6f }, (Pt){ 25.0f, 35.0f }, NULL) - 0.8f, IRON_LIT);
-    TRY(seg(p, (Pt){ 69.0f, 9.6f }, (Pt){ 66.0f, 32.0f }, NULL) - 0.8f, IRON_LIT);
-    TRY(seg(p, (Pt){ 45.0f, 18.5f }, (Pt){ 41.5f, 13.0f }, NULL) - 0.7f, IRON);
-    TRY(seg(p, (Pt){ 55.0f, 18.0f }, (Pt){ 59.0f, 12.0f }, NULL) - 0.7f, IRON);
-    if (!outline) {
-        TRY(seg(p, (Pt){ 69.0f, 10.0f }, (Pt){ 27.0f, 35.0f }, NULL) - 0.4f, IRON);
-    }                     /* one flying wire across the bay, a pixel thin */
+    /* The lower wing, in front of the body, and the struts between the wings, slanting back at the bottom. */
+    d = rounded_box(p, 28.0f, 44.0f, 82.0f, 49.6f, 2.6f);
+    side = clampf((p.y - 46.8f) / 2.8f, -1.0f, 1.0f);
+    TRY(G_WING, d, wing_at(p, 28.0f, 82.0f, side, 64.0f));
+    TRY(G_STRUT, seg(p, (Pt){ 71.0f, 10.0f }, (Pt){ 67.5f, 44.5f }, NULL) - 1.15f, p.x < 69.0f ? RED : RED_SHADE);
+    TRY(G_STRUT, seg(p, (Pt){ 44.0f, 10.0f }, (Pt){ 40.5f, 44.5f }, NULL) - 1.15f, p.x < 42.2f ? RED : RED_SHADE);
+    /* The upper wing, a little forward of the lower, over the cockpit. */
+    d = rounded_box(p, 24.0f, 3.6f, 90.0f, 10.2f, 2.9f);
+    side = clampf((p.y - 6.9f) / 3.3f, -1.0f, 1.0f);
+    TRY(G_WING, d, wing_at(p, 24.0f, 90.0f, side, 74.0f));
 
-    /* Windscreens, and the coamings round the two cockpits. */
-    TRY(seg(p, (Pt){ 53.0f, 18.6f }, (Pt){ 55.6f, 15.4f }, NULL) - 0.8f, GLASS);
-    TRY(seg(p, (Pt){ 39.8f, 19.4f }, (Pt){ 42.0f, 16.6f }, NULL) - 0.8f, GLASS);
-    TRY(seg(p, (Pt){ 44.0f, 18.7f }, (Pt){ 52.0f, 18.5f }, NULL) - 1.1f, LEATHER);
-    TRY(seg(p, (Pt){ 29.5f, 19.8f }, (Pt){ 38.5f, 19.6f }, NULL) - 1.1f, LEATHER);
+    /* The cowling: a round gold drum with a red band at its back and two cream studs. */
+    d = rounded_box(p, 69.0f, 25.0f, 87.0f, 49.0f, 6.0f);
+    side = clampf((p.y - 37.0f) / 12.0f, -1.0f, 1.0f);
+    TRY(G_COWL, d, (p.x < 73.5f) ? (side < -0.4f ? RED_LIT : (side < 0.45f ? RED : RED_SHADE))
+                                 : (disc(p, 79.5f, 31.0f, 0.95f) <= 0.0f || disc(p, 79.5f, 43.0f, 0.95f) <= 0.0f) ? CREAM
+                                 : (p.x > 76.0f && p.x < 83.0f && (fabsf(p.y - 35.0f) < 0.5f || fabsf(p.y - 37.4f) < 0.5f || fabsf(p.y - 39.8f) < 0.5f)) ? GOLD_DEEP
+                                 : gold_at(side, 0.5f));
 
-    /* The pilot in the rear cockpit: a leather helmet, goggles, a red-and-white scarf blowing back. */
-    TRY(disc(p, 35.9f, 15.6f, 0.9f), p.x < 36.2f ? GLASS_LIT : LENS);                                  /* the lens */
-    TRY(seg(p, (Pt){ 32.4f, 14.8f }, (Pt){ 38.0f, 15.2f }, NULL) - 0.55f, IRON);                         /* the goggle strap */
-    TRY(disc(p, 37.0f, 17.2f, 2.5f), SKIN);                                                             /* the face */
-    TRY(disc(p, 34.0f, 15.0f, 3.5f), p.y < 13.6f ? LEATHER_LIT : LEATHER);                               /* the helmet */
-    d = seg(p, (Pt){ 33.0f, 19.0f }, (Pt){ 22.0f, 17.0f + 0.0f }, &t) - 1.15f;
-    TRY(d, ((int)floorf(p.x / 2.0f) & 1) ? SCARF_WHITE : SCARF_RED);                                    /* the scarf */
-    TRY(ellipse(p, 34.0f, 19.8f, 4.6f, 1.6f), COCKPIT);
+    /* The tail: a tall fin with a striped rudder, in front of the body; and the tail-plane across it. */
+    TRY(G_WING, rounded_box(p, 2.0f, 33.6f, 28.0f, 37.4f, 1.7f), wing_at(p, 2.0f, 28.0f, clampf((p.y - 35.5f) / 1.9f, -1.0f, 1.0f), 17.0f));
+    d = capsule(p, (Pt){ 16.0f, 32.0f }, (Pt){ 6.0f, 9.0f }, 3.6f, 1.9f, &t, &side);
+    TRY(G_TAIL, d, (p.x < 12.5f - 0.35f * (p.y - 9.0f) * 0.0f && t > 0.28f) ? ((((int)floorf((p.y - 9.0f) / 3.0f)) & 1) ? GOLD : RED_SHADE)
+                                                                             : (side > 0.35f ? RED_SHADE : (side < -0.3f ? RED_LIT : RED)));
+    TRY(G_TAIL, disc(p, 10.0f, 19.5f, 0.9f), CREAM);
+    /* The tail skid and its small wheel. */
+    TRY(G_GEAR, disc(p, 4.2f, 41.0f, 1.7f), TYRE);
+    TRY(G_GEAR, seg(p, (Pt){ 10.0f, 36.0f }, (Pt){ 5.0f, 40.0f }, NULL) - 0.8f, IRON_LIT);
 
-    /* The empty front cockpit. */
-    TRY(ellipse(p, 48.0f, 18.7f, 4.4f, 1.5f), COCKPIT);
-
-    /* The cowling: a round radial engine in a red drum with a steel lip and cooling slots. */
-    d = rounded_box(p, 61.0f, 16.6f, 72.0f, 35.4f, 3.0f);
-    side = clampf((p.y - 26.0f) / 9.4f, -1.0f, 1.0f);
-    TRY(d, p.x > 70.0f ? (side < 0.0f ? STEEL : STEEL_SHADE) : (((p.x > 64.0f && p.x < 65.5f) || (p.x > 67.0f && p.x < 68.2f)) && fabsf(side) < 0.6f ? RED_DEEP : red_at(side)));
-    /* The fuselage: a barrel tapering to the tail, red with a cream stripe along its side. */
-    d = capsule(p, (Pt){ 62.0f, 26.0f }, (Pt){ 9.0f, 24.5f }, 8.6f, 2.6f, &t, &side);
-    TRY(d, (side > -0.15f && side < 0.38f) ? (side < 0.0f ? CREAM : CREAM_SHADE) : red_at(side));
-    /* The tail: a tall fin and rudder, a slim tailplane with a strut, and the tail wheel on its skid. */
-    d = capsule(p, (Pt){ 12.0f, 22.0f }, (Pt){ 6.0f, 8.6f }, 3.0f, 1.7f, &t, &side);
-    TRY(d, t > 0.45f && side > -0.2f && t < 0.9f ? CREAM : red_at(side));
-    TRY(capsule(p, (Pt){ 5.5f, 25.0f }, (Pt){ 21.0f, 23.6f }, 1.5f, 1.5f, NULL, &side), red_at(side));
-    TRY(seg(p, (Pt){ 17.0f, 24.2f }, (Pt){ 13.0f, 27.0f }, NULL) - 0.55f, IRON);
-    TRY(disc(p, 5.0f, 31.0f, 1.6f), TYRE);
-    TRY(seg(p, (Pt){ 9.0f, 26.0f }, (Pt){ 5.6f, 30.4f }, NULL) - 0.6f, IRON_LIT);
+    /* The body: a barrel tapering to the tail, its belly rising behind the wheel, red with light streaks slanting along it. */
+    {
+        /* The headrest: a rounded turtle-deck behind the cockpit, one piece with the body. */
+        const float hump = seg(p, (Pt){ 36.5f, 26.4f }, (Pt){ 44.5f, 26.0f }, NULL) - 3.0f;
+        TRY(G_BODY, hump, p.y < 24.6f ? RED_LIT : (p.y < 26.6f ? RED : RED_SHADE));
+    }
+    d = capsule(p, (Pt){ 68.0f, 37.0f }, (Pt){ 8.0f, 31.0f }, 12.0f, 5.0f, &t, &side);
+    {
+        const float v = p.y - 0.22f * p.x;
+        const bool streak = (v > 17.2f && v < 19.4f && p.x < 66.0f) || (v > 22.6f && v < 24.0f && p.x < 60.0f);
+        /* A cream roundel with a red heart on the rear body, and a thin cream band where the cowl meets the body. */
+        const float roundel = hypotf(p.x - 31.0f, p.y - 33.6f);
+        const bool band = p.x > 66.5f && p.x < 68.0f;
+        uint32_t body = streak ? RED_LIT : (side < -0.55f ? RED_LIT : (side < 0.3f ? RED : (side < 0.8f ? RED_SHADE : RED_DEEP)));
+        if (roundel < 1.1f) {
+            body = CREAM;
+        } else if (roundel < 2.7f) {
+            body = RED_SHADE;
+        } else if (roundel < 4.1f) {
+            body = CREAM;
+        } else if (band) {
+            body = CREAM;
+        }
+        TRY(G_BODY, d, body);
+    }
 #undef TRY
-    return outline ? (colour == NO_COLOUR ? NO_COLOUR : OUTLINE) : colour;
+    return colour;
 }
 
+/* The level picture's point for a pixel of frame `step`'s cell, turned back by the frame's tilt (nose up turns the picture counter-clockwise). */
+static Pt design_point(int step, int px, int py)
+{
+    const float angle = plane_pitch_degrees(step) * 3.14159265f / 180.0f;
+    const float c = cosf(angle);
+    const float s = sinf(angle);
+    const float x = (float)px + 0.5f - (float)BIPLANE_MIDDLE_X;
+    const float y = (float)py + 0.5f - (float)BIPLANE_MIDDLE_Y;
+    return (Pt){ MID_X + x * c - y * s, MID_Y + x * s + y * c };
+}
+
+/* Paints frame `arg` (the tilt step from -PLANE_PITCH_STEPS, made a non-negative index) into the cell at (ox, oy). */
 static void paint_biplane(SDL_Surface *s, int ox, int oy, int arg)
 {
-    (void)arg;
+    const int step = arg - PLANE_PITCH_STEPS;
+    static int colour[BIPLANE_H][BIPLANE_W];
+    static signed char depth[BIPLANE_H][BIPLANE_W];
+    static signed char group[BIPLANE_H][BIPLANE_W];
+
     for (int y = 0; y < BIPLANE_H; y++) {
         for (int x = 0; x < BIPLANE_W; x++) {
-            const Pt p = { (float)x + 0.5f, (float)y + 0.5f };
-            int colour = colour_at(p, false);
-            if (colour == NO_COLOUR) {
-                colour = colour_at(p, true);
+            int d = 99;
+            int g = -1;
+            colour[y][x] = colour_at(design_point(step, x, y), &d, &g);
+            depth[y][x] = (signed char)d;
+            group[y][x] = (signed char)g;
+        }
+    }
+    static const int k_dx[4] = { 1, -1, 0, 0 };
+    static const int k_dy[4] = { 0, 0, 1, -1 };
+    for (int y = 0; y < BIPLANE_H; y++) {
+        for (int x = 0; x < BIPLANE_W; x++) {
+            bool ink = false;
+            for (int k = 0; k < 4; k++) {
+                const int nx = x + k_dx[k];
+                const int ny = y + k_dy[k];
+                if (nx < 0 || ny < 0 || nx >= BIPLANE_W || ny >= BIPLANE_H || colour[ny][nx] == NO_COLOUR) {
+                    continue;
+                }
+                /* Round the whole plane, and wherever a part in front passes over a different part behind it. */
+                if (colour[y][x] == NO_COLOUR || (group[ny][nx] != group[y][x] && depth[ny][nx] < depth[y][x])) {
+                    ink = true;
+                }
             }
-            if (colour != NO_COLOUR) {
-                paint_put(s, ox + x, oy + y, (uint32_t)colour, 255);
+            if (colour[y][x] != NO_COLOUR && !ink) {
+                paint_put(s, ox + x, oy + y, (uint32_t)colour[y][x], 255);
+            } else if (ink) {
+                paint_put(s, ox + x, oy + y, OUTLINE, 255);
             }
         }
     }
@@ -193,5 +265,12 @@ static void paint_biplane(SDL_Surface *s, int ox, int oy, int arg)
 
 void biplane_sprites_define(SpriteDef *defs)
 {
-    sprite_define(defs, SPRITE_BIPLANE, BIPLANE_W, BIPLANE_H, paint_biplane, 0);
+    for (int i = 0; i < BIPLANE_FRAMES; i++) {
+        sprite_define(defs, SPRITE_BIPLANE_0 + i, BIPLANE_W, BIPLANE_H, paint_biplane, i);
+    }
+}
+
+SpriteId sprite_biplane(int step)
+{
+    return (SpriteId)(SPRITE_BIPLANE_0 + clampi(step, -PLANE_PITCH_STEPS, PLANE_PITCH_STEPS) + PLANE_PITCH_STEPS);
 }

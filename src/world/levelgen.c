@@ -8,6 +8,7 @@
 #include "world/level_cave.h"
 #include "world/level_hazards.h"
 #include "world/level_lake.h"
+#include "world/level_sky.h"
 #include "world/level_terraces.h"
 
 #define GOAL_FROM_END_COLS  6       /* the pole stands this far from the end */
@@ -20,6 +21,11 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     level_params_sanitize(&p);
     if (!tilemap_init(&level->map, p.length_cols, LEVEL_ROWS)) {
         return false;
+    }
+
+    if (p.theme == LEVEL_THEME_SKY) {
+        carve_sky(level, &p);               /* open sky: no ground to lay, nothing to hurdle */
+        return true;
     }
 
     Builder b = { .map = &level->map, .params = &p };

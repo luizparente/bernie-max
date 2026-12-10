@@ -2388,6 +2388,7 @@ static bool shoot_maps(const char *dir)
 }
 
 #include "lake_shots.h"
+#include "sky_shots.h"
 
 int main(int argc, char **argv)
 {
@@ -2395,6 +2396,7 @@ int main(int argc, char **argv)
     const bool only_room = argc > 2 && strcmp(argv[2], "room") == 0;     /* just the rooms (or just one: `room KEY`): quick */
     const bool only_cave = argc > 2 && strcmp(argv[2], "cave") == 0;     /* just the cave: quick */
     const bool only_lake = argc > 2 && strcmp(argv[2], "lake") == 0;     /* just Glimmer Lake: quick */
+    const bool only_sky = argc > 2 && strcmp(argv[2], "sky") == 0;       /* just Aurora Ridge: quick */
     mkdir("build", 0777);
     mkdir(dir, 0777);
 
@@ -2410,6 +2412,11 @@ int main(int argc, char **argv)
     }
     if (only_lake) {
         const bool done = shoot_lake(dir);
+        SDL_Quit();
+        return done ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    if (only_sky) {
+        const bool done = shoot_sky(dir);
         SDL_Quit();
         return done ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -2439,6 +2446,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_respawn(dir);
     ok = ok && shoot_cave(dir);
     ok = ok && shoot_lake(dir);
+    ok = ok && shoot_sky(dir);
     ok = ok && shoot_coins(dir);
     ok = ok && shoot_coin_sheet(dir);
     ok = ok && shoot_terrace_levels(dir);

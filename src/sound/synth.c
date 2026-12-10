@@ -41,6 +41,12 @@
 #include "sound/voice_ice_thaw.h"
 #include "sound/voice_icy_sword_pickup.h"
 #include "sound/voice_icy_sword_swing.h"
+#include "sound/voice_plane_engine.h"
+#include "sound/voice_plane_wind.h"
+#include "sound/voice_plane_start.h"
+#include "sound/voice_plane_climb.h"
+#include "sound/voice_plane_dive.h"
+#include "sound/voice_plane_backfire.h"
 #include "sound/voice_fireball_hit.h"
 #include "sound/voice_fireball_throw.h"
 #include "sound/voice_lava_bubble.h"
@@ -119,7 +125,13 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_ICE_FREEZE] = { 0.50f, 0.60f, 56u, voice_ice_freeze, false },
     [SOUND_ICE_THAW] = { 0.45f, 0.45f, 57u, voice_ice_thaw, false },
     [SOUND_ICY_SWORD_PICKUP] = { 0.70f, 0.62f, 58u, voice_icy_sword_pickup, false },
-    [SOUND_ICY_SWORD_SWING] = { 0.24f, 0.60f, 59u, voice_icy_sword_swing, false }
+    [SOUND_ICY_SWORD_SWING] = { 0.24f, 0.60f, 59u, voice_icy_sword_swing, false },
+    [SOUND_PLANE_ENGINE] = { 0.80f, 0.55f, 60u, voice_plane_engine, true },
+    [SOUND_PLANE_WIND] = { 0.80f, 0.45f, 61u, voice_plane_wind, true },
+    [SOUND_PLANE_START] = { 1.00f, 0.70f, 62u, voice_plane_start, false },
+    [SOUND_PLANE_CLIMB] = { 0.50f, 0.50f, 63u, voice_plane_climb, false },
+    [SOUND_PLANE_DIVE] = { 0.55f, 0.50f, 64u, voice_plane_dive, false },
+    [SOUND_PLANE_BACKFIRE] = { 0.30f, 0.65f, 65u, voice_plane_backfire, false }
 };
 
 static bool known(SoundId id)

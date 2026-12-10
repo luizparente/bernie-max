@@ -43,7 +43,30 @@ static const char *const names[SOUND_COUNT] = {
     [SOUND_BAT_HIT] = "bat_hit",
     [SOUND_WORM_HIT] = "worm_hit",
     [SOUND_WORM_BURST] = "worm_burst",
-    [SOUND_LAVA_SPIT] = "lava_spit"
+    [SOUND_LAVA_SPIT] = "lava_spit",
+    [SOUND_GULL_SCREECH] = "gull_screech",
+    [SOUND_GULL_FLAP] = "gull_flap",
+    [SOUND_GULL_PECK] = "gull_peck",
+    [SOUND_GULL_HIT] = "gull_hit",
+    [SOUND_SEALION_SNORE] = "sealion_snore",
+    [SOUND_SEALION_ROAR] = "sealion_roar",
+    [SOUND_SEALION_STEP] = "sealion_step",
+    [SOUND_SEALION_HIT] = "sealion_hit",
+    [SOUND_SEALION_WARN] = "sealion_warn",
+    [SOUND_ICE_BREAKTHROUGH] = "ice_breakthrough",
+    [SOUND_WATER_SPLASH] = "water_splash",
+    [SOUND_ICE_CRACK] = "ice_crack",
+    [SOUND_ICE_BREAK] = "ice_break",
+    [SOUND_ICE_FREEZE] = "ice_freeze",
+    [SOUND_ICE_THAW] = "ice_thaw",
+    [SOUND_ICY_SWORD_PICKUP] = "icy_sword_pickup",
+    [SOUND_ICY_SWORD_SWING] = "icy_sword_swing",
+    [SOUND_PLANE_ENGINE] = "plane_engine",
+    [SOUND_PLANE_WIND] = "plane_wind",
+    [SOUND_PLANE_START] = "plane_start",
+    [SOUND_PLANE_CLIMB] = "plane_climb",
+    [SOUND_PLANE_DIVE] = "plane_dive",
+    [SOUND_PLANE_BACKFIRE] = "plane_backfire"
 };
 
 static void put_u16(FILE *file, unsigned value)
@@ -138,7 +161,8 @@ int main(int argc, char **argv)
         [MUSIC_TRACK_MAP] = "soundtrack_map",
         [MUSIC_TRACK_HOUSE] = "soundtrack_house",
         [MUSIC_TRACK_CAVE] = "soundtrack_cave",
-        [MUSIC_TRACK_LAKE] = "soundtrack_lake"
+        [MUSIC_TRACK_LAKE] = "soundtrack_lake",
+        [MUSIC_TRACK_SKY] = "soundtrack_sky"
     };
     for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
         if (!write_soundtrack(dir, (MusicTrack)t, stems[t])) {

@@ -12,6 +12,7 @@
 #include "render/backdrop.h"
 #include "render/backdrop_cave.h"
 #include "render/backdrop_lake.h"
+#include "render/backdrop_sky.h"
 #include "render/lighting.h"
 #include "render/room_art.h"
 #include "player/player_frames.h"
@@ -150,10 +151,16 @@ typedef enum SpriteId {
     /* The penguins frozen by the Icy Sword: each frame of each size again, its own pixels gone ice blue (render/frost.h). */
     SPRITE_PENGUIN_FROZEN_0 = SPRITE_ICY_SLASH_0 + SLASH_VARIANTS,
 
-    /* The red biplane at the end of Glimmer Lake (sprite_biplane.c). */
-    SPRITE_BIPLANE = SPRITE_PENGUIN_FROZEN_0 + PENGUIN_SIZES * PENGUIN_FRAMES,
+    /* The red biplane (sprite_biplane.c): at the end of Glimmer Lake and flown in Aurora Ridge, one sprite for each tilt of the nose (plane.h): index
+     * 0 is the steepest dive, PLANE_PITCH_STEPS the level one, the last the steepest climb. */
+    SPRITE_BIPLANE_0 = SPRITE_PENGUIN_FROZEN_0 + PENGUIN_SIZES * PENGUIN_FRAMES,
+    SPRITE_BIPLANE_LAST = SPRITE_BIPLANE_0 + 2 * PLANE_PITCH_STEPS,
 
-    SPRITE_COUNT = SPRITE_BIPLANE + 1
+    /* Bernie's head alone, for the cockpit (sprite_bernie.c): eyes open, eyes shut. */
+    SPRITE_BERNIE_HEAD = SPRITE_BIPLANE_LAST + 1,
+    SPRITE_BERNIE_HEAD_BLINK,
+
+    SPRITE_COUNT = SPRITE_BERNIE_HEAD_BLINK + 1
 } SpriteId;
 
 /*
@@ -220,6 +227,9 @@ SpriteId sprite_snowman_head(int face);                 /* a SnowmanFace */
 SpriteId sprite_snowman_ball(int size);
 int snowman_ball_diameter(int size);                    /* px, for a ball size */
 
+/* The biplane's sprite for a tilt `step` (plane.h, -PLANE_PITCH_STEPS..+PLANE_PITCH_STEPS: clamped), the level one at 0. */
+SpriteId sprite_biplane(int step);
+
 /* Where the top of Bernie's head is in a frame: the cell's column and row of the
  * head's top-left corner (the head is 14 wide). False for a frame with no head
  * to speak of (the tucked-up somersault). */
@@ -264,6 +274,7 @@ typedef struct SpriteSheet {
     Backdrop backdrop;          /* sky, stars, aurora, parallax scenery */
     CaveBackdrop cave_backdrop; /* the cave's wall and rock formations */
     LakeBackdrop lake_backdrop; /* the lake's sunny day: sky, clouds, mountains, pines, yetis */
+    SkyBackdrop sky_backdrop;   /* Aurora Ridge's: sunny blue, clouds, a sea of cloud and peaks below, a mild aurora */
     Lighting lighting;          /* glows and the vignette */
     RoomArt rooms[HOUSE_ROOM_COUNT];   /* every room of the house, painted whole (see room_art.h) */
     int view_w;                 /* logical screen width the sky was painted for */

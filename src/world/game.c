@@ -16,6 +16,7 @@
 #include "world/game_thin_ice.h"
 #include "world/game_water.h"
 #include "world/game_fireball.h"
+#include "world/game_flight.h"
 #include "world/game_lava.h"
 #include "world/game_penguins.h"
 #include "world/game_player.h"
@@ -35,6 +36,10 @@
 static void reset_run(Game *game)
 {
     player_init(&game->player, game->spawn);
+    plane_init(&game->plane, game->spawn);      /* (the sky: spawn is where its middle starts) */
+    if (game_flying(game)) {
+        game_flight_seat_player(game);
+    }
     projectile_pool_clear(&game->projectiles);
     projectile_pool_clear(&game->foe_balls);
     debris_pool_clear(&game->debris);
@@ -48,6 +53,9 @@ static void reset_run(Game *game)
     game->safe_row = (int)floorf((game->spawn.y + 0.5f) / (float)TILE_SIZE);
     camera_snap(&game->camera, game_player_center_x(game), game->view_w,
                 game->map.cols * TILE_SIZE);
+    if (game_flying(game)) {
+        game->camera.x = game->plane.scroll;                /* (the sky's screen starts at its start) */
+    }
     game_show_screen_to_penguins(game);
 }
 
@@ -214,6 +222,10 @@ static void handle_goal(Game *game)
 
 void game_update(Game *game, const Input *input)
 {
+    if (game_flying(game)) {
+        game_update_flight(game, input);        /* no ground, no walking rules: the plane flies */
+        return;
+    }
     const bool down = game_player_down(game);
     /* Once the pole is touched his hands are off the controls (see game_stage_clear.h). */
     const bool cleared = game_stage_cleared(game);

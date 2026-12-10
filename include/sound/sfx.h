@@ -31,6 +31,8 @@
  *                   it is in the air: louder near him and on screen, higher in
  *                   pitch while it flies towards him and lower going away
  *   (taking the boomerang off the snow is the pickup chime)
+ *   plane engine    (loops: Sfx.engine, Sfx.wind) the red biplane of Aurora Ridge, following its throttle and speed
+ *   plane start / climb / dive / backfire   the engine catching; the nose lifting; the nose dropping; the throttle cut
  */
 #ifndef BERNIE_SFX_H
 #define BERNIE_SFX_H
@@ -64,6 +66,12 @@ typedef struct SoundLoop {
 
 typedef struct Sfx {
     SoundLoop loop;                     /* what is sounding on and on, this tick */
+    SoundLoop engine;                   /* the biplane's engine and... */
+    SoundLoop wind;                     /* ...the wind past it (sfx_plane.h) */
+    bool was_flying;                    /* the sky stage was being flown last tick */
+    int plane_gap;                      /* ticks until the next flight sound may be heard */
+    int last_cmd_x;                     /* what the plane was asked last tick */
+    int last_cmd_y;
     bool was_boom_active;               /* the throw cycle was running */
     bool boom_standing;                 /* the boomerang stood in the snow */
     float boom_distance;                /* how far it was from him last tick, or -1 */

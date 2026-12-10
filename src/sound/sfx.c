@@ -19,6 +19,7 @@
 #include "sound/sfx_debris.h"
 #include "sound/sfx_emit.h"
 #include "sound/sfx_penguins.h"
+#include "sound/sfx_plane.h"
 #include "sound/sfx_pickups.h"
 #include "sound/sfx_player.h"
 #include "sound/sfx_snowmen.h"
@@ -31,6 +32,8 @@ void sfx_init(Sfx *sfx, uint32_t seed)
 {
     *sfx = (Sfx){ .rng = { 0 }, .boom_distance = -1.0f };
     sfx->loop = (SoundLoop){ SOUND_BOOMERANG_WHIRR, 0.0f, 0.0f, 1.0f };
+    sfx->engine = (SoundLoop){ SOUND_PLANE_ENGINE, 0.0f, 0.0f, 1.0f };
+    sfx->wind = (SoundLoop){ SOUND_PLANE_WIND, 0.0f, 0.0f, 1.0f };
     rng_seed(&sfx->rng, seed);
     memset(sfx->penguin_state, -1, sizeof sfx->penguin_state);
     for (int i = 0; i < MAX_SNOWMEN; i++) {
@@ -100,4 +103,5 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_gulls(sfx, game);
     sfx_observe_sealions(sfx, game);
     sfx_observe_room_shift(sfx, game);
+    sfx_observe_plane(sfx, game);
 }
