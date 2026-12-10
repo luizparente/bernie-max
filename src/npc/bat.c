@@ -8,6 +8,7 @@
 
 #include "core/config.h"
 #include "core/mathutil.h"
+#include "npc/enemy_ramp.h"
 
 #define TAU_F 6.2831853f
 
@@ -49,7 +50,7 @@ int bats_place(BatField *bats, uint32_t seed, int first_col, int last_col, float
         if (bats_add(bats, (Vec2){ ((float)col + 0.5f) * (float)TILE_SIZE, perch_y }, seed)) {
             placed++;
         }
-        col += rng_range(&rng, BAT_GAP_MIN_COLS, BAT_GAP_MAX_COLS);
+        col += enemy_ramp_gap(rng_range(&rng, BAT_GAP_MIN_COLS, BAT_GAP_MAX_COLS), col, first_col, last_col);
     }
     return placed;
 }

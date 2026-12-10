@@ -84,7 +84,7 @@ float penguin_width(int size);
 /*
  * Scatters penguins over `map` between columns `first_col` and `last_col`,
  * from `seed`: flat open ground five tiles wide, PENGUIN_GAP_MIN_COLS to
- * PENGUIN_GAP_MAX_COLS apart, each a random size. Returns how many were placed.
+ * PENGUIN_GAP_MAX_COLS apart at the start of the stretch and ever closer to the end of it (enemy_ramp.h), each a random size. Returns how many were placed.
  */
 int penguins_place(PenguinField *penguins, const TileMap *map, uint32_t seed,
                   int first_col, int last_col);

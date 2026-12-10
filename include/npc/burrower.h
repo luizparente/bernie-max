@@ -68,7 +68,7 @@ void burrowers_clear(BurrowerField *burrowers);
 bool burrowers_add(BurrowerField *burrowers, Vec2 spot, uint32_t seed);
 
 /*
- * Spots on flat floor of `map` between `first_col` and `last_col`, BURROWER_GAP_MIN_COLS to BURROWER_GAP_MAX_COLS apart,
+ * Spots on flat floor of `map` between `first_col` and `last_col`, BURROWER_GAP_MIN_COLS to BURROWER_GAP_MAX_COLS apart (closing up towards the end: enemy_ramp.h),
  * from `seed` (a stream of its own): floor three tiles wide with open air above, and never within
  * BURROWER_WALKER_CLEAR_PX of the patrol of a walker in `walkers` (NULL for none): a worm bursting out
  * of the floor where another one walks would be two worms in one place. Returns how many.

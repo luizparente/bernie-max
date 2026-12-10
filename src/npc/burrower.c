@@ -8,6 +8,7 @@
 
 #include "core/config.h"
 #include "core/mathutil.h"
+#include "npc/enemy_ramp.h"
 #include "items/candycane.h"
 
 void burrowers_clear(BurrowerField *burrowers)
@@ -63,7 +64,7 @@ int burrowers_place(BurrowerField *burrowers, const TileMap *map, uint32_t seed,
                           seed)) {
             placed++;
         }
-        col += rng_range(&rng, BURROWER_GAP_MIN_COLS, BURROWER_GAP_MAX_COLS);
+        col += enemy_ramp_gap(rng_range(&rng, BURROWER_GAP_MIN_COLS, BURROWER_GAP_MAX_COLS), col, first_col, last_col);
     }
     return placed;
 }

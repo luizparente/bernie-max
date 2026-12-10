@@ -60,7 +60,7 @@ WORLD_SRC  := src/world/tilemap.c src/world/lava_spit.c src/world/physics.c src/
               $(LEVEL_SRC) $(GAME_SRC)
 ABILITY_SRC := $(wildcard src/player/player_*.c)            # one file per thing Bernie does
 PLAYER_SRC := src/player/player.c src/player/projectile.c $(ABILITY_SRC)
-NPC_SRC    := src/npc/penguin.c src/npc/snowman.c src/npc/wake.c src/npc/bat.c src/npc/burrower.c src/npc/worm_colour.c
+NPC_SRC    := src/npc/penguin.c src/npc/snowman.c src/npc/wake.c src/npc/bat.c src/npc/burrower.c src/npc/worm_colour.c src/npc/enemy_ramp.c
 ITEMS_SRC  := src/items/candycane.c src/items/boomerang.c src/items/coins.c src/items/fire_lantern.c src/items/fireball.c
 UI_SRC     := src/ui/font.c src/ui/hud.c src/ui/menu.c src/ui/pause.c src/ui/title.c src/ui/worldmap.c
 VOICE_SRC  := src/sound/chip.c $(wildcard src/sound/voice_*.c)   # one file per sound
@@ -113,7 +113,8 @@ TEST_BIN  := $(BUILD)/run-tests
 SHOTS_BIN := $(BUILD)/render-shots
 DUMP_BIN  := $(BUILD)/dump-level
 SOUNDS_BIN := $(BUILD)/render-sounds
-SDLTEST_BIN := $(BUILD)/run-sdl-tests
+# The headless game test sits in a folder of its own: the save file is kept beside the executable, so the test must not share (or wipe) the one the player plays with.
+SDLTEST_BIN := $(BUILD)/sdltest/run-sdl-tests
 SEED       ?= 1
 DIFFICULTY ?= 0.5
 
@@ -194,13 +195,17 @@ $(BUILD)/obj/tests/sdl/app_main.o: src/main.c
 	$(CC) $(ALL_CFLAGS) $(SDL_CFLAGS) -Dmain=app_main -include tests/sdl/sdl_harness.h -c $< -o $@
 
 $(SDLTEST_BIN): $(call obj,$(SDLTEST_SRC)) $(BUILD)/obj/tests/sdl/app_main.o
+	@mkdir -p $(dir $@)
 	$(CC) $(LDFLAGS) $(addprefix -Wl$(comma)--wrap=,$(SDLTEST_WRAPS)) $^ -o $@ $(SDL_LIBS) $(LDLIBS)
 
 $(BUILD)/obj/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(ALL_CFLAGS) $(SDL_CFLAGS) -c $< -o $@
 
+# `make clean` keeps the player's save file (progress and money): it is moved out of the build folder and back.
 clean:
+	@if [ -f $(BUILD)/.bernie-max.json ]; then mv $(BUILD)/.bernie-max.json .bernie-max.json.keep; fi
 	rm -rf $(BUILD)
+	@if [ -f .bernie-max.json.keep ]; then mkdir -p $(BUILD) && mv .bernie-max.json.keep $(BUILD)/.bernie-max.json; fi
 
 -include $(shell find $(BUILD) -name '*.d' 2>/dev/null)

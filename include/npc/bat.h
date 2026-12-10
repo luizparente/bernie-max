@@ -80,7 +80,7 @@ void bats_clear(BatField *bats);
 bool bats_add(BatField *bats, Vec2 perch, uint32_t seed);
 
 /*
- * Hangs bats from `perch_y` along columns `first_col`..`last_col`, BAT_GAP_MIN_COLS to BAT_GAP_MAX_COLS apart, from
+ * Hangs bats from `perch_y` along columns `first_col`..`last_col`, BAT_GAP_MIN_COLS to BAT_GAP_MAX_COLS apart, closing up towards the end (enemy_ramp.h), from
  * `seed` (a stream of its own). Returns how many.
  */
 int bats_place(BatField *bats, uint32_t seed, int first_col, int last_col, float perch_y);

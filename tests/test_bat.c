@@ -289,7 +289,7 @@ static void test_burrowers_lie_on_flat_floor_apart_and_by_the_seed(void)
         const Burrower *b = &field.items[i];
         if (b->active) {
             CHECK(b->phase == BURROWER_HIDDEN && b->armed && b->spot.y == (float)(GROUND_ROW * TILE_SIZE));
-            CHECK(b->spot.x - last >= (float)(BURROWER_GAP_MIN_COLS * TILE_SIZE) - 1.0f);
+            CHECK(b->spot.x - last >= ((float)BURROWER_GAP_MIN_COLS / (1.0f + ENEMY_END_GAIN) - 1.0f) * (float)TILE_SIZE);
             last = b->spot.x;
         }
     }

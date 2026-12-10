@@ -40,7 +40,7 @@ Tests are flat in `tests/test_<name>.c` (plus `alloc_fault.*`, the allocation-fa
 | `core` | `config.h`, `tuning.h`, `geometry.h`, `mathutil.h`, `rng`, `input`, `camera`, `view`, `json` | no |
 | `world` | `tilemap`, `physics`, `levels`, `tree`, `debris`; the generator `levelgen` + `level_*`; the rules between things `game` + `game_*`; stages and the world map as data: `stage`, `worlds`, `progress`, `savefile`; the house as data: `house` (the list of rooms) + `roompiece.h` + `livingroom` and `room_<name>` (one file each); what he takes to the next level: `carry` | no |
 | `player` | `player` + one `player_<ability>` per thing he does, `player_frames.h`, `projectile` | no |
-| `npc` | `penguin` (also the cave's worms: `species`), `snowman`, `bat`, `burrower`, `wake` (the snowmen's wake rules, shared by the bats) — anything that acts on its own | no |
+| `npc` | `penguin` (also the cave's worms: `species`), `snowman`, `bat`, `burrower`, `enemy_ramp` (the crowd thickening along a stage), `wake` (the snowmen's wake rules, shared by the bats) — anything that acts on its own | no |
 | `items` | `candycane`, `boomerang`, `coins`, `fire_lantern` + `fireball` (the Fire Lantern: the pickup and its one fireball) — anything picked up or collected | no |
 | `sound` | `synth` + `chip` + one `voice_<sound>` each; `sfx` + one `sfx_<thing>` each; the soundtracks: `music` (Winter Magic), `music_kit` (the shared bus/tones/pad/reverb/master), `music_tracks` (registry + which plays where), one `music_<place>` per further track; `dsp.h` — samples and decisions, no output | no |
 | `ui` | `font`, `hud`, `menu`, `pause`, `title`, `worldmap` — menu/HUD/logo/map *logic and pixels*, no SDL calls | no |
@@ -291,7 +291,7 @@ has not confirmed. No recap of the request, no marketing language.
   pickup (a brass lantern with a moving flame in it; **Shift, Ctrl and Alt** cast one fireball at a time (Ctrl/Alt still punch with no lantern in hand); it pierces enemies, burns presents, stops on unbreakable tiles or the screen edge), **worms** (drawn as caterpillars: `render/draw_worms.c`) instead of penguins
   (`Penguin.species`; each worm a random colour, mostly green: `npc/worm_colour.c`), **bats** in the roof (asleep only their ears show below the rock; wake by the
   snowmen's rules, `npc/wake.c`, but a late riser's timer is 5 s; struck = gone for good) and **worms that burst from the floor** (10% per visit). **Way more lava** (pit weight 16..22),
-  including a few much wider fields crossed on single brick stones (presents only as extras: `HAZARD_LAVA_FIELD`, `level_hazards.c`), and **the lakes throw fire up**
+  including a few much wider fields crossed on **double** brick stones (`LAVA_STONE_COLS`) with gaps of two or more (`LAVA_GAP_FLOOR_COLS`), no presents (2026-12-09, the user: "blocks above it are doubles... the gap at least a double too"; `HAZARD_LAVA_FIELD`, `level_hazards.c`), and **the lakes throw fire up**
   (`world/lava_spit.c`: arcs up and down, touching one shoves him; never two within `LAVA_SPIT_MIN_GAP` = 1 s; a lantern lost in the lava is put back on the bank beside the pit; an airborne somersault knocks a bat out; `LAVA_SPIT_*`). Past the forest's pole there is its mouth (scenery). **Money is always kept**: across stages and the map, and written to the save file's
   `"money"` key whenever play is left (`main.c` `store_save`; the map shows the top-right counter).
 - **Stage identifiers and testing a stage** (2026-12-08, the user): every stage has a key (`world/stage.c`: `frozen-forest`, ...; the
@@ -328,6 +328,8 @@ has not confirmed. No recap of the request, no marketing language.
   (whale, dolphin, penguin and polar-bear floes at `MapSeaSpot`s), skaters on the lake, elves/penguins/reindeer on the roads, ice glints, shooting
   stars, cloud shadows, light pillars over the next stages, snow dust behind Bernie and a stars-cleared tally (`draw_map_birds/sea_life/skaters/walkers/
   glints/comet/cloud_shadows/beacon/dust/tally`).
+- **The crowd thickens along the stage** (2026-12-09, the user): enemies start at today's density and grow linearly to 50% more at the end
+  (`ENEMY_END_GAIN`, `npc/enemy_ramp.[ch]`, used by `penguins_place`, `bats_place`, `burrowers_place`; snowmen excluded, my reading).
 - **Twice the enemies, snowmen excepted** (2026-12-09, the user): the gaps between penguins/worms, bats and floor worms were halved (`PENGUIN_GAP_*`,
   `BAT_GAP_*`, `BURROWER_GAP_*` in `tuning.h`) and their pools doubled; snowmen unchanged.
 - **Music is per place** (2026-12-09): `MusicTrack` = WINTER (menus, forest, endless run), MAP, HOUSE (calm, **major key only**: the user

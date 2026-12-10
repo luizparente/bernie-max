@@ -145,31 +145,28 @@ Hazard plan_hazard(Builder *b)
 }
 
 /*
- * The cave's wide pit over `cols` columns: nothing but lava, with single brick stones standing LAVA_STONE_RISE_ROWS above the floor (clear of the lava, not half sunk in it).
- * They are laid from the near bank, each after a random gap, until what is left to the far bank is a jump he can make;
- * then the longer gaps may get a present half-way. Every stone is a brick, so the way across never depends on a
- * present that a fireball or a fist could break.
+ * The cave's wide pit over `cols` columns: nothing but lava, with brick stones LAVA_STONE_COLS wide (a double, never a single) standing
+ * LAVA_STONE_RISE_ROWS above the floor (clear of the lava, not half sunk in it). They are laid from the near bank, each after a random gap
+ * of `lava_gap_min_cols`..`lava_gap_max_cols` (never under two columns: a double too), until what is left to the far bank is a jump he can
+ * make. The last stone either touches the far bank or leaves at least two columns before it, never one. Every stone is a brick: the way
+ * across never depends on a present that a fireball or a fist could break, so the field carries no presents.
  */
 static void emit_lava_field(Builder *b, int cols)
 {
     const LevelParams *p = b->params;
     const int row = surface_row(b) - LAVA_STONE_RISE_ROWS;
-    int stones[MAX_LAVA_FIELD_COLS + 2];
-    int count = 0;
-    stones[count++] = -1;                           /* the near bank, as a stone that is not there */
     int pos = 0;                                    /* the first column not yet crossed */
     while (cols - pos > p->lava_gap_max_cols) {
-        const int gap = mini(rng_range(&b->rng, p->lava_gap_min_cols, p->lava_gap_max_cols), cols - pos - 2);
-        stones[count++] = pos + gap;
-        tilemap_set(b->map, b->col + pos + gap, row, TILE_BRICK);
-        pos += gap + 1;
-    }
-    stones[count++] = cols;                         /* the far bank */
-    for (int i = 0; i + 1 < count; i++) {
-        const int gap = stones[i + 1] - stones[i] - 1;
-        if (gap >= 3 && rng_percent(&b->rng, p->lava_present_percent)) {
-            tilemap_set(b->map, b->col + stones[i] + 1 + gap / 2, row, TILE_PRESENT);
+        const int room = cols - pos - LAVA_STONE_COLS;      /* the widest gap that still leaves the stone before the far bank */
+        const int widest = mini(p->lava_gap_max_cols, room);
+        int gap = rng_range(&b->rng, p->lava_gap_min_cols, widest);
+        if (room - gap == 1) {                      /* it would leave a single column to the bank: widen it, or narrow it at the widest */
+            gap += gap < widest ? 1 : -1;
         }
+        for (int i = 0; i < LAVA_STONE_COLS; i++) {
+            tilemap_set(b->map, b->col + pos + gap + i, row, TILE_BRICK);
+        }
+        pos += gap + LAVA_STONE_COLS;
     }
 }
 

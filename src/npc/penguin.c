@@ -6,6 +6,7 @@
 #include "core/config.h"
 #include "core/mathutil.h"
 #include "core/rng.h"
+#include "npc/enemy_ramp.h"
 
 void penguins_clear(PenguinField *penguins)
 {
@@ -152,7 +153,7 @@ int penguins_place(PenguinField *penguins, const TileMap *map, uint32_t seed,
         if (penguins_add(penguins, feet, size, facing) >= 0) {
             placed++;
         }
-        col += rng_range(&rng, PENGUIN_GAP_MIN_COLS, PENGUIN_GAP_MAX_COLS);
+        col += enemy_ramp_gap(rng_range(&rng, PENGUIN_GAP_MIN_COLS, PENGUIN_GAP_MAX_COLS), col, first_col, last_col);
     }
     return placed;
 }

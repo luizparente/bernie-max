@@ -81,16 +81,15 @@ typedef struct LevelParams {
 
     /*
      * The cave's wide lava fields (weight 0 elsewhere): a pit longer than any jump, nothing in it but lava and, to cross
-     * it, single brick stones standing at the floor's height with `lava_gap_min_cols`..`lava_gap_max_cols` empty columns
-     * between one and the next (and the bank); a gap of at least three may also carry a present half-way, an extra
-     * foothold that can be broken (the bricks alone always make a way across).
+     * it, double brick stones (LAVA_STONE_COLS wide) one row above the floor with `lava_gap_min_cols`..`lava_gap_max_cols`
+     * empty columns between one and the next (and the bank): never fewer than LAVA_GAP_FLOOR_COLS = 2, a double too.
+     * No presents: nothing breakable stands in the way across.
      */
     int lava_field_weight;
     int lava_field_min_cols;
     int lava_field_max_cols;
     int lava_gap_min_cols;
     int lava_gap_max_cols;
-    int lava_present_percent;
 
     /* Chance that a long flat stretch carries floating bricks and presents. */
     int overhead_percent;

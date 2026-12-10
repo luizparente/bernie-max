@@ -828,9 +828,9 @@ each tick by `game_update`) means no snow cycle can start, so Shift throws no sn
   a bubble now and then (`SOUND_LAVA_BUBBLE`) off a lake that is on screen.
   **There is way more of it** (cave pit weight 16..22 against the forest's 3..6, floors of only 4..10 columns between, and 5..8 of the wide fields), and a few **much wider lava fields**
   (`HAZARD_LAVA_FIELD`, `emit_lava_field` in `level_hazards.c`, cave only; `lava_field_*` / `lava_gap_*` in `LevelParams`): 9..28 columns of nothing but
-  lava, crossed on single brick stones standing one row above the floor (`LAVA_STONE_RISE_ROWS`: clear of the lava, not half sunk in it), 2 to 3 (up to 4 at the top difficulty) empty columns apart, and in the longer gaps
-  sometimes a **present** half-way as an extra foothold (it can be broken or burned: the bricks alone always make a way across, and the test bot, which
-  brakes in the air to land on a stone, crosses every one). **The lakes throw fire up** (`world/lava_spit.c`, `game_lava_spits.c`, `draw_lava_spits.c`):
+  lava, crossed on **double** brick stones (`LAVA_STONE_COLS` = 2 wide, never a single) standing one row above the floor (`LAVA_STONE_RISE_ROWS`: clear of the lava, not half sunk in it), 2 to 3 (up to 4 at the top difficulty)
+  empty columns apart, **never fewer than two** (`LAVA_GAP_FLOOR_COLS`; also from the bank to the first stone, and from the last stone to the far bank it is nothing or two or more, never one). No presents in a field any more (a present in a gap cut it into one-column gaps): the bricks are
+  the only way across, and the test bot, which brakes in the air to land on a stone, crosses every one. **The lakes throw fire up** (`world/lava_spit.c`, `game_lava_spits.c`, `draw_lava_spits.c`):
   at random (`LAVA_SPIT_PERCENT_PER_TICK`, its own RNG stream, but **never two throws less than `LAVA_SPIT_MIN_GAP` = 1 s apart**, anywhere on screen, so there is always a window to cross) a lake on screen throws a blob of fire up at `LAVA_SPIT_SPEED_MIN..MAX` (an apex of
   about 40..100 px), which slows, turns and falls back; **touching one shoves him like any enemy** (it is a hazard: a fist or a fireball does not stop it).
   `SOUND_LAVA_SPIT` (a hot rising "fwoomp"), a puff of sparks at the lake, embers shed on the way.
@@ -919,9 +919,14 @@ costs him the cane or the boomerang, not the money. It lives for the session onl
 
 `penguin.[ch]`, with the shove in `game_penguins.c` and the hits in `game_penguins.c`/`player_punch.c`.
 
-- **Where:** scattered over flat open ground every 15 to 35 tiles (twice as many as before 2026-12-09, when the user asked to double the enemies
+- **The crowd thickens as the stage goes on** (the user, 2026-12-09: "the game starts with the current quantity, and the quantity linearly
+  increases to 50% more enemies as the player reaches the end of the stage"): the gap between one enemy and the next is divided by
+  `1 + ENEMY_END_GAIN * progress` (`npc/enemy_ramp.c`), progress being 0 where they begin and 1 at the end of their stretch, so the density is
+  today's at the start, 25% up half way and 50% up at the end, in a straight line. Penguins and worms, bats and floor worms place themselves
+  by it; **the snowmen do not** (my reading: they were left out of the doubling and "the number is good"; one line each to include them).
+- **Where:** scattered over flat open ground every 15 to 35 tiles at the start, closing up to 10 to 23 by the end (twice as many as before 2026-12-09, when the user asked to double the enemies
   except the snowmen: `PENGUIN_GAP_MIN/MAX_COLS` were 30 and 70; the bats' `BAT_GAP_*` were 36..70 and the floor worms' `BURROWER_GAP_*`
-  16..34, now halved too; the pools `MAX_PENGUINS`, `MAX_BATS`, `MAX_BURROWERS` doubled so none of it is cut off; the snowmen are as they were) (never within
+  16..34, now halved too; the pools `MAX_PENGUINS` 128, `MAX_BATS` 128, `MAX_BURROWERS` 160 so none of it is cut off, even at the thick end of a stage; the snowmen are as they were) (never within
   26 of the start or 10 of the goal), from a random stream of their own, so
   they never change a level's tiles and a level always has the same ones.
 - **Size:** each one gets a random height from 0.7 to 1.3 times Bernie's (seven

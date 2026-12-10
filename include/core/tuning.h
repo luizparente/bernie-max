@@ -141,6 +141,9 @@
 #define PENGUIN_DEFAULT_RANGE      300.0f /* how far it flies when no screen is set */
 #define PENGUIN_MAX_FLIGHT           3.0f /* seconds, then it is put back down */
 #define PENGUIN_DAZE_TIME            1.8f /* shaking its head after landing: time to run up and finish it */
+/* The crowd thickens as the stage goes on (npc/enemy_ramp.h): at the end of the stretch enemies are placed this much closer, i.e. this
+ * share more of them to the tile (0.5 = 50% more), growing linearly from none at the start (2026-12-09; not the snowmen). */
+#define ENEMY_END_GAIN              0.5f
 #define PENGUIN_GAP_MIN_COLS        15    /* tiles between penguins and worms... (halved 2026-12-09: twice as many enemies; was 30..70) */
 #define PENGUIN_GAP_MAX_COLS        35
 #define PENGUIN_START_MARGIN_COLS   26    /* none this close to the spawn... */
@@ -434,7 +437,7 @@
  * as a snowman's). Awake it drops, flutters in a loop, dives at him along a curve, climbs back up and circles, and
  * dives again, for good. A blow (fist, boomerang, fireball) sends it out of the screen for good.
  */
-#define MAX_BATS                  96     /* (doubled with the enemy count, 2026-12-09) */
+#define MAX_BATS                  128    /* (96 after the doubling of 2026-12-09, more for the thickening end of a stage) */
 #define BAT_WAKE_RANGE            SNOWMAN_WAKE_RANGE
 #define BAT_WAKE_MIN_SHARE        SNOWMAN_WAKE_MIN_SHARE
 #define BAT_ACTIVATE_PERCENT      SNOWMAN_ACTIVATE_PERCENT
@@ -471,7 +474,7 @@
  * armed) it rolls BURROWER_AMBUSH_PERCENT: on a hit the soil trembles for a moment, a worm bursts partway out and
  * snaps at him, then goes back in; on a miss it stays hidden until he has left and come back.
  */
-#define MAX_BURROWERS             96     /* (doubled with the enemy count, 2026-12-09) */
+#define MAX_BURROWERS             160    /* (96 after the doubling of 2026-12-09, more for the thickening end of a stage) */
 #define BURROWER_AMBUSH_PERCENT   10
 #define BURROWER_REACH_PX         26.0f   /* he sets it off this near its spot, sideways */
 #define BURROWER_GAP_MIN_COLS     8       /* (halved 2026-12-09; was 16..34) */
@@ -531,6 +534,8 @@
 #define LAVA_SPIT_TRAIL_PERCENT   45    /* chance each tick (of 100) that a flying spit sheds an ember */
 #define LAVA_SPIT_SIZE            7.0f  /* hitbox, square */
 #define LAVA_SPIT_SEED     0x5b17a9c3u  /* its own random stream: rng_hash(level seed ^ this) */
+#define LAVA_STONE_COLS           2     /* a stone over a wide lava field is this many columns wide (a double, not a single) */
+#define LAVA_GAP_FLOOR_COLS       2     /* and no gap between two stones (or before one) is ever narrower than this: a double too */
 #define LAVA_STONE_RISE_ROWS      1     /* the stones and presents over a wide lava field stand this many rows above the floor, clear of the lava */
 #define LANTERN_PIT_REACH_COLS   40     /* a lantern lost in the lava is put back on the nearest bank within this many columns of the pit */
 #define LAVA_SURFACE_Y          200.0f

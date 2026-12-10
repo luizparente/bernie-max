@@ -64,6 +64,7 @@ void test_bat(void);
 void test_fx(void);
 void test_candycane(void);
 void test_penguin(void);
+void test_enemy_ramp(void);
 void test_tree(void);
 void test_snowman(void);
 void test_bernie_anim(void);

@@ -208,11 +208,42 @@ static int lake_width(const TileMap *map, int col)
     return width;
 }
 
+/* The invariants of one wide field of `width` lava columns from `col`: stones that are doubles, gaps that are doubles at the least and jumpable; returns the stones. */
+static int check_wide_field(const TileMap *map, int col, int width, int row, const LevelParams *params)
+{
+    int stones = 0;
+    int since = 0;                                       /* columns since the last stone or the bank */
+    int run = 0;                                         /* columns of the stone being walked over */
+    for (int c = col; c < col + width; c++) {
+        const TileType tile = tilemap_get(map, c, row);
+        CHECK(tilemap_get(map, c, map->rows - 2) == TILE_EMPTY);     /* nothing half sunk at the old height */
+        CHECK((float)((row + 1) * TILE_SIZE) <= LAVA_SURFACE_Y);                 /* a stone's foot is above the lava */
+        CHECK(tile == TILE_BRICK || tile == TILE_EMPTY);                         /* no present in the way: only bricks */
+        if (tile == TILE_BRICK) {
+            if (run == 0) {
+                stones++;
+                CHECK(since >= LAVA_GAP_FLOOR_COLS);     /* the gap before a stone is a double at the least */
+            }
+            run++;
+            since = 0;
+        } else {
+            if (run > 0) {
+                CHECK(run == LAVA_STONE_COLS);           /* every stone is a double, never a single */
+            }
+            run = 0;
+            since++;
+        }
+        CHECK(since <= params->lava_gap_max_cols);        /* every gap is one he can jump */
+    }
+    CHECK(run == 0 || run == LAVA_STONE_COLS);           /* a stone at the far bank is a double too */
+    CHECK(since == 0 || since >= LAVA_GAP_FLOOR_COLS);   /* and so is what is left to the bank: nothing, or two or more */
+    return stones;
+}
+
 static void test_the_cave_has_many_lakes_and_a_few_wide_fields_crossed_on_stones(void)
 {
     int wide = 0;
     int stones = 0;
-    int presents = 0;
     int lakes_cave = 0;
     int lakes_forest = 0;
     for (uint32_t seed = 1; seed <= 12; seed++) {
@@ -229,20 +260,7 @@ static void test_the_cave_has_many_lakes_and_a_few_wide_fields_crossed_on_stones
             lakes_cave++;
             if (width > level_limit_pit_cols()) {
                 wide++;
-                int since = 0;                                       /* columns since the last stone or the bank */
-                for (int c = col; c < col + width; c++) {
-                    const TileType tile = tilemap_get(&level.map, c, row);
-                    CHECK(tilemap_get(&level.map, c, level.map.rows - 2) == TILE_EMPTY);     /* nothing half sunk at the old height */
-                    CHECK((float)((row + 1) * TILE_SIZE) <= LAVA_SURFACE_Y);                 /* a stone's foot is above the lava */
-                    if (tile == TILE_BRICK) {
-                        stones++;
-                        since = 0;
-                    } else {
-                        presents += tile == TILE_PRESENT ? 1 : 0;
-                        since++;
-                    }
-                    CHECK(since <= params.lava_gap_max_cols);        /* every gap is one he can jump */
-                }
+                stones += check_wide_field(&level.map, col, width, row, &params);
             }
             col += width;
         }
@@ -255,7 +273,7 @@ static void test_the_cave_has_many_lakes_and_a_few_wide_fields_crossed_on_stones
         }
         level_free(&level);
     }
-    CHECK(wide >= 12 && stones >= 3 * wide && presents >= 1);       /* a few per level, each with stepping stones */
+    CHECK(wide >= 12 && stones >= 3 * wide);       /* a few per level, each with stepping stones */
     CHECK(lakes_cave >= 12 * 40);                                   /* and way more lakes than before */
     CHECK(lakes_forest > 0);
 }
@@ -271,12 +289,47 @@ static void test_the_wide_fields_are_a_cave_thing_and_the_knobs_are_kept_in_rang
     cave.lava_field_max_cols = 999;
     cave.lava_gap_min_cols = 50;
     cave.lava_gap_max_cols = 50;
-    cave.lava_present_percent = 400;
     level_params_sanitize(&cave);
     CHECK(cave.lava_field_weight > 0);
     CHECK(cave.lava_field_min_cols > level_limit_pit_cols() && cave.lava_field_max_cols <= MAX_LAVA_FIELD_COLS);
-    CHECK(cave.lava_gap_max_cols <= level_limit_pit_cols() && cave.lava_gap_min_cols <= cave.lava_gap_max_cols);
-    CHECK(cave.lava_present_percent == 100);
+    CHECK(cave.lava_gap_max_cols <= level_limit_pit_cols() && cave.lava_gap_min_cols >= LAVA_GAP_FLOOR_COLS && cave.lava_gap_min_cols < cave.lava_gap_max_cols);
+    cave.lava_gap_min_cols = 1;                                  /* a gap under a double is raised to two */
+    cave.lava_gap_max_cols = 1;
+    level_params_sanitize(&cave);
+    CHECK(cave.lava_gap_min_cols == LAVA_GAP_FLOOR_COLS && cave.lava_gap_max_cols > cave.lava_gap_min_cols);
+}
+
+/* Every length of field and every pair of gap limits the cave can ask for: stones are doubles, no gap is narrower than two (the last one
+ * included), and no jump is longer than the limit. */
+static void test_every_wide_field_is_crossed_on_doubles_with_gaps_of_two_or_more(void)
+{
+    int fields = 0;
+    for (int gap_max = LAVA_GAP_FLOOR_COLS + 1; gap_max <= level_limit_pit_cols(); gap_max++) {
+        for (int cols = level_limit_pit_cols() + 2; cols <= MAX_LAVA_FIELD_COLS; cols++) {
+            LevelParams params = level_params_for_theme(LEVEL_THEME_CAVE, 1.0f);
+            params.lava_field_weight = 40;
+            params.lava_field_min_cols = cols;
+            params.lava_field_max_cols = cols;
+            params.lava_gap_min_cols = LAVA_GAP_FLOOR_COLS;
+            params.lava_gap_max_cols = gap_max;
+            level_params_sanitize(&params);
+            for (uint32_t seed = 1; seed <= 6; seed++) {
+                Level level;
+                CHECK(level_generate(&level, &params, seed * 977u + (uint32_t)cols));
+                const int row = level.map.rows - 2 - LAVA_STONE_RISE_ROWS;
+                for (int col = 0; col < level.map.cols;) {
+                    const int width = lake_width(&level.map, col);
+                    if (width == cols) {
+                        fields++;
+                        CHECK(check_wide_field(&level.map, col, width, row, &params) >= 1);
+                    }
+                    col += width > 0 ? width : 1;
+                }
+                level_free(&level);
+            }
+        }
+    }
+    CHECK(fields >= 100);
 }
 
 void test_lava_spit(void)
@@ -287,4 +340,5 @@ void test_lava_spit(void)
     test_a_spit_that_touches_him_shoves_him_away_from_it_and_the_same_seed_throws_the_same();
     test_the_cave_has_many_lakes_and_a_few_wide_fields_crossed_on_stones();
     test_the_wide_fields_are_a_cave_thing_and_the_knobs_are_kept_in_range();
+    test_every_wide_field_is_crossed_on_doubles_with_gaps_of_two_or_more();
 }

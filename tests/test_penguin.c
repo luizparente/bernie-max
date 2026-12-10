@@ -129,8 +129,8 @@ static void test_penguins_are_scattered_over_flat_open_ground(void)
             const int col = (int)floorf(centre(penguin) / TILE_SIZE);
             CHECK(col >= first - 1 && col <= last + 1);
             if (previous > 0.0f) {
-                CHECK(centre(penguin) - previous >=
-                      (float)(PENGUIN_GAP_MIN_COLS - 1) * TILE_SIZE);
+                CHECK(centre(penguin) - previous >=       /* the gap shrinks along the level, to a third less at the end */
+                      ((float)PENGUIN_GAP_MIN_COLS / (1.0f + ENEMY_END_GAIN) - 1.5f) * TILE_SIZE);
             }
             previous = centre(penguin);
 
