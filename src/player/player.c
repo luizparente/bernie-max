@@ -100,6 +100,7 @@ void player_update(Player *player, const Input *input, TileMap *map,
         player->throw_airborne = false;     /* that throw is over */
     }
     player_update_facing(player, dir);
+    player->on_ice = player->on_ground && player_standing_on_ice(player, map);
     /* Reeling from a shove he cannot steer: the momentum carries him. */
     player_update_horizontal(player, input, player->stagger_timer > 0.0f ? 0 : dir);
     player_update_jump(player, input, map);

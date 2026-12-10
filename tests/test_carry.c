@@ -8,6 +8,7 @@
 #include "core/tuning.h"
 #include "world/carry.h"
 #include "world/game.h"
+#include "world/game_player.h"
 #include "world/game_stage_clear.h"
 #include "world/stage.h"
 #include "test.h"
@@ -179,13 +180,15 @@ static void test_a_fall_in_the_next_level_costs_what_is_in_his_hand_not_his_mone
     const BoomerangPickup home = game.boomerang_item;
     const Carry carry = { 30, 0, true, false };
     carry_apply(&game, &carry);
+    const float fell_at = game_player_center_x(&game);
     game.player.body.pos.y = tilemap_pixel_height(&game.map) + 200.0f;
     tick(&game, 0, 1);
     CHECK(game.deaths == 1);
     CHECK(game.money == 30);
     CHECK(!game.player.has_boomerang);
-    CHECK(game.boomerang_item.active);                  /* it stands again where the level has it */
-    CHECK_NEAR(game.boomerang_item.base.x, home.base.x, 4.0f * (float)TILE_SIZE);   /* or a stone beside it */
+    CHECK(game.boomerang_item.active);                  /* it stands again, on the ground nearest where he fell (not where the level has it) */
+    CHECK_NEAR(game.boomerang_item.base.x, fell_at, 2.0f * (float)TILE_SIZE);
+    (void)home;
     game_free(&game);
 }
 

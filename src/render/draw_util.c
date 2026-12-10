@@ -6,6 +6,7 @@
 #include "render/draw_util.h"
 
 #include "core/config.h"
+#include "render/frost.h"
 #include "render/paint.h"
 
 int to_pixel(float value)
@@ -37,6 +38,14 @@ void lift_end(SDL_Renderer *renderer, int dy)
     }
 }
 
+/* One pixel in `rgb` (opaque). */
+static void put_pixel(SDL_Renderer *renderer, int x, int y, uint32_t rgb)
+{
+    SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb), 255);
+    const SDL_Rect dot = { x, y, 1, 1 };
+    SDL_RenderFillRect(renderer, &dot);
+}
+
 void fill_row(SDL_Renderer *renderer, int x, int y, int w, uint32_t rgb)
 {
     SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb),
@@ -48,6 +57,14 @@ void fill_row(SDL_Renderer *renderer, int x, int y, int w, uint32_t rgb)
 void fill_square(SDL_Renderer *renderer, uint32_t colour, int x, int y,
                  int size)
 {
+    if (frost_active()) {                           /* a frozen creature is painted through the frost filter, pixel by pixel */
+        for (int dy = 0; dy < size; dy++) {
+            for (int dx = 0; dx < size; dx++) {
+                put_pixel(renderer, x + dx, y + dy, frost_apply(colour, x + dx, y + dy));
+            }
+        }
+        return;
+    }
     SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(colour), (Uint8)rgb_g(colour),
                            (Uint8)rgb_b(colour), 255);
     const SDL_Rect box = { x, y, size, size };

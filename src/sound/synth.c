@@ -24,6 +24,23 @@
 #include "sound/voice_worm_hit.h"
 #include "sound/voice_worm_burst.h"
 #include "sound/voice_lava_spit.h"
+#include "sound/voice_gull_screech.h"
+#include "sound/voice_gull_flap.h"
+#include "sound/voice_gull_peck.h"
+#include "sound/voice_gull_hit.h"
+#include "sound/voice_sealion_snore.h"
+#include "sound/voice_sealion_roar.h"
+#include "sound/voice_sealion_step.h"
+#include "sound/voice_sealion_hit.h"
+#include "sound/voice_sealion_warn.h"
+#include "sound/voice_ice_breakthrough.h"
+#include "sound/voice_water_splash.h"
+#include "sound/voice_ice_crack.h"
+#include "sound/voice_ice_break.h"
+#include "sound/voice_ice_freeze.h"
+#include "sound/voice_ice_thaw.h"
+#include "sound/voice_icy_sword_pickup.h"
+#include "sound/voice_icy_sword_swing.h"
 #include "sound/voice_fireball_hit.h"
 #include "sound/voice_fireball_throw.h"
 #include "sound/voice_lava_bubble.h"
@@ -85,7 +102,24 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_BAT_HIT]       = { 0.24f, 0.60f, 39u, voice_bat_hit, false },
     [SOUND_WORM_HIT]      = { 0.30f, 0.70f, 40u, voice_worm_hit, false },
     [SOUND_WORM_BURST]    = { 0.50f, 0.65f, 41u, voice_worm_burst, false },
-    [SOUND_LAVA_SPIT]     = { 0.30f, 0.50f, 42u, voice_lava_spit, false }
+    [SOUND_LAVA_SPIT]     = { 0.30f, 0.50f, 42u, voice_lava_spit, false },
+    [SOUND_GULL_SCREECH] = { 0.55f, 0.55f, 43u, voice_gull_screech, false },
+    [SOUND_GULL_FLAP] = { 0.12f, 0.30f, 44u, voice_gull_flap, false },
+    [SOUND_GULL_PECK] = { 0.22f, 0.60f, 45u, voice_gull_peck, false },
+    [SOUND_GULL_HIT] = { 0.34f, 0.60f, 46u, voice_gull_hit, false },
+    [SOUND_SEALION_SNORE] = { 0.90f, 0.45f, 47u, voice_sealion_snore, false },
+    [SOUND_SEALION_ROAR] = { 1.00f, 0.85f, 48u, voice_sealion_roar, false },
+    [SOUND_SEALION_STEP] = { 0.20f, 0.55f, 49u, voice_sealion_step, false },
+    [SOUND_SEALION_HIT] = { 0.36f, 0.70f, 50u, voice_sealion_hit, false },
+    [SOUND_SEALION_WARN] = { 0.85f, 0.50f, 51u, voice_sealion_warn, false },
+    [SOUND_ICE_BREAKTHROUGH] = { 1.10f, 0.95f, 52u, voice_ice_breakthrough, false },
+    [SOUND_WATER_SPLASH] = { 0.80f, 0.75f, 53u, voice_water_splash, false },
+    [SOUND_ICE_CRACK] = { 0.30f, 0.55f, 54u, voice_ice_crack, false },
+    [SOUND_ICE_BREAK] = { 0.70f, 0.80f, 55u, voice_ice_break, false },
+    [SOUND_ICE_FREEZE] = { 0.50f, 0.60f, 56u, voice_ice_freeze, false },
+    [SOUND_ICE_THAW] = { 0.45f, 0.45f, 57u, voice_ice_thaw, false },
+    [SOUND_ICY_SWORD_PICKUP] = { 0.70f, 0.62f, 58u, voice_icy_sword_pickup, false },
+    [SOUND_ICY_SWORD_SWING] = { 0.24f, 0.60f, 59u, voice_icy_sword_swing, false }
 };
 
 static bool known(SoundId id)

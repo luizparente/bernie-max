@@ -34,7 +34,9 @@ enum {
     BURROWER_EVENT_TREMBLE = 1,     /* the warning begins */
     BURROWER_EVENT_BURST = 2,       /* it breaks the surface: dirt flies */
     BURROWER_EVENT_SNAP = 4,        /* the jaws close */
-    BURROWER_EVENT_STRUCK = 8       /* a blow made it recoil */
+    BURROWER_EVENT_STRUCK = 8,      /* a blow made it recoil */
+    BURROWER_EVENT_FROZEN = 16,     /* the Icy Sword froze it where it stands */
+    BURROWER_EVENT_THAWED = 32
 };
 
 typedef struct Burrower {
@@ -47,6 +49,7 @@ typedef struct Burrower {
     bool in_reach;          /* he was in reach last tick */
     int facing;             /* -1 or +1: toward him, when it came out */
     bool snapped;           /* this grab has closed its jaws */
+    float frozen;           /* seconds of ice left (freeze.h) */
     uint8_t events;
     Rng rng;
 } Burrower;
@@ -86,6 +89,9 @@ Rect burrower_rect(const Burrower *burrower);
 int burrowers_strike(BurrowerField *burrowers, Rect area);
 
 /* The one out that touches `body`, or -1. */
+/* Freezes every worm that is out of the floor and in reach of `area`: it stays as it is for FREEZE_SECONDS (freeze.h). How many. */
+int burrowers_freeze(BurrowerField *burrowers, Rect area);
+
 int burrowers_touching(const BurrowerField *burrowers, Rect body);
 
 int burrowers_count(const BurrowerField *burrowers);

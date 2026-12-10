@@ -185,6 +185,18 @@ static void test_a_stage_is_played_alone_to_test_it(void)
     CHECK(play(menu, COUNT(menu), 800, 2, forest) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
+    /* Glimmer Lake: the sky, the ice, the storm, the gulls and the sealions of a whole level, to its goal */
+    const char *const lake[] = { "--stage", "glimmer-lake" };
+    const Step lake_run[] = {
+        { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 200, STEP_TAP, SDL_SCANCODE_Z },
+        { 400, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 450, STEP_TELEPORT, 0 },                  /* the goal */
+        { 1200, STEP_QUIT, 0 },
+    };
+    CHECK(play(lake_run, COUNT(lake_run), 2500, 2, lake) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
     /* a stage that cannot be built: a failure */
     fault_reset();
     fault_arm_always(FAULT_GAME_INIT_STAGE, 0);
@@ -193,7 +205,7 @@ static void test_a_stage_is_played_alone_to_test_it(void)
 
     /* no such stage, one not built yet, no stage at all */
     CHECK(play_for(10, 2, (const char *const[]){ "--stage", "the-garage" }) == EXIT_FAILURE);
-    CHECK(play_for(10, 2, (const char *const[]){ "--stage", "frozen-lake" }) == EXIT_FAILURE);
+    CHECK(play_for(10, 2, (const char *const[]){ "--stage", "gingerbread-village" }) == EXIT_FAILURE);
     CHECK(play_for(10, 1, (const char *const[]){ "--stage" }) == EXIT_FAILURE);
     CHECK(play_for(10, 2, (const char *const[]){ "--room", "kitchen" }) == EXIT_FAILURE);    /* (the rooms are no longer started alone) */
     silence_audio(0);

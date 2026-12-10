@@ -1,7 +1,9 @@
 ---
 name: stage-design
-description: Build a whole new playable stage of Bernie Max (the third stage onward: Frozen Lake etc.) end to end - the stage row and key, the theme, the generator part, hazards, enemies, weapon or item, look, music, the way in from the stage before and the map node, testing flags, saves and carry, and the checks that make it fair. Use when the user says "let's do the next stage/level", names a planned stage, or asks for a new theme.
+description: Build a whole new playable stage of Bernie Max (the fourth stage onward; Ember Caverns and Glimmer Lake are built) end to end - the stage row and key, the theme, the generator part, hazards, enemies, weapon or item, look, music, the way in from the stage before and the map node, testing flags, saves and carry, and the checks that make it fair. Use when the user says "let's do the next stage/level", names a planned stage, or asks for a new theme.
 ---
+
+**Art consistency is a hard rule (2026-12-10):** a new stage reuses the Frozen Forest's painters and sprites (backdrop parts, `tree_paint`, the same cloud/mountain functions, the same creature style), changing only palette and content; see `art-style-consistency` "One art style across every stage, no exceptions". **Items he loses always go back to the nearest free floor to where he fell** (`game_fall.c`); a new carried item joins that rule and `Carry`. A stage's ground may be a single flat material (the lake is 100% ice): floating things provide the vertical play, **each height reachable from a lower one**.
 
 # Stage design (level creation, end to end)
 
@@ -20,6 +22,8 @@ already this list (it was), restate it back as the checklist you will tick; do n
 
 The user asks for **net new** things for every stage ("net new scenario constructs, net new enemies, one net new weapon"). Do not reskin the forest.
 A stage is judged on whether it plays and looks like a different place.
+
+**The audio checklist is not optional (the user's standing rule, 2026-12-09, asked after Glimmer Lake):** every new stage has (1) its own **net new music track**, (2) **net new sound effects for each enemy** (every verb: notice/wake, move, attack, hurt) and hazard, and (3) **net new sound effects for its new item/weapon** (pickup, swing/use, effect on a foe). Write all three into the plan in step 0 and tick them in the report; never reuse the generic pickup/punch or another creature's voice.
 
 ## 1. The order (each step ends with its tests green; the full `make` gate takes minutes, so run it after every few steps and always before the report)
 
@@ -70,6 +74,20 @@ A stage is judged on whether it plays and looks like a different place.
 | "number of enemies is good now" then "starts as is, +50% at the end, linear... DOES NOT continue to increase... counter resets" | Restate the rule with its edge cases (start, end, next level, snowmen) in the plan; prove each edge with a test (`test_enemy_ramp.c`). |
 | the player's JSON save vanished on rebuild ("keep the JSON file when you rebuild") | The save lives beside the executable: tests must never share it (the SDL test has its own folder), `make clean` keeps it. Never delete it; if it is lost, recreate it as the user states. |
 
+## 2b. What Glimmer Lake (stage 3, 2026-12-09) added to the method
+
+- **A new surface rule is a `Player` fact, not a state**: `on_ice` (from the tile under his feet) switches the run's accel/friction numbers (`ICE_*` in `tuning.h`); every
+  tile kind that is "solid but different" needs its row in the physics, `draw_tiles`, `dump_level` and the bot test.
+- **A hazard with a clock** (`world/thin_ice.c`) keeps its clock in a `*Field` found from the map at load (`thin_ice_scan`) and exposes per-tick `events` that the fx and sfx observers read; the *rule* that
+  starts the clock is its own `game_<rule>.c`.
+- **A status that every creature can have** (`frozen`) is one shared clock (`npc/freeze.[ch]`) plus one painter (`draw_frozen.c`) that takes a box: a new creature gets it with three lines (`freeze_tick` in its
+  update, `*_freeze`, `draw_frozen` after its painter) and an `FROZEN`/`THAWED` event; `fx_frozen.c` and `sfx_ice.c` are the one place that listens.
+- **A big creature is built per pixel at draw time** (`draw_sealions.c`, `draw_gulls.c`: capsules and ellipses in a skeleton frame, outline by distance) from a `*_pose()` struct, like the bats: states
+  stay clean at every angle. Judge it at game scale in every state against the approved ones; the first sealion read as a wolf (pointy ears, long muzzle) and needed a round head, blunt whiskered muzzle and light flippers.
+- **An item variant that reuses a slot** (the Icy Sword is a cane with `hits_left >= ICY_SWORD_HITS`) means the *sprite id* is chosen at draw time (`sprite_icy_*` in the cane's slots and grips) and every
+  wear/throw rule gets one `player_sword_is_icy` guard; do not add a second pickup system.
+- **Storm weather** is `Fx.storm` easing 0..1 from the theme (`fx_set_storm`); raise `FX_MAX_FLAKES`, keep the calm stream's flakes exactly as they were (a storm's extra flakes come from their own RNG stream).
+
 ## 3. Fairness and playability checks (do them, then report the numbers)
 
 - The bot finishes every generated level at difficulty 0, 0.5, 1 (`test_levelgen.c`), cave and forest.
@@ -92,5 +110,6 @@ judgement calls the user has not confirmed (each is one line to change) and the 
 | theme numbers | `level_params_for_theme` in `src/world/level_params.c` |
 | generator parts | `src/world/level_<part>.c`, theme branch in `levelgen.c` (`level_cave.c` is the model) |
 | look | `src/render/sprite_<theme>_tiles.c`, `backdrop_<theme>.c`, `draw_<hazard>.c` |
-| music | `src/sound/music_<place>.[ch]`, `music_tracks.c` |
+| music (always a new track) | `src/sound/music_<place>.[ch]`, `music_tracks.c` |
+| sounds (always new, per enemy verb and per item verb) | `src/sound/voice_<thing>_<verb>.c`, `sfx_<thing>.c` |
 | tests | `tests/test_levelgen.c`, `tests/test_<thing>.c`, `tests/sdl/test_sdl.c` (play it from the map), `tools/render_shots.c` scenes |

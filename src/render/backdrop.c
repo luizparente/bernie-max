@@ -4,137 +4,32 @@
 #include <string.h>
 
 #include "core/config.h"
+#include "core/mathutil.h"
+#include "render/backdrop_parts.h"
 #include "render/paint.h"
 #include "core/rng.h"
 
-#define TWO_PI 6.2831853f
+#define HORIZON_Y BACKDROP_HORIZON_Y
+#define STRIP_W BACKDROP_STRIP_W
+#define FAR_STRIP_WIDTH BACKDROP_FAR_STRIP_W
+#define NEAR_STRIP_WIDTH BACKDROP_NEAR_STRIP_W
 
-/* Where the ground starts: the mountains and pines stand on this line. */
-#define HORIZON_Y (SCREEN_H - 2 * TILE_SIZE)
-
-/* Every layer strip is this wide, so each repeats seamlessly. */
-#define STRIP_W 1056
-
-/* ------------------------------------------------------------------------
- * Small helpers
- * ---------------------------------------------------------------------- */
-
-static float clampf(float v, float low, float high)
-{
-    return v < low ? low : (v > high ? high : v);
-}
-
-static int clampi(int v, int low, int high)
-{
-    return v < low ? low : (v > high ? high : v);
-}
-
-static float smooth(float v)
-{
-    v = clampf(v, 0.0f, 1.0f);
-    return v * v * (3.0f - 2.0f * v);
-}
-
-/* A strip's x wraps; paint into it from any position. */
-static void put_wrapped(SDL_Surface *s, int x, int y, uint32_t rgb, int alpha)
-{
-    paint_put(s, ((x % s->w) + s->w) % s->w, y, rgb, alpha);
-}
-
-/* Triangle wave in [0, amplitude] with the given period. */
-static int triangle_wave(int x, int period, int amplitude)
-{
-    const int t = ((x % period) + period) % period;
-    const int d = t < period / 2 ? t : period - t;
-    return d * amplitude / (period / 2);
-}
-
-/* ------------------------------------------------------------------------
- * Sky: a dithered gradient, the moon, the abyss under the floor
- * ---------------------------------------------------------------------- */
-
+/* The night's palette (the day's, Glimmer Lake's, is in backdrop_lake.c: the same painters in backdrop_parts.c, other colours). */
 static const uint32_t k_sky[] = {
     0x050920, 0x0a1137, 0x101a52, 0x182a6c, 0x233f88, 0x3157a4, 0x4875ba,
     0x6a94c9, 0x93b5d8,
 };
 #define SKY_COUNT ((int)(sizeof k_sky / sizeof k_sky[0]))
 
-/*
- * Steps through the sky palette with a short dithered blend where one colour
- * gives way to the next, so bands stay bands (retro) without a hard line.
- */
-static uint32_t sky_colour(int x, int y)
-{
-    const float pos = (float)y / (float)HORIZON_Y * (float)(SKY_COUNT - 1);
-    const int band = clampi((int)pos, 0, SKY_COUNT - 2);
-    const float into = smooth((pos - (float)band - 0.3f) / 0.4f);
-    const bool next = (float)bayer4(x, y) < into * 16.0f;
-    return k_sky[band + (next ? 1 : 0)];
-}
+static const uint32_t k_abyss[4] = { 0x03050f, 0x060a1c, 0x0a1230, 0x101a44 };
 
-static void paint_sky(SDL_Surface *s)
-{
-    for (int y = 0; y < HORIZON_Y; y++) {
-        for (int x = 0; x < s->w; x++) {
-            paint_put(s, x, y, sky_colour(x, y), 255);
-        }
-    }
-    /*
-     * Below the horizon is the dark of a pit: wherever the floor is missing,
-     * the sky shows a drop into the night, not more sky. It deepens as it
-     * falls, with a faint cold haze rising from the bottom of the pit.
-     */
-    for (int y = HORIZON_Y; y < SCREEN_H; y++) {
-        const float depth = (float)(y - HORIZON_Y) /
-                            (float)(SCREEN_H - HORIZON_Y);
-        for (int x = 0; x < s->w; x++) {
-            const int level = dither_level((1.0f - depth) * 3.0f, x, y);
-            static const uint32_t k_abyss[4] = { 0x03050f, 0x060a1c, 0x0a1230,
-                                                 0x101a44 };
-            paint_put(s, x, y, k_abyss[clampi(level, 0, 3)], 255);
-        }
-    }
-}
+static const uint32_t k_moon[4] = { 0xb9b490, 0xd9d4ae, 0xf1ecc8, 0xfffbe2 };
 
-#define MOON_RADIUS 14
+static const BackdropClouds k_clouds = { 0x86a6dc, 0x506fb0, 0x2b3f7c, 150, 90, 7, 44, 62 };
 
-/* A moon lit from the upper right, shaded as a sphere in four tones. */
-static void paint_moon(SDL_Surface *s, int cx, int cy)
-{
-    static const uint32_t k_tone[4] = { 0xb9b490, 0xd9d4ae, 0xf1ecc8,
-                                        0xfffbe2 };
-    const float lx = 0.45f;
-    const float ly = -0.55f;
-    const float lz = 0.70f;
+static const BackdropPine k_far_pines = { 0x241824, 0x14224e, 0x213b74, 0x7c98d0 };
 
-    for (int y = -MOON_RADIUS; y <= MOON_RADIUS; y++) {
-        for (int x = -MOON_RADIUS; x <= MOON_RADIUS; x++) {
-            const float nx = ((float)x + 0.5f) / (float)MOON_RADIUS;
-            const float ny = ((float)y + 0.5f) / (float)MOON_RADIUS;
-            const float r2 = nx * nx + ny * ny;
-            if (r2 > 1.0f) {
-                continue;
-            }
-            const float nz = sqrtf(1.0f - r2);
-            const float light = clampf(nx * lx + ny * ly + nz * lz, 0.0f, 1.0f);
-            int tone = clampi(dither_banded(light * 3.2f - 0.1f, x, y, 0.35f), 0, 3);
-
-            /* Maria and craters: darker, each with a lit lip toward the moon. */
-            const float d1 = (float)((x + 5) * (x + 5) + (y - 3) * (y - 3));
-            const float d2 = (float)((x - 5) * (x - 5) + (y + 5) * (y + 5));
-            const float d3 = (float)((x - 4) * (x - 4) + (y - 6) * (y - 6));
-            const bool crater = d1 < 7.0f || d2 < 4.5f || d3 < 3.0f;
-            const bool lip = (d1 >= 7.0f && d1 < 11.0f && x > -5 && y < 3) ||
-                             (d2 >= 4.5f && d2 < 8.0f && x > 5);
-            if (crater) {
-                tone = clampi(tone - 1, 0, 3);
-            } else if (lip && tone < 3) {
-                tone++;
-            }
-            paint_put(s, cx + x, cy + y, k_tone[tone], 255);
-        }
-    }
-}
+static const BackdropPine k_near_pines = { 0x241824, 0x0b1636, 0x16285c, 0x8aa4d6 };
 
 /* ------------------------------------------------------------------------
  * Stars
@@ -204,7 +99,7 @@ static SDL_Texture *make_aurora(SDL_Renderer *renderer, int width)
                 continue;
             }
             v = powf(v, 1.35f);
-            v *= smooth(up / 5.0f);                        /* crisp-ish hem */
+            v *= backdrop_smooth(up / 5.0f);                        /* crisp-ish hem */
             const int level = dither_level(v * 4.0f, x, y);
             if (level <= 0) {
                 continue;
@@ -222,332 +117,28 @@ static SDL_Texture *make_aurora(SDL_Renderer *renderer, int width)
 }
 
 /* ------------------------------------------------------------------------
- * Clouds: lit on top by the moon, shaded underneath
+ * The forest's two mountain ranges (the shapes and painter are backdrop_parts.c's)
  * ---------------------------------------------------------------------- */
-
-typedef struct Ellipse {
-    float cx, cy, rx, ry;
-} Ellipse;
-
-#define CLOUD_MAX_PARTS 6
-
-static bool in_ellipse(const Ellipse *e, float x, float y)
-{
-    const float dx = (x - e->cx) / e->rx;
-    const float dy = (y - e->cy) / e->ry;
-    return dx * dx + dy * dy <= 1.0f;
-}
-
-static void paint_cloud(SDL_Surface *s, int cx, int cy, int w, int h,
-                        uint32_t salt)
-{
-    Ellipse parts[CLOUD_MAX_PARTS];
-    int count = 0;
-
-    /* A flat base with a few puffs piled on it. */
-    parts[count++] = (Ellipse){ (float)cx, (float)cy, (float)w / 2.0f,
-                                (float)h * 0.28f };
-    for (int i = 1; i < CLOUD_MAX_PARTS; i++) {
-        const float t = (float)i / (float)CLOUD_MAX_PARTS;
-        const uint32_t r = hash2(i, (int)salt, 0xc10u);
-        const float rise = 0.55f - fabsf(t - 0.5f);
-        parts[count++] = (Ellipse){
-            (float)cx + ((float)w * (t - 0.5f)) * 0.9f,
-            (float)cy - (float)h * 0.22f * rise * 2.0f,
-            (float)w * (0.10f + 0.10f * (float)(r % 100u) / 100.0f),
-            (float)h * (0.22f + 0.22f * rise) };
-    }
-
-    const int x0 = cx - w / 2 - 2;
-    const int x1 = cx + w / 2 + 2;
-    for (int x = x0; x <= x1; x++) {
-        int top = SCREEN_H;
-        int bottom = -1;
-        for (int y = cy - h; y <= cy + h; y++) {
-            for (int i = 0; i < count; i++) {
-                if (in_ellipse(&parts[i], (float)x + 0.5f, (float)y + 0.5f)) {
-                    top = y < top ? y : top;
-                    bottom = y > bottom ? y : bottom;
-                    break;
-                }
-            }
-        }
-        for (int y = top; y <= bottom; y++) {
-            bool inside = false;
-            for (int i = 0; i < count && !inside; i++) {
-                inside = in_ellipse(&parts[i], (float)x + 0.5f, (float)y + 0.5f);
-            }
-            if (!inside) {
-                continue;
-            }
-            const float depth = (float)(y - top) / (float)(bottom - top + 1);
-            uint32_t rgb = 0x2b3f7c;
-            int alpha = 150;
-            if (depth < 0.16f) {
-                rgb = 0x86a6dc;
-            } else if (depth < 0.5f) {
-                rgb = 0x506fb0;
-            }
-            if (bottom - y < 2 && ((x + y) & 1) != 0) {
-                continue;                       /* feathered underside */
-            }
-            if (y - top < 1 && ((x + y) & 1) != 0) {
-                alpha = 90;
-            }
-            put_wrapped(s, x, y, rgb, alpha);
-        }
-    }
-}
-
-static SDL_Surface *build_clouds(void)
-{
-    SDL_Surface *s = paint_surface(STRIP_W, SCREEN_H);
-    if (s == NULL) {
-        return NULL;
-    }
-    const int count = 7;
-    for (int i = 0; i < count; i++) {
-        const uint32_t r = hash2(i, 9, 0xc10dU);
-        const int cx = i * STRIP_W / count + (int)(r % 60u);
-        const int cy = 44 + (int)((r >> 8) % 62u);
-        const int w = 80 + (int)((r >> 16) % 90u);
-        paint_cloud(s, cx, cy, w, 12 + (int)((r >> 4) % 12u), (uint32_t)i);
-    }
-    return s;
-}
-
-/* ------------------------------------------------------------------------
- * Mountains, lit on the side that faces the moon and hazy toward the base
- * ---------------------------------------------------------------------- */
-
-/* Every mountain range carries a small ripple of this period (in x). */
-#define RANGE_RIPPLE_PERIOD 22
-
-/*
- * Ranges are sums of triangle waves with periods P and 22, so a strip repeats
- * seamlessly when its width is a multiple of both. These are the smallest
- * such widths for the two ranges below.
- */
-#define FAR_RANGE_PERIOD   96
-#define NEAR_RANGE_PERIOD  64
-#define FAR_STRIP_WIDTH    1056     /* lcm(96, 22) */
-#define NEAR_STRIP_WIDTH    704     /* lcm(64, 22) */
-
-_Static_assert(FAR_STRIP_WIDTH % FAR_RANGE_PERIOD == 0 &&
-               FAR_STRIP_WIDTH % RANGE_RIPPLE_PERIOD == 0,
-               "far mountains must tile seamlessly");
-_Static_assert(NEAR_STRIP_WIDTH % NEAR_RANGE_PERIOD == 0 &&
-               NEAR_STRIP_WIDTH % RANGE_RIPPLE_PERIOD == 0,
-               "near mountains must tile seamlessly");
-
-/*
- * A slow swell on top of the peaks makes neighbours different heights. Its
- * period must divide the strip and be a multiple of the ripple's, to stay
- * seamless.
- */
-#define SWELL_PERIOD 352
-
-_Static_assert(SWELL_PERIOD % RANGE_RIPPLE_PERIOD == 0 &&
-               FAR_STRIP_WIDTH % SWELL_PERIOD == 0 &&
-               NEAR_STRIP_WIDTH % SWELL_PERIOD == 0,
-               "the swell must tile seamlessly");
-
-/* Both ranges hold this many peaks per strip. */
-#define STRIP_PEAKS 11
-
-_Static_assert(FAR_STRIP_WIDTH == STRIP_PEAKS * FAR_RANGE_PERIOD &&
-               NEAR_STRIP_WIDTH == STRIP_PEAKS * NEAR_RANGE_PERIOD,
-               "a strip must hold a whole number of peaks");
-
-typedef struct Range {
-    int phase;
-    int period;
-    int amplitude;
-    int swell;          /* peak-to-peak height of the slow swell, in pixels */
-    int min_height;
-    int snow_line;
-    uint32_t lit;       /* faces the moon */
-    uint32_t shade;
-    uint32_t haze;      /* what the foot of the range fades into */
-    uint32_t snow_lit;
-    uint32_t snow_shade;
-    uint32_t salt;
-    int salt_phase;     /* where the swell starts */
-} Range;
-
-static int range_height(const Range *r, int x)
-{
-    return r->min_height + triangle_wave(x + r->phase, r->period, r->amplitude) +
-           triangle_wave(x * 3 + r->phase, RANGE_RIPPLE_PERIOD, 5) +
-           triangle_wave(x + r->salt_phase, SWELL_PERIOD, r->swell);
-}
-
-/*
- * How lit the ground at pixel (x, y) is, from 0 (shade) to 4 (moonlit).
- *
- * Each peak has a ridge running down from its summit: left of it the rock
- * faces away from the moon, right of it toward it. The ridge is a jagged
- * diagonal, a different slant for every peak, so it never reads as a straight
- * seam. Toward the valleys the tone eases back to the middle, so where one
- * peak's lit face meets the next peak's shaded face the colours already
- * agree. The result is dithered, like all soft shading here.
- */
-static int mountain_light(const Range *r, int x, int y)
-{
-    const int along = x + r->phase;
-    const int cell = (along / r->period) % STRIP_PEAKS;   /* wraps with the strip */
-    const int d = along % r->period - r->period / 2;     /* from the summit */
-    const float slant = ((float)(hash2(cell, 1, r->salt) % 100u) / 100.0f -
-                         0.5f) * 0.9f;                   /* px per row */
-    const int summit_y = HORIZON_Y - (r->min_height + r->amplitude + 5);
-    const float jag = (float)triangle_wave(y, 12, 4) - 2.0f;
-
-    const float ridge = (float)d - slant * (float)(y - summit_y) + jag;
-    const float side = clampf(ridge / 5.0f, -1.0f, 1.0f);
-    const float valley = smooth(((float)(r->period / 2) - (float)abs(d)) /
-                                ((float)r->period / 4.0f));
-    const int level = dither_level((side * valley + 1.0f) * 2.0f, x, y);
-    return clampi(level, 0, 4);
-}
-
-static void paint_mountains(SDL_Surface *s, const Range *r)
-{
-    for (int x = 0; x < s->w; x++) {
-        const int height = range_height(r, x);
-        const int top = HORIZON_Y - height;
-
-        for (int y = top; y < HORIZON_Y; y++) {
-            const int depth = y - top;
-            const int light = mountain_light(r, x, y);
-            const bool lit = light >= 2;
-            const bool snow = height > r->snow_line &&
-                              depth < (height - r->snow_line) / 2 + 2;
-            uint32_t rgb;
-            if (snow) {
-                rgb = rgb_mix(r->snow_shade, r->snow_lit, light * 64);
-                if (depth == 0 && light >= 3) {
-                    rgb = 0xffffff;                 /* a glint along the ridge */
-                } else if (depth > (height - r->snow_line) / 2 &&
-                           (x & 1) == (y & 1)) {
-                    rgb = rgb_mix(rgb, rgb_mix(r->shade, r->lit, light * 64),
-                                  110);
-                }
-            } else {
-                rgb = rgb_mix(r->shade, r->lit, light * 64);
-                /* Ledges and gullies: short slanted dashes of shade. */
-                const uint32_t n = hash2((x + y / 2) / 3, y / 4, r->salt);
-                if ((n & 15u) == 0 && depth > 4) {
-                    rgb = rgb_mix(rgb, lit ? r->shade : 0x0e1a3c, 70);
-                }
-                /* Haze gathers at the foot of the range. */
-                const float fog = clampf((float)(y - (HORIZON_Y - 44)) / 44.0f,
-                                         0.0f, 1.0f);
-                const int level = dither_level(fog * 4.0f, x, y);
-                rgb = rgb_mix(rgb, r->haze, clampi(level * 52, 0, 256));
-            }
-            paint_put(s, x, y, rgb, 255);
-        }
-    }
-}
 
 static SDL_Surface *build_far_mountains(void)
 {
-    SDL_Surface *s = paint_surface(FAR_STRIP_WIDTH, SCREEN_H);
-    if (s != NULL) {
-        const Range far_range = { 30, FAR_RANGE_PERIOD, 40, 14, 28, 50,
-                                  0x3b5c9c, 0x2a4580, 0x6f93c6,
-                                  0xe6f1ff, 0xa5bde3, 0xfa11u, 40 };
-        paint_mountains(s, &far_range);
-    }
-    return s;
+    static const BackdropRange far_range = { 30, 96, 40, 14, 28, 50,
+                                             0x3b5c9c, 0x2a4580, 0x6f93c6,
+                                             0xe6f1ff, 0xa5bde3, 0xfa11u, 40 };
+    return backdrop_build_mountains(&far_range, FAR_STRIP_WIDTH);
 }
 
 static SDL_Surface *build_near_mountains(void)
 {
-    SDL_Surface *s = paint_surface(NEAR_STRIP_WIDTH, SCREEN_H);
-    if (s != NULL) {
-        const Range near_range = { 0, NEAR_RANGE_PERIOD, 22, 8, 14, 40,
-                                   0x273f78, 0x1a2c5c, 0x3e5c98,
-                                   0xc4d6f2, 0x8ea6d4, 0x4ea2u, 170 };
-        paint_mountains(s, &near_range);
-    }
-    return s;
+    static const BackdropRange near_range = { 0, 64, 22, 8, 14, 40,
+                                              0x273f78, 0x1a2c5c, 0x3e5c98,
+                                              0xc4d6f2, 0x8ea6d4, 0x4ea2u, 170 };
+    return backdrop_build_mountains(&near_range, NEAR_STRIP_WIDTH);
 }
 
 /* ------------------------------------------------------------------------
- * Mist: low banks of fog, quantised and dithered
- * ------------------------------------------------------------------------ */
-
-static SDL_Surface *build_mist(int centre_y, int thickness, uint32_t rgb,
-                               int max_alpha, float phase)
-{
-    SDL_Surface *s = paint_surface(STRIP_W, SCREEN_H);
-    if (s == NULL) {
-        return NULL;
-    }
-    for (int x = 0; x < s->w; x++) {
-        const float u = (float)x / (float)STRIP_W * TWO_PI;
-        /* Integer multiples of the strip width, so it repeats seamlessly. */
-        const float shape = 0.62f + 0.22f * sinf(u * 3.0f + phase) +
-                            0.16f * sinf(u * 8.0f + phase * 2.3f);
-        const float half = (float)thickness * shape;
-        for (int y = centre_y - thickness; y <= centre_y + thickness; y++) {
-            const float a = 1.0f - fabsf((float)(y - centre_y)) / half;
-            if (a <= 0.0f) {
-                continue;
-            }
-            const int level = dither_level(a * a * 4.0f, x, y);
-            if (level > 0) {
-                paint_put(s, x, y, rgb, clampi(level * max_alpha / 4, 0, 255));
-            }
-        }
-    }
-    return s;
-}
-
-/* ------------------------------------------------------------------------
- * Forests, and a cabin with a lit window
+ * A cabin with a lit window
  * ---------------------------------------------------------------------- */
-
-static void paint_pine(SDL_Surface *s, int x, int base_y, int tiers,
-                       int tier_h, int base_half, uint32_t body, uint32_t lit,
-                       uint32_t snow)
-{
-    paint_rect(s, x - 1, base_y - 3, 3, 3, 0x241824, 255);      /* trunk */
-    for (int t = 0; t < tiers; t++) {
-        const int bottom = base_y - 3 - t * (tier_h - 2);
-        const int half_base = base_half - t * 2;
-        for (int row = 0; row < tier_h; row++) {
-            const int half = 1 + row * half_base / tier_h;
-            for (int dx = -half; dx <= half; dx++) {
-                uint32_t rgb = dx > half / 3 ? lit : body;      /* moonlit side */
-                if (row <= 1) {
-                    rgb = dx > 0 ? snow : rgb_mix(snow, body, 110);
-                }
-                put_wrapped(s, x + dx, bottom - tier_h + row, rgb, 255);
-            }
-        }
-    }
-}
-
-/* Pines spaced irregularly along the strip, clear of its ends. */
-static void paint_pines(SDL_Surface *s, uint32_t seed, int min_gap, int jitter,
-                        int tiers_low, int tier_h, int base_half,
-                        uint32_t body, uint32_t lit, uint32_t snow,
-                        int skip_from, int skip_to)
-{
-    int x = 10;
-    uint32_t state = seed;
-
-    while (x < s->w - 10) {
-        state = rng_hash(state + 0x9e3779b9u);
-        if (x < skip_from || x > skip_to) {
-            paint_pine(s, x, HORIZON_Y, tiers_low + (int)((state >> 16) & 1u),
-                       tier_h, base_half, body, lit, snow);
-        }
-        x += min_gap + (int)((state >> 8) % (uint32_t)jitter);
-    }
-}
 
 #define CABIN_X 520
 
@@ -584,8 +175,7 @@ static SDL_Surface *build_far_forest(BackdropLight *window)
 {
     SDL_Surface *s = paint_surface(STRIP_W, SCREEN_H);
     if (s != NULL) {
-        paint_pines(s, 0x7f0e5a11u, 8, 9, 2, 8, 6, 0x14224e, 0x213b74,
-                    0x7c98d0, CABIN_X - 22, CABIN_X + 22);
+        backdrop_paint_pines(s, 0x7f0e5a11u, 8, 9, 2, 8, 6, &k_far_pines, CABIN_X - 22, CABIN_X + 22);
         paint_cabin(s, window);
     }
     return s;
@@ -595,8 +185,7 @@ static SDL_Surface *build_near_pines(void)
 {
     SDL_Surface *s = paint_surface(STRIP_W, SCREEN_H);
     if (s != NULL) {
-        paint_pines(s, 0x9e3779b9u, 22, 20, 2, 7, 8, 0x0b1636, 0x16285c,
-                    0x8aa4d6, 0, 0);
+        backdrop_paint_pines(s, 0x9e3779b9u, 22, 20, 2, 7, 8, &k_near_pines, 0, 0);
     }
     return s;
 }
@@ -639,19 +228,19 @@ static bool build_layers(Backdrop *bd, SDL_Renderer *renderer)
 
     /* Each surface is made as its layer is reached: a layer that fails leaves no later picture unclaimed. */
     const bool ok =
-        backdrop_layer_make(&bd->layers[LAYER_CLOUDS], renderer, build_clouds(), 4,
+        backdrop_layer_make(&bd->layers[LAYER_CLOUDS], renderer, backdrop_build_clouds(&k_clouds, 0xc10dU), 4,
                    2.2f) &&
         backdrop_layer_make(&bd->layers[LAYER_FAR_MOUNTAINS], renderer,
                    build_far_mountains(), 9, 0.0f) &&
         backdrop_layer_make(&bd->layers[LAYER_FAR_MIST], renderer,
-                   build_mist(HORIZON_Y - 18, 22, 0x9ab6e2, 150, 0.4f), 14,
+                   backdrop_build_mist(HORIZON_Y - 18, 22, 0x9ab6e2, 150, 0.4f), 14,
                    3.0f) &&
         backdrop_layer_make(&bd->layers[LAYER_NEAR_MOUNTAINS], renderer,
                    build_near_mountains(), 20, 0.0f) &&
         backdrop_layer_make(&bd->layers[LAYER_FAR_FOREST], renderer,
                    build_far_forest(&window), 34, 0.0f) &&
         backdrop_layer_make(&bd->layers[LAYER_LOW_MIST], renderer,
-                   build_mist(HORIZON_Y - 6, 13, 0xb4c8ee, 130, 2.0f), 44,
+                   backdrop_build_mist(HORIZON_Y - 6, 13, 0xb4c8ee, 130, 2.0f), 44,
                    -2.0f) &&
         backdrop_layer_make(&bd->layers[LAYER_NEAR_PINES], renderer, build_near_pines(),
                    58, 0.0f);
@@ -674,8 +263,9 @@ bool backdrop_create(Backdrop *bd, SDL_Renderer *renderer, int view_w)
 
     SDL_Surface *sky = paint_surface(view_w, SCREEN_H);
     if (sky != NULL) {
-        paint_sky(sky);
-        paint_moon(sky, bd->moon_x, bd->moon_y);
+        backdrop_paint_sky(sky, k_sky, SKY_COUNT);
+        backdrop_paint_depths(sky, k_abyss);
+        backdrop_paint_orb(sky, bd->moon_x, bd->moon_y, k_moon, true);
     }
     bd->sky = paint_texture(renderer, sky);
     bd->aurora = make_aurora(renderer, view_w);

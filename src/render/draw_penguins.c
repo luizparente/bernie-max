@@ -2,6 +2,9 @@
  * draw_penguins.[ch] - The evil penguins: their frame, the stars of a dazed
  *   one, riding a present.
  */
+#include "core/config.h"
+#include "render/draw_frozen.h"
+#include "npc/freeze.h"
 #include "render/draw_penguins.h"
 
 #include "render/draw_shadow.h"
@@ -76,12 +79,19 @@ void draw_penguins(SDL_Renderer *renderer, const SpriteSheet *sheet,
         const int ride = to_pixel(fx_support_lift(fx, &game->map,
                                                   body_rect(body)));
         lift_begin(renderer, ride, view_w);
+        const bool ice = penguin->frozen > 0.0f && (freeze_amount(penguin->frozen) > 0.2f || (penguin->frozen * 12.0f - floorf(penguin->frozen * 12.0f)) < 0.5f);
         draw_sprite(renderer, sheet,
-                    sprite_penguin(penguin->size, penguin_frame(penguin)),
+                    ice ? sprite_penguin_frozen(penguin->size, penguin_frame(penguin))
+                        : sprite_penguin(penguin->size, penguin_frame(penguin)),
                     origin_x + to_pixel(body->pos.x) - PENGUIN_PAD_X,
                     to_pixel(body->pos.y) - PENGUIN_PAD_Y, flip);
         if (penguin->state == PENGUIN_DAZED) {
             draw_penguin_daze_stars(renderer, penguin, origin_x);
+        }
+        if (penguin->frozen > 0.0f) {
+            const SDL_Rect box = { origin_x + to_pixel(body->pos.x) - 2, to_pixel(body->pos.y) - 2,
+                                   to_pixel(body->size.x) + 4, to_pixel(body->size.y) + 3 };
+            draw_frozen(renderer, box, freeze_amount(penguin->frozen), (uint32_t)i, (float)game->level_ticks * TICK_DT);
         }
         lift_end(renderer, ride);
     }

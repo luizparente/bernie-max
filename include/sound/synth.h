@@ -52,6 +52,23 @@ typedef enum SoundId {
     SOUND_WORM_BURST,       /* a worm bursts out of the floor: dirt crunching apart */
     SOUND_LAVA_BUBBLE,      /* a bubble bursts in the lava: a soft low "blup", now and then */
     SOUND_LAVA_SPIT,        /* a lake throws a blob of fire up: a hot, rising "fwoomp" with a crackle */
+    SOUND_GULL_SCREECH,
+    SOUND_GULL_FLAP,
+    SOUND_GULL_PECK,
+    SOUND_GULL_HIT,
+    SOUND_SEALION_SNORE,
+    SOUND_SEALION_ROAR,
+    SOUND_SEALION_STEP,
+    SOUND_SEALION_HIT,
+    SOUND_SEALION_WARN,
+    SOUND_ICE_BREAKTHROUGH,
+    SOUND_WATER_SPLASH,
+    SOUND_ICE_CRACK,
+    SOUND_ICE_BREAK,
+    SOUND_ICE_FREEZE,
+    SOUND_ICE_THAW,
+    SOUND_ICY_SWORD_PICKUP,
+    SOUND_ICY_SWORD_SWING,
     SOUND_COUNT
 } SoundId;
 

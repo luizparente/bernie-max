@@ -1,0 +1,58 @@
+/*
+ * sfx_ice.[ch] - The lake's ice and water, and the freeze (see sfx_ice.h).
+ */
+#include "sound/sfx_ice.h"
+
+#include "core/config.h"
+#include "sound/sfx_emit.h"
+
+#define SFX_ICE_PITCH_SPREAD 0.10f
+
+/* Freeze and thaw, from any creature: where it is, and which. */
+static void freeze_cue(Sfx *sfx, const Game *game, float x, bool frozen, bool thawed)
+{
+    if (frozen) {
+        sfx_emit(sfx, game, SOUND_ICE_FREEZE, x, SFX_ICE_PITCH_SPREAD);
+    }
+    if (thawed) {
+        sfx_emit(sfx, game, SOUND_ICE_THAW, x, SFX_ICE_PITCH_SPREAD);
+    }
+}
+
+void sfx_observe_ice(Sfx *sfx, const Game *game)
+{
+    for (int i = 0; i < game->thin_ice.count; i++) {
+        const ThinPatch *patch = &game->thin_ice.items[i];
+        const float x = (float)(patch->col * TILE_SIZE + patch->cols * TILE_SIZE / 2);
+        if (patch->events & THIN_ICE_EVENT_CRACK) {
+            sfx_emit(sfx, game, SOUND_ICE_CRACK, x, SFX_ICE_PITCH_SPREAD);
+        }
+        if ((patch->events & THIN_ICE_EVENT_BREAK) && !(patch->events & THIN_ICE_EVENT_SHATTER)) {
+            sfx_emit(sfx, game, SOUND_ICE_BREAK, x, SFX_ICE_PITCH_SPREAD);
+        }
+    }
+    if (game->water_falls > sfx->last_water_falls) {
+        sfx_emit(sfx, game, SOUND_WATER_SPLASH, game->water_x, 0.0f);
+    }
+    sfx->last_water_falls = game->water_falls;
+    for (int i = 0; i < MAX_PENGUINS; i++) {
+        const Penguin *p = &game->penguins.items[i];
+        freeze_cue(sfx, game, p->body.pos.x, p->events & PENGUIN_EVENT_FROZEN, p->events & PENGUIN_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_BATS; i++) {
+        const Bat *b = &game->bats.items[i];
+        freeze_cue(sfx, game, b->pos.x, b->events & BAT_EVENT_FROZEN, b->events & BAT_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_BURROWERS; i++) {
+        const Burrower *b = &game->burrowers.items[i];
+        freeze_cue(sfx, game, b->spot.x, b->events & BURROWER_EVENT_FROZEN, b->events & BURROWER_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_GULLS; i++) {
+        const Gull *g = &game->gulls.items[i];
+        freeze_cue(sfx, game, g->pos.x, g->events & GULL_EVENT_FROZEN, g->events & GULL_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_SEALIONS; i++) {
+        const Sealion *s = &game->sealions.items[i];
+        freeze_cue(sfx, game, s->body.pos.x, s->events & SEALION_EVENT_FROZEN, s->events & SEALION_EVENT_THAWED);
+    }
+}

@@ -7,10 +7,19 @@
 #include "presentation/fx.h"
 
 #define FLAKES_PER_256_PX   96      /* density, per 256 px of screen width */
+#define FLAKE_STORM_GAIN     6      /* a snowstorm has this many times the flakes of calm weather... */
+#define FLAKE_STORM_WIND     7.0f   /* ...blown this many times harder (sideways)... */
+#define FLAKE_STORM_FALL     1.5f   /* ...and falling this much faster */
+#define FLAKE_STORM_RATE     0.6f   /* the storm builds and dies at this much of its whole a second */
 
 /* Far flakes are the most numerous, near ones the fewest. */
 int fx_flake_layer_for(int index);
 
 void update_flakes(Fx *fx);
+
+/* The weather asked for: `storm` 1 is a snowstorm, 0 calm. It builds up (or dies down) over 1 / FLAKE_STORM_RATE seconds. */
+void fx_set_storm(Fx *fx, bool storm);
+
+_Static_assert(FX_MAX_FLAKES >= FX_MAX_CALM_FLAKES * FLAKE_STORM_GAIN, "the storm needs room for its flakes");
 
 #endif /* BERNIE_FX_FLAKES_H */

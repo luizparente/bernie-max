@@ -14,6 +14,7 @@ typedef enum HazardKind {
     HAZARD_BLOCK,
     HAZARD_BAR,
     HAZARD_LAVA_FIELD,  /* the cave's wide lava pit, crossed on stones (cave levels only: weight 0 elsewhere) */
+    HAZARD_THIN_ICE,    /* the lake's patch of ice over the water (lake levels only) */
     HAZARD_KIND_COUNT,
     HAZARD_NONE = HAZARD_KIND_COUNT
 } HazardKind;

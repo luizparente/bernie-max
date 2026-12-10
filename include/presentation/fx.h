@@ -26,7 +26,8 @@
 #include "presentation/tilestyle.h"
 
 enum {
-    FX_MAX_FLAKES = 192,
+    FX_MAX_CALM_FLAKES = 192,
+    FX_MAX_FLAKES = FX_MAX_CALM_FLAKES * 6, /* (a storm is FLAKE_STORM_GAIN times the calm snow) */
     FX_MAX_PARTICLES = 160,
     FX_MAX_DIPS = 12,       /* floating presents bearing a weight at once */
     FX_FLAKE_LAYERS = 3,    /* far, middle, near: slower and fainter when far */
@@ -65,6 +66,9 @@ typedef enum Tint {
     TINT_EMBER,         /* a deeper red-orange: lava sparks */
     TINT_DIRT,          /* brown cave soil */
     TINT_PLUM,          /* a bat's purple */
+    TINT_WATER,         /* the lake's spray */
+    TINT_FUR,           /* a sealion's brown */
+    TINT_FEATHER,       /* a gull's white-grey */
     TINT_COUNT
 } Tint;
 
@@ -127,6 +131,8 @@ typedef struct Fx {
     Rng rng;
     Flake flakes[FX_MAX_FLAKES];
     int flake_count;
+    int calm_flake_count;   /* how many in calm weather: the storm adds to it */
+    float storm;            /* 0 calm .. 1 a snowstorm: Glimmer Lake (fx_flakes.h) */
     Particle particles[FX_MAX_PARTICLES];
     int next_particle;                  /* ring cursor: oldest is replaced */
     ShootingStar shooting_star;
@@ -164,6 +170,7 @@ typedef struct Fx {
     int fire_trail_len;
     int fire_ticks;                     /* ticks it has been flying */
     int last_lava_falls;                /* the falls into lava so far: a rise is a splash */
+    int last_water_falls;               /* the falls into the lake's water so far: a rise is a splash */
     int last_lava_spits;                /* the spits thrown so far: a rise is a burst of sparks at the lake */
 
     /* Coins and the money counter. */

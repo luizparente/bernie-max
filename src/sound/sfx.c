@@ -12,6 +12,9 @@
 #include "sound/sfx_burrowers.h"
 #include "sound/sfx_fireball.h"
 #include "sound/sfx_lava.h"
+#include "sound/sfx_ice.h"
+#include "sound/sfx_gulls.h"
+#include "sound/sfx_sealions.h"
 #include "sound/sfx_room_shift.h"
 #include "sound/sfx_debris.h"
 #include "sound/sfx_emit.h"
@@ -93,5 +96,8 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_bats(sfx, game);
     sfx_observe_burrowers(sfx, game);
     sfx_observe_lava(sfx, game);
+    sfx_observe_ice(sfx, game);
+    sfx_observe_gulls(sfx, game);
+    sfx_observe_sealions(sfx, game);
     sfx_observe_room_shift(sfx, game);
 }

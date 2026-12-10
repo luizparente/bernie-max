@@ -5,10 +5,13 @@
 #include "render/sprite_bernie.h"
 #include "render/sprite_boomerang.h"
 #include "render/sprite_cane.h"
+#include "render/sprite_icy_sword.h"
 #include "render/sprite_cave_tiles.h"
+#include "render/sprite_lake_tiles.h"
 #include "render/sprite_coin.h"
 #include "render/sprite_goal.h"
 #include "render/sprite_ladder.h"
+#include "render/sprite_biplane.h"
 #include "render/sprite_penguin.h"
 #include "render/sprite_present.h"
 #include "render/sprite_puff.h"
@@ -27,15 +30,18 @@ static void define_sprites(void)
     memset(g_defs, 0, sizeof g_defs);
     bernie_sprites_define(g_defs);
     goal_sprites_define(g_defs);
+    biplane_sprites_define(g_defs);
     snowball_sprites_define(g_defs);
     shadow_sprites_define(g_defs);
     tiles_sprites_define(g_defs);
     cave_tiles_sprites_define(g_defs);
+    lake_tiles_sprites_define(g_defs);
     present_sprites_define(g_defs);
     ladder_sprites_define(g_defs);
     coin_sprites_define(g_defs);
     puff_sprites_define(g_defs);
     cane_sprites_define(g_defs);
+    icy_sword_sprites_define(g_defs);
     boomerang_sprites_define(g_defs);
     penguin_sprites_define(g_defs);
     tree_sprites_define(g_defs);
@@ -274,7 +280,8 @@ bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
     if (sheet->atlas == NULL ||
         !lighting_create(&sheet->lighting, renderer, view_w) ||
         !backdrop_create(&sheet->backdrop, renderer, view_w) ||
-        !backdrop_cave_create(&sheet->cave_backdrop, renderer, view_w)) {
+        !backdrop_cave_create(&sheet->cave_backdrop, renderer, view_w) ||
+        !backdrop_lake_create(&sheet->lake_backdrop, renderer, view_w)) {
         sprites_destroy(sheet);
         return false;
     }
@@ -297,6 +304,7 @@ void sprites_destroy(SpriteSheet *sheet)
     }
     backdrop_destroy(&sheet->backdrop);
     backdrop_cave_destroy(&sheet->cave_backdrop);
+    backdrop_lake_destroy(&sheet->lake_backdrop);
     lighting_destroy(&sheet->lighting);
     memset(sheet, 0, sizeof *sheet);
 }

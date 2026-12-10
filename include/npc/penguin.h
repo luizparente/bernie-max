@@ -42,6 +42,11 @@ typedef enum PenguinSpecies {
     SPECIES_WORM
 } PenguinSpecies;
 
+enum {
+    PENGUIN_EVENT_FROZEN = 1,   /* the Icy Sword has just frozen it */
+    PENGUIN_EVENT_THAWED = 2    /* it is let go */
+};
+
 typedef struct Penguin {
     bool active;
     PenguinSpecies species;
@@ -58,6 +63,8 @@ typedef struct Penguin {
     int thrown_dir;         /* which way it was last thrown (-1 or +1) */
     bool banished;          /* flying for good: it leaves and does not come back */
     bool aimed;             /* a thrown one has chosen where it lands (on its first tick in the air, when the map is at hand) */
+    float frozen;           /* seconds of ice left (freeze.h): it stands as a block of ice, harmless, until let go */
+    uint8_t events;         /* PENGUIN_EVENT_* of the last tick */
 } Penguin;
 
 typedef struct PenguinField {
@@ -84,10 +91,11 @@ float penguin_width(int size);
 /*
  * Scatters penguins over `map` between columns `first_col` and `last_col`,
  * from `seed`: flat open ground five tiles wide, PENGUIN_GAP_MIN_COLS to
- * PENGUIN_GAP_MAX_COLS apart at the start of the stretch and ever closer to the end of it (enemy_ramp.h), each a random size. Returns how many were placed.
+ * PENGUIN_GAP_MAX_COLS apart (scaled by `gap_percent`: 100 as they are, 200 half as many) at the start of the stretch and ever closer to the end
+ * of it (enemy_ramp.h), each a random size. The ground may be snow or the lake's ice. Returns how many were placed.
  */
 int penguins_place(PenguinField *penguins, const TileMap *map, uint32_t seed,
-                  int first_col, int last_col);
+                  int first_col, int last_col, int gap_percent);
 
 /* Turns every walker placed so far into a worm (the cave: same places, same sizes, another creature). */
 /* Turns every walker into a worm, each with a colour of its own rolled from `seed` and its place in the field. */
@@ -114,6 +122,9 @@ void penguins_update(PenguinField *penguins, const TileMap *map, Vec2 target);
  * banished instead. Returns how many.
  */
 int penguins_strike(PenguinField *penguins, Rect area, int dir);
+
+/* Freezes every walker (or worm) in reach of `area` that is on its feet (not flying): it is a block of ice for FREEZE_SECONDS. How many. */
+int penguins_freeze(PenguinField *penguins, Rect area);
 
 /* Throws penguin `index` toward `dir` (-1 or +1) if it can be struck now;
  * banishing it if it is dazed. */

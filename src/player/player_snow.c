@@ -94,7 +94,9 @@ void player_snow_advance(Player *player, const Input *input, TileMap *map,
         player->cane_grabbed = true;
     }
     if (!player->snow_thrown && player->snow_time >= PLAYER_SNOW_RELEASE) {
-        if (cane) {
+        if (cane && player->grabbed_hits >= ICY_SWORD_HITS) {
+            player->sword_hits = player->grabbed_hits;      /* the Icy Sword is taken, never thrown */
+        } else if (cane) {
             release_cane(player, map, projectiles, debris);
             player->sword_hits = 0;             /* it has left his hand */
         } else {
@@ -115,7 +117,7 @@ void player_snow_try_start(Player *player, const Input *input,
     const bool sword = player_has_sword(player);
     const bool wanted = sword ? input_was_pressed(input, BUTTON_SNOW)
                               : input_is_held(input, BUTTON_SNOW);
-    if (!wanted || player->has_boomerang || player->has_lantern || player->ducking || player_is_busy(player) ||
+    if (!wanted || player_sword_is_icy(player) || player->has_boomerang || player->has_lantern || player->ducking || player_is_busy(player) ||
         player->stagger_timer > 0.0f || player->snow_cooldown > 0.0f ||
         !projectile_pool_has_room(projectiles)) {
         return;

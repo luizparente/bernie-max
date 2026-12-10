@@ -8,6 +8,14 @@ description: The visual rules every Bernie Max asset must follow (pixel rules, p
 **Goal (the user's words):** "modern, while still preserving the retro pixel-art arcade style".
 Winter / Christmas night, moonlit, cool blues with warm accents (gold, red, khaki, carrot).
 
+## One art style across every stage, no exceptions (the user's rule, 2026-12-10)
+
+The user, after Glimmer Lake's first backdrop, pines, clouds, creatures and ice came out as another game: **"we go for 100% consistent design, no exceptions"**. A new stage may change the palette, the weather and the things in it, never the *style*.
+- **Reuse the painters, not just the colours**: a new backdrop is the forest's layers built by the shared parts (`backdrop_parts.c`) with a new palette; pines are the forest's real tree sprites (`tree_paint`) with more snow; clouds, mountains, mist, orb come from the same functions. If a part is hard-coded to the night forest, **extract it first** (a pure move, forest shots byte-identical), then reuse it.
+- **A creature is judged next to the Frozen Forest's penguin and the approved bat**: the same outline weight and darkness, the same 3-4 tone shading with a lit top, the same eye language (red eyes, a scowling brow), a readable silhouette at game scale. Before showing it, put it in a shot beside those and look.
+- **Tiles that change state keep their colour** (thin ice is the same ice, only cracked; a frozen creature is its own pixels turned blue, not a box round it).
+- In the plan and the report, say which forest asset each new asset was matched against. Never invent a second way to draw a thing that already has one.
+
 ## Hard pixel rules
 
 1. Every pixel is a **square**; the screen is integer-scaled (`core/view`); logical height 224, width

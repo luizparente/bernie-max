@@ -9,6 +9,7 @@
 #include "core/config.h"
 #include "core/mathutil.h"
 #include "npc/enemy_ramp.h"
+#include "npc/freeze.h"
 
 #define TAU_F 6.2831853f
 
@@ -140,6 +141,13 @@ static float phase_length(BatPhase phase)
 static void update_one(Bat *bat, Vec2 target, Rect target_box, float view_w, float screen_left, float screen_right)
 {
     bat->events = 0;
+    bool thawed = false;
+    if (freeze_tick(&bat->frozen, &thawed)) {
+        return;                                     /* in the ice: it hangs there, nothing moves */
+    }
+    if (thawed) {
+        bat->events |= BAT_EVENT_THAWED;
+    }
     bat->clock += TICK_DT;
     bat->time += TICK_DT;
     const float length = phase_length(bat->phase);
@@ -243,12 +251,29 @@ int bats_strike(BatField *bats, Rect area, int dir)
             continue;
         }
         bat->phase = BAT_STRUCK;
+        bat->frozen = 0.0f;                         /* (a blow breaks the ice) */
         bat->time = 0.0f;
         bat->facing = dir < 0 ? -1 : 1;
         bat->vel = (Vec2){ (float)bat->facing * BAT_STRUCK_SPEED_X, BAT_STRUCK_SPEED_Y };
         bat->eyes = 1.0f;
         bat->events |= BAT_EVENT_STRUCK;
         count++;
+    }
+    return count;
+}
+
+int bats_freeze(BatField *bats, Rect area)
+{
+    int count = 0;
+    for (int i = 0; i < MAX_BATS; i++) {
+        Bat *bat = &bats->items[i];
+        if (!bat->active || bat->phase == BAT_STRUCK || !rect_overlaps(bat_rect(bat), area)) {
+            continue;
+        }
+        if (freeze_start(&bat->frozen)) {
+            bat->events |= BAT_EVENT_FROZEN;
+            count++;
+        }
     }
     return count;
 }
@@ -262,7 +287,7 @@ int bats_touching(const BatField *bats, Rect body)
         const Bat *bat = &bats->items[i];
         const bool awake = bat->phase == BAT_FLUTTER || bat->phase == BAT_DIVE || bat->phase == BAT_CLIMB ||
                            bat->phase == BAT_CIRCLE;
-        if (!bat->active || !awake || !rect_overlaps(bat_rect(bat), body)) {
+        if (!bat->active || !awake || bat->frozen > 0.0f || !rect_overlaps(bat_rect(bat), body)) {
             continue;
         }
         const float distance = fabsf(bat->pos.x - middle);

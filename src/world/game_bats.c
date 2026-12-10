@@ -13,7 +13,7 @@ void game_update_bats(Game *game, Vec2 middle, Vec2 size)
 
     const int dir = (int)game->player.facing;
     Rect fist;
-    if (player_fist_rect(&game->player, &fist)) {
+    if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
         (void)bats_strike(&game->bats, fist, dir);
     }
     /* A somersault in the air is a weapon: the spinning body, and the box under it while it falls, strike like a fist. */

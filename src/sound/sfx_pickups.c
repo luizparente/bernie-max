@@ -3,6 +3,7 @@
  */
 #include "sound/sfx_pickups.h"
 
+#include "items/icy_sword.h"
 #include "sound/sfx_emit.h"
 
 /* Taking something is a bright chime and hardly varies, so it reads as one cue. */
@@ -13,7 +14,7 @@ void sfx_observe_pickups(Sfx *sfx, const Game *game)
     for (int i = 0; i < MAX_CANES; i++) {
         const Cane *cane = &game->canes.items[i];
         if (sfx->cane_standing[i] && !cane->active) {
-            sfx_emit(sfx, game, SOUND_PICKUP, cane->base.x, SFX_PICKUP_PITCH_SPREAD);
+            sfx_emit(sfx, game, cane_is_icy(cane) ? SOUND_ICY_SWORD_PICKUP : SOUND_PICKUP, cane->base.x, SFX_PICKUP_PITCH_SPREAD);
         }
         sfx->cane_standing[i] = cane->active;
     }

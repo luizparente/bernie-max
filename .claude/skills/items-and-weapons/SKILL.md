@@ -26,8 +26,8 @@ The user said the item logic "applies to all future items" and "think deeply and
   cane lands in a different slot than the one just freed, which matters to the observers' per-slot edge detection).
 - **Airborne throws**: a held cane/boomerang can be thrown while jumping/falling (`throw_airborne`: never planted; `PF_*_AIR`
   frames). Scooping snow and grabbing a planted cane still need the ground.
-- **Pit fall**: cane in hand is lost (no respawn, canes are plentiful); the boomerang is lost and re-stands at its collection
-  spot (nearest free stone within 4 tiles if a cane stands there).
+- **Pit fall**: cane in hand is lost (no respawn, canes are plentiful); the boomerang is lost and re-stands on the **nearest ground beside the pit he fell in** (2026-12-10; `return_boomerang_near`, `bank_spot_near`, `ITEM_PIT_REACH_COLS`),
+  and only with no ground in reach at its collection spot (nearest free stone within 4 tiles if a cane stands there). The Fire Lantern does the same in lava.
 - Shift pressed *while* picking up does not throw (a fresh press is required).
 - Nothing in the item system advances while paused or in the menu.
 
@@ -72,3 +72,7 @@ New code is covered 100% in the same change, and `make coverage` must pass (see 
   enemies (`game_strike_*` rules knock each out) and burns presents; only an unbreakable tile or the screen edge ends it.
 - Every new enemy (bat, burrower, penguin) must be added to the three strikers: fist (`player_fist_rect`), boomerang (`boomerang_rect`) and fireball (`fireball_rect`).
 - No snow in the house or the cave: `Player.snowless`; a new snow-less place sets it in `game_update`.
+
+## Standing rule: a new item or weapon has its own sounds (2026-12-09)
+
+Pickup chime, swing/use sound and the sound of its effect on a foe are all **new voices** (the generic pickup and punch are not enough): Icy Sword = `SOUND_ICY_SWORD_PICKUP`, `SOUND_ICY_SWORD_SWING`, `SOUND_ICE_FREEZE`/`_THAW`.

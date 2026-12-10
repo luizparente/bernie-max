@@ -35,6 +35,8 @@
 #include "items/fire_lantern.h"
 #include "npc/bat.h"
 #include "npc/burrower.h"
+#include "npc/gull.h"
+#include "npc/sealion.h"
 #include "npc/penguin.h"
 #include "core/geometry.h"
 #include "npc/snowman.h"
@@ -47,7 +49,8 @@
 /* What a level is made of: the snowy forest the game began with, or the cave (brown rock, lava in the pits, no snow). */
 typedef enum LevelTheme {
     LEVEL_THEME_FOREST = 0,
-    LEVEL_THEME_CAVE
+    LEVEL_THEME_CAVE,
+    LEVEL_THEME_LAKE            /* Glimmer Lake: a frozen lake by day (level_lake.h) */
 } LevelTheme;
 
 typedef struct LevelParams {
@@ -90,6 +93,12 @@ typedef struct LevelParams {
     int lava_field_max_cols;
     int lava_gap_min_cols;
     int lava_gap_max_cols;
+
+    /*
+     * The lake's own hazard (weight 0 elsewhere): a patch of thin ice over the water, `pit_min_cols`..`pit_max_cols` wide (a hole he can
+     * jump once it has broken). The lake has no other: its floor is flat ice, and its stones float (level_floaters.h).
+     */
+    int thin_ice_weight;
 
     /* Chance that a long flat stretch carries floating bricks and presents. */
     int overhead_percent;
@@ -143,6 +152,8 @@ typedef struct Level {
     BoomerangPickup boomerang;  /* the golden boomerang, 10%-30% of the way through */
     BatField bats;              /* a cave: bats hanging from the roof */
     BurrowerField burrowers;    /* a cave: worms lying in the floor */
+    GullField gulls;            /* the lake: seagulls in the sky */
+    SealionField sealions;      /* the lake: sealions asleep on the rocks and in wait under the thin ice */
     FireLanternPickup lantern;        /* the Fire Lantern, in a cave: the same stretch of the level */
     TreeField trees;            /* pine trees standing on the ground */
     PenguinField penguins;         /* evil penguins on the flat ground */

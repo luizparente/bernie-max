@@ -90,3 +90,7 @@ Lantern pickup, fireball throw / hit, lava plunge / bubble, bat wake / screech /
 through `sfx_fireball`, `sfx_lava`, `sfx_bats`, `sfx_burrowers`, `sfx_pickups` and `sfx_penguins` (by species). One-tick `events` bits on the thing
 (`Fireball.events`, `Bat.events`, `Burrower.events`) are the cues, so the observer needs no memory. Every voice needs a peak above 8000 (`test_synth`).
 Add the name to `tools/render_sounds.c` or `make sounds` writes `(null).wav`.
+
+## Standing rule: every new stage, enemy and item gets its own sounds (2026-12-09)
+
+A new stage means **net new sound effects for each enemy** (every verb) and **net new sound effects for its new item or weapon** (pickup, swing/use, what it does to a foe), plus a new music track (`music-track`). The user checks for this; do it in the same change and list the new `SOUND_*` ids in the report. Glimmer Lake: 4 gull voices, 4 sealion voices + the ice groan and breakthrough crash, water splash, ice crack/break, freeze/thaw, and the Icy Sword's pickup and swing.

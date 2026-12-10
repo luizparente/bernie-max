@@ -7,6 +7,7 @@
 
 #include "core/config.h"
 #include "render/draw_map_aurora.h"
+#include "render/draw_map_balloon.h"
 #include "render/draw_map_banner.h"
 #include "render/draw_map_beacon.h"
 #include "render/draw_map_birds.h"
@@ -15,6 +16,8 @@
 #include "render/draw_map_comet.h"
 #include "render/draw_map_dust.h"
 #include "render/draw_map_glints.h"
+#include "render/draw_map_gusts.h"
+#include "render/draw_map_lanterns.h"
 #include "render/draw_map_marker.h"
 #include "render/draw_map_sea_life.h"
 #include "render/draw_map_skaters.h"
@@ -357,6 +360,7 @@ void render_worldmap(SDL_Renderer *renderer, const SpriteSheet *sheet,
     SDL_RenderCopy(renderer, art->land, NULL, &whole);
     draw_map_aurora(renderer, art->aurora, art->view_w, time);
     draw_map_waves(renderer, art->sparkles, time);
+    draw_map_lanterns(renderer, art->view_w, map->offset_x, MAP_BOARD_W, time);
     draw_map_cloud_shadows(renderer, art->view_w, time);
     draw_map_sea_life(renderer, art->sea_spots, time);
     draw_map_skaters(renderer, map->offset_x, time);
@@ -433,7 +437,9 @@ void render_worldmap(SDL_Renderer *renderer, const SpriteSheet *sheet,
             draw_map_beacon(renderer, to_pixel(feet.x), to_pixel(feet.y), time);
         }
     }
+    draw_map_gusts(renderer, art->view_w, time);
     draw_map_birds(renderer, art->view_w, time);
+    draw_map_balloon(renderer, art->view_w, time);
     draw_map_comet(renderer, art->view_w, time);
 
     draw_particles(renderer, sheet, fx, 0);

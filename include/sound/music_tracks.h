@@ -1,13 +1,14 @@
 /*
  * music_tracks.h - The game's soundtracks and which one plays where.
  *
- * Four loops, each composed and mixed in code (nothing is a file) and each its own file:
+ * Five loops, each composed and mixed in code (nothing is a file) and each its own file:
  *   WINTER  "Winter Magic" (music.h): the title, the menus, the frozen forest and the endless run;
  *   MAP     "Over the Snowfields" (music_map.h): the world map, a bright and bouncy overworld theme;
  *   HOUSE   "Sunday Morning" (music_house.h): the house, calm and warm, in a major key, never sad;
- *   CAVE    "Beneath the Embers" (music_cave.h): Ember Caverns, mysterious and a tad scary.
+ *   CAVE    "Beneath the Embers" (music_cave.h): Ember Caverns, mysterious and a tad scary;
+ *   LAKE    "Glimmer" (music_lake.h): Glimmer Lake, bright and sparkling, a sunny day on the ice.
  * Every loop is a whole number of bars of a whole number of samples and seamless, as music.h explains. The mixer
- * (platform/audio.c) renders all four away from the game (the one asked for first), plays the one asked for and moves over to another.
+ * (platform/audio.c) renders all five away from the game (the one asked for first), plays the one asked for and moves over to another.
  * No SDL.
  */
 #ifndef BERNIE_MUSIC_TRACKS_H
@@ -23,14 +24,15 @@ typedef enum MusicTrack {
     MUSIC_TRACK_MAP,
     MUSIC_TRACK_HOUSE,
     MUSIC_TRACK_CAVE,
+    MUSIC_TRACK_LAKE,
     MUSIC_TRACK_COUNT
 } MusicTrack;
 
 /* Renders one soundtrack into `out` (release it with music_free). False, `out` empty, when memory runs out
- * or `track` is not one of the four. */
+ * or `track` is not one of the five. */
 bool music_track_render(MusicTrack track, Music *out);
 
-/* The music for what is being played: the house's inside, the cave's, else (the forest, a level of the endless
+/* The music for what is being played: the house's inside, the cave's, the lake's, else (the forest, a level of the endless
  * run, NULL) the winter one. The menus and the map are chosen by main.c. */
 MusicTrack music_track_for_game(const Game *game);
 

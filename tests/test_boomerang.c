@@ -989,7 +989,7 @@ static void fall_out_of_the_world(Rig *rig)
     CHECK(rig->game.deaths == deaths + 1);
 }
 
-static void test_falling_into_a_pit_puts_the_boomerang_back_where_it_was_taken(void)
+static void test_falling_into_a_pit_puts_the_boomerang_back_on_the_nearest_ground_beside_it(void)
 {
     Rig rig;
     rig_init(&rig);
@@ -1005,13 +1005,15 @@ static void test_falling_into_a_pit_puts_the_boomerang_back_where_it_was_taken(v
     fall_out_of_the_world(&rig);
     CHECK(!rig.game.player.has_boomerang);              /* he has lost it... */
     CHECK(!rig.game.player.boomerang.flying);
-    CHECK(rig.game.boomerang_item.active);              /* ...it is back in the snow */
-    CHECK_NEAR(rig.game.boomerang_item.base.x, home.base.x, 0.001f);
-    CHECK_NEAR(rig.game.boomerang_item.base.y, home.base.y, 0.001f);
+    CHECK(rig.game.boomerang_item.active);              /* ...it is back in the snow, beside where he fell (he fell at x 40) */
+    CHECK(rig.game.boomerang_item.base.x != home.base.x);   /* not where it first appeared */
+    CHECK(fabsf(rig.game.boomerang_item.base.x - 40.0f) <= (float)(2 * TILE_SIZE));
+    const int at = (int)(rig.game.boomerang_item.base.x / (float)TILE_SIZE);
+    CHECK(tilemap_is_solid(&rig.game.map, at, (int)(rig.game.boomerang_item.base.y / (float)TILE_SIZE)));
 
     /* And he can take it again, as before. */
     rig_ticks(&rig, 0, 600);
-    put_bernie(&rig, home.base.x - 6.0f);
+    put_bernie(&rig, rig.game.boomerang_item.base.x - 6.0f);
     rig_ticks(&rig, BUTTON_DOWN, 6);
     CHECK(rig.game.player.has_boomerang && !rig.game.boomerang_item.active);
     game_free(&rig.game);
@@ -1176,7 +1178,7 @@ void test_boomerang(void)
     test_a_wall_turns_it_back_at_once();
     test_a_snowmans_ball_bursts_on_it();
     test_while_he_has_it_shift_throws_no_snow_or_cane();
-    test_falling_into_a_pit_puts_the_boomerang_back_where_it_was_taken();
+    test_falling_into_a_pit_puts_the_boomerang_back_on_the_nearest_ground_beside_it();
     test_the_fallen_boomerang_makes_way_for_the_cane_that_took_its_place();
     test_a_new_level_has_a_new_boomerang();
     test_its_spin_is_a_loop_that_lasts_while_it_flies();

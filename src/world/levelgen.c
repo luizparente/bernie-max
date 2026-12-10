@@ -7,6 +7,7 @@
 #include "world/level_boomerang.h"
 #include "world/level_cave.h"
 #include "world/level_hazards.h"
+#include "world/level_lake.h"
 #include "world/level_terraces.h"
 
 #define GOAL_FROM_END_COLS  6       /* the pole stands this far from the end */
@@ -50,6 +51,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
         carve_cave(level, &p, seed);        /* no snow, no pines: the cave has its own things */
         return true;
     }
+    if (p.theme == LEVEL_THEME_LAKE) {
+        carve_lake(level, &p, seed);        /* by day, on the ice: no pines, no canes, no snowmen */
+        return true;
+    }
     carve_terraces(level, &p, seed);
     place_boomerang(level, &p, seed);
     (void)canes_place(&level->canes, &level->map, seed,
@@ -60,7 +65,7 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
                       level->goal_col - TREE_EDGE_END_COLS);
     (void)penguins_place(&level->penguins, &level->map, seed,
                         SPAWN_COL + PENGUIN_START_MARGIN_COLS,
-                        level->goal_col - PENGUIN_END_MARGIN_COLS);
+                        level->goal_col - PENGUIN_END_MARGIN_COLS, 100);
     return true;
 }
 

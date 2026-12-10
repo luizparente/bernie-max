@@ -1,6 +1,8 @@
 /*
  * draw_bats.[ch] - The cave's bats.
  */
+#include "render/draw_frozen.h"
+#include "npc/freeze.h"
 #include "render/draw_bats.h"
 
 #include <math.h>
@@ -276,7 +278,15 @@ void draw_bats(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *gam
             lighting_glow(renderer, &sheet->lighting, GLOW_EVIL_EYE, sx + to_pixel(head.x), sy + to_pixel(head.y),
                           (int)(30.0f + 40.0f * look.pose.eyes));
         }
+        const SDL_Rect box = { sx - 12, sy - 9, 24, 18 };
+        if (bat->frozen > 0.0f) {
+            frost_begin(box.x, box.y, freeze_amount(bat->frozen), (float)game->level_ticks * TICK_DT);
+        }
         paint_bat(renderer, &look, sx, sy);
+        frost_end();
+        if (bat->frozen > 0.0f) {
+            draw_frozen(renderer, box, freeze_amount(bat->frozen), (uint32_t)i, (float)game->level_ticks * TICK_DT);
+        }
         if (inside_roof) {
             SDL_RenderSetClipRect(renderer, NULL);
         }

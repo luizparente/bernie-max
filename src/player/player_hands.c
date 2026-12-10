@@ -14,6 +14,11 @@ bool player_has_sword(const Player *player)
     return player->sword_hits > 0;
 }
 
+bool player_sword_is_icy(const Player *player)
+{
+    return player->sword_hits >= ICY_SWORD_HITS;
+}
+
 /*
  * ---- Items in his hand -----------------------------------------------------------
  * He holds one thing at most. Ducking (Down) in front of an item stuck in the

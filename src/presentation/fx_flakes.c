@@ -6,6 +6,7 @@
 #include <math.h>
 
 #include "core/config.h"
+#include "core/mathutil.h"
 
 #define FLAKE_WIND_PX_S     7.0f    /* steady drift, left to right */
 
@@ -28,16 +29,25 @@ int fx_flake_layer_for(int index)
     return slot < 3 ? 0 : (slot < 5 ? 1 : 2);
 }
 
+void fx_set_storm(Fx *fx, bool storm)
+{
+    fx->storm = approachf(fx->storm, storm ? 1.0f : 0.0f, FLAKE_STORM_RATE * TICK_DT);
+    fx->flake_count = fx->calm_flake_count +
+                      (int)((float)(fx->calm_flake_count * (FLAKE_STORM_GAIN - 1)) * fx->storm);
+}
+
 void update_flakes(Fx *fx)
 {
     const float width = (float)fx->view_w;
+    const float wind = FLAKE_WIND_PX_S * (1.0f + (FLAKE_STORM_WIND - 1.0f) * fx->storm);
+    const float fall = 1.0f + (FLAKE_STORM_FALL - 1.0f) * fx->storm;
 
     for (int i = 0; i < fx->flake_count; i++) {
         Flake *f = &fx->flakes[i];
         const float sway = sinf(fx->time * FLAKE_SWAY_RATE + f->phase);
-        f->x += (FLAKE_WIND_PX_S + sway * FLAKE_SWAY_PX_S) * TICK_DT *
+        f->x += (wind + sway * FLAKE_SWAY_PX_S) * TICK_DT *
                 (0.5f + 0.25f * (float)f->layer);
-        f->y += k_flake_fall[f->layer] * TICK_DT;
+        f->y += k_flake_fall[f->layer] * fall * TICK_DT;
         if (f->y >= (float)SCREEN_H) {
             f->y -= (float)SCREEN_H;
             f->x = rng_float(&fx->rng, 0.0f, width);

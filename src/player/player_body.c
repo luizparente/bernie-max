@@ -26,6 +26,15 @@ bool player_standing_on_snow(const Player *player, const TileMap *map)
     return tilemap_is_snowy(map, col, row);
 }
 
+bool player_standing_on_ice(const Player *player, const TileMap *map)
+{
+    const Body *body = &player->body;
+    const int col = (int)floorf((body->pos.x + body->size.x / 2.0f) / (float)TILE_SIZE);
+    const int row = (int)floorf((player_feet_y(player) + 0.5f) / (float)TILE_SIZE);
+    const TileType under = tilemap_get(map, col, row);
+    return under == TILE_ICE || under == TILE_THIN_ICE;
+}
+
 bool player_standing_on_solid(const Player *player, const TileMap *map)
 {
     const Body *body = &player->body;

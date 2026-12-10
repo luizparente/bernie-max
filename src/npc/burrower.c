@@ -9,6 +9,7 @@
 #include "core/config.h"
 #include "core/mathutil.h"
 #include "npc/enemy_ramp.h"
+#include "npc/freeze.h"
 #include "items/candycane.h"
 
 void burrowers_clear(BurrowerField *burrowers)
@@ -109,6 +110,13 @@ void burrowers_update(BurrowerField *burrowers, Vec2 feet, bool grounded)
             continue;
         }
         burrower->events = 0;
+        bool thawed = false;
+        if (freeze_tick(&burrower->frozen, &thawed)) {
+            continue;                               /* in the ice, half out of the floor: nothing moves */
+        }
+        if (thawed) {
+            burrower->events |= BURROWER_EVENT_THAWED;
+        }
         burrower->time += TICK_DT;
         const float dx = feet.x - burrower->spot.x;
         const bool in_reach = grounded && fabsf(dx) <= BURROWER_REACH_PX && fabsf(feet.y - burrower->spot.y) < 6.0f;
@@ -212,8 +220,26 @@ int burrowers_strike(BurrowerField *burrowers, Rect area)
             continue;
         }
         enter(burrower, BURROWER_RETREAT);
+        burrower->frozen = 0.0f;
         burrower->events |= BURROWER_EVENT_STRUCK;
         count++;
+    }
+    return count;
+}
+
+int burrowers_freeze(BurrowerField *burrowers, Rect area)
+{
+    int count = 0;
+    for (int i = 0; i < MAX_BURROWERS; i++) {
+        Burrower *burrower = &burrowers->items[i];
+        const Rect box = burrower_rect(burrower);
+        if (!burrower->active || box.w <= 0.0f || !rect_overlaps(box, area)) {
+            continue;
+        }
+        if (freeze_start(&burrower->frozen)) {
+            burrower->events |= BURROWER_EVENT_FROZEN;
+            count++;
+        }
     }
     return count;
 }
@@ -223,7 +249,7 @@ int burrowers_touching(const BurrowerField *burrowers, Rect body)
     for (int i = 0; i < MAX_BURROWERS; i++) {
         const Burrower *burrower = &burrowers->items[i];
         const Rect box = burrower_rect(burrower);
-        if (burrower->active && box.w > 0.0f && rect_overlaps(box, body)) {
+        if (burrower->active && box.w > 0.0f && burrower->frozen <= 0.0f && rect_overlaps(box, body)) {
             return i;
         }
     }

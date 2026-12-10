@@ -99,7 +99,7 @@ static void test_the_worms_in_the_floor_thicken_towards_the_end(void)
     Quarters walkers = { 0, 0 };
     for (uint32_t seed = 1; seed <= SEEDS; seed++) {
         PenguinField penguins;
-        (void)penguins_place(&penguins, &map, seed, FIRST, LAST);
+        (void)penguins_place(&penguins, &map, seed, FIRST, LAST, 100);
         for (int i = 0; i < MAX_PENGUINS; i++) {
             if (penguins.items[i].active) {
                 tally(&walkers, penguins.items[i].body.pos.x);

@@ -11,6 +11,7 @@
 
 #include "render/backdrop.h"
 #include "render/backdrop_cave.h"
+#include "render/backdrop_lake.h"
 #include "render/lighting.h"
 #include "render/room_art.h"
 #include "player/player_frames.h"
@@ -40,6 +41,8 @@ enum {
     CAVE_CEILING_LOOKS = 4,     /* the roof's lower row: four patterns of stalactites */
     CAVE_CRACK_LOOKS = 3,       /* the glowing cracks in the rock: three shapes */
     CAVE_CRACK_ONE_IN = 7,      /* one tile in this many has one */
+    LAKE_ICE_LOOKS = 4,         /* the lake's ice floor: four patterns of glassy ice */
+    LAKE_ROCK_LOOKS = 3,        /* the frozen rocks: three facetings */
 
     TILE_EDGE_LEFT = 1,         /* flags: the neighbour on that side is open */
     TILE_EDGE_RIGHT = 2,
@@ -130,7 +133,27 @@ typedef enum SpriteId {
 
     SPRITE_CAVE_CRACK_0 = SPRITE_CAVE_CEILING_0 + CAVE_CEILING_LOOKS,     /* glowing cracks, laid over the rock */
 
-    SPRITE_COUNT = SPRITE_CAVE_CRACK_0 + CAVE_CRACK_LOOKS
+    /* The lake's tiles (sprite_lake_tiles.c): ice floor top and the deep ice under it (look * 4 + TILE_EDGE_* flags; thin ice is the same
+     * ice, its cracks are drawn over it), and the frozen rocks' top (snow-capped) and body. */
+    SPRITE_LAKE_ICE_0 = SPRITE_CAVE_CRACK_0 + CAVE_CRACK_LOOKS,
+    SPRITE_LAKE_DEEP_0 = SPRITE_LAKE_ICE_0 + LAKE_ICE_LOOKS * 4,
+    SPRITE_LAKE_ROCK_TOP_0 = SPRITE_LAKE_DEEP_0 + LAKE_ICE_LOOKS * 4,
+    SPRITE_LAKE_ROCK_0 = SPRITE_LAKE_ROCK_TOP_0 + LAKE_ROCK_LOOKS,
+
+    /* The Icy Sword (sprite_icy_sword.c): the same slots as the cane's planted, carried, wound back, held out and slash sprites. */
+    SPRITE_ICY_STAND_0 = SPRITE_LAKE_ROCK_0 + LAKE_ROCK_LOOKS,             /* planted: CANE_TILT_VARIANTS leans */
+    SPRITE_ICY_CARRY = SPRITE_ICY_STAND_0 + CANE_TILT_VARIANTS,
+    SPRITE_ICY_BACK,
+    SPRITE_ICY_SWING,
+    SPRITE_ICY_SLASH_0,                                                    /* mid-strike: SLASH_VARIANTS angles */
+
+    /* The penguins frozen by the Icy Sword: each frame of each size again, its own pixels gone ice blue (render/frost.h). */
+    SPRITE_PENGUIN_FROZEN_0 = SPRITE_ICY_SLASH_0 + SLASH_VARIANTS,
+
+    /* The red biplane at the end of Glimmer Lake (sprite_biplane.c). */
+    SPRITE_BIPLANE = SPRITE_PENGUIN_FROZEN_0 + PENGUIN_SIZES * PENGUIN_FRAMES,
+
+    SPRITE_COUNT = SPRITE_BIPLANE + 1
 } SpriteId;
 
 /*
@@ -211,6 +234,7 @@ typedef enum PenguinFrame {
 
 /* The penguin sprite for size step `size` (see penguin.h) in `frame`. */
 SpriteId sprite_penguin(int size, PenguinFrame frame);
+SpriteId sprite_penguin_frozen(int size, PenguinFrame frame);     /* the same, frozen by the Icy Sword */
 
 /*
  * The sword sprite closest to `degrees` (0 forward, -90 up, +90 down, for a
@@ -218,6 +242,10 @@ SpriteId sprite_penguin(int size, PenguinFrame frame);
  * the middle of the sprite, SLASH_SIZE / 2 from its left and top.
  */
 SpriteId sprite_cane_slash(float degrees);
+
+/* The Icy Sword's sprite for the same lean / angle as the cane's (sprite_icy_sword.c). */
+SpriteId sprite_icy_stand(float tilt, bool flipped);
+SpriteId sprite_icy_slash(float degrees);
 
 /*
  * The golden boomerang turned `degrees` clockwise from resting open to the
@@ -235,6 +263,7 @@ typedef struct SpriteSheet {
     SDL_Texture *atlas;
     Backdrop backdrop;          /* sky, stars, aurora, parallax scenery */
     CaveBackdrop cave_backdrop; /* the cave's wall and rock formations */
+    LakeBackdrop lake_backdrop; /* the lake's sunny day: sky, clouds, mountains, pines, yetis */
     Lighting lighting;          /* glows and the vignette */
     RoomArt rooms[HOUSE_ROOM_COUNT];   /* every room of the house, painted whole (see room_art.h) */
     int view_w;                 /* logical screen width the sky was painted for */

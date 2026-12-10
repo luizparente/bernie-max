@@ -1,5 +1,5 @@
 /*
- * music_tracks.[ch] - The four soundtracks: which renderer makes which.
+ * music_tracks.[ch] - The five soundtracks: which renderer makes which.
  */
 #include "sound/music_tracks.h"
 
@@ -7,6 +7,7 @@
 
 #include "sound/music_cave.h"
 #include "sound/music_house.h"
+#include "sound/music_lake.h"
 #include "sound/music_map.h"
 
 typedef struct TrackRow {
@@ -19,6 +20,7 @@ static const TrackRow k_tracks[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_MAP] = { "Over the Snowfields", music_map_render },
     [MUSIC_TRACK_HOUSE] = { "Sunday Morning", music_house_render },
     [MUSIC_TRACK_CAVE] = { "Beneath the Embers", music_cave_render },
+    [MUSIC_TRACK_LAKE] = { "Glimmer", music_lake_render },
 };
 
 bool music_track_render(MusicTrack track, Music *out)
@@ -47,5 +49,8 @@ MusicTrack music_track_for_game(const Game *game)
     if (game->indoors) {
         return MUSIC_TRACK_HOUSE;
     }
-    return game->params.theme == LEVEL_THEME_CAVE ? MUSIC_TRACK_CAVE : MUSIC_TRACK_WINTER;
+    if (game->params.theme == LEVEL_THEME_CAVE) {
+        return MUSIC_TRACK_CAVE;
+    }
+    return game->params.theme == LEVEL_THEME_LAKE ? MUSIC_TRACK_LAKE : MUSIC_TRACK_WINTER;
 }

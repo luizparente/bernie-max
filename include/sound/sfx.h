@@ -79,6 +79,7 @@ typedef struct Sfx {
     bool cane_standing[MAX_CANES];      /* which canes stood */
     int8_t penguin_state[MAX_PENGUINS];    /* each penguin's PenguinState, -1 if none */
     int last_lava_falls;                /* the falls into lava so far: a rise is a plunge */
+    int last_water_falls;               /* the falls into the lake's water so far: a rise is a splash */
     int last_lava_spits;                /* the spits thrown so far: a rise is a "fwoomp" */
     bool lantern_standing;                 /* the Fire Lantern lay on the floor */
     int last_room_entries;              /* the rooms he had come into last tick: a rise is a new room */

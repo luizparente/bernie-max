@@ -36,7 +36,9 @@ enum {
     BAT_EVENT_WAKE = 1,     /* the eyes ignite */
     BAT_EVENT_DIVE = 2,     /* a dive begins: a screech */
     BAT_EVENT_FLAP = 4,     /* a down-stroke of the wings */
-    BAT_EVENT_STRUCK = 8    /* it has just been hit */
+    BAT_EVENT_STRUCK = 8,   /* it has just been hit */
+    BAT_EVENT_FROZEN = 16,  /* the Icy Sword has just frozen it */
+    BAT_EVENT_THAWED = 32   /* it is let go */
 };
 
 typedef struct Bat {
@@ -54,6 +56,7 @@ typedef struct Bat {
     Vec2 vel;               /* struck: how it is flying off */
     float spin;             /* struck: degrees turned so far */
     int beats;              /* whole wing beats so far, to tell a new one */
+    float frozen;           /* seconds of ice left (freeze.h); 0 = not frozen */
     uint8_t events;
     Rng rng;
 } Bat;
@@ -95,6 +98,9 @@ Rect bat_rect(const Bat *bat);
 
 /* Knocks out every bat whose box overlaps `area`, toward `dir` (-1 or +1); how many. */
 int bats_strike(BatField *bats, Rect area, int dir);
+
+/* Freezes every bat (not already struck or frozen) whose box overlaps `area`: it hangs where it is for FREEZE_SECONDS (freeze.h). How many. */
+int bats_freeze(BatField *bats, Rect area);
 
 /* The awake bat touching `body` (the nearest in x), or -1: asleep, waking and struck ones are harmless. */
 int bats_touching(const BatField *bats, Rect body);

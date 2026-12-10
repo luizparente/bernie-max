@@ -83,6 +83,29 @@ static SpriteId cave_tile_sprite(const TileMap *map, int col, int row)
     }
 }
 
+/*
+ * The lake's version of a tile: glassy ice for the floor, deep ice under it (where it is ice that is above), thin ice the same, and frozen rock (snow-capped where open above) for the bricks. Banks are the snow and earth they are in the forest.
+ */
+static SpriteId lake_tile_sprite(const TileMap *map, int col, int row)
+{
+    const int edges = (is_open(map, col - 1, row) ? TILE_EDGE_LEFT : 0) + (is_open(map, col + 1, row) ? TILE_EDGE_RIGHT : 0);
+    switch (tilemap_get(map, col, row)) {
+    case TILE_ICE:
+        return SPRITE_LAKE_ICE_0 + tile_variant(col, row, LAKE_ICE_LOOKS) * 4 + edges;
+    case TILE_GROUND:                   /* what is under the ice of a lake is deep ice (the whole floor is ice) */
+        return SPRITE_LAKE_DEEP_0 + tile_variant(col, row, LAKE_ICE_LOOKS) * 4 + edges;
+    case TILE_THIN_ICE:                 /* the very same ice (what shows it is thin is its cracks: draw_thin_cracks.c) */
+        return (tilemap_get(map, col, row - 1) == TILE_THIN_ICE ? SPRITE_LAKE_DEEP_0 : SPRITE_LAKE_ICE_0) +
+               tile_variant(col, row, LAKE_ICE_LOOKS) * 4 + edges;
+    case TILE_BRICK: {
+        const int look = tile_variant(col, row, LAKE_ROCK_LOOKS);
+        return (is_open(map, col, row - 1) ? SPRITE_LAKE_ROCK_TOP_0 : SPRITE_LAKE_ROCK_0) + look;
+    }
+    default:
+        return tile_sprite(map, col, row);
+    }
+}
+
 /* One tile in CAVE_CRACK_ONE_IN has a crack in it, glowing; each breathes a faint orange light on a beat of its own. */
 static void draw_crack(SDL_Renderer *renderer, const SpriteSheet *sheet, SpriteId id, int col, int row, int x, int y,
                        float time)
@@ -152,6 +175,7 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
                 int view_w, float time, LevelTheme theme)
 {
     const bool cave = theme == LEVEL_THEME_CAVE;
+    const bool lake = theme == LEVEL_THEME_LAKE;
     int first = (int)floorf((float)(-origin_x) / (float)TILE_SIZE);
     int last = (int)floorf((float)(view_w - origin_x - 1) / (float)TILE_SIZE);
     first = first < 0 ? 0 : first;
@@ -159,7 +183,8 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
 
     for (int row = 0; row < map->rows; row++) {
         for (int col = first; col <= last; col++) {
-            const SpriteId id = cave ? cave_tile_sprite(map, col, row) : tile_sprite(map, col, row);
+            const SpriteId id = cave ? cave_tile_sprite(map, col, row)
+                                    : (lake ? lake_tile_sprite(map, col, row) : tile_sprite(map, col, row));
             if (id == SPRITE_COUNT || is_ladder_sprite(id)) {
                 continue;
             }
@@ -186,7 +211,8 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
             }
             if (cave) {
                 draw_crack(renderer, sheet, id, col, row, x, y, time);
-            } else if (id < SPRITE_TILE_EARTH_0 || id >= SPRITE_TILE_BRICK_0) {
+            } else if (lake ? id >= SPRITE_LAKE_ICE_0 && id < SPRITE_LAKE_DEEP_0
+                            : id < SPRITE_TILE_EARTH_0 || id >= SPRITE_TILE_BRICK_0) {
                 draw_glint(renderer, col, row, x, y, time);
             }
         }

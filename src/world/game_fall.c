@@ -1,13 +1,15 @@
 /*
  * game_fall.[ch] - Falling into a pit: the safe ground, the landing spot and
- *   putting the boomerang back.
+ *   putting back what he held.
  */
 #include "world/game_fall.h"
 
 #include <math.h>
 
 #include "core/config.h"
+#include "world/carry.h"
 #include "world/game_lava.h"
+#include "world/game_player.h"
 
 static int col_of(float x)
 {
@@ -114,13 +116,20 @@ static bool boomerang_spot_is_free(const Game *game, float x, float y)
             return false;
         }
     }
+    const Vec2 others[2] = { game->boomerang_item.base, game->lantern_item.base };      /* nor on top of the other pickups */
+    const bool standing[2] = { game->boomerang_item.active, game->lantern_item.active };
+    for (int i = 0; i < 2; i++) {
+        if (standing[i] && fabsf(others[i].x - x) < (float)TILE_SIZE * 0.75f && fabsf(others[i].y - y) < 4.0f) {
+            return false;
+        }
+    }
     return true;
 }
 
 /*
- * He has lost the boomerang in the fall: it stands again where it was taken
+ * The boomerang's home, for when no bank is in reach of the pit: where it was taken
  * from (the item keeps its place when it is taken). If a cane has been stuck
- * there since (swapped for it), the boomerang goes on the nearest free stone
+ * there since (swapped for it), it goes on the nearest free stone
  * beside the spot, on the same line.
  */
 static void return_boomerang(Game *game)
@@ -163,38 +172,78 @@ static void return_lantern(Game *game)
     fire_lantern_pickup_set(item, home);   /* no room: as it was */
 }
 
+/* The first row of real ground or lake ice (not a brick, a present or a terrace over it) going down the column `col`, or -1 (a pit all the way). */
+static int ground_row(const TileMap *map, int col)
+{
+    for (int row = 0; row < map->rows; row++) {
+        const TileType tile = tilemap_get(map, col, row);
+        if (tile == TILE_GROUND || tile == TILE_ICE) {
+            return row;
+        }
+    }
+    return -1;
+}
+
 /*
- * The lantern lost in the lava: on the floor of the nearest bank (outward from the pit, either side) with room for it,
- * never on a stone standing in the lake. Nowhere in reach: back where it was taken from.
+ * The nearest bank to world x (outward in columns, either side, at most ITEM_PIT_REACH_COLS): floor with room for a pickup to stand on,
+ * never a stone standing in a lake. False when nothing is in reach.
  */
-static void return_lantern_near(Game *game, float x)
+static bool bank_spot_near(const Game *game, float x, Vec2 *spot)
 {
     const int from = col_of(x);
-    for (int step = 0; step <= LANTERN_PIT_REACH_COLS; step++) {
+    for (int step = 0; step <= ITEM_PIT_REACH_COLS; step++) {
         for (int side = 0; side < 2; side++) {
             if (step == 0 && side == 1) {
                 continue;
             }
             const int col = from + (side == 0 ? step : -step);
             const float at = ((float)col + 0.5f) * (float)TILE_SIZE;
-            const int row = first_solid_row(&game->map, at);
+            const int row = ground_row(&game->map, col);
             if (!lava_in_column(&game->map, col) &&
                 boomerang_spot_is_free(game, at, (float)(row * TILE_SIZE))) {
-                fire_lantern_pickup_set(&game->lantern_item, (Vec2){ at, (float)(row * TILE_SIZE) });
-                return;
+                *spot = (Vec2){ at, (float)(row * TILE_SIZE) };
+                return true;
             }
         }
     }
-    return_lantern(game);
+    return false;
 }
 
-static void begin_fall(Game *game)
+/*
+ * What he held when he fell goes back on the nearest floor to where he fell (2026-12-10, the user: the rule for EVERY item): the
+ * Fire Lantern, the golden boomerang, and a cane (the Icy Sword with its never-wearing wear, a candy cane with the hits it had). Nothing in reach: the
+ * lantern and boomerang where they were taken from, a cane at the level's start.
+ */
+static void put_back_what_he_held(Game *game, float x)
+{
+    const Carry held = carry_of(game);
+    Vec2 spot;
+    const bool found = bank_spot_near(game, x, &spot);
+    if (held.has_lantern) {
+        if (found) {
+            fire_lantern_pickup_set(&game->lantern_item, spot);
+        } else {
+            return_lantern(game);
+        }
+    }
+    if (held.has_boomerang) {
+        if (found) {
+            BoomerangPickup *item = &game->boomerang_item;
+            boomerang_pickup_set(item, spot, item->flipped, item->tilt);
+        } else {
+            return_boomerang(game);
+        }
+    }
+    if (held.sword_hits > 0) {
+        (void)canes_plant(&game->canes, found ? spot : game->spawn, game->player.facing == FACING_LEFT, 0.0f, held.sword_hits, -1);
+    }
+}
+
+static void begin_fall(Game *game, float x)
 {
     game->deaths++;
     fireball_clear(&game->fireball);
-    if (game->player.has_boomerang) {
-        return_boomerang(game);
-    }
+    put_back_what_he_held(game, x);
     game->respawn_feet = find_landing(game);
     game->respawn_ticks = RESPAWN_COUNTDOWN_SECONDS * TICKS_PER_SECOND;
     player_respawn(&game->player, (Vec2){ game->respawn_feet.x, -4.0f });
@@ -202,16 +251,10 @@ static void begin_fall(Game *game)
 
 void game_begin_fall(Game *game)
 {
-    if (game->player.has_lantern) {
-        return_lantern(game);
-    }
-    begin_fall(game);
+    begin_fall(game, game_player_center_x(game));
 }
 
 void game_begin_lava_fall(Game *game, float x)
 {
-    if (game->player.has_lantern) {
-        return_lantern_near(game, x);
-    }
-    begin_fall(game);
+    begin_fall(game, x);
 }

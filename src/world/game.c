@@ -8,8 +8,13 @@
 #include "world/game_coins.h"
 #include "world/game_fall.h"
 #include "world/game_bats.h"
+#include "world/game_gulls.h"
+#include "world/game_icy_sword.h"
+#include "world/game_sealions.h"
 #include "world/game_burrowers.h"
 #include "world/game_lava_spits.h"
+#include "world/game_thin_ice.h"
+#include "world/game_water.h"
 #include "world/game_fireball.h"
 #include "world/game_lava.h"
 #include "world/game_penguins.h"
@@ -63,6 +68,9 @@ static bool load_generated_level(Game *game)
     game->lantern_item = level.lantern;
     game->bats = level.bats;
     game->burrowers = level.burrowers;
+    game->gulls = level.gulls;
+    game->sealions = level.sealions;
+    (void)thin_ice_scan(&game->thin_ice, &game->map);
     game->penguins = level.penguins;
     game->trees = level.trees;
     game->snowmen = level.snowmen;
@@ -230,10 +238,14 @@ void game_update(Game *game, const Input *input)
                              : (Vec2){ feet.x, body->pos.y + body->size.y / 2.0f };
     game_update_fireball(game);
     game_strike_penguins_with_fireball(game);
+    game_update_thin_ice(game);                 /* before the sealions: one that bursts through breaks its patch after the clocks ran */
     game_update_bats(game, middle, body->size);
     game_update_burrowers(game, feet);
+    game_update_gulls(game, middle);
+    game_update_sealions(game);
     game_update_lava_spits(game);
     penguins_update(&game->penguins, &game->map, feet);
+    game_update_icy_sword(game);                /* after every creature has moved: what the blade reaches is frozen where it is */
     snowmen_update(&game->snowmen, &game->map, &game->foe_balls, middle,
                    body->size, body->vel, (float)game->view_w);
     projectile_pool_update(&game->projectiles, &game->map, &game->debris);
@@ -249,6 +261,8 @@ void game_update(Game *game, const Input *input)
     if (!down && !cleared) {
         game_shove_player_from_penguins(game);
         game_shove_player_from_bats(game);
+        game_shove_player_from_gulls(game);
+        game_shove_player_from_sealions(game);
         game_shove_player_from_burrowers(game);
         game_shove_player_from_lava_spits(game);
     }
@@ -279,8 +293,8 @@ void game_update(Game *game, const Input *input)
         game->respawn_ticks--;      /* at zero he is let go, and falls in */
     } else if (cleared) {
         return;                     /* the stage is won: nothing more can happen to him */
-    } else if (game_fall_into_lava(game)) {
-        return;                     /* sunk in the cave's lava: the same as any pit, see game_lava.h */
+    } else if (game_fall_into_lava(game) || game_fall_into_water(game)) {
+        return;                     /* sunk in the cave's lava or the lake's water: the same as any pit, see game_lava.h */
     } else if (game->player.body.pos.y >
                tilemap_pixel_height(&game->map) + DEATH_MARGIN_PX) {
         game_begin_fall(game);

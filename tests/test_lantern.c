@@ -17,6 +17,7 @@
 #include "sound/sfx.h"
 #include "world/carry.h"
 #include "world/game.h"
+#include "world/game_player.h"
 #include "world/game_fall.h"
 #include "world/game_fireball.h"
 #include "world/levelgen.h"
@@ -460,30 +461,37 @@ static void test_a_fall_puts_the_lantern_back_and_a_new_level_clears_the_firebal
     Rig rig;
     rig_init(&rig);
     const float x = rig.game.player.body.pos.x + 64.0f;
-    /* Where it was taken from is free: it goes back there. */
+    /* It goes back on the nearest free floor to where he fell (the rule for every item), not where it was taken from. */
+    const float fell_at = game_player_center_x(&rig.game);
     fire_lantern_pickup_set(&rig.game.lantern_item, (Vec2){ x, rig_floor(&rig) });
     rig.game.lantern_item.active = false;
     rig.game.player.has_lantern = true;
     CHECK(fireball_launch(&rig.game.fireball, (Vec2){ 10.0f, 10.0f }, 1));
     game_begin_fall(&rig.game);
-    CHECK(rig.game.lantern_item.active && rig.game.lantern_item.base.x == x && !fireball_present(&rig.game.fireball));
-    /* A cane stuck there since (swapped for it): the lantern goes on the nearest free floor beside. */
+    CHECK(rig.game.lantern_item.active && fabsf(rig.game.lantern_item.base.x - fell_at) <= (float)TILE_SIZE && !fireball_present(&rig.game.fireball));
+    CHECK(rig.game.lantern_item.base.y == rig_floor(&rig));
+    /* A cane stuck on that very spot: the lantern goes on the nearest free floor beside. */
     game_free(&rig.game);
     rig_init(&rig);
+    const float spot = (floorf(fell_at / (float)TILE_SIZE) + 0.5f) * (float)TILE_SIZE;
     fire_lantern_pickup_set(&rig.game.lantern_item, (Vec2){ x, rig_floor(&rig) });
     rig.game.lantern_item.active = false;
-    CHECK(canes_add(&rig.game.canes, (Vec2){ x, rig_floor(&rig) }, false));
+    CHECK(canes_add(&rig.game.canes, (Vec2){ spot, rig_floor(&rig) }, false));
     rig.game.player.has_lantern = true;
     game_begin_fall(&rig.game);
-    CHECK(rig.game.lantern_item.active && fabsf(rig.game.lantern_item.base.x - x) >= (float)TILE_SIZE - 0.5f);
-    /* Nowhere free at all (a wall of canes): as it was. */
+    CHECK(rig.game.lantern_item.active && fabsf(rig.game.lantern_item.base.x - spot) >= (float)TILE_SIZE * 0.75f);
+    /* No floor of the kind he can be put back on anywhere in reach (nothing but bricks): where it was taken from. */
     game_free(&rig.game);
     rig_init(&rig);
+    for (int col = 0; col < rig.game.map.cols; col++) {
+        for (int row = 0; row < rig.game.map.rows; row++) {
+            if (tilemap_get(&rig.game.map, col, row) == TILE_GROUND) {
+                tilemap_set(&rig.game.map, col, row, TILE_BRICK);
+            }
+        }
+    }
     fire_lantern_pickup_set(&rig.game.lantern_item, (Vec2){ x, rig_floor(&rig) });
     rig.game.lantern_item.active = false;
-    for (int step = -4; step <= 4; step++) {
-        (void)canes_add(&rig.game.canes, (Vec2){ x + (float)(step * TILE_SIZE), rig_floor(&rig) }, false);
-    }
     rig.game.player.has_lantern = true;
     game_begin_fall(&rig.game);
     CHECK(rig.game.lantern_item.active && rig.game.lantern_item.base.x == x);

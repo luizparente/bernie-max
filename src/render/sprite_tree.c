@@ -88,11 +88,9 @@ static uint32_t tr_bough_colour(int dx, int y, int side, uint32_t noise)
     return rgb;
 }
 
-static void paint_tree(SDL_Surface *s, int ox, int oy, int arg)
+void tree_paint(SDL_Surface *s, int ox, int oy, int size, int look, bool snowy)
 {
     static TreeCanvas c;
-    const int size = arg / TREE_LOOKS;
-    const int look = arg % TREE_LOOKS;
     const int total = tree_height(size);
     const int width = tree_width(size);
 
@@ -202,20 +200,23 @@ static void paint_tree(SDL_Surface *s, int ox, int oy, int arg)
             if (c.tier[y + 1][x] == t) {
                 tr_set(&c, x, y + 1, lit ? k_tr_snow : k_tr_snow_shade, t);
             }
-            if (c.tier[y][x + inward] == t && (h & 3u) != 0u) {
+            if (c.tier[y][x + inward] == t && ((h & 3u) != 0u || snowy)) {
                 tr_set(&c, x + inward, y, lit ? k_tr_snow : k_tr_snow_shade, t);
             }
-            if (c.tier[y][x + 2 * inward] == t && (h & 1u) == 0u) {
+            if (c.tier[y][x + 2 * inward] == t && ((h & 1u) == 0u || snowy)) {
                 tr_set(&c, x + 2 * inward, y, lit ? k_tr_snow : k_tr_snow_shade, t);
             }
-            if (lit && c.tier[y + 2][x] == t && ((h >> 4) & 1u) != 0u) {
-                tr_set(&c, x, y + 2, k_tr_snow, t);
+            if (c.tier[y][x + 3 * inward] == t && snowy && (h & 1u) != 0u) {
+                tr_set(&c, x + 3 * inward, y, lit ? k_tr_snow : k_tr_snow_shade, t);
+            }
+            if ((lit || snowy) && c.tier[y + 2][x] == t && (((h >> 4) & 1u) != 0u || snowy)) {
+                tr_set(&c, x, y + 2, lit ? k_tr_snow : k_tr_snow_shade, t);
             }
         }
     }
     /* A few clumps resting on the tiers, in places that differ per look. */
     for (int i = 0; i < tiers; i++) {
-        const int clumps = 2 + (int)(tr_hash(i, size, look, 0xc1u) % 3u);
+        const int clumps = 2 + (int)(tr_hash(i, size, look, 0xc1u) % 3u) + (snowy ? 3 : 0);
         for (int k = 0; k < clumps; k++) {
             const uint32_t h = tr_hash(i, k, look + 3 * size, 0xc2u);
             const int span = tier_half[i] > 3 ? tier_half[i] - 2 : 1;
@@ -268,6 +269,11 @@ static void paint_tree(SDL_Surface *s, int ox, int oy, int arg)
             }
         }
     }
+}
+
+static void paint_tree(SDL_Surface *s, int ox, int oy, int arg)
+{
+    tree_paint(s, ox, oy, arg / TREE_LOOKS, arg % TREE_LOOKS, false);
 }
 
 SpriteId sprite_tree(int size, int look)

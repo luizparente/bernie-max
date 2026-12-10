@@ -16,7 +16,11 @@
 #include "render/draw_particles.h"
 #include "render/draw_penguins.h"
 #include "render/draw_bats.h"
+#include "render/draw_cave_exit.h"
 #include "render/draw_cave_mouth.h"
+#include "render/draw_gulls.h"
+#include "render/draw_sealions.h"
+#include "render/draw_water.h"
 #include "render/draw_burrowers.h"
 #include "render/draw_worms.h"
 #include "render/draw_player.h"
@@ -28,6 +32,7 @@
 #include "render/draw_side_walls.h"
 #include "render/draw_snowfall.h"
 #include "render/draw_snowman.h"
+#include "render/draw_thin_cracks.h"
 #include "render/draw_tiles.h"
 #include "render/draw_trees.h"
 #include "render/draw_util.h"
@@ -59,6 +64,16 @@ static void render_cave_wall(SDL_Renderer *renderer, const SpriteSheet *sheet, c
     lighting_vignette(renderer, &sheet->lighting);
 }
 
+/* The lake's backdrop: a sunny day, under the same vignette (the storm's snow is drawn in front of it like the forest's). */
+static void render_lake_day(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx, int camera_px)
+{
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+    backdrop_lake_draw(renderer, &sheet->lake_backdrop, &sheet->lighting, camera_px, fx->time);
+    lighting_vignette(renderer, &sheet->lighting);
+    draw_snowfall(renderer, fx, camera_px, SNOW_BEHIND);
+}
+
 void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
                   const Game *game, const Fx *fx)
 {
@@ -78,6 +93,11 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         lighting_vignette(renderer, &sheet->lighting);
     } else if (game->params.theme == LEVEL_THEME_CAVE) {
         render_cave_wall(renderer, sheet, fx, camera_px);
+        if (game->has_goal) {
+            draw_cave_exit(renderer, sheet, game, origin_x, camera_px, time);      /* the day outside, at the end: a peek at the next stage */
+        }
+    } else if (game->params.theme == LEVEL_THEME_LAKE) {
+        render_lake_day(renderer, sheet, fx, camera_px);
     } else {
         render_sky(renderer, sheet, fx, camera_px);
     }
@@ -96,6 +116,9 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, false);
     if (!game->indoors) {
         draw_tiles(renderer, sheet, fx, &game->map, origin_x, view_w, time, game->params.theme);
+        if (game->params.theme == LEVEL_THEME_LAKE) {
+            draw_thin_cracks(renderer, game, origin_x, view_w, time);
+        }
     }
     draw_snowmen(renderer, sheet, fx, &game->snowmen, origin_x, view_w);
     const bool down = game_player_down(game);      /* fallen: out of the game */
@@ -106,6 +129,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_worms(renderer, sheet, game, fx, origin_x, view_w);
     draw_burrowers(renderer, sheet, game, origin_x, view_w);
     draw_bats(renderer, sheet, game, origin_x, view_w);
+    draw_sealions(renderer, sheet, game, origin_x, view_w, time);
     draw_projectiles(renderer, sheet, &game->projectiles, origin_x);
     draw_projectiles(renderer, sheet, &game->foe_balls, origin_x);
     /* Just shoved, he blinks (and cannot be shoved again until it stops). */
@@ -121,10 +145,15 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_player(renderer, sheet, &game->player, &fx->bernie, origin_x);
         lift_end(renderer, ride);
     }
+    draw_gulls(renderer, sheet, game, origin_x, view_w);        /* in front of him: they come down on his head */
     if (game->params.theme == LEVEL_THEME_CAVE && !game->indoors) {
         draw_lava_spits(renderer, sheet, &game->lava_spits, origin_x, time);
         /* In front of him, so he is seen to go under it (and what falls in with him). */
         draw_lava(renderer, sheet, &game->map, origin_x, view_w, time);
+    }
+    if (game->params.theme == LEVEL_THEME_LAKE && !game->indoors) {
+        /* In front of him, so he is seen to go under it (and what falls in with him). */
+        draw_water(renderer, sheet, &game->map, origin_x, view_w, time);
     }
     draw_debris(renderer, sheet, &game->debris, fx, origin_x);
     draw_coins(renderer, sheet, game, fx, origin_x, view_w);
@@ -142,7 +171,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_boomerang_flight(renderer, sheet, game, fx, origin_x);
     draw_fireball(renderer, sheet, game, fx, origin_x, time);
     /* A cane planted in the snow is in front of him and of the one in his hand. */
-    draw_canes(renderer, sheet, &game->canes, origin_x, view_w);
+    draw_canes(renderer, sheet, &game->canes, origin_x, view_w, time);
     draw_boomerang_item(renderer, sheet, &game->boomerang_item, origin_x, view_w, time);
     draw_fire_lantern_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     /*

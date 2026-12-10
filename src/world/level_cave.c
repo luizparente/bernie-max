@@ -25,7 +25,7 @@ void carve_cave(Level *level, const LevelParams *p, uint32_t seed)
                                  (int)((float)p->length_cols * LANTERN_LAST_SHARE));
     /* Worms walk the floor where penguins would (the same placing rules, so the same guarantees for the bot). */
     (void)penguins_place(&level->penguins, &level->map, seed, SPAWN_COL + PENGUIN_START_MARGIN_COLS,
-                         level->goal_col - PENGUIN_END_MARGIN_COLS);
+                         level->goal_col - PENGUIN_END_MARGIN_COLS, 100);
     penguins_make_worms(&level->penguins, seed);
     /* Worms lie in the floor, bats hang from the roof (what the roof will be: its lower edge). */
     (void)burrowers_place(&level->burrowers, &level->map, seed, SPAWN_COL + BURROWER_START_MARGIN_COLS,

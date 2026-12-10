@@ -15,6 +15,7 @@ static const uint32_t k_tint_rgb[TINT_COUNT] = {
     [TINT_BOX_0] = 0xe0352b, [TINT_BOX_1] = 0x2f9a4a, [TINT_BOX_2] = 0x4a7de0,
     [TINT_FLAME] = 0xff9a2e, [TINT_EMBER] = 0xff5a1e,
     [TINT_DIRT] = 0x7a5a40, [TINT_PLUM] = 0xb078c0,
+    [TINT_WATER] = 0x9ad8ff, [TINT_FUR] = 0xb07c50, [TINT_FEATHER] = 0xe6edf8,
 };
 
 static void draw_puff(SDL_Renderer *renderer, const SpriteSheet *sheet,

@@ -5,6 +5,8 @@ description: Design levels and scenery for Bernie Max: the random level generato
 
 # Scenario design
 
+**One style across stages (2026-12-10, the user: "100% consistent design, no exceptions"):** a stage's backdrop is the forest's layers (`backdrop_parts.c`) in its own palette, its pines the forest's real tree sprites, never a second design; read `art-style-consistency`. A flat single-material floor (the lake) puts its climbing in floating clusters whose every height has a lower stone beside it (`level_floaters.c`).
+
 World: a **snowy winter night near Christmas**, moonlit, aurora, falling snow, a cabin and pine forests in parallax; cool blues with
 warm accents. Platformer-fair, generated at random, always the same length (`LEVEL_LENGTH_COLS`).
 

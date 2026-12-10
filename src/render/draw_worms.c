@@ -1,6 +1,9 @@
 /*
  * draw_worms.[ch] - The cave's evil worms: the walkers of the cave, drawn as caterpillars.
  */
+#include "core/config.h"
+#include "render/draw_frozen.h"
+#include "npc/freeze.h"
 #include "render/draw_worms.h"
 
 #include <math.h>
@@ -187,9 +190,18 @@ void draw_worms(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *ga
                           body->pos.y + body->size.y, origin_x);
         const int ride = worm->state == PENGUIN_FLYING ? 0 : to_pixel(fx_support_lift(fx, &game->map, body_rect(body)));
         lift_begin(renderer, ride, view_w);
+        const SDL_Rect box = { origin_x + to_pixel(body->pos.x) - 2, to_pixel(body->pos.y) - 2,
+                               to_pixel(body->size.x) + 4, to_pixel(body->size.y) + 3 };
+        if (worm->frozen > 0.0f) {
+            frost_begin(box.x, box.y, freeze_amount(worm->frozen), (float)game->level_ticks * TICK_DT);
+        }
         draw_one(renderer, worm, origin_x);
+        frost_end();
         if (worm->state == PENGUIN_DAZED) {
             draw_penguin_daze_stars(renderer, worm, origin_x);
+        }
+        if (worm->frozen > 0.0f) {
+            draw_frozen(renderer, box, freeze_amount(worm->frozen), (uint32_t)i, (float)game->level_ticks * TICK_DT);
         }
         lift_end(renderer, ride);
     }

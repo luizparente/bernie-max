@@ -163,6 +163,9 @@ static void test_a_lantern_lost_in_the_lava_is_put_back_on_the_bank_beside_the_p
     fire_lantern_pickup_set(&game.lantern_item, home);
     game.lantern_item.active = false;
     game.player.has_lantern = true;
+    game.player.has_boomerang = true;                   /* and the boomerang, from far away too */
+    game.boomerang_item.active = false;
+    game.boomerang_item.base = home;
     game_place_player(&game, (Vec2){ ((float)col + 0.5f) * (float)TILE_SIZE, (float)((game.map.rows - 2) * TILE_SIZE) - 4.0f },
                       FACING_RIGHT);
     Input input = { 0 };
@@ -170,7 +173,9 @@ static void test_a_lantern_lost_in_the_lava_is_put_back_on_the_bank_beside_the_p
         input_update(&input, 0u);
         game_update(&game, &input);
     }
-    CHECK(game.lava_falls == 1 && !game.player.has_lantern);
+    CHECK(game.lava_falls == 1 && !game.player.has_lantern && !game.player.has_boomerang);
+    CHECK(game.boomerang_item.active && fabsf(game.boomerang_item.base.x - ((float)col + 0.5f) * (float)TILE_SIZE) <= (float)(6 * TILE_SIZE));   /* beside the lake too */
+    CHECK(!lava_in_column(&game.map, (int)(game.boomerang_item.base.x / (float)TILE_SIZE)));
     const FireLanternPickup *item = &game.lantern_item;
     const int at = (int)(item->base.x / (float)TILE_SIZE);
     CHECK(item->active && item->base.x != home.x);                              /* not where it was found... */

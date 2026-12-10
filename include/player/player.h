@@ -72,6 +72,7 @@ typedef struct Player {
     float uppercut_timer;       /* arm stays up this long after breaking one */
     bool present_overhead;      /* a present is within reach above his head */
     bool on_snow;               /* standing on ground with snow on top */
+    bool on_ice;                /* the tile under his feet is ice (set each tick: he slides, see player_run.c) */
     bool snowless;              /* he is somewhere with no snow at all (the house, the cave): set by the game every tick; there
                                  * is nothing to scoop, so no snowball can be thrown, and he never stands "on snow" */
     bool snow_active;           /* in a scoop-and-throw cycle (Shift held) */
@@ -196,6 +197,9 @@ bool player_boomerang_in_hand(const Player *player);
 
 /* True while he wields a cane as a sword. */
 bool player_has_sword(const Player *player);
+
+/* True while the sword he wields is the Icy Sword (it never wears, is never thrown, and freezes what it hits). */
+bool player_sword_is_icy(const Player *player);
 
 PlayerPose player_pose(const Player *player);
 

@@ -10,7 +10,7 @@
 
 void fx_observe_goal(Fx *fx, const Game *game)
 {
-    if (!game->has_goal) {
+    if (!game->has_goal || game->params.theme == LEVEL_THEME_LAKE) {         /* (the lake ends at a plane, not under a star) */
         return;
     }
     const float x = game_goal_x(game);

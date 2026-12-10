@@ -81,3 +81,7 @@ the end; harmony facts (D# in bar 7, G natural in bar 1); peak < full scale; RMS
 ## Coverage (project rule: 100%, new code included)
 
 New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every new music branch is run by `test_music.c` (and `music_render_layers` under an allocation sweep).
+
+## Standing rule: every new stage has its own track (2026-12-09)
+
+A new stage always gets **net new background music** (a new `music_<place>` on the shared kit, never a copy of another place's track), registered in `music_tracks.c` and tested (`test_music_tracks.c`). Glimmer Lake's is `Glimmer` (D major, 112 BPM). Heard by nobody: say so in the report.

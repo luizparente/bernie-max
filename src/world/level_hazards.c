@@ -5,6 +5,7 @@
  */
 #include "world/level_hazards.h"
 
+#include "core/config.h"
 #include "core/mathutil.h"
 
 /* Floating bricks sit 3 tiles above the ground: a standing Bernie walks under
@@ -81,6 +82,7 @@ static int hazard_weight(const Builder *b, HazardKind kind)
         [HAZARD_BLOCK] = p->block_weight,
         [HAZARD_BAR] = p->bar_weight,
         [HAZARD_LAVA_FIELD] = b->elevation == 0 ? p->lava_field_weight : 0,
+        [HAZARD_THIN_ICE] = b->elevation == 0 ? p->thin_ice_weight : 0,
     };
     return kind >= 0 && kind < HAZARD_KIND_COUNT ? weights[kind] : 0;
 }
@@ -138,6 +140,10 @@ Hazard plan_hazard(Builder *b)
     case HAZARD_LAVA_FIELD:
         h.cols = rng_range(&b->rng, p->lava_field_min_cols, p->lava_field_max_cols);
         break;
+    case HAZARD_THIN_ICE:
+        h.rows = rng_range(&b->rng, LAKE_THIN_PATCHES_MIN, LAKE_THIN_PATCHES_MAX);     /* a field: this many patches with a rib between each two */
+        h.cols = h.rows * LAKE_THIN_PATCH_COLS + (h.rows - 1) * LAKE_THIN_RIB_COLS;
+        break;
     default:
         break;
     }
@@ -179,6 +185,14 @@ void emit_hazard(Builder *b, const Hazard *h)
     case HAZARD_LAVA_FIELD:
         emit_lava_field(b, h->cols);
         break;
+    case HAZARD_THIN_ICE:                   /* the floor goes on, but thin: both its rows are ice that will break */
+        for (int i = 0; i < h->cols; i++) {
+            const bool rib = i % (LAKE_THIN_PATCH_COLS + LAKE_THIN_RIB_COLS) >= LAKE_THIN_PATCH_COLS;   /* between two patches: ice that holds */
+            for (int row = surface_row(b); row < LEVEL_ROWS; row++) {
+                tilemap_set(b->map, b->col + i, row, rib ? TILE_GROUND : TILE_THIN_ICE);
+            }
+        }
+        break;
     case HAZARD_STEP:
         b->elevation += h->delta;           /* the floor changes from here on */
         break;
@@ -186,10 +200,10 @@ void emit_hazard(Builder *b, const Hazard *h)
     case HAZARD_BAR:
         for (int i = 0; i < h->cols; i++) {
             put_ground_column(b, b->col + i);
-            const int rows = h->kind == HAZARD_BLOCK ? h->rows : 1;
-            const int top = h->kind == HAZARD_BLOCK
-                ? surface_row(b) - h->rows
-                : surface_row(b) - BAR_ROWS_ABOVE;
+            const int rows = h->kind == HAZARD_BAR ? 1 : h->rows;
+            const int top = h->kind == HAZARD_BAR
+                ? surface_row(b) - BAR_ROWS_ABOVE
+                : surface_row(b) - h->rows;
             for (int r = 0; r < rows; r++) {
                 tilemap_set(b->map, b->col + i, top + r, h->tile);
             }

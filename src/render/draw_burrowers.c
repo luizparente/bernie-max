@@ -1,6 +1,9 @@
 /*
  * draw_burrowers.[ch] - The worms that burst out of the cave floor.
  */
+#include "core/config.h"
+#include "render/draw_frozen.h"
+#include "npc/freeze.h"
 #include "render/draw_burrowers.h"
 
 #include <math.h>
@@ -39,6 +42,10 @@ void draw_burrowers(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game
         /* The worm, clipped at the floor so it comes out of the ground. */
         const SDL_Rect clip = { 0, 0, view_w, floor_y };
         SDL_RenderSetClipRect(renderer, &clip);
+        const SDL_Rect box = { x - BURROW_RADIUS - 3, floor_y - (int)pose.out - 2, 2 * BURROW_RADIUS + 6, (int)pose.out + 2 };
+        if (burrower->frozen > 0.0f) {
+            frost_begin(box.x, box.y, freeze_amount(burrower->frozen), (float)game->level_ticks * TICK_DT);
+        }
         const int step = BURROW_RADIUS * 3 / 2;
         const int head_y = floor_y - (int)pose.out;
         for (int s = BURROW_SEGMENTS - 1; s >= 0; s--) {
@@ -48,6 +55,10 @@ void draw_burrowers(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game
         }
         draw_worm_face(renderer, x + burrower->facing * (int)floorf(pose.lean + 0.5f), head_y + BURROW_RADIUS,
                        BURROW_RADIUS, burrower->facing, pose.jaws_open ? 3 : 0, false, burrower->colour);
+        frost_end();
+        if (burrower->frozen > 0.0f) {
+            draw_frozen(renderer, box, freeze_amount(burrower->frozen), (uint32_t)i, (float)game->level_ticks * TICK_DT);
+        }
         SDL_RenderSetClipRect(renderer, NULL);
     }
 }

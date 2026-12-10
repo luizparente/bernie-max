@@ -1,4 +1,5 @@
 #include <math.h>
+#include <stdlib.h>
 
 #include "world/game_fall.h"
 #include "world/game_stage_clear.h"
@@ -7,6 +8,7 @@
 #include <string.h>
 #include "core/config.h"
 #include "world/game.h"
+#include "world/game_lava.h"
 #include "world/debris.h"
 #include "core/input.h"
 #include "world/levelgen.h"
@@ -298,6 +300,17 @@ static void test_a_penguin_cannot_shove_him_while_he_flashes(void)
     game_free(&game);
 }
 
+/* The cane he held (worn, or the Icy Sword) is put back on the nearest floor to where he fell, with the wear it had. */
+static const Cane *planted_with(const Game *game, int hits)
+{
+    for (int i = 0; i < MAX_CANES; i++) {
+        if (game->canes.items[i].active && game->canes.items[i].hits_left == hits) {
+            return &game->canes.items[i];
+        }
+    }
+    return NULL;
+}
+
 static void test_he_comes_back_empty_handed(void)
 {
     const LevelParams params = level_params_for_difficulty(0.5f);
@@ -307,11 +320,14 @@ static void test_he_comes_back_empty_handed(void)
     const int canes = canes_count(&game.canes);
     game.player.sword_hits = 3;                         /* a worn cane in hand */
     fall_into_the_pit(&game, pit);
-    CHECK(!player_has_sword(&game.player));             /* lost, for good... */
+    CHECK(!player_has_sword(&game.player));             /* lost from his hand... */
     tick(&game, 0, 8 * TICKS_PER_SECOND);
     CHECK(!player_has_sword(&game.player));
     CHECK(game.player.on_ground);
-    CHECK(canes_count(&game.canes) == canes);           /* ...and not put back anywhere */
+    CHECK(canes_count(&game.canes) == canes + 1);       /* ...and stands again (2026-12-10, every item), beside the pit, with its wear */
+    const Cane *back = planted_with(&game, 3);
+    CHECK(back != NULL && abs((int)(back->base.x / (float)TILE_SIZE) - pit) <= 3);
+    CHECK(tilemap_is_solid(&game.map, (int)(back->base.x / (float)TILE_SIZE), (int)(back->base.y / (float)TILE_SIZE)));
 
     /* A cane he was in the middle of grabbing for a throw goes too. */
     const int again = stand_before_the_pit(&game);
@@ -319,14 +335,15 @@ static void test_he_comes_back_empty_handed(void)
     game.player.cane_throw = true;
     game.player.cane_grabbed = true;
     game.player.grabbed_hits = 4;
-    fall_into_the_pit(&game, again);
+    (void)again;
+    game_begin_fall(&game);                             /* at once: a few ticks on, the throw would be under way, and he would not hold it */
     CHECK(!player_has_sword(&game.player));
     CHECK(!game.player.snow_active && !game.player.cane_grabbed);
-    CHECK(canes_count(&game.canes) == canes);
+    CHECK(canes_count(&game.canes) == canes + 2 && planted_with(&game, 4) != NULL);   /* it too goes back, as worn as it was */
     game_free(&game);
 }
 
-static void test_the_boomerang_reappears_where_it_was_collected(void)
+static void test_the_boomerang_reappears_on_the_ground_nearest_the_pit_he_fell_in(void)
 {
     const LevelParams params = level_params_for_difficulty(0.5f);
     Game game;
@@ -343,9 +360,12 @@ static void test_the_boomerang_reappears_where_it_was_collected(void)
     fall_into_the_pit(&game, pit);
     CHECK(!game.player.has_boomerang);                  /* he has lost it... */
     CHECK(!game.player.boomerang.flying);
-    CHECK(game.boomerang_item.active);                  /* ...it stands again */
-    CHECK_NEAR(game.boomerang_item.base.x, home.base.x, 0.001f);
-    CHECK_NEAR(game.boomerang_item.base.y, home.base.y, 0.001f);
+    CHECK(game.boomerang_item.active);                  /* ...it stands again, not where it first appeared but beside the pit */
+    CHECK(fabsf(game.boomerang_item.base.x - home.base.x) > 4.0f * (float)TILE_SIZE);
+    const int bank = (int)(game.boomerang_item.base.x / (float)TILE_SIZE);
+    CHECK(abs(bank - pit) <= 3);
+    CHECK(!lava_in_column(&game.map, bank));            /* on firm ground, never over the pit */
+    CHECK(tilemap_is_solid(&game.map, bank, (int)(game.boomerang_item.base.y / (float)TILE_SIZE)));
     CHECK(game.boomerang_item.flipped == home.flipped);
     tick(&game, 0, 8 * TICKS_PER_SECOND);
     CHECK(!game.player.has_boomerang && game.boomerang_item.active);   /* still there */
@@ -757,11 +777,16 @@ static void test_the_ground_he_stood_on_at_the_edge_of_the_world_is_not_the_land
     game_free(&game);
 }
 
-static void test_a_boomerang_with_no_free_stone_near_where_it_was_taken_stands_where_it_was(void)
+static void test_a_boomerang_with_no_ground_in_reach_stands_where_it_was_taken(void)
 {
     const LevelParams params = level_params_for_difficulty(0.5f);
     Game game;
     CHECK(game_init(&game, VIEW_W, 21, &params));
+    for (int col = 0; col < game.map.cols; col++) {     /* a level of nothing but air: no bank beside any pit */
+        for (int row = 0; row < game.map.rows; row++) {
+            tilemap_set(&game.map, col, row, TILE_EMPTY);
+        }
+    }
     game.player.has_boomerang = true;
     game.boomerang_item.active = false;
     const Vec2 in_the_air = { 50.0f, 40.0f };           /* no stone beneath it, nor anywhere near */
@@ -770,6 +795,34 @@ static void test_a_boomerang_with_no_free_stone_near_where_it_was_taken_stands_w
     CHECK(game.boomerang_item.active);
     CHECK_NEAR(game.boomerang_item.base.x, in_the_air.x, 0.001);
     CHECK_NEAR(game.boomerang_item.base.y, in_the_air.y, 0.001);
+    game_free(&game);
+}
+
+static void test_a_boomerang_with_no_ground_by_the_pit_but_a_stone_beside_its_home_goes_there(void)
+{
+    const LevelParams params = level_params_for_difficulty(0.5f);
+    Game game;
+    CHECK(game_init(&game, VIEW_W, 21, &params));
+    for (int col = 0; col < game.map.cols; col++) {     /* nothing but air... */
+        for (int row = 0; row < game.map.rows; row++) {
+            tilemap_set(&game.map, col, row, TILE_EMPTY);
+        }
+    }
+    const int home_col = 10;
+    const int floor_row = game.map.rows - 2;
+    for (int col = home_col - 3; col <= home_col + 3; col++) {      /* ...but a small island where the boomerang was taken from */
+        tilemap_set(&game.map, col, floor_row, TILE_GROUND);
+    }
+    const Vec2 home = { ((float)home_col + 0.5f) * (float)TILE_SIZE, (float)(floor_row * TILE_SIZE) };
+    CHECK(canes_add(&game.canes, home, false));         /* a cane stands on its spot, swapped for it */
+    game.boomerang_item.active = false;
+    game.boomerang_item.base = home;
+    game.player.has_boomerang = true;
+    game.player.body.pos.x = (float)((home_col + ITEM_PIT_REACH_COLS + 20) * TILE_SIZE);    /* he falls far out of reach of any bank */
+    game_begin_fall(&game);
+    CHECK(game.boomerang_item.active && !game.player.has_boomerang);
+    CHECK(fabsf(game.boomerang_item.base.x - home.x) >= (float)TILE_SIZE * 0.75f);   /* beside the cane, on the island */
+    CHECK(fabsf(game.boomerang_item.base.x - home.x) <= (float)(4 * TILE_SIZE));
     game_free(&game);
 }
 
@@ -783,7 +836,7 @@ void test_game(void)
     test_bernie_drops_in_from_the_top_flashing_on_solid_ground();
     test_a_penguin_cannot_shove_him_while_he_flashes();
     test_he_comes_back_empty_handed();
-    test_the_boomerang_reappears_where_it_was_collected();
+    test_the_boomerang_reappears_on_the_ground_nearest_the_pit_he_fell_in();
     test_he_comes_down_where_the_air_is_open();
     test_he_can_fall_again_and_again();
     test_a_broken_present_throws_out_coins();
@@ -802,5 +855,6 @@ void test_game(void)
     test_when_the_next_level_cannot_be_built_the_same_one_is_played_again();
     test_with_no_ground_anywhere_he_comes_back_at_the_start();
     test_the_ground_he_stood_on_at_the_edge_of_the_world_is_not_the_landing();
-    test_a_boomerang_with_no_free_stone_near_where_it_was_taken_stands_where_it_was();
+    test_a_boomerang_with_no_ground_in_reach_stands_where_it_was_taken();
+    test_a_boomerang_with_no_ground_by_the_pit_but_a_stone_beside_its_home_goes_there();
 }

@@ -147,6 +147,7 @@
 #define PENGUIN_GAP_MIN_COLS        15    /* tiles between penguins and worms... (halved 2026-12-09: twice as many enemies; was 30..70) */
 #define PENGUIN_GAP_MAX_COLS        35
 #define PENGUIN_START_MARGIN_COLS   26    /* none this close to the spawn... */
+#define LAKE_PENGUIN_GAP_PERCENT   200    /* the lake has the forest's penguins, half as many: their gaps are this share of the forest's */
 #define PENGUIN_END_MARGIN_COLS     10    /* ...or the goal */
 #define PENGUIN_BODY_INSET           2.0f /* touching Bernie needs this much overlap */
 #define PLAYER_BUMP_SPEED        150.0f /* shoved sideways by a penguin */
@@ -537,10 +538,105 @@
 #define LAVA_STONE_COLS           2     /* a stone over a wide lava field is this many columns wide (a double, not a single) */
 #define LAVA_GAP_FLOOR_COLS       2     /* and no gap between two stones (or before one) is ever narrower than this: a double too */
 #define LAVA_STONE_RISE_ROWS      1     /* the stones and presents over a wide lava field stand this many rows above the floor, clear of the lava */
-#define LANTERN_PIT_REACH_COLS   40     /* a lantern lost in the lava is put back on the nearest bank within this many columns of the pit */
+#define ITEM_PIT_REACH_COLS      40     /* what he loses in a pit (the Fire Lantern in the lava, the boomerang in any pit) is put back on the nearest bank within this many columns of it */
 #define LAVA_SURFACE_Y          200.0f
 #define LAVA_SINK_MARGIN_PX       2.0f  /* his head this far under the surface: he is gone (the waves ride a pixel or two) */
 
+/*
+ * ---- Glimmer Lake (2026-12-10: stage 3, by day, on a frozen lake) -----------------------------------------------------
+ * 80% of the ground is ice he slides on: he gets going slowly, and keeps sliding after he lets go. Floating stones and presents,
+ * the snowy banks (the other 20%) and the blocks of crystal rock are not slippery. Where the ice is thin it breaks 5 s after
+ * anything first steps on it, cracking a little more every moment, and the water shows through the hole.
+ */
+#define ICE_GROUND_ACCEL         45.0f  /* px/s^2 getting going on ice (650 on firm ground; 70 at first): about 2 s to full speed ("make the ground even more slippery", 2026-12-10) */
+#define ICE_GROUND_FRICTION      14.0f  /* px/s^2 slowing down on ice (750): a long slide from a full run (it was 26, and ~100 px before that) */
+#define ICE_TURN_DECEL           45.0f  /* px/s^2 turning round on ice (1100; 70 before): the foot slips a very long way before it bites */
+#define LAKE_FLOATER_MAX_PERCENT  35    /* floating stones and presents cover this share of the lake's columns at the most, never more (a frozen lake is flat: the stones are the exception) */
+#define LAKE_FLOATER_TARGET_PERCENT 30  /* ...and the generator aims for this */
+#define LAKE_FLOATER_MARGIN_COLS  14    /* none this close to the spawn or the plane at the finish */
+#define LAKE_FLOATER_GAP_MIN_COLS 10    /* open ice between two clusters of them... */
+#define LAKE_FLOATER_GAP_MAX_COLS 30
+#define LAKE_THIN_PATCH_COLS      4     /* a field of cracking ice is patches this wide (the widest hole he can jump: a patch breaks on its own, 5 s after the first step)... */
+#define LAKE_THIN_RIB_COLS        2     /* ...with this many columns of firm-looking ice between them, which never break, so a broken field is always crossable */
+#define LAKE_THIN_PATCHES_MIN     3     /* patches in a field */
+#define LAKE_THIN_PATCHES_MAX     6
+#define LAKE_THIN_SHARE_PERCENT   50    /* about this much of the lake's ground is cracking ice (the user, 2026-12-10: "50% of the ground must crack") */
+#define THIN_ICE_BREAK_SECONDS    5.0f  /* from the first step on a thin patch to the hole */
+#define THIN_ICE_CRACK_STAGES     6     /* how many cracks it shows on the way (0 = whole ... this many = about to go) */
+#define THIN_ICE_WEIGHT_MIN       6     /* a patch's weight among the hazards of the lake (LevelParams.thin_ice_weight at difficulty 0 and 1) */
+#define THIN_ICE_WEIGHT_MAX       10
+#define WATER_SURFACE_Y         200.0f  /* the lake's water: a falling Bernie goes under it here */
+#define WATER_SINK_MARGIN_PX      2.0f
+#define WATER_BUBBLE_PERCENT_PER_TICK 6  /* chance each tick that a bubble rises from a hole on screen */
+/*
+ * The seagulls (npc/gull.h): evil gulls that cruise the sky of the lake and, when he comes near, stoop on him and peck. Awake always.
+ * They are placed by gaps like the bats (and thicken along the stage by the same ramp); a struck one is gone for good.
+ */
+#define MAX_GULLS                 128
+#define GULL_GAP_MIN_COLS         16      /* tiles between the stations of two gulls... */
+#define GULL_GAP_MAX_COLS         32
+#define GULL_START_MARGIN_COLS    14      /* none this close to the spawn... */
+#define GULL_END_MARGIN_COLS       6      /* ...or the goal */
+#define GULL_WIDTH                18.0f   /* hit box */
+#define GULL_HEIGHT               10.0f
+#define GULL_CRUISE_Y_MIN         34.0f   /* the height it cruises at (its middle), by gull, from the top of the screen... */
+#define GULL_CRUISE_Y_MAX         84.0f
+#define GULL_PATROL_RADIUS_X      64.0f   /* it drifts this far either side of its station... */
+#define GULL_PATROL_RADIUS_Y       7.0f   /* ...and bobs this much */
+#define GULL_PATROL_SECONDS        7.5f   /* a lap of its patrol */
+#define GULL_NOTICE_RANGE        150.0f   /* it takes an interest when he comes this close (along the ground) */
+#define GULL_REST_TIME             1.6f   /* after a peck it cruises this long before it notices him again */
+#define GULL_STALK_TIME            0.85f  /* it swings in over him, wings flared, and screams */
+#define GULL_STALK_HEIGHT_PX      66.0f   /* above his head, where it hangs while it makes up its mind */
+#define GULL_DIVE_TIME             0.55f  /* the stoop: fast */
+#define GULL_PECK_TIME             0.40f  /* the beak jabs at his head */
+#define GULL_CLIMB_TIME            0.95f  /* flapping back up to cruising height */
+#define GULL_FLAP_HZ               5.5f   /* wing beats a second */
+#define GULL_STRUCK_SPEED_X      240.0f   /* knocked out of the screen: sideways... */
+#define GULL_STRUCK_SPEED_Y     -170.0f   /* ...and up */
+#define GULL_STRUCK_MARGIN_PX     30.0f   /* gone once this far outside the screen */
+/*
+ * The sealions (npc/sealion.h): big, heavy, evil. They sleep on the big rocks of the lake and wake as he nears, or lie in wait under the thin ice
+ * and break through it at him. They are never gone for good: a blow only sets one back on its flippers for a moment.
+ */
+#define MAX_SEALIONS              64
+#define SEALION_WIDTH             46.0f   /* hit box: bigger than the biggest penguin (28 px) and than Bernie (22) */
+#define SEALION_HEIGHT            34.0f
+#define SEALION_ROCK_PERCENT      55      /* chance a big floating rock has a sleeper on it (it was 40: "just a little more sealions on top of the platforms", 2026-12-10)... */
+#define SEALION_AMBUSH_PERCENT    10      /* ...and a thin-ice patch of three columns or more has one under it: 10% of the cracking ice (the user, 2026-12-10: "way too many sealions jumping out"; it was 45, then 20) */
+#define SEALION_START_MARGIN_COLS 30      /* none this close to the spawn... */
+#define SEALION_END_MARGIN_COLS    6      /* ...or the goal */
+#define SEALION_WAKE_RANGE        SNOWMAN_WAKE_RANGE
+#define SEALION_WAKE_MIN_SHARE    SNOWMAN_WAKE_MIN_SHARE
+#define SEALION_ACTIVATE_PERCENT  SNOWMAN_ACTIVATE_PERCENT
+#define SEALION_LATE_PERCENT      SNOWMAN_LATE_PERCENT
+#define SEALION_CONTACT_PERCENT   SNOWMAN_CONTACT_PERCENT
+#define SEALION_LATE_DELAY        5.0f    /* seconds: a late riser wakes this long after he crosses it */
+#define SEALION_WAKE_TIME         1.20f   /* it heaves its head up, opens its jaws and roars... */
+#define SEALION_ROAR_SHARE        0.45f   /* ...the roar comes this far through the wake */
+#define SEALION_CHARGE_SPEED      84.0f   /* he runs at 100: it gains on him only when he stops */
+#define SEALION_ACCEL            300.0f
+#define SEALION_SIGHT_PX         260.0f   /* a charging one keeps after him this far... */
+#define SEALION_STAND_OFF         10.0f   /* close to him it stops and glares */
+#define SEALION_STEP_PX           24.0f   /* a heavy flipper step every this many pixels walked */
+#define SEALION_KNOCK_SPEED      190.0f   /* a blow knocks it back at this speed... */
+#define SEALION_KNOCK_LIFT       120.0f   /* ...and up a little */
+#define SEALION_STUN_TIME          1.40f  /* and it shakes its head this long before it charges again */
+#define SEALION_LURK_REACH_PX    120.0f   /* a sealion under the ice senses him this near (along the ice) */
+#define SEALION_WARN_TIME          0.85f  /* ...the ice bulges and a dark shape slides under it this long, then it breaks through */
+#define SEALION_BREACH_SPEED_Y   300.0f   /* launched up out of the water at this speed... */
+#define SEALION_BREACH_SPEED_X    90.0f   /* ...and towards him at this */
+#define SEALION_RETURN_TIME        2.20f  /* one that fell in the water swims about this long and breaks the surface again */
+#define SEALION_SNORE_EVERY        2.6f   /* seconds between an asleep one's breaths */
+/*
+ * The Icy Sword (items/icy_sword.h): the special item of Glimmer Lake. It is a candy cane's sword with one difference of kind: it never wears
+ * (ICY_SWORD_HITS is the "hits left" a cane carries to say it is this: more than anything can use up), it cannot be thrown, and what it strikes
+ * is frozen for FREEZE_SECONDS, not thrown or knocked out. One lies in every lake level, between the first and last share of the way through.
+ */
+#define ICY_SWORD_HITS          1000
+#define ICY_SWORD_FIRST_SHARE      0.10f
+#define ICY_SWORD_LAST_SHARE       0.30f
+#define FREEZE_SECONDS             5.0f   /* what the Icy Sword's blow freezes an enemy for: it is let go after this long */
 /* ---- The house: from one room to the next (world/housewalk.h) --------- */
 #define HOUSEWALK_FADE_SECONDS  0.32f   /* the screen going dark, and the same again coming back */
 #define HOUSEWALK_EDGE_MARGIN   28.0f   /* px: how far in from a wall he appears, when he enters by the side */

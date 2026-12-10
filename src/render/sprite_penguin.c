@@ -5,6 +5,7 @@
 #include "render/sprite_penguin.h"
 
 #include "npc/penguin.h"
+#include "render/frost.h"
 #include "render/paint.h"
 
 /*
@@ -283,6 +284,19 @@ static void paint_penguin(SDL_Surface *s, int ox, int oy, int arg)
     #undef HALF
 }
 
+/* The same penguin, painted and then frozen. */
+static void paint_penguin_frozen(SDL_Surface *s, int ox, int oy, int arg)
+{
+    paint_penguin(s, ox, oy, arg);
+    const int size = arg / PENGUIN_FRAMES;
+    frost_surface(s, (SDL_Rect){ ox, oy, (int)penguin_width(size) + 2 * PENGUIN_PAD_X, (int)penguin_height(size) + 1 + PENGUIN_PAD_Y });
+}
+
+SpriteId sprite_penguin_frozen(int size, PenguinFrame frame)
+{
+    return (SpriteId)(sprite_penguin(size, frame) - SPRITE_PENGUIN_0 + SPRITE_PENGUIN_FROZEN_0);
+}
+
 SpriteId sprite_penguin(int size, PenguinFrame frame)
 {
     size = size < 0 ? 0 : (size >= PENGUIN_SIZES ? PENGUIN_SIZES - 1 : size);
@@ -297,6 +311,10 @@ void penguin_sprites_define(SpriteDef *defs)
                           (int)penguin_width(size) + 2 * PENGUIN_PAD_X,
                           (int)penguin_height(size) + 1 + PENGUIN_PAD_Y,
                           paint_penguin, size * PENGUIN_FRAMES + frame);
+            sprite_define(defs, SPRITE_PENGUIN_FROZEN_0 + size * PENGUIN_FRAMES + frame,
+                          (int)penguin_width(size) + 2 * PENGUIN_PAD_X,
+                          (int)penguin_height(size) + 1 + PENGUIN_PAD_Y,
+                          paint_penguin_frozen, size * PENGUIN_FRAMES + frame);
         }
     }
 }

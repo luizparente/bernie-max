@@ -71,8 +71,8 @@ void player_bump_head(Player *player, TileMap *map, DebrisPool *debris)
  */
 static void wear_sword(Player *player, Rect fist, DebrisPool *debris)
 {
-    if (!player_has_sword(player)) {
-        return;
+    if (!player_has_sword(player) || player_sword_is_icy(player)) {
+        return;                                     /* (the Icy Sword never wears) */
     }
     player->sword_hits--;
     if (player->sword_hits == 0) {
@@ -94,7 +94,7 @@ void player_try_punch(Player *player, const Input *input, TileMap *map,
     Rect fist;
     if (player_fist_rect(player, &fist)) {
         int hits = player_break_tiles(map, fist, debris);
-        if (penguins != NULL) {
+        if (penguins != NULL && !player_sword_is_icy(player)) {      /* (the Icy Sword freezes them instead: game_icy_sword.h) */
             hits += penguins_strike(penguins, fist, (int)player->facing);
         }
         if (hits > 0) {

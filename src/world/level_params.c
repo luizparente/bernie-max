@@ -59,6 +59,7 @@ LevelParams level_params_for_difficulty(float difficulty)
         .lava_field_max_cols   = 16,
         .lava_gap_min_cols     = 2,
         .lava_gap_max_cols     = 3,
+        .thin_ice_weight       = 0,                 /* the lake turns these on */
         .overhead_percent      = lerp_int(70, 40, t),
         .terrace_percent       = lerp_int(32, 22, t),
         .snowman_activate_percent = SNOWMAN_ACTIVATE_PERCENT,
@@ -84,6 +85,18 @@ LevelParams level_params_for_theme(LevelTheme theme, float difficulty)
         params.lava_gap_min_cols = 2;
         params.lava_gap_max_cols = lerp_int(3, 4, t);
         params.terrace_percent = 0;                 /* no snowy ledges: the cave has its own constructs */
+    }
+    if (theme == LEVEL_THEME_LAKE) {
+        const float t = clampf(difficulty, 0.0f, 1.0f);
+        params.pit_weight = 0;                      /* no pits: the holes come from the ice breaking */
+        params.thin_ice_weight = lerp_int(THIN_ICE_WEIGHT_MIN, THIN_ICE_WEIGHT_MAX, t);
+        params.flat_min_cols = lerp_int(8, 6, t);   /* thin ice is the only thing in the way: fields of cracking ice with a little plain ice between, about half the ground */
+        params.flat_max_cols = lerp_int(14, 10, t);
+        params.block_weight = 0;                    /* a frozen lake is flat: no blocks, bars or steps on the floor... */
+        params.bar_weight = 0;
+        params.step_weight = 0;
+        params.overhead_percent = 0;                /* ...its stones and presents float in clusters of their own (level_floaters.c) */
+        params.terrace_percent = 0;
     }
     return params;
 }
@@ -119,6 +132,7 @@ void level_params_sanitize(LevelParams *p)
     p->lava_field_weight = p->theme == LEVEL_THEME_CAVE ? clampi(p->lava_field_weight, 0, MAX_WEIGHT) : 0;   /* a cave thing */
     p->lava_gap_max_cols = clampi(p->lava_gap_max_cols, LAVA_GAP_FLOOR_COLS + 1, level_limit_pit_cols());   /* room to vary, and never a jump he cannot make */
     p->lava_gap_min_cols = clampi(p->lava_gap_min_cols, LAVA_GAP_FLOOR_COLS, p->lava_gap_max_cols - 1);   /* a double at the least */
+    p->thin_ice_weight = p->theme == LEVEL_THEME_LAKE ? clampi(p->thin_ice_weight, 0, MAX_WEIGHT) : 0;   /* a lake thing */
     p->lava_field_min_cols = clampi(p->lava_field_min_cols, level_limit_pit_cols() + 2, MAX_LAVA_FIELD_COLS);
     p->lava_field_max_cols = clampi(p->lava_field_max_cols, p->lava_field_min_cols, MAX_LAVA_FIELD_COLS);
     p->bar_max_cols = clampi(p->bar_max_cols, 1, MAX_BAR_COLS);

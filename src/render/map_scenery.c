@@ -14,7 +14,7 @@ static const MapPlacement k_north_pole[] = {
     { MAP_PROP_PINE_SMALL, 10, 142 },
     /* 2 Ember Caverns */
     { MAP_PROP_CAVE, 57, 160 }, { MAP_PROP_CRYSTAL, 42, 164 }, { MAP_PROP_CRYSTAL, 71, 160 },
-    /* 3 Frozen Lake: rocks on its shore */
+    /* 3 Glimmer Lake: rocks on its shore */
     { MAP_PROP_ROCKS, 70, 150 }, { MAP_PROP_ROCKS, 121, 150 },
     /* 4 Gingerbread Village */
     { MAP_PROP_HOUSE, 108, 164 }, { MAP_PROP_HOUSE, 146, 164 }, { MAP_PROP_CANDY_POLE, 96, 164 },

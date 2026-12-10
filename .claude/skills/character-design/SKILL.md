@@ -5,6 +5,8 @@ description: Design or redesign a character: Bernie Max (the player), evil pengu
 
 # Character design
 
+**One style across stages (2026-12-10):** every creature is judged at game scale beside the Frozen Forest's penguin and the approved bat (same outline, tones, red scowling eyes). Real animals are drawn from their real silhouette (a sea lion propped on stiff front flippers with a long neck, a gull with long crooked wings), not a generic furry blob; the first Glimmer Lake sealion read as a wolf and the gulls as blobs. A frozen creature turns ice blue itself (`render/frost.c`). See `art-style-consistency`.
+
 ## Bernie Max (player) — the canon
 
 - Resembles Alex Kidd: **white skin, brown hair, brown eyes**. Green knit shirt (slightly darker green than first tried, with
@@ -87,3 +89,7 @@ New code is covered 100% in the same change, and `make coverage` must pass (see 
 - **A banished enemy stays banished** until its own comeback rule runs (a worm knocked off-screen came back stunned where it was hit: the state must be tested after the screen edge).
 - Every new creature is handled by **every striker**: fist, boomerang, fireball, airborne somersault (the user asked for the bats to take the somersault "like every other enemy").
 - Wake rules are shared (`npc/wake.c`, the snowmen's), with the numbers the user states (the bat's late timer 5 s, not 10 s).
+
+## Standing rule: a new creature has its own sounds (2026-12-09)
+
+Every verb (notice/wake, move, attack, hurt, roar...) gets a new `voice_<creature>_<verb>.c` and an observer line in `sfx_<creature>.c`; never borrow another creature's sound (gulls and sealions each have their own).

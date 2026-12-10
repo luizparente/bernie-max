@@ -7,6 +7,7 @@
 #include "core/mathutil.h"
 #include "core/rng.h"
 #include "npc/enemy_ramp.h"
+#include "npc/freeze.h"
 
 void penguins_clear(PenguinField *penguins)
 {
@@ -94,7 +95,7 @@ static int ground_row(const TileMap *map, int col)
 {
     for (int row = 0; row < map->rows; row++) {
         const TileType type = tilemap_get(map, col, row);
-        if (type == TILE_GROUND) {
+        if (type == TILE_GROUND || type == TILE_ICE) {      /* (the lake's floor is ice) */
             return row;
         }
         if (tile_type_is_solid(type)) {
@@ -130,7 +131,7 @@ static bool spot_is_good(const TileMap *map, int col, int *surface)
 }
 
 int penguins_place(PenguinField *penguins, const TileMap *map, uint32_t seed,
-                  int first_col, int last_col)
+                  int first_col, int last_col, int gap_percent)
 {
     penguins_clear(penguins);
 
@@ -153,7 +154,7 @@ int penguins_place(PenguinField *penguins, const TileMap *map, uint32_t seed,
         if (penguins_add(penguins, feet, size, facing) >= 0) {
             placed++;
         }
-        col += enemy_ramp_gap(rng_range(&rng, PENGUIN_GAP_MIN_COLS, PENGUIN_GAP_MAX_COLS), col, first_col, last_col);
+        col += enemy_ramp_gap(rng_range(&rng, PENGUIN_GAP_MIN_COLS, PENGUIN_GAP_MAX_COLS) * gap_percent / 100, col, first_col, last_col);
     }
     return placed;
 }
@@ -345,6 +346,17 @@ void penguins_update(PenguinField *penguins, const TileMap *map, Vec2 target)
         if (!penguin->active) {
             continue;
         }
+        penguin->events = 0;
+        if (penguin->state != PENGUIN_FLYING) {
+            bool thawed = false;
+            if (freeze_tick(&penguin->frozen, &thawed)) {
+                penguin->body.vel.x = 0.0f;         /* a block of ice: it does not walk, glare, or recover */
+                continue;
+            }
+            if (thawed) {
+                penguin->events |= PENGUIN_EVENT_THAWED;
+            }
+        }
         if (penguin->state == PENGUIN_FLYING && penguin->banished) {
             update_banished(penguin, penguins, map);
         } else if (penguin->state == PENGUIN_FLYING) {
@@ -361,6 +373,22 @@ void penguins_update(PenguinField *penguins, const TileMap *map, Vec2 target)
 
 /* ---- Strikes and touches ------------------------------------------------- */
 
+int penguins_freeze(PenguinField *penguins, Rect area)
+{
+    int count = 0;
+    for (int i = 0; i < MAX_PENGUINS; i++) {
+        Penguin *penguin = &penguins->items[i];
+        if (!penguin->active || penguin->state == PENGUIN_FLYING || !rect_overlaps(penguin_rect(penguin), area)) {
+            continue;
+        }
+        if (freeze_start(&penguin->frozen)) {
+            penguin->events |= PENGUIN_EVENT_FROZEN;
+            count++;
+        }
+    }
+    return count;
+}
+
 bool penguins_throw(PenguinField *penguins, int index, int dir)
 {
     if (index < 0 || index >= MAX_PENGUINS ||
@@ -368,6 +396,7 @@ bool penguins_throw(PenguinField *penguins, int index, int dir)
         return false;
     }
     Penguin *penguin = &penguins->items[index];
+    penguin->frozen = 0.0f;                     /* (a blow breaks the ice) */
     const float flight = 2.0f * PENGUIN_THROW_SPEED_Y / PENGUIN_THROW_GRAVITY;
     const int toward = dir < 0 ? -1 : 1;
 
@@ -411,7 +440,7 @@ int penguins_touching(const PenguinField *penguins, Rect body)
     float best_distance = 0.0f;
     for (int i = 0; i < MAX_PENGUINS; i++) {
         const Penguin *penguin = &penguins->items[i];
-        if (!penguin->active || penguin->state != PENGUIN_WALKING) {
+        if (!penguin->active || penguin->state != PENGUIN_WALKING || penguin->frozen > 0.0f) {
             continue;
         }
         Rect box = penguin_rect(penguin);

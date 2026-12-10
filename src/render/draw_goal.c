@@ -4,11 +4,16 @@
 #include "render/draw_goal.h"
 
 #include "core/config.h"
+#include "render/draw_biplane.h"
 #include "render/draw_util.h"
 
 void draw_goal(SDL_Renderer *renderer, const SpriteSheet *sheet,
                const Game *game, int origin_x, float time)
 {
+    if (game->params.theme == LEVEL_THEME_LAKE) {
+        draw_biplane(renderer, sheet, game, origin_x, time);       /* the lake ends at a red biplane, not a pole */
+        return;
+    }
     const int x = origin_x + game->goal_col * TILE_SIZE;
     const int top_row = game->goal_row - LEVEL_GOAL_POLE_ROWS;
 
@@ -29,6 +34,9 @@ void draw_goal(SDL_Renderer *renderer, const SpriteSheet *sheet,
 void draw_goal_glow(SDL_Renderer *renderer, const SpriteSheet *sheet,
                     const Game *game, int origin_x, float time)
 {
+    if (game->params.theme == LEVEL_THEME_LAKE) {
+        return;                                                    /* no star over the plane */
+    }
     const int x = origin_x + game->goal_col * TILE_SIZE + TILE_SIZE / 2;
     const int y = (game->goal_row - LEVEL_GOAL_POLE_ROWS) * TILE_SIZE + 5;
     lighting_glow(renderer, &sheet->lighting, GLOW_GOLD, x, y,

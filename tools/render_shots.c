@@ -12,6 +12,7 @@
 #include "core/config.h"
 #include "presentation/fx.h"
 #include "world/game.h"
+#include "world/game_stage_clear.h"
 #include "player/player_body.h"
 #include "world/levels.h"
 #include "core/input.h"
@@ -1864,6 +1865,12 @@ static bool shoot_cave(const char *dir)
     scene_ticks(&scene, 0, 30);
     ok = save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "80_cave_start");
 
+    /* The end of the cave: the arch of day outside, past the goal pole (the next stage's own sky, mountains and pines in it). */
+    game_place_player(&scene.game, (Vec2){ (float)((scene.game.goal_col - 14) * TILE_SIZE),
+                                           (float)(scene.game.goal_row * TILE_SIZE) - scene.game.player.body.size.y }, FACING_RIGHT);
+    scene_ticks(&scene, 0, 40);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "80b_cave_end_opening");
+
     /* Standing at the edge of the first lake. */
     const int lake = first_lake(&scene.game.map);
     game_place_player(&scene.game, (Vec2){ (float)(lake * TILE_SIZE) - 10.0f, (float)((SCREEN_H / TILE_SIZE - 2) * TILE_SIZE) },
@@ -2380,11 +2387,14 @@ static bool shoot_maps(const char *dir)
            shoot_map_at(MIN_SCREEN_W * 4, SCREEN_H * 4, "256", dir);
 }
 
+#include "lake_shots.h"
+
 int main(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : "build/shots";
     const bool only_room = argc > 2 && strcmp(argv[2], "room") == 0;     /* just the rooms (or just one: `room KEY`): quick */
     const bool only_cave = argc > 2 && strcmp(argv[2], "cave") == 0;     /* just the cave: quick */
+    const bool only_lake = argc > 2 && strcmp(argv[2], "lake") == 0;     /* just Glimmer Lake: quick */
     mkdir("build", 0777);
     mkdir(dir, 0777);
 
@@ -2395,6 +2405,11 @@ int main(int argc, char **argv)
 
     if (only_room) {
         const bool done = shoot_rooms(dir, argc > 3 ? argv[3] : NULL);
+        SDL_Quit();
+        return done ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    if (only_lake) {
+        const bool done = shoot_lake(dir);
         SDL_Quit();
         return done ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -2423,6 +2438,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_boomerang_levels(dir);
     ok = ok && shoot_respawn(dir);
     ok = ok && shoot_cave(dir);
+    ok = ok && shoot_lake(dir);
     ok = ok && shoot_coins(dir);
     ok = ok && shoot_coin_sheet(dir);
     ok = ok && shoot_terrace_levels(dir);

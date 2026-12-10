@@ -18,7 +18,8 @@ void sfx_observe_player(Sfx *sfx, const Game *game)
         sfx_emit(sfx, game, SOUND_JUMP, sfx_player_x(game), 0.0f);
     }
     if (punching && !sfx->was_punching) {
-        sfx_emit(sfx, game, SOUND_PUNCH, sfx_player_x(game), SFX_PUNCH_PITCH_SPREAD);
+        sfx_emit(sfx, game, player_sword_is_icy(player) ? SOUND_ICY_SWORD_SWING : SOUND_PUNCH, sfx_player_x(game),
+                 SFX_PUNCH_PITCH_SPREAD);
     }
     sfx->was_jumping = player->jumping;
     sfx->was_punching = punching;

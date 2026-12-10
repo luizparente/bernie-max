@@ -10,6 +10,7 @@
 #include "sound/music_cave.h"
 #include "sound/music_house.h"
 #include "sound/music_map.h"
+#include "sound/music_lake.h"
 #include "sound/music_tracks.h"
 #include "world/game.h"
 #include "world/house.h"
@@ -39,6 +40,7 @@ static const int k_frames[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_MAP] = MUSIC_MAP_FRAMES,
     [MUSIC_TRACK_HOUSE] = MUSIC_HOUSE_FRAMES,
     [MUSIC_TRACK_CAVE] = MUSIC_CAVE_FRAMES,
+    [MUSIC_TRACK_LAKE] = MUSIC_LAKE_FRAMES,
 };
 
 static void test_every_loop_is_a_whole_number_of_bars(void)
@@ -47,6 +49,7 @@ static void test_every_loop_is_a_whole_number_of_bars(void)
     CHECK(MUSIC_HOUSE_FRAMES == 48 * MUSIC_RATE);           /* 16 bars at 80 BPM */
     CHECK(MUSIC_MAP_FRAMES == 2540160);                     /* 24 bars at 100 BPM: 57.6 s */
     CHECK(MUSIC_CAVE_FRAMES == 2540160);                    /* 12 bars at 50 BPM: 57.6 s */
+    CHECK(MUSIC_LAKE_FRAMES == 1512000);                    /* 16 bars at 112 BPM: 34.3 s */
     for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
         const Music *music = soundtrack((MusicTrack)t);
         CHECK(music->data != NULL);
@@ -190,6 +193,20 @@ static void test_the_cave_is_dark(void)
     CHECK(pitch_share(cave, FS) < 0.02);                    /* never the major third, never bright */
 }
 
+static void test_the_lake_is_bright_and_in_d_major(void)
+{
+    const Music *lake = soundtrack(MUSIC_TRACK_LAKE);
+    /* (The D bass sits at 73 Hz, under the 80 Hz floor of the measure, so the G of its G chord weighs the most: ask for presence.) */
+    CHECK(pitch_share(lake, D) > 0.02);                     /* D major: the tonic... */
+    CHECK(pitch_share(lake, FS) > 0.02);                    /* ...its major third (never the minor one)... */
+    CHECK(pitch_share(lake, A) > 0.03);                     /* ...the fifth... */
+    CHECK(pitch_share(lake, CS) > 0.05);                    /* ...and the leading note of the A chords */
+    CHECK(pitch_share(lake, F) < 0.01);
+    CHECK(pitch_share(lake, C) < 0.01);
+    CHECK(pitch_share(lake, EB) < 0.01);
+    CHECK(MUSIC_LAKE_BPM > MUSIC_MAP_BPM);                  /* the liveliest of the loops */
+}
+
 static void test_the_house_is_calmer_than_the_map(void)
 {
     /* Calm: a slower pulse (80 against 100 BPM), softer peaks, a narrower swing in loudness from bar to bar. */
@@ -214,6 +231,7 @@ static void test_the_registry_names_and_refuses(void)
     CHECK(strcmp(music_track_name(MUSIC_TRACK_MAP), "Over the Snowfields") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_HOUSE), "Sunday Morning") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_CAVE), "Beneath the Embers") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_LAKE), "Glimmer") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_COUNT), "") == 0);
     CHECK(strcmp(music_track_name((MusicTrack)-1), "") == 0);
     Music music;
@@ -228,12 +246,16 @@ static void test_the_music_follows_the_place(void)
     StageList list = stage_list();
     const Stage *cave = stage_at(&list, stage_find(&list, "ember-caverns"));
     const Stage *forest = stage_at(&list, stage_find(&list, "frozen-forest"));
+    const Stage *lake = stage_at(&list, stage_find(&list, "glimmer-lake"));
     Game game;
     CHECK(game_init_room(&game, 480, HOUSE_PLAYROOM));
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_HOUSE);
     game_free(&game);
     CHECK(game_init_stage(&game, 480, cave, 7u));
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_CAVE);
+    game_free(&game);
+    CHECK(game_init_stage(&game, 480, lake, 7u));
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_LAKE);
     game_free(&game);
     CHECK(game_init_stage(&game, 480, forest, 7u));
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_WINTER);
@@ -251,6 +273,7 @@ void test_music_tracks(void)
     test_the_map_is_in_d_major();
     test_every_loop_starts_at_once();
     test_the_cave_is_dark();
+    test_the_lake_is_bright_and_in_d_major();
     test_the_house_is_calmer_than_the_map();
     test_the_registry_names_and_refuses();
     test_the_music_follows_the_place();

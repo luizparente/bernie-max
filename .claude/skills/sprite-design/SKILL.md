@@ -5,6 +5,8 @@ description: Create or revise a sprite, prop, tile, terrain piece or scenery ele
 
 # Sprite design
 
+**One style across stages (2026-12-10):** reuse the forest's sprites/painters (`tree_paint`, the cloud and mountain painters) for anything that exists there; a new thing is judged beside the forest's penguin and tiles. A state change (frozen, cracked) recolours/draws on the thing itself, never a box round it (`render/frost.c`). See `art-style-consistency`.
+
 Everything is drawn in code; no image files exist. Read `art-style-consistency` first.
 
 ## Two ways to author a sprite (each thing in its own `src/render/sprite_<thing>.c`; `sprite_art.c` holds the palette, `Bitmap`, `SpriteDef`)

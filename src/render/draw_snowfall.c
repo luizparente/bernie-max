@@ -31,7 +31,17 @@ void draw_snowfall(SDL_Renderer *renderer, const Fx *fx, int camera_px,
         SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb),
                                (Uint8)rgb_b(rgb),
                                (Uint8)k_flake_alpha[f->layer]);
-        put_dot(renderer, x, (int)f->y, near_layer ? 2 : 1);
+        /* In a storm the flakes are bigger, so they read against the pale mountains and the snow banks too. */
+        const int size = (near_layer ? 2 : 1) + (fx->storm > 0.5f && f->layer > 0 ? 1 : 0);
+        put_dot(renderer, x, (int)f->y, size);
+        if (fx->storm > 0.5f && f->layer > 0) {                  /* blown along: a streak trails behind it */
+            SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb),
+                                   (Uint8)(k_flake_alpha[f->layer] / 2));
+            put_dot(renderer, x - 2 - f->layer, (int)f->y - 1, 1);
+            put_dot(renderer, x - 4 - 2 * f->layer, (int)f->y - 1, 1);
+            SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb),
+                                   (Uint8)k_flake_alpha[f->layer]);
+        }
     }
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 }

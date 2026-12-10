@@ -9,6 +9,11 @@
 #include "presentation/fx_burrowers.h"
 #include "presentation/fx_fireball.h"
 #include "presentation/fx_lava.h"
+#include "presentation/fx_thin_ice.h"
+#include "presentation/fx_water.h"
+#include "presentation/fx_sealions.h"
+#include "presentation/fx_gulls.h"
+#include "presentation/fx_frozen.h"
 #include "presentation/fx_canes.h"
 #include "presentation/fx_coins.h"
 #include "presentation/fx_debris.h"
@@ -31,13 +36,24 @@ void fx_init(Fx *fx, int view_w, uint32_t seed)
     rng_seed(&fx->rng, seed ^ 0xf10c5eedu);
 
     int count = FLAKES_PER_256_PX * fx->view_w / MIN_SCREEN_W;
-    count = count > FX_MAX_FLAKES ? FX_MAX_FLAKES : count;
+    count = count > FX_MAX_CALM_FLAKES ? FX_MAX_CALM_FLAKES : count;
     fx->flake_count = count;
+    fx->calm_flake_count = count;
     for (int i = 0; i < count; i++) {
         fx->flakes[i] = (Flake){
             rng_float(&fx->rng, 0.0f, (float)fx->view_w),
             rng_float(&fx->rng, 0.0f, (float)SCREEN_H),
             rng_float(&fx->rng, 0.0f, 6.2831853f),
+            fx_flake_layer_for(i) };
+    }
+    /* The flakes a storm adds are made from a stream of their own, so the calm weather is as it always was. */
+    Rng storm_rng;
+    rng_seed(&storm_rng, seed ^ 0x5702ba11u);
+    for (int i = count; i < FX_MAX_FLAKES; i++) {
+        fx->flakes[i] = (Flake){
+            rng_float(&storm_rng, 0.0f, (float)fx->view_w),
+            rng_float(&storm_rng, 0.0f, (float)SCREEN_H),
+            rng_float(&storm_rng, 0.0f, 6.2831853f),
             fx_flake_layer_for(i) };
     }
     fx->next_star_time = rng_float(&fx->rng, 3.0f, 8.0f);
@@ -90,6 +106,7 @@ void fx_update(Fx *fx, const Game *game)
     fx->bernie.ripple = BERNIE_BREEZE_RIPPLE;
     bernie_anim_update(&fx->bernie, &game->player);
     update_snowman_scarves(fx, game);
+    fx_set_storm(fx, game->params.theme == LEVEL_THEME_LAKE && !game->indoors);
     update_flakes(fx);
     update_shooting_star(fx);
     update_particles(fx);
@@ -102,6 +119,11 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_bats(fx, game);
     fx_observe_burrowers(fx, game);
     fx_observe_lava(fx, game);
+    fx_observe_thin_ice(fx, game);
+    fx_observe_water(fx, game);
+    fx_observe_sealions(fx, game);
+    fx_observe_gulls(fx, game);
+    fx_observe_frozen(fx, game);
     fx_observe_penguins(fx, game);
     fx_observe_presents(fx, game);
     fx_observe_goal(fx, game);

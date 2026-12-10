@@ -10,7 +10,7 @@ void game_update_burrowers(Game *game, Vec2 feet)
     burrowers_update(&game->burrowers, feet, game->player.on_ground);
 
     Rect fist;
-    if (player_fist_rect(&game->player, &fist)) {
+    if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
         (void)burrowers_strike(&game->burrowers, fist);
     }
     if (game->player.has_boomerang && game->player.boomerang.flying) {

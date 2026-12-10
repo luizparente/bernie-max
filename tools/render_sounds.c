@@ -137,7 +137,8 @@ int main(int argc, char **argv)
         [MUSIC_TRACK_WINTER] = "soundtrack",
         [MUSIC_TRACK_MAP] = "soundtrack_map",
         [MUSIC_TRACK_HOUSE] = "soundtrack_house",
-        [MUSIC_TRACK_CAVE] = "soundtrack_cave"
+        [MUSIC_TRACK_CAVE] = "soundtrack_cave",
+        [MUSIC_TRACK_LAKE] = "soundtrack_lake"
     };
     for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
         if (!write_soundtrack(dir, (MusicTrack)t, stems[t])) {

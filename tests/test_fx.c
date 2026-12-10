@@ -843,6 +843,28 @@ static void test_fireworks_go_off_while_the_stage_is_won(void)
     game_free(&game);
 }
 
+/* The lake ends at a plane: no gold sparkles hang over it like over the pole. */
+static void test_the_planes_finish_has_no_pole_sparkles(void)
+{
+    const StageList list = stage_list();
+    const Stage *lake = stage_at(&list, stage_find(&list, "glimmer-lake"));
+    const Stage *forest = stage_at(&list, 0);
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    CHECK(game_init_stage(&game, VIEW_W, lake, 3u));
+    fx_init(&fx, VIEW_W, 1u);
+    game.player.body.pos = (Vec2){ game_goal_x(&game) - 80.0f, (float)(game.goal_row * TILE_SIZE) - game.player.body.size.y };
+    step(&game, &fx, &input, 0, 40);
+    CHECK(game.clear_ticks == 0 && fx.goal_timer == 0.0f);
+    game_free(&game);
+    CHECK(game_init_stage(&game, VIEW_W, forest, 3u));
+    fx_init(&fx, VIEW_W, 1u);
+    game.player.body.pos = (Vec2){ game_goal_x(&game) - 80.0f, (float)(game.goal_row * TILE_SIZE) - game.player.body.size.y };
+    step(&game, &fx, &input, 0, 40);
+    CHECK(fx.goal_timer > 0.0f || count_kind(&fx, PARTICLE_SPARKLE) > 0);
+    game_free(&game);
+}
 
 static void test_a_coin_that_runs_out_of_time_goes_off_in_a_few_sparkles(void)
 {
@@ -1073,6 +1095,7 @@ void test_fx(void)
     test_the_dip_pool_never_overflows();
     test_progress_runs_from_zero_to_one();
     test_fireworks_go_off_while_the_stage_is_won();
+    test_the_planes_finish_has_no_pole_sparkles();
     test_a_coin_that_runs_out_of_time_goes_off_in_a_few_sparkles();
     test_breaking_a_stone_throws_ice_glints_and_a_flung_penguin_landing_kicks_up_dust();
     test_braking_on_snow_kicks_up_puffs_and_a_somersault_throws_glints();

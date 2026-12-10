@@ -18,6 +18,10 @@
 
 #define MAX_LAVA_FIELD_COLS 40      /* the longest a wide lava pit may be */
 
+#define BIG_ROCK_MIN_COLS   5       /* the lake's big rock (a floating slab of stone, level_floaters.h): this wide at the least... */
+#define BIG_ROCK_MAX_COLS   8       /* ...and at the most, */
+#define BIG_ROCK_ROWS       2       /* and this many rows thick: a sealion sleeps on top */
+
 typedef struct Builder {
     TileMap *map;
     const LevelParams *params;

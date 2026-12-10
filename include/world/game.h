@@ -26,7 +26,10 @@
 #include "items/fire_lantern.h"
 #include "npc/bat.h"
 #include "npc/burrower.h"
+#include "npc/gull.h"
+#include "npc/sealion.h"
 #include "world/lava_spit.h"
+#include "world/thin_ice.h"
 #include "items/fireball.h"
 #include "world/debris.h"
 #include "npc/penguin.h"
@@ -46,7 +49,10 @@ typedef struct Game {
     BoomerangPickup boomerang_item; /* the golden boomerang, until he takes it */
     BatField bats;              /* the cave's bats (bat.h) */
     LavaSpitField lava_spits;   /* the fire the cave's lakes throw up (lava_spit.h) */
+    ThinIceField thin_ice;      /* the lake's thin ice patches and their clocks (thin_ice.h) */
     BurrowerField burrowers;    /* the cave's worms in the floor (burrower.h) */
+    GullField gulls;            /* the lake's seagulls (gull.h) */
+    SealionField sealions;      /* the lake's sealions (sealion.h) */
     FireLanternPickup lantern_item;   /* the Fire Lantern (a cave), until he takes it */
     Fireball fireball;          /* the one fireball he may have on screen (fireball.h) */
     PenguinField penguins;         /* the evil penguins, walking or thrown */
@@ -75,6 +81,8 @@ typedef struct Game {
     int deaths;                 /* falls into pits, over the whole game */
     int lava_falls;             /* ...of them, the ones into the cave's lava (game_lava.h): the splash and its sound listen */
     float lava_x;               /* where he went in (world x of his middle) */
+    int water_falls;            /* ...and into the lake's water (game_water.h) */
+    float water_x;
     int levels_completed;
     bool single_stage;          /* one stage of the map: the goal ends the game */
     const struct Stage *stage;  /* which one (NULL when it is not a stage: the endless run, the test room, a room of the house) */

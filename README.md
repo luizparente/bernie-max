@@ -21,7 +21,7 @@ make SAN=1 test   # same, under AddressSanitizer + UBSan
 make sdltest      # the real game played headless on SDL's dummy drivers (key script, forced failures); runs from build/sdltest/ so it never touches your save file
 make clean        # removes build/ but keeps build/.bernie-max.json (your progress and money)
 make coverage     # THE GATE: instrumented build, runs everything, fails below 100% line/function coverage
-make dump SEED=7 DIFFICULTY=0.5   # print a generated level as ASCII (add THEME=cave for the Ember Caverns)
+make dump SEED=7 DIFFICULTY=0.5   # print a generated level as ASCII (add THEME=cave for the Ember Caverns, THEME=lake for Glimmer Lake)
 ```
 
 The game opens on its **start menu** (see below). `./build/bernie-max --seed N
@@ -66,7 +66,7 @@ absolute, so any uncovered new line fails it. See `CLAUDE.md` ("Code coverage") 
 | Duck (in front of a candy cane: take it as a sword; in front of the golden boomerang or the Fire Lantern: pick it up; with a full hand: swap it for what he holds) | Down, S |
 | Jump (hold = higher); press again in the air for a somersault | Z, Space, Up, W |
 | Climb a ladder: Up grabs it and climbs, Down goes down. Jump off with Z or Space | Up, W / Down, S |
-| Punch forward (breaks presents). With the Fire Lantern in his hand Ctrl and Alt cast a fireball instead (they are fire keys too: X and J still punch) | X, J, Ctrl, Alt (either side) |
+| Punch forward (breaks presents). With the Fire Lantern in his hand Ctrl and Alt cast a fireball instead (they are fire keys too: X and J still punch). With the Icy Sword the punch is a sword stroke that freezes whatever it hits | X, J, Ctrl, Alt (either side) |
 | Scoop and throw snow (hold; snowy ground only). In front of a candy cane: grab it and throw it instead. With a cane in hand: throw it (press; also in mid-air). With the golden boomerang: throw it (press; also in mid-air). With the Fire Lantern (the cave): cast a fireball (press; one on screen at a time; Ctrl and Alt cast it too). In the house and in the cave there is no snow, so no snowball | Shift (either side) |
 | Hitbox / grid overlay | F1 |
 | Pause (the pause menu: Continue / Stage map / Main menu; Esc again continues; "Stage map" only in a stage chosen from the map) | Esc |
@@ -95,10 +95,10 @@ ducks and punches presents along the way should take five to seven.
   like after a shove (`RESPAWN_INVULNERABLE_TIME`, 2.5 s: nothing can shove him),
   empty-handed: **a cane in his hand is lost for good** (the level has plenty
   more, so it goes back nowhere). **The boomerang is lost in the
-  fall** too (in his hand or in the air): it **reappears where he collected it from**
-  (`return_boomerang` in `game_fall.c`), or, if a cane has been stuck there since
-  (swapped for it), on the nearest free stone of the same platform beside the
-  spot, within four tiles. Input is ignored while he waits. He lands on
+  fall** too (in his hand or in the air): it **reappears on the nearest ground beside the pit he fell in**
+  (2026-12-10, the user: not where it first appeared; `return_boomerang_near` in `game_fall.c`, the same search as the Fire Lantern lost in lava: outward from the pit, either side,
+  within `ITEM_PIT_REACH_COLS` = 40 columns, on real ground with room to stand and never under a block or over a lake). Only when no ground is in reach does it go back where he
+  collected it (or the nearest free stone beside that spot if a cane has been stuck there since). Input is ignored while he waits. He lands on
   the nearest firm ground to where he last stood (`game_fall.c: find_landing`): the
   ground he was on, flat, wider than he is by `RESPAWN_EDGE_MARGIN_PX` each side
   (never right on an edge) and open all the way up, so he never comes down
@@ -314,6 +314,7 @@ items/         things Bernie picks up or collects
   boomerang.[ch] the golden boomerang: the one in the snow, and its flight
   coins.[ch]     gold coins thrown out of broken presents: burst, bounce, blink
   fire_lantern.[ch] the Fire Lantern on the floor of a cave; fireball.[ch] its one fireball
+  icy_sword.[ch] the Icy Sword lying on the lake ice (a cane that never wears)
 ui/            menus, text, the logo (engine side: no drawing)
   font.[ch]      the 5x7 bitmap font (letters, digits, a few marks)
   hud.[ch]       where the "$ amount" counter sits (shared by render and fx)
@@ -328,7 +329,7 @@ sound/         what is heard (engine side: samples and decisions, no output)
   dsp.h          filters, band-limited sawtooth, panning (shared by synth and music)
   music.[ch]     "Winter Magic", the first soundtrack: a one-minute seamless loop, composed and mixed in code
   music_kit.[ch] what every soundtrack is built from: the looping mix bus, struck tones, noise and drum tones, the pad, the reverb, the master
-  music_tracks.[ch] the four soundtracks (MusicTrack) and which plays where; music_map / music_house / music_cave.[ch] one file per new track
+  music_tracks.[ch] the five soundtracks (MusicTrack) and which plays where; music_map / music_house / music_cave / music_lake.[ch] one file per new track
   sfx.[ch]       which sounds a tick earned, where from, how loud; reads a Game, never writes
   sfx_<thing>.[ch] one observer per thing that is heard (player, penguins, snowmen, coins, ...); sfx_emit is the shared queue
 presentation/  how the game looks and moves (read-only observers of Game)
@@ -343,7 +344,8 @@ render/        drawing (SDL2)
   sprite_<thing>.[ch] one file per painted thing (bernie, penguin, tree, tiles, coin, cane, ...), with its own <thing>_sprites_define()
   render.[ch]    draws a Game and its effects (render_world: the draw order; render_game adds the overlays)
   draw_<thing>.[ch] one file per thing that is drawn (tiles, trees, snowman, penguins, player, particles, money, ...); draw_util has the shared helper;
-                 the cave: draw_lava, draw_lava_spits, draw_fire_lantern, draw_fireball, draw_worms, draw_bats, draw_burrowers, draw_cave_mouth; backdrop_cave, sprite_cave_tiless
+                 the cave: draw_lava, draw_lava_spits, draw_fire_lantern, draw_fireball, draw_worms, draw_bats, draw_burrowers, draw_cave_mouth, draw_cave_exit; backdrop_cave, sprite_cave_tiles
+                 the lake: draw_water, draw_gulls, draw_sealions, draw_frozen (the ice shell on any frozen creature), draw_icy_plasma; backdrop_lake, sprite_lake_tiles, sprite_icy_sword
   render_menu.[ch] draws the start menu and the pause menu over their worlds; the fade
   menu_style.[ch]  the menu look shared by every menu screen: colours, gradient, panel, blink
   map_land.[ch]  the world map's island, sea, cliff and ground patches, painted once
@@ -739,7 +741,9 @@ crystals, the peaks and the plain snow (`draw_map_glints.c`); a **shooting star*
 (`draw_map_comet.c`); **cloud shadows** drift over everything on the ground (`draw_map_cloud_shadows.c`); a **pillar of golden light** with
 rising motes stands over every open stage still to play but the one he is on (`draw_map_beacon.c`); he kicks up **puffs of snow**
 behind him while he walks (`draw_map_dust.c`); and the top-left corner holds a **gold star and "3/20"**, the stages cleared out of all of them,
-facing the money counter (`draw_map_tally.c`, the one HUD thing added to the map; remove the line in `render_worldmap.c` to lose it).
+facing the money counter (`draw_map_tally.c`, the one HUD thing added to the map; remove the line in `render_worldmap.c` to lose it). A third pass (2026-12-10, "go nuts, improve 1000 times"): a striped **hot-air balloon** drifts across the
+sky every 70 s with a swinging basket and a flaring burner (`draw_map_balloon.c`), **gusts of blown snow** race across the island every 9 s (`draw_map_gusts.c`), and
+warm **sky lanterns** rise from the sea on both sides of the island (`draw_map_lanterns.c`, never over the island). All render-only, each one line in `render_worldmap.c`.
 
 The map's art is all code: `map_land.c` paints the island, sea, cliff, surf and ground
 patches once; `map_props.c` is an atlas of procedural props and markers (one painter
@@ -783,7 +787,7 @@ markers and Bernie by their feet and draws them with the snowfall, banner and ca
 - `make shots` writes `92_map_*` (at 256 and 1920 px: start, cleared, walking,
   walking, the fork, the far east, the reveal, every stage open).
 
-#### Planned stages (twenty, each its own theme; only the first two exist)
+#### Planned stages (twenty, each its own theme; only the first three exist)
 
 Each has its own difficulty, tile set, backdrop and music variation (and, like every
 level in the game, a new random level on each play), to be added as `stage.c` rows plus nodes in `worlds.c`; the order is the
@@ -793,7 +797,7 @@ order of play (difficulty climbing):
 | --- | --- | --- |
 | 1 | Frozen Forest | moonlit pines, the level that exists |
 | 2 | Ember Caverns | **built** (key `ember-caverns`): a brown and grey cave with glowing cracks, lakes of lava, bats and worms, and the Fire Lantern |
-| 3 | Frozen Lake | thin ice that cracks, skating on slippery ground, fishing holes |
+| 3 | Glimmer Lake | **built** (key `glimmer-lake`): a frozen lake on a sunny day in a snowstorm: slippery ice, thin ice that cracks and breaks, evil gulls and sealions, the Icy Sword |
 | 4 | Gingerbread Village | sugar houses, icing roofs, gumdrops, candy-cane fences |
 | 5 | Blizzard Pass | a mountain gap in a whiteout: gusts push Bernie, low visibility |
 | 6 | Elf Workshop | toy factory: conveyor belts, rolling toys, steam pipes |
@@ -815,7 +819,7 @@ order of play (difficulty climbing):
 ### The Ember Caverns, the Fire Lantern, bats and worms (stage 2, 2026-12-09)
 
 `make stage STAGE=ember-caverns` plays it at once; from the map it opens when the Frozen Forest is cleared (past the finish pole of a
-forest level there is the scary brown mouth of the cave: scenery only, `draw_cave_mouth.c`). A cave level is the same generator with
+forest level there is the scary brown mouth of the cave: scenery only, `draw_cave_mouth.c`). **The end of a cave level is a big arched opening in the far wall behind the pole** (`draw_cave_exit.c`, 2026-12-10: "a little peek into the stage that's to come next"): through it you see Glimmer Lake's own sunny day (the lake's backdrop itself, clipped to the arch), flakes drifting in the light, snow drifted over the sill and fangs of rock round the top. A cave level is the same generator with
 `LevelParams.theme = LEVEL_THEME_CAVE` (`level_cave.c`): the same flat runs and pits, no terraces, trees, canes or snowmen, and a roof of
 `TILE_ROCK` (`CAVE_ROOF_ROWS`, unbreakable, never snowy) over all of it. **No snow in the cave or in the house**: `Player.snowless` (set
 each tick by `game_update`) means no snow cycle can start, so Shift throws no snowball there.
@@ -824,7 +828,7 @@ each tick by `game_update`) means no snow cycle can start, so Shift throws no sn
   `backdrop_cave.c`, `draw_tiles.c`).
 - **Lava** (`game_lava.c`, `draw_lava.c`, `fx_lava.c`, `sfx_lava.c`): every pit is a lake of moving hot lava (surface `LAVA_SURFACE_Y`) with mild
   semi-transparent smoke. It is drawn *in front of* Bernie, so he sinks into it; the fall is exactly a forest pit's (countdown, respawn on firm
-  ground, money kept, what was in his hand lost and put back where it was; **the Fire Lantern is put back on the nearest bank beside the pit he fell in**, `game_begin_lava_fall`, `LANTERN_PIT_REACH_COLS`, so it is easy to pick up again). **An airborne somersault knocks a bat out** like it does every other enemy (`game_bats.c`: the spinning body, and the box under his feet while he falls). He drops in from above the screen after the countdown, **through the roof**
+  ground, money kept, what was in his hand lost and put back where it was; **the Fire Lantern is put back on the nearest bank beside the pit he fell in**, `game_begin_lava_fall`, `ITEM_PIT_REACH_COLS`, so it is easy to pick up again). **An airborne somersault knocks a bat out** like it does every other enemy (`game_bats.c`: the spinning body, and the box under his feet while he falls). He drops in from above the screen after the countdown, **through the roof**
   (`Player.dropping_in`, `physics_move_dropping`: rock does not stop a body coming in from above, until he first lands). Splash of embers and `SOUND_LAVA_PLUNGE` on the fall, embers rising and
   a bubble now and then (`SOUND_LAVA_BUBBLE`) off a lake that is on screen.
   **There is way more of it** (cave pit weight 16..22 against the forest's 3..6, floors of only 4..10 columns between, and 5..8 of the wide fields), and a few **much wider lava fields**
@@ -855,6 +859,45 @@ each tick by `game_update`) means no snow cycle can start, so Shift throws no sn
 - **Worms in the floor** (`npc/burrower.c`, `game_burrowers.c`): spots on flat floor. Each time he walks into one's reach it rolls
   `BURROWER_AMBUSH_PERCENT` (10): on a hit the soil trembles, the upper body of a worm bursts out (`BURROWER_RISE_PX`), snaps at him (a shove) and
   goes back in; a blow while it is out makes it recoil. It is armed again once he has walked out of its reach.
+
+### Glimmer Lake, the Icy Sword, gulls and sealions (stage 3, 2026-12-09; revised 2026-12-10)
+
+`make stage STAGE=glimmer-lake` plays it at once; from the map it opens when Ember Caverns is cleared. A lake level is the same generator with
+`LevelParams.theme = LEVEL_THEME_LAKE` (`level_lake.c`): **100% of the ground is one flat frozen lake** (`TILE_ICE`, from the spawn to the plane, no steps, no blocks, no rocks standing on it),
+**no pits** (`TILE_THIN_ICE` and holes of water instead), no trees and no snowmen. A sunny day painted in **the Frozen Forest's own style** (2026-12-10, the user: "100% consistent design, no exceptions"):
+the same seven layers as the forest's night backdrop built from the same painters (`backdrop_parts.c`: sky, orb, clouds, mountains, mist, pine ridges) in a day palette, **the forest's real pine sprites**
+(`tree_paint`, with a little more snow) on both ridges, a few yetis walking far off (`backdrop_lake.c`), and **a snowstorm** (`Fx.storm`: `FLAKE_STORM_GAIN` = 6 times the calm flakes, `FLAKE_STORM_WIND` blown
+7 times harder; it builds up over about 2 s on a lake level, a calm sky elsewhere, `fx_set_storm`).
+
+- **Slippery ice** (`Player.on_ice`, `ICE_*` in `tuning.h`): the whole floor slides, and **very** much (2026-12-10, "make the ground even more slippery"): his run speeds up slowly (`ICE_GROUND_ACCEL` 45, about 2 s to full
+  speed), when he lets go he keeps sliding for a long way (`ICE_GROUND_FRICTION` 14: some 350 px from a full run), and turning round brakes him slowly too (`ICE_TURN_DECEL` 45).
+- **Floating stones and presents** (`world/level_floaters.c`): the only things in a lake level that are not flat ice; they hang over it in clusters and cover at most `LAKE_FLOATER_MAX_PERCENT` = 35% of the columns (about 30% in
+  practice). A cluster is a staircase of slabs, **always starting at the first tier and at most one tier (`LAKE_TIER_ROWS` = 2 tiles) above the slab beside it**, up to tier 4 (2026-12-10: "stones too high are fine, but there must be stones at lower
+  levels first so Bernie can go up"); tier 2 is a two-row "big rock" where a sealion may sleep; or a row hung overhead with a present or two to bump. Presents never sit at the ends of a slab. Not slippery.
+- **Thin ice** (`world/thin_ice.c`, `game_thin_ice.c`, `draw_thin_cracks.c`, `fx_thin_ice.c`, `sfx_ice.c`): **about half the ground** (`LAKE_THIN_SHARE_PERCENT` 50, measured 49-54%; "way more parts of the ground cracking, 50%", 2026-12-10) is cracking ice, in fields of 3-6 patches (`LAKE_THIN_PATCHES_*`) each `LAKE_THIN_PATCH_COLS` = 4 wide with `LAKE_THIN_RIB_COLS` = 2 columns of ice that holds between them, and a little plain ice between fields (`flat_min/max_cols`). Each patch **breaks `THIN_ICE_BREAK_SECONDS` = 5 s after the first
+  step** on it (his, or a sealion's); the ribs keep a broken field crossable (each hole is a jump he can make). Judgement call: a hole is never wider than a jump, so lingering costs him, crossing at once does not. **It is the very same ice as the rest** (no different colour): cracks spread out across it from the step, more and more of them, jagged and branching, with chips flying and a ringing "tik-krrk"
+  at each stage (`THIN_ICE_CRACK_STAGES` 6), until the tiles go and a hole opens to the water. A patch that breaks behind him is harmless; patches are jumpable.
+- **Water** (`game_water.c`, `draw_water.c`, `fx_water.c`): in a hole the water slops at `WATER_SURFACE_Y` with waves, foam and bobbing ice chunks, drawn *in front of* Bernie. Falling in is a pit fall exactly
+  (countdown, respawn on firm ground, money kept, what was in his hand put back, see "Items he loses").
+- **Gulls** (`npc/gull.c`, `game_gulls.c`, `draw_gulls.c`): evil seagulls redesigned 2026-12-10 at 1.5 times the size: white, a grey mantle, long slender crooked wings with black tips and a white mirror, a hooked yellow beak, a red scowling eye; they cruise at height, notice him (`GULL_NOTICE_RANGE`), stalk, dive at where he stands, peck
+  (a shove) and climb away. A punch, the boomerang or a fireball knocks one out of the screen for good.
+- **Sealions** (`npc/sealion.c`, `game_sealions.c`, `draw_sealions.c`, `fx_sealions.c`, `sfx_sealions.c`): redesigned 2026-12-10 ("WAY better") as a real sea lion: a sleek wet dark brown-grey coat with a gleam along the back, a long spindle of a body, a slender
+  neck held up in an arc, a small head with a long muzzle and a brow bump, a curled ear flap, long whiskers, broad paddle flippers, propped up on its front flippers when it charges; red-eyed and fanged. **Many sleep on the floating big rocks** (`SEALION_ROCK_PERCENT` 55, it was 40), snoring; they wake by the snowman's rules (`npc/wake.c`), roar and **charge**; a blow sets one back and stuns it for a moment,
+  but **it never goes away for good**. **Under 10% of the cracking patches one lurks** (`SEALION_AMBUSH_PERCENT` 10, it was 45 and then 20: "way too many sealions jumping out"; the rest of the cracking ice is plain, and sealions on the surface are fine): when he is over the patch the ice swells and creaks (`SEALION_WARN_TIME`),
+  a dark shape slides about under it, then it **breaks through in a burst of ice shards and spray** (`SEALION_EVENT_BURST`) and comes at him (the breach shoves him). One that falls in the water lurks again and comes up again after `SEALION_RETURN_TIME`.
+- **Penguins** (2026-12-10): the Frozen Forest's very own penguins walk the ice, at half the density there (`LAKE_PENGUIN_GAP_PERCENT` 200).
+- **The Icy Sword** (`items/icy_sword.c`, `game_icy_sword.c`, `sprite_icy_sword.c`, `draw_icy_plasma.c`): one lies on open ice 10-30% into each lake level. A blade of ice with a lit fuller, a swept crossguard, a wrapped
+  hilt and a glowing gem, wrapped in a faint blue glow, with only a few sparks of plasma playing round it. It is a cane that **never wears** (`ICY_SWORD_HITS`) and cannot be thrown; a swing still smashes presents, and
+  **what it hits freezes for `FREEZE_SECONDS` = 5 s**: penguins, worms, bats, gulls, sealions and the worms in the floor stand harmless where they are (a sealion in the air still falls) until it thaws; a blow breaks the ice at once.
+  **It is the creature itself that goes ice** (2026-12-10, "I don't want a giant ice cube round it"; `render/frost.c`): its own pixels turn light blue keeping their shading (deep blue outline, white where it was light), white snow settles on it, a glossy sheen runs across it in slanting streaks and a gleam
+  sweeps over it now and then, with a few twinkling glints and frost dust at its feet (`draw_frozen.c`); in the thaw the frost gives way pixel by pixel and drops of water run off. The penguins have frozen twin sprites in the atlas. `Carry` takes the sword to the next stage like the cane.
+- **The red biplane** (2026-12-10; `sprite_biplane.c`, `draw_biplane.c`): where the other stages have the goal pole, the lake ends at **a red biplane facing right**, a Stearman-style trainer (round radial engine in a red drum with a steel lip, a cream stripe along the fuselage, two open cockpits with a pilot in a helmet, goggles and a red-and-white scarf in the rear one, the upper wing forward of the lower on struts and a flying wire, a tall tail and tail wheel, two big wheels).
+  Reaching it ends the stage as the pole does (the tail is the goal line); its propeller turns slowly at idle and blurs, yellow-tipped, once the stage is won. Judgement call: the plane is only the goal, it does not fly off.
+- **Items he loses** (2026-12-10, the user's rule for EVERY item): what he held when he fell into a pit, the lava or the water (the Icy Sword, a candy cane with the wear it had, the Fire Lantern, the golden boomerang) is put back on **the nearest free floor to where he fell** (within `ITEM_PIT_REACH_COLS`, on ice too), not where it first appeared; with no floor in reach the lantern and boomerang go back where they were taken from, a cane at the level's start. This replaced "a worn cane is lost for good" in the forest.
+- **Music:** `Glimmer`, the fifth soundtrack (see "The soundtrack").
+
+Judgement calls (the user has not confirmed them): the storm is a dense, wind-slanted snowfall under a sunny sky; freezing works on every enemy; the Icy Sword is a cane variant; a sealion's ambush breach shoves him rather than
+killing him; no scenery for the way into the lake was drawn (the map is the only way: nothing marks the end of the cave).
 
 ### Gold coins and money
 
@@ -1145,6 +1188,12 @@ that is quiet until the first jump made that jump seem to have no sound.
 | A lake throws a blob of fire up | a hot, rising "fwoomp" with a crackle (`SOUND_LAVA_SPIT`) |
 | A bat wakes / dives / beats its wings / is knocked out | an eerie rising squeal / a shrill falling shriek / a soft leathery flutter / a sharp "eek" (`SOUND_BAT_WAKE`, `_SCREECH`, `_FLAP`, `_HIT`) |
 | A worm is struck / bursts out of the floor | a wet "splut" / dirt crunching apart with a rumble (`SOUND_WORM_HIT`, `SOUND_WORM_BURST`) |
+| A gull sees him / beats its wings / pecks / is struck | a harsh laughing "kee-ah-ah" / an airy "fwup" / a hard "tok" and a cut-off squawk / a high "eek" (`SOUND_GULL_SCREECH`, `_FLAP`, `_PECK`, `_HIT`) |
+| A sealion snores / roars as it wakes / takes a heavy step / is struck | a long wet rumbling breath / a huge hoarse bellow that breaks in the middle / a deep "thwump" / an angry honking grunt (`SOUND_SEALION_SNORE`, `_ROAR`, `_STEP`, `_HIT`) |
+| The ice bulges over a lurking sealion / it breaks through | a long, rising, groaning creak (`SOUND_SEALION_WARN`) / a thunderous crash with glassy shards and a wall of water (`SOUND_ICE_BREAKTHROUGH`) |
+| A new crack in the thin ice / the thin ice breaks / something goes into the water | a sharp ringing "tik-krrk" / a splintering crunch and a drop (`SOUND_ICE_CRACK`, `SOUND_ICE_BREAK`) / a heavy "sploosh" (`SOUND_WATER_SPLASH`) |
+| The Icy Sword freezes a foe / it thaws | a bright crystalline "ting" up into a crackle / a soft crumble and a trickle of drops (`SOUND_ICE_FREEZE`, `SOUND_ICE_THAW`) |
+| The Icy Sword is taken / swung | a deep ring and a rising frost shimmer (`SOUND_ICY_SWORD_PICKUP`) / a clean rising "shing" of ice with a frosty hiss, instead of the punch (`SOUND_ICY_SWORD_SWING`) |
 
 Sounds pan toward where they happen and fade once off screen; the breaking
 sounds and the punch vary slightly in pitch so a run of them is not mechanical.
@@ -1155,9 +1204,9 @@ A new kind of item only needs its "was there, now taken" line in
 
 ### The soundtrack
 
-**Four loops, one for each place** (2026-12-09; the mixer, `platform/audio.c`, renders all four on its thread, begun by the first `audio_set_music`, the track asked for first and then the rest, and `audio_set_music` brings the one asked for in over 0.1 s, `MUSIC_FADE_IN_SECONDS` (as the user chose) as the one before fades out under it over 0.3 s, `MUSIC_FADE_OUT_SECONDS` (2026-12-09: the cave music "took a few seconds to begin" with a 1.5 s crossfade, a bare opening bar and the cave rendered last); `main.c` asks: the menus and the
+**Five loops, one for each place** (2026-12-09; the mixer, `platform/audio.c`, renders all five on its thread, begun by the first `audio_set_music`, the track asked for first and then the rest, and `audio_set_music` brings the one asked for in over 0.1 s, `MUSIC_FADE_IN_SECONDS` (as the user chose) as the one before fades out under it over 0.3 s, `MUSIC_FADE_OUT_SECONDS` (2026-12-09: the cave music "took a few seconds to begin" with a 1.5 s crossfade, a bare opening bar and the cave rendered last); `main.c` asks: the menus and the
 forest (and the endless run) **Winter Magic**, the world map **Over the Snowfields**, anywhere in the house **Sunday Morning**, Ember
-Caverns **Beneath the Embers**; `music_track_for_game` picks by `Game.indoors` and the level's theme). Each is a whole number of bars
+Caverns **Beneath the Embers**, Glimmer Lake **Glimmer**; `music_track_for_game` picks by `Game.indoors` and the level's theme). Each is a whole number of bars
 of a whole number of samples, written circularly, so the seam is as inaudible as Winter Magic's (below). `music_kit.c` holds what they
 share (the bus, tones, noise and drum tones, the pad, the reverb, the master; `music.c` was moved onto it **byte-identically**: the
 same samples), each track its own file:
@@ -1173,9 +1222,12 @@ same samples), each track its own file:
   cycles in the loop; cold chords over it, a glass music box with a sparse four-note figure and its echoes, drops of water far off, a
   heartbeat that comes in for the second third, a rumble that swells like something turning over, a far metal clang, and a cluster
   of high ghostly voices on the three tensest chords.
+- **Glimmer** (`music_lake.c`): bright and sparkling, a clear blue day on the ice, D major, 16 bars of 4/4 at 112 BPM = 34.3 s: a glockenspiel
+  tune with a twinkling octave-up echo, harp-like broken chords rippling across the stereo field, a pizzicato bass, a pad on D, A, B minor and
+  G, a soft kick and shakers on the off-beats (the glide of the ice); it builds through the loop and comes back to D from A.
 - **Verified numerically, not by ear** (Claude cannot hear): the length, the level (about -20 dBFS RMS, peaks under full scale), the
   seam, determinism, and the pitch classes present and absent per key. Expect tweaks: gains and notes are named tables at the top of
-  each file. `make sounds` writes `soundtrack_map.wav`, `soundtrack_house.wav`, `soundtrack_cave.wav` (and the `_two_loops` ones).
+  each file. `make sounds` writes `soundtrack_map.wav`, `soundtrack_house.wav`, `soundtrack_cave.wav`, `soundtrack_lake.wav` (and the `_two_loops` ones).
 
 **Winter Magic** is one minute of looping music, composed and mixed in code
 (`music.c`, rendered once at start-up on its own thread in about a second, so the

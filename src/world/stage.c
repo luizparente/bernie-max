@@ -12,7 +12,7 @@
 static const Stage k_stages[] = {
     { "frozen-forest",       "FROZEN FOREST",       0.50f, false, LEVEL_THEME_FOREST },
     { "ember-caverns",       "EMBER CAVERNS",       0.50f, false, LEVEL_THEME_CAVE },
-    { "frozen-lake",         "FROZEN LAKE",         0.50f, true, LEVEL_THEME_FOREST },
+    { "glimmer-lake",        "GLIMMER LAKE",        0.50f, false, LEVEL_THEME_LAKE },
     { "gingerbread-village", "GINGERBREAD VILLAGE", 0.50f, true, LEVEL_THEME_FOREST },
     { "blizzard-pass",       "BLIZZARD PASS",       0.50f, true, LEVEL_THEME_FOREST },
     { "elf-workshop",        "ELF WORKSHOP",        0.50f, true, LEVEL_THEME_FOREST },

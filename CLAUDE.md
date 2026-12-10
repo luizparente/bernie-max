@@ -13,7 +13,7 @@ mechanic; this file is the working agreement. Skills for each repeatable task ar
 make                      build (build/bernie-max) then THE GATE: fails unless all unit tests pass and `make coverage`
                           is at 100% (~5 min)                make build/bernie-max   build only (inner loop, no gate)
 make run                  the same build + gate, then play
-make stage STAGE=<key>      build (no gate) and start in ONE stage, to test it: `house` (default: the whole house stitched together, from the playroom, world/housewalk.c) or a stage key from world/stage.c (`frozen-forest`, `ember-caverns`); i.e. --stage KEY. Every stage built from now on is tested like this
+make stage STAGE=<key>      build (no gate) and start in ONE stage, to test it: `house` (default: the whole house stitched together, from the playroom, world/housewalk.c) or a stage key from world/stage.c (`frozen-forest`, `ember-caverns`, `glimmer-lake`); i.e. --stage KEY. Every stage built from now on is tested like this
 make test                 unit tests, no display needed     make shots   headless screenshots -> build/shots/*.bmp
 make coverage             THE GATE: 100% of lines/functions (see "Code coverage"); instrumented build in build-cov/
 make sdltest              the real game played headless (tests/sdl/; the binary is build/sdltest/run-sdl-tests so it has its own save file); also part of make coverage
@@ -41,9 +41,9 @@ Tests are flat in `tests/test_<name>.c` (plus `alloc_fault.*`, the allocation-fa
 | `core` | `config.h`, `tuning.h`, `geometry.h`, `mathutil.h`, `rng`, `input`, `camera`, `view`, `json` | no |
 | `world` | `tilemap`, `physics`, `levels`, `tree`, `debris`; the generator `levelgen` + `level_*`; the rules between things `game` + `game_*`; stages and the world map as data: `stage`, `worlds`, `progress`, `savefile`; the house as data: `house` (the list of rooms) + `roompiece.h` + `livingroom` and `room_<name>` (one file each); what he takes to the next level: `carry` | no |
 | `player` | `player` + one `player_<ability>` per thing he does, `player_frames.h`, `projectile` | no |
-| `npc` | `penguin` (also the cave's worms: `species`), `snowman`, `bat`, `burrower`, `enemy_ramp` (the crowd thickening along a stage), `wake` (the snowmen's wake rules, shared by the bats) — anything that acts on its own | no |
-| `items` | `candycane`, `boomerang`, `coins`, `fire_lantern` + `fireball` (the Fire Lantern: the pickup and its one fireball) — anything picked up or collected | no |
-| `sound` | `synth` + `chip` + one `voice_<sound>` each; `sfx` + one `sfx_<thing>` each; the soundtracks: `music` (Winter Magic), `music_kit` (the shared bus/tones/pad/reverb/master), `music_tracks` (registry + which plays where), one `music_<place>` per further track; `dsp.h` — samples and decisions, no output | no |
+| `npc` | `penguin` (also the cave's worms: `species`), `snowman`, `bat`, `burrower`, `gull`, `sealion` (the lake's), `freeze` (the Icy Sword's ice clock every creature carries), `enemy_ramp` (the crowd thickening along a stage), `wake` (the snowmen's wake rules, shared by the bats) — anything that acts on its own | no |
+| `items` | `candycane`, `boomerang`, `coins`, `fire_lantern` + `fireball` (the Fire Lantern: the pickup and its one fireball), `icy_sword` (the lake's sword, a cane that never wears) — anything picked up or collected | no |
+| `sound` | `synth` + `chip` + one `voice_<sound>` each; `sfx` + one `sfx_<thing>` each; the soundtracks: `music` (Winter Magic), `music_kit` (the shared bus/tones/pad/reverb/master), `music_tracks` (registry + which plays where), one `music_<place>` per further track (map, house, cave, lake); `dsp.h` — samples and decisions, no output | no |
 | `ui` | `font`, `hud`, `menu`, `pause`, `title`, `worldmap` — menu/HUD/logo/map *logic and pixels*, no SDL calls | no |
 | `presentation` | `fx` + one `fx_<thing>` each, `bernie_anim`, `scarf`, `tilestyle.h` — read-only observers of the game | no |
 | `render` | `sprites` + one `sprite_<thing>` each; `render` + one `draw_<thing>` each; `render_menu` (+ shared `menu_style`), `render_worldmap` (+ `map_land`, `map_props`, `map_scenery`, `map_bernie`, `map_aurora`: the map's island, prop atlas, placements, mini Bernie and northern lights; the map's animated things are `draw_map_aurora/waves/marker/banner/caption/birds/sea_life/skaters/walkers/glints/comet/cloud_shadows/beacon/dust/tally`), `room_art` + `room_pen` + `room_colors.h` + one `room_<thing>` painter each (the living room) and `room_<name>_<thing>` each (the other rooms, table in `room_<name>_art.c`) + `draw_room` (the rooms), `backdrop`, `lighting`, `paint`, `text` | **yes** |
@@ -243,6 +243,7 @@ way (a room may be narrower than the screen, >= 256 px: it is centred, black bes
   sound, sprite, effect, draw call, ability, level part or rule is a new file plus one line in the registry
   that sequences it. See "One thing, one file".
 - Use **they/them** for any person whose pronouns are not stated.
+- **Every new stage ships with net new music, net new sounds for each enemy, and net new sounds for its item/weapon** (2026-12-09): see "A new stage always ships with its own music and its own sounds".
 
 ## Mistakes made before — do not repeat
 
@@ -297,8 +298,14 @@ has not confirmed. No recap of the request, no marketing language.
   (`Penguin.species`; each worm a random colour, mostly green: `npc/worm_colour.c`), **bats** in the roof (asleep only their ears show below the rock; wake by the
   snowmen's rules, `npc/wake.c`, but a late riser's timer is 5 s; struck = gone for good) and **worms that burst from the floor** (10% per visit). **Way more lava** (pit weight 16..22),
   including a few much wider fields crossed on **double** brick stones (`LAVA_STONE_COLS`) with gaps of two or more (`LAVA_GAP_FLOOR_COLS`), no presents (2026-12-09, the user: "blocks above it are doubles... the gap at least a double too"; `HAZARD_LAVA_FIELD`, `level_hazards.c`), and **the lakes throw fire up**
-  (`world/lava_spit.c`: arcs up and down, touching one shoves him; never two within `LAVA_SPIT_MIN_GAP` = 1 s; a lantern lost in the lava is put back on the bank beside the pit; an airborne somersault knocks a bat out; `LAVA_SPIT_*`). Past the forest's pole there is its mouth (scenery). **Money is always kept**: across stages and the map, and written to the save file's
+  (`world/lava_spit.c`: arcs up and down, touching one shoves him; never two within `LAVA_SPIT_MIN_GAP` = 1 s; a lantern lost in the lava and a boomerang lost in any pit are put back on the bank beside the pit; an airborne somersault knocks a bat out; `LAVA_SPIT_*`). Past the forest's pole there is its mouth (scenery). **Money is always kept**: across stages and the map, and written to the save file's
   `"money"` key whenever play is left (`main.c` `store_save`; the map shows the top-right counter).
+- **The third stage, `glimmer-lake`** (2026-12-09, the user: "the best stage yet"; revised 2026-12-10; README "Glimmer Lake"): a frozen lake on a sunny day in a snowstorm (`LEVEL_THEME_LAKE`,
+  `world/level_lake.c`). **100% of the ground is one flat frozen lake** that slides a great deal (`TILE_ICE`, `Player.on_ice`, `ICE_*`); **no rocks standing on it, only floating ones** (`world/level_floaters.c`: staircases that start at the first tier and climb one tier at a time, at most 35% of the level); **no pits**: **thin ice** (`TILE_THIN_ICE`, about half the ground in fields of 4-wide patches with 2-wide ribs that hold,
+  `world/thin_ice.c`) looks exactly like the rest, cracks (`render/draw_thin_cracks.c`) and breaks **5 s after the first step** into a hole to the water (`game_water.c`). Enemies: **evil gulls** (`npc/gull.c`), **sealions** (`npc/sealion.c`: on floating big rocks or ambushing under thin ice,
+  never go away for good) and the forest's **penguins**. **The Icy Sword** (`items/icy_sword.c`, a cane that never wears) **freezes what it hits for 5 s** (`npc/freeze.c`): the creature itself goes ice blue with snow and sheen (`render/frost.c`, `draw_frozen.c` for the glints), never a block round it. The stage ends at **a red biplane** (`sprite_biplane.c`, `draw_biplane.c`) instead of the pole. Art: **the forest's own painters and pine sprites in a day palette** (`backdrop_parts.c`, `backdrop_lake.c`), `Fx.storm`, music `Glimmer` (`music_lake.c`).
+  Judgement calls to confirm: the snowstorm is dense wind-slanted snow under a sunny sky; freezing works on every enemy; a breach shoves him rather than killing him; the plane is only the goal.
+- **Every item is put back where he fell** (2026-12-10, the user: "the rule for EVERY item in this game"): what he held when he fell (Icy Sword, worn cane, lantern, boomerang) stands again on the nearest free floor to where he fell (`game_fall.c`), not where it first appeared. A new item he can hold must follow it (and be in `Carry`).
 - **Stage identifiers and testing a stage** (2026-12-08, the user): every stage has a key (`world/stage.c`: `frozen-forest`, ...; the
   stage's own naming convention for every level to come) and `make stage STAGE=<key>` (`--stage KEY`) plays just that stage at once, no
   menu, no map; `STAGE=house` is the whole house. A new stage is therefore testable the day it is built. Rooms have no ids to start alone.
@@ -338,10 +345,19 @@ has not confirmed. No recap of the request, no marketing language.
 - **Twice the enemies, snowmen excepted** (2026-12-09, the user): the gaps between penguins/worms, bats and floor worms were halved (`PENGUIN_GAP_*`,
   `BAT_GAP_*`, `BURROWER_GAP_*` in `tuning.h`) and their pools doubled; snowmen unchanged.
 - **Music is per place** (2026-12-09): `MusicTrack` = WINTER (menus, forest, endless run), MAP, HOUSE (calm, **major key only**: the user
-  said nothing sad or melancholic), CAVE (mysterious, a tad scary). `main.c` asks with `audio_set_music` (the menus, the map) and per tick by
+  said nothing sad or melancholic), CAVE (mysterious, a tad scary), LAKE (bright and sparkling, D major). `main.c` asks with `audio_set_music` (the menus, the map) and per tick by
   `music_track_for_game`; `platform/audio.c` brings the new one in over 0.1 s as the old fades out under it over 0.3 s (the user disliked long fades, and found the
   cave music slow to begin: so the thread renders the track asked for first, and every loop opens at full presence, tested). A new track = `music_<place>.[ch]` on `music_kit` + a row in `music_tracks.c` + its
   tests (`test_music_tracks.c`: length, level, seam, determinism, key) — never a pad/reverb copy; extend the kit.
+
+## A new stage always ships with its own music and its own sounds (the user's standing rule, 2026-12-09)
+
+Part of the standard procedure for **every** new stage, ticked in the plan and named in the report (the user checked after Glimmer Lake and had to remind: "I hope you didnt forget"):
+
+1. **Net new background music**: a new `music_<place>.[ch]` track on the shared `music_kit` + a row in `music_tracks.c` + `music_track_for_game` + `tools/render_sounds.c` stem + tests (`test_music_tracks.c`: length, level, seam, key). Never reuse another place's track.
+2. **Net new sound effects for each enemy** (and hazard): every verb of every new creature gets its own `voice_<creature>_<verb>.c` (notice/wake, move/flap/step, attack, hurt, roar...), observed in an `sfx_<creature>.c`; never borrow another creature's sound.
+3. **Net new sound effects for the new item/weapon**: its own pickup chime, its own swing/use sound, and the sound of what it does to a foe; not the generic pickup or punch.
+Audit every event bit of every new creature, item and hazard against `sfx_*` in the same change.
 
 ## Memory and docs
 

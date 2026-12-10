@@ -799,6 +799,8 @@ static BotRun bot_play_theme(uint32_t seed, float difficulty, LevelTheme theme)
     bats_clear(&game.bats);                 /* (nor bats, nor worms that burst from the floor) */
     burrowers_clear(&game.burrowers);
     game.lava_spits.percent = 0;            /* ...nor the fire the lakes throw: he does not dodge, he proves the way across */
+    gulls_clear(&game.gulls);               /* (nor the lake's gulls and sealions) */
+    sealions_clear(&game.sealions);
 
     Input input = { 0, 0, 0 };
     float best_x = 0.0f;
@@ -845,6 +847,22 @@ static void test_a_simple_bot_finishes_every_cave_level(void)
             if (!run.completed) {
                 fprintf(stderr, "  cave bot, seed %u, difficulty %.1f: %s after %d ticks\n",
                         (unsigned)i * 6007u, (double)difficulties[d], run.why, run.ticks);
+            }
+            CHECK(run.completed);
+        }
+    }
+}
+
+/* The lake: slippery ice and thin patches (that break behind him, five seconds after he steps on them, so he is long gone), no pits. */
+static void test_a_simple_bot_finishes_every_lake_level(void)
+{
+    const float difficulties[] = { 0.0f, 0.5f, 1.0f };
+    for (size_t d = 0; d < sizeof difficulties / sizeof difficulties[0]; d++) {
+        for (int i = 1; i <= 8; i++) {
+            const BotRun run = bot_play_theme((uint32_t)i * 7001u, difficulties[d], LEVEL_THEME_LAKE);
+            if (!run.completed) {
+                fprintf(stderr, "  lake bot, seed %u, difficulty %.1f: %s after %d ticks\n",
+                        (unsigned)i * 7001u, (double)difficulties[d], run.why, run.ticks);
             }
             CHECK(run.completed);
         }
@@ -919,6 +937,7 @@ void test_levelgen(void)
     test_scenery_stays_on_the_path_and_off_the_ladders();
     test_a_simple_bot_finishes_every_level();
     test_a_simple_bot_finishes_every_cave_level();
+    test_a_simple_bot_finishes_every_lake_level();
     test_a_terrace_cannot_be_forced_where_there_is_no_ground_to_build_on();
     test_with_no_hazard_wanted_the_level_is_flat_and_still_ends();
 }
