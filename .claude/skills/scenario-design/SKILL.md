@@ -119,3 +119,11 @@ does not dodge). A tile-free hazard still needs the bot test: it brakes in the a
   40 seeds after any change (about 68 forest-penguins/worms, 79 bats, 85 floor worms, 25 snowmen) and size the pools (`MAX_PENGUINS` 128, `MAX_BATS` 128, `MAX_BURROWERS` 160) above the
   maximum seen; a pool that fills silently truncates the thick end of the level.
 - Placers that look for `TILE_GROUND` run before the roof; two enemy kinds never share a column.
+
+## Lessons from Glimmer Lake's generator (2026-12-10)
+
+- **Read the surface rule literally**: "100% of the ground is one flat frozen lake, no rocks standing on it, only floating ones, about 35% of the level at most" means a flat ground with *no* steps, floaters in their own file and a hard cap tested; the first pass kept terraces and a mixed ground and was rejected.
+- **A tile that changes state keeps its colour**: thin ice looks identical to ice; only its crack animation differs (the first pass recoloured it).
+- **Reachability is asserted, not hoped for**: floating stairs start at the first tier and climb one tier at a time; assert every floater is reachable from a lower reachable one.
+- **Percentages are measured** (`first-try-quality` F): "50% cracks" came out 49-54% over the seeds and that is what the report said; sealion shares are per patch/per rock, each with its own knob and a pool cap above the thickest seed.
+- **A level's end shows what is next** (the cave's arched opening onto the lake's sunny day, the forest's cave mouth): scenery only, theme-gated.

@@ -66,3 +66,12 @@ After the change: rebuild, update the test that encoded the old number, README/m
 12. **"Double / half the enemies"** halves the gap or doubles the count of exactly the named kinds ("except snowmen"), then **measure the real count over many seeds** and quote it; resize any pool that the new count can fill.
 13. **A new rule on top of a just-approved number** ("the number is good now, but add a ramp") starts from that number: the base stays exactly as it was and the new rule is a multiplier with its own knob (`ENEMY_END_GAIN`).
 14. **"Keep X when you rebuild"** means a build or a clean must never remove it, and a test must never share it. Fix the cause (a separate test folder, a clean that keeps the file), and re-create it from the user's words if it was lost.
+
+## More rules from 2026-12-10 (the lake)
+
+15. **"Same as before" is a frozen list.** A fix or redesign changes only the named aspect: size, hitbox, counts, speed, sounds and approved knobs are written down first and compared after (`first-try-quality` E). The gull's redesign came out too big.
+16. **A percentage names its base.** "50% of the ground", "20% of it with a sealion", "down to 10%": state what it is a percentage of, change only the named knob, **measure the realised figure over 40 seeds** and quote it. "In addition" is a second independent knob.
+17. **A rule given for one item is for every item** ("the rule for EVERY item in this game"): grep the siblings and fix them all in the same change (`first-try-quality` D).
+18. **Cut-off art** ("cut off around all edges", "the top of the seagulls is getting cut") is never fixed by looking at one pose: size the box from the worst pose of *every* state and add the border test (`first-try-quality` C), then look at the strip.
+19. **Messages that arrive mid-work are part of the request**; tick each in the report by number.
+20. **"Higher / lower / more" on generated things must stay playable**: stones may go higher only if lower ones lead up to them (reachability assert); more sealions needs a bigger pool and a measured count.

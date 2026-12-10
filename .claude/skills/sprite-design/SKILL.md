@@ -7,7 +7,7 @@ description: Create or revise a sprite, prop, tile, terrain piece or scenery ele
 
 **One style across stages (2026-12-10):** reuse the forest's sprites/painters (`tree_paint`, the cloud and mountain painters) for anything that exists there; a new thing is judged beside the forest's penguin and tiles. A state change (frozen, cracked) recolours/draws on the thing itself, never a box round it (`render/frost.c`). See `art-style-consistency`.
 
-Everything is drawn in code; no image files exist. Read `art-style-consistency` first.
+Everything is drawn in code; no image files exist. Read `art-style-consistency` first, and run `first-try-quality` gate B (references -> draw -> game scale -> side-by-side -> two critique rounds) and gate C (the box covers every pixel of every state: a border test) before showing anything. When the user attaches reference images (the red biplane: six pictures, "the best one despite the angle"), write one line per image on what it is good for, and fix its flaws (angle, colour) in your version; do not copy the angle.
 
 ## Two ways to author a sprite (each thing in its own `src/render/sprite_<thing>.c`; `sprite_art.c` holds the palette, `Bitmap`, `SpriteDef`)
 
@@ -48,6 +48,10 @@ Sprites are packed into one atlas at start-up, with ids in the `SpriteId` enum (
 - Rewarded: rich but readable detail (tone ramps, bounce light, highlights, rim light, small stitches, buckles), characters with personality, snow on everything wintry.
 - Punished: "awful" back-view arms; thin "skeleton" legs; "T-rex" arms; too small items; flat, unlit, single-tone shapes.
 - "Way better design" / "wow x1000" means a full redo with more tones, volume and detail, not a tweak.
+
+## Edges and boxes
+
+A sprite or painter writes only inside its box. The box is the farthest pixel of the **worst state** (a wing straight up, a splash, a glow, the outline, a tilt) + 2 px, as a named constant. Test: render every state/pose/facing into a larger canvas; the box's outer rows and columns must stay empty. Three cut-off reports in one afternoon (sealion breach, sealion wake, gull) came from skipping this.
 
 ## Where it goes
 

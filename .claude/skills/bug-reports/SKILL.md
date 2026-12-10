@@ -85,3 +85,17 @@ test in the matching `tests/test_<module file>.c`.
 | Two worms on the same spot | placers did not share spacing across the worm and burrower streams; minimum spacing, tested over many seeds |
 | Cave music slow to begin | render order (cave last), a 1.5 s crossfade and a bare first bar; measured, fixed three ways, tested (`test_every_loop_starts_at_once`) |
 | The player's save file vanished on rebuild | the SDL test binary sat next to the game and shared its `.bernie-max.json`; it now runs from `build/sdltest/`, and `make clean` keeps the save |
+
+## Reports from 2026-12-08 .. 2026-12-10 (house, lake)
+
+| Report | Cause / outcome | Check to run next time |
+| --- | --- | --- |
+| Cannot walk past the stairs; falls through a step; handrails stay in front when he is under the stairs; jumping in front of the stairs must do nothing | one route of the stairs "plane" tested at a time | the full position x action x mode matrix (`pc-npc-movement`, `first-try-quality` J) |
+| The first border touch of a room sometimes does not transition (worse when keys were pressed before the fade ended) | held keys were swallowed by a post-fade release guard | test holding the key *before* and *through* the fade; the guard only when arriving on the side he left by |
+| Sealion breach/wake and the gull's top cut off at the box edge | painter box smaller than the worst pose's reach | border test over every state x phase x facing (`first-try-quality` C) |
+| Seagull "way too big" after its redesign | scale changed with the redesign | frozen list (`first-try-quality` E) |
+| Stones too high to reach | generator placed tiers without a reachable lower tier | assert every floating thing reachable (`first-try-quality` G) |
+| Wide-lava singles, 1-column gaps, presents cutting gaps | a range rule not enforced on every instance | named constant + test on every length x gap |
+| Sealions/thin patches: pools filled | raised percentages without raising `MAX_*` | assert the thickest seed stays below the cap |
+| Item came back at its first spot instead of where he fell | the rule was written for one item | one rule for every item, table test (`first-try-quality` D) |
+| Kitchen: head bumps on the counter when jumping | the counter was solid instead of a one-way tile | scenery vs solid vs one-way chosen per piece (`interior-design`) |

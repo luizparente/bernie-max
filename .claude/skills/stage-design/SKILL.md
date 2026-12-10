@@ -7,6 +7,31 @@ description: Build a whole new playable stage of Bernie Max (the fourth stage on
 
 # Stage design (level creation, end to end)
 
+**Read `first-try-quality` first.** Glimmer Lake needed a second round of eight fixes because its first pass skipped gates A-L there (a second art style, creatures
+redrawn, sprites cut off, ground read wrongly, stones unreachable, items not generalised). Its gates are part of this skill's definition of done.
+
+## Standing class rules (each was stated by the user for one thing and means *all*; a new stage, creature or item is reviewed against every line before the report)
+
+| Rule (date) | Applies to |
+| --- | --- |
+| Money is always kept: across stages, the map, sessions, falls (2026-12-09) | every stage, every hazard, every transition; the map shows the counter |
+| **Every item** he holds is put back on the nearest free floor to where he fell or died (2026-12-10) | cane, boomerang, Fire Lantern, Icy Sword, any future item; add it to `Carry` and `game_fall.c` |
+| Net new music, net new sounds per enemy verb, net new sounds for the item (2026-12-09) | every stage |
+| No snow thrown in the house or the cave: `Player.snowless` (2026-12-09) | every indoor or non-snow place |
+| Every striker handles every creature: fist, boomerang, fireball, sword, airborne somersault (2026-12-09) | every creature, every weapon |
+| A struck creature stays gone until its own comeback rule; none placed on another (2026-12-09) | every placer |
+| A fixed random roll at spawn (colour, size, wake delay) is rolled in the `*_add` function (2026-12-07) | every creature |
+| 100% the forest's art style (painters, outline, tones, eye language); only palette, weather and content change (2026-12-10) | every backdrop, tile, creature, effect |
+| A state of a creature is drawn on the creature itself, never a box round it (2026-12-10) | frozen, burning, hurt, any new status |
+| Hazards keep a window to cross; breakables are never the only way; gaps >= 2 columns, stones >= 2 wide (2026-12-09) | every generated hazard |
+| Every placed platform is reachable from a lower one (2026-12-10) | floating stones, stairs of stones |
+| Enemy density ramps +50% along a stage and restarts each level, snowmen excepted (2026-12-09) | every new placer calls `enemy_ramp_gap` |
+| Every stage has a key and `make stage STAGE=<key>`, ids never change (2026-12-08) | every stage |
+| One transition (the dithered fade) for every change of place (2026-12-08) | every link |
+| A picture box covers the farthest pixel of every pose (2026-12-10) | every painter of a creature: see `first-try-quality` gate C |
+
+**Art gate before the report**: the style match sheet (forest asset next to each new asset) and the pose sheet of every creature at game scale, looked at and criticised twice (`first-try-quality` gates A, B).
+
 Ember Caverns (2026-12-09) was the first stage built this way; this is what it taught. `scenario-design` explains the generator and the
 scenery rules, `character-design`, `items-and-weapons`, `music-track`, `sound-fx` and `visual-effects` cover the parts. **This skill is the order of
 work and the list of things that were forgotten or refused the first time.** Read it before the first line of a new stage, and read the
@@ -72,6 +97,13 @@ A stage is judged on whether it plays and looks like a different place.
 | "the music for the caverns take a few seconds to begin" | Measure the time to the first note: render order, fade length, and a bare first bar all count. |
 | "the map can still be much improved... WOW x1000" | Go bold, but **say which additions the user did not name** (the stars tally was one) and keep each in its own file so it can go. |
 | "number of enemies is good now" then "starts as is, +50% at the end, linear... DOES NOT continue to increase... counter resets" | Restate the rule with its edge cases (start, end, next level, snowmen) in the plan; prove each edge with a test (`test_enemy_ramp.c`). |
+| lake: stones "too high... stones at lower levels first so Bernie can go up" | A stone is placed only if a lower reachable one is within his jump; assert reachability of every floating thing, not only that the bot finishes (`first-try-quality` G). |
+| lake: "50% of the ground must crack, AND IN ADDITION 20% with a sealion", then "down to 10%" | Name what each percentage is *of*, measure it over 40 seeds x 3 difficulties and quote it; a correction changes only the named knob (`SEALION_AMBUSH_PERCENT`). Raise pools (`MAX_*`) with it. |
+| lake: sealion breach and wake "cut off around all edges", then the gull's top | Box >= farthest pixel of every pose + 2 px, plus a border test over every state x phase x facing (`first-try-quality` C). |
+| lake: "the seagull is way too big, same size as before" | A redesign freezes size, hitbox, counts and sounds unless named (`first-try-quality` E). |
+| lake: the whole look "sucks", ice cube round frozen foes, new clouds/pines | Reuse the forest painters, show the match sheet, a frozen creature is the creature itself turned blue (`art-style-consistency`). |
+| "the rule for EVERY item": lantern, then boomerang, then sword respawn where he fell | A rule stated for one item is a class rule: grep every sibling, one test each, add to the class-rules table above (`first-try-quality` D). |
+| "I hope you didn't forget: music, enemy sounds, item sounds" | Section 0's audio checklist is ticked in the plan, by SOUND_* id, before the first line of code. |
 | the player's JSON save vanished on rebuild ("keep the JSON file when you rebuild") | The save lives beside the executable: tests must never share it (the SDL test has its own folder), `make clean` keeps it. Never delete it; if it is lost, recreate it as the user states. |
 
 ## 2b. What Glimmer Lake (stage 3, 2026-12-09) added to the method
@@ -95,6 +127,12 @@ A stage is judged on whether it plays and looks like a different place.
 - A level is the same length (`LEVEL_LENGTH_COLS`) but a **different feel**: pit weight, floor between hazards, enemy density in `level_params_for_theme`.
 - Enemy and hazard counts per level over 40 seeds (average, max) are in the report, so the user can judge density without playing.
 - `make stage STAGE=<key>` starts without a crash under `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 4`.
+
+- Every floating stone/stair/platform is reachable from a lower reachable one (assert it over all seeds, not only that the bot finishes).
+- Every percentage in the brief is **measured** and quoted (what it is of, 40 seeds x 3 difficulties), and pools are not full at the thickest seed.
+- Every creature painter has a border test (nothing painted on the box edge in any state/pose/facing) and its frame strip was looked at.
+- The style match sheet and the creature pose sheets were made, looked at and criticised twice; the report names the one or two weakest pieces.
+- Messages the user typed while you worked are in the ledger and ticked.
 
 ## 4. What Claude cannot verify here (say so every time)
 

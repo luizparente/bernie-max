@@ -14,6 +14,7 @@ The user, after Glimmer Lake's first backdrop, pines, clouds, creatures and ice 
 - **Reuse the painters, not just the colours**: a new backdrop is the forest's layers built by the shared parts (`backdrop_parts.c`) with a new palette; pines are the forest's real tree sprites (`tree_paint`) with more snow; clouds, mountains, mist, orb come from the same functions. If a part is hard-coded to the night forest, **extract it first** (a pure move, forest shots byte-identical), then reuse it.
 - **A creature is judged next to the Frozen Forest's penguin and the approved bat**: the same outline weight and darkness, the same 3-4 tone shading with a lit top, the same eye language (red eyes, a scowling brow), a readable silhouette at game scale. Before showing it, put it in a shot beside those and look.
 - **Tiles that change state keep their colour** (thin ice is the same ice, only cracked; a frozen creature is its own pixels turned blue, not a box round it).
+- **Make the match sheet** (`first-try-quality` gate A): one shot with each forest asset beside its new counterpart (tree, cloud, mountain, ground, creature, snow, goal), and criticise it before the report. The lake's first pass shipped without one and every part of it was refused.
 - In the plan and the report, say which forest asset each new asset was matched against. Never invent a second way to draw a thing that already has one.
 
 ## Hard pixel rules

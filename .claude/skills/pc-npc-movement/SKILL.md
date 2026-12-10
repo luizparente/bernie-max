@@ -30,6 +30,7 @@ overlaps his rows also block sideways like a wall: from step k he cannot walk in
 walking left drops him down a step. On the floor the flag is off: he walks under the whole staircase and floor jumps pass through the tiles (a jump from the floor
 under steps 1-3, or forward over them, lands on a step: "jump at the entrance to climb"). The banisters (`ROOM_FRONT`) are over him exactly while `on_steps`
 (`fx_front_layer.c`). Test every cell: floor / each step / gallery x walking, jumping, hopping with the key held, ducking, walking off either end.
+**This is the method for any new mode that changes how he moves** (stairs, ladders, one-way tiles, ice, a door): before showing it, write the matrix *position x action x mode flag x direction* and one bot test per cell, **both routes of a fork** (past the stairs and up them), and the layering (banisters) per cell. The stairs shipped with one route working and cost five user reports (could not pass, fell through a step, handrails over him underneath, jumping in front of the stairs...). Holding a key through a transition (a fade, a mount, a landing) is part of every cell: the first border touch of a room did not always trigger because a key was already down when the fade started; a bounce-back guard exists only for arrivals on the side he left by (`first-try-quality` J).
 
 ## Player (`include/player/player.h`; `src/player/player.c` sequences one `player_<ability>.c` per thing he does)
 

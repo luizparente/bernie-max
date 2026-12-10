@@ -43,6 +43,15 @@ Then `Read` the PNG. Use the scratchpad directory given in the environment, full
   list them (`ls build/shots | cut -c1-2 | sort | uniq -c`) and pick an unused number so no shot is overwritten.
 - Put the scene in a function (`shoot_<thing>`, e.g. `shoot_penguin_scenes`), call it from `main`, and keep it deterministic.
 
+## Looking is a loop, not a glance (2026-12-10)
+
+The first look after a build usually finds something; the user's refusals (a wolf-like sealion, blob gulls, an ice-cube box, ragged curtains, a visible sink basin, cut-off sprites) were all visible in a zoom. So:
+1. **Sheet of states**: one image with every pose/state of the thing at game scale (1x) *and* 3x, next to the approved neighbour and (for a stage) the Frozen Forest's counterpart (`first-try-quality` A, B).
+2. **List three defects you can see**, fix, re-render the *same* sheet, compare. Two rounds minimum, three for "wow".
+3. **Border check**: after rendering a creature's every state, assert programmatically that no painted pixel touches its box edge (PIL on a canvas bigger than the box, or a unit test); a strip of the whole breach/wake/dive arc.
+4. **Both widths** (256 and 1920) for anything near the screen edge or the map.
+5. In the report name the shot numbers you looked at and the **weakest** thing you saw.
+
 ## What to report
 
 State exactly which shots you looked at and what you saw (and what you could not see: motion in real time, sounds, feel).

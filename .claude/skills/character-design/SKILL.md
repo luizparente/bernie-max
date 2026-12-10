@@ -7,6 +7,8 @@ description: Design or redesign a character: Bernie Max (the player), evil pengu
 
 **One style across stages (2026-12-10):** every creature is judged at game scale beside the Frozen Forest's penguin and the approved bat (same outline, tones, red scowling eyes). Real animals are drawn from their real silhouette (a sea lion propped on stiff front flippers with a long neck, a gull with long crooked wings), not a generic furry blob; the first Glimmer Lake sealion read as a wolf and the gulls as blobs. A frozen creature turns ice blue itself (`render/frost.c`). See `art-style-consistency`.
 
+**Before any creature is shown: `first-try-quality` gate B (references and five defining features, two self-critique rounds at game scale beside the approved neighbours), gate C (the picture box covers the farthest pixel of every pose: border test) and gate E (a redesign keeps size, hitbox, counts and sounds unless named).** The Glimmer Lake sealion and gull each came back for a full redesign, then for being cut off at the box edge, then (gull) for being too big: all three were checkable before the user saw them.
+
 ## Bernie Max (player) — the canon
 
 - Resembles Alex Kidd: **white skin, brown hair, brown eyes**. Green knit shirt (slightly darker green than first tried, with
@@ -89,6 +91,14 @@ New code is covered 100% in the same change, and `make coverage` must pass (see 
 - **A banished enemy stays banished** until its own comeback rule runs (a worm knocked off-screen came back stunned where it was hit: the state must be tested after the screen edge).
 - Every new creature is handled by **every striker**: fist, boomerang, fireball, airborne somersault (the user asked for the bats to take the somersault "like every other enemy").
 - Wake rules are shared (`npc/wake.c`, the snowmen's), with the numbers the user states (the bat's late timer 5 s, not 10 s).
+
+## Lessons from Glimmer Lake's creatures (2026-12-10)
+
+- **Reference first**: write the animal's five defining features (see `first-try-quality` B) and check each shows at game scale. The first sealion lacked the long raised neck and stiff propped flippers and read as a wolf; the first gulls were blobs without long crooked wings.
+- **A big creature built per pixel from a pose struct needs its extent computed**: `*_REACH` = farthest pixel of the worst pose (wing up, breach arc, head thrown back) + outline + 2 px; the sealion's breach and wake and the gull's top were cut off because the box was smaller. A border test guards it for ever.
+- **A status is the creature turned**: frozen = its own pixels light blue, white snow, a sheen and glints (`render/frost.c`); the first version was a giant ice square and was refused ("I want the enemy itself to go frozen").
+- **Redesign does not resize**: the gull came out larger and the user asked for "the same size as before". Freeze `*_SCALE`, hitbox and counts; show the numbers before/after.
+- **Density is a knob per placement** (`SEALION_ROCK_PERCENT`, `SEALION_AMBUSH_PERCENT`): the user adjusts them by saying "down to 10%" or "a few more on platforms": measure the per-level count over 40 seeds and keep the pool above it.
 
 ## Standing rule: a new creature has its own sounds (2026-12-09)
 

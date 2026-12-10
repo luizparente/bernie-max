@@ -55,3 +55,11 @@ judgement calls to confirm; nothing about process.
 - At the end of a session the user asks for a **recap and a skills audit**: list what was done by the user's own requests (in order), find the skills that say something now untrue (grep the old
   names: Fire Ring, single stones, presents in fields, first-play house), update them, and add a skill only for a repeatable job (`stage-design`). Update the CLAUDE.md skills index and the
   "Mistakes made before" table with one line per lesson.
+
+## The skills audit after a session (the user asks for it: "recap... check if skills need updating", 2026-12-08, 2026-12-10, 2026-12-10)
+
+1. List the user's messages **including the ones typed mid-turn** (the transcript's queued messages) and group them by *class of defect*, not by topic.
+2. For each class ask: which gate would have caught it before the user saw it? Put the gate in `first-try-quality` (cross-cutting) and the specific rule in the owning skill; add one line to CLAUDE.md "Mistakes made before".
+3. A user-stated rule for one thing becomes a class rule (`first-try-quality` D): record it in `stage-design` "Standing class rules" and CLAUDE.md.
+4. Grep the skills for statements that are now untrue (old names, superseded rules) and replace them.
+5. Save a `feedback-*` memory for any new working preference, with **Why** and **How to apply**.

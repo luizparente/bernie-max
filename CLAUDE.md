@@ -243,6 +243,10 @@ way (a room may be narrower than the screen, >= 256 px: it is centred, black bes
   sound, sprite, effect, draw call, ability, level part or rule is a new file plus one line in the registry
   that sequences it. See "One thing, one file".
 - Use **they/them** for any person whose pronouns are not stated.
+- **They want fewer feedback rounds** (2026-12-10: "I would love to give you less feedback if you got things right the first time"). Every request runs the gates of the `first-try-quality` skill *before* the report: a numbered requirements ledger that includes messages typed mid-turn, a self-critique loop (two rounds, three for "wow") at game scale beside the approved neighbours for any art, a border test so nothing is cut off, class rules applied to every sibling, a frozen list of what must not change, measured percentages, reachability, compact scenes, a state matrix for traversal, a loose-ends sweep.
+- **A rule they state for one thing is for the whole class** ("the rule for EVERY item"): grep the siblings, fix all, record it in `stage-design` "Standing class rules".
+- **A redesign changes only what was named**: size, hitbox, counts and sounds stay (the gull came back "too big").
+- **Honest weakest-piece reporting beats "looks great"**: say which one or two things you are least sure of.
 - **Every new stage ships with net new music, net new sounds for each enemy, and net new sounds for its item/weapon** (2026-12-09): see "A new stage always ships with its own music and its own sounds".
 
 ## Mistakes made before — do not repeat
@@ -274,6 +278,12 @@ way (a room may be narrower than the screen, >= 256 px: it is centred, black bes
 | Snake "revamp" replaced the caterpillar concept; bats looked like "a vampire head" (2026-12-09) | A revamp keeps the old concept and improves it; judge a creature at game scale in every state against the approved bat before showing it (`character-design`) |
 | Lava stones were singles with presents in the gaps, leaving 1-column gaps (2026-12-09) | A range rule ("at least a double") is a named constant, clamped and tested on every generated instance; no breakable thing is the only way across (`stage-design`) |
 | A request "keep the number, add a ramp" must not change the base; "resets every level" was easy to misread (2026-12-09) | Restate edges (start, end, next level, exclusions) in the plan and prove each with a test (`test_enemy_ramp.c`) |
+| Glimmer Lake's first pass was a second art style (own pines, clouds, backdrop, ice box round frozen foes), the sealion read as a wolf, gulls as blobs; eight fixes in one message (2026-12-10) | `first-try-quality` gates A and B: style match sheet beside the forest asset, references and five defining features, two critique rounds at game scale before showing; a state is the creature itself turned |
+| Sealion breach, sealion wake and the gull's top were cut off at the box edge, three reports in an afternoon (2026-12-10) | The box covers the farthest pixel of the worst pose + 2 px (`*_REACH`) and a border test renders every state x phase x facing (`first-try-quality` C) |
+| "Respawn where he fell" was asked for the lantern, then the boomerang, then the sword; the gull's redesign made it bigger (2026-12-10) | A rule stated for one thing is a class rule (gate D); a redesign has a frozen list (gate E) |
+| Ground cracking/sealion percentages read one way, floating stones too high to climb (2026-12-10) | Name the base of every percentage and measure it over 40 seeds; assert every platform reachable from a lower one (gates F, G) |
+| House rooms too wide and empty ("bring everything closer" x4), invented pieces (radiator cover, piano, second door), ragged curtains, a visible sink; stairs shipped with one route working; the first border touch sometimes did not transition (2026-12-08) | Compactness numbers, piece -> photo evidence, and the traversal matrix with held keys (gates H, I, J; `interior-design`, `pc-npc-movement`) |
+| Messages the user typed while work was running (fixes, "a few more sealions", "the map, go nuts") were easy to miss; sub-agents left running; seven parallel agents hit the usage limit (2026-12-08..10) | The ledger includes queued messages (gate K); stop everything you started (gate L); 2-3 agents per wave, tail logs (`agent-sandboxes`) |
 | User could not commit: stale `.git/index.lock`; `build/` was tracked | `build/` is in `.gitignore`. Check no git process runs before removing a lock. |
 
 ## Things Claude cannot do here — be honest about them
@@ -392,4 +402,5 @@ index `MEMORY.md`. Record the user's *decisions and corrections* (with dates), n
 | `verify-visuals` | the screenshot workflow for judging art and motion |
 | `docs-and-memory` | README, memory files, commit policy |
 | `interior-design` | rooms of the house: photos -> flat scenes, scale, tidying, pieces, narrow rooms, front layer, one-way platforms, linking rooms (`--stage house`), the door out to a stage and the one transition |
+| `first-try-quality` | **read first for any non-trivial request and again before the report**: the gates that turn the user's past rejections into checks (ledger, design loop, style match, bounds, class rules, frozen list, measured percentages, reachability, compactness, traversal matrix, sweep) |
 | `agent-sandboxes` | delegating to parallel sub-agents: sandbox copies, briefs, merging by explicit file list, what to verify |

@@ -5,6 +5,8 @@ description: The standard loop for ANY new Bernie Max feature or change, from re
 
 # Feature workflow
 
+**Before step 1 and again before step 7, apply `first-try-quality`** (the requirements ledger with every queued message, the design loop for any art, bounds/reach, class rules, frozen list, measured percentages, reachability, compactness, traversal matrix, the loose-ends sweep). The user's wish is fewer feedback rounds: those gates are how.
+
 The user works in short, rule-like requests and plays the result immediately. Features land in
 small, complete, tested steps. Follow this loop every time.
 
@@ -114,4 +116,7 @@ commit unless asked.
 - **Anything the user did not ask for is named in the report** as a removable extra (the map's cleared-stars tally was one) and lives in its own file.
 - **"Wow x1000" / "AAA" = bold and self-critiqued with shots**, then reported honestly (what is visible only on wide screens, what was not looked at).
 - **A change to what a build does to the user's own files is a bug**: the player's `.bernie-max.json` sits next to the executable; tests run elsewhere and `make clean` keeps it.
+- **Defaults when the brief is silent**: prefer the simplest **unconditional** rule (the forest *always* begins in the house, not "only on first play"; the map is open from the first game); a rule that depends on progress is stated as such and is one line to flip. Say the reading you took.
+- **Messages typed while you work are part of the brief.** Re-read the tail of the conversation before the report; tick each.
+- **Do not rewrite what was not named**: a redesign keeps size, counts, sounds and knobs (`first-try-quality` E).
 - A whole new stage follows `stage-design`; a new enemy `character-design`; a new weapon `items-and-weapons`.
