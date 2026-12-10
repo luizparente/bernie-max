@@ -75,3 +75,15 @@ New code is covered 100% in the same change, and `make coverage` must pass (see 
   (`npc/worm_colour.c`, palettes in `draw_worms.c`); look at `92b_cave_worm_colours`.
 - **Burrowers** (`npc/burrower.c`): the worm's upper body bursts out of the floor, clipped at the floor line (`draw_burrowers.c`).
 - Painted per frame from poses with whole pixels: nothing scaled, every angle clean.
+
+## Designing and redesigning a creature (what the user taught on 2026-12-09)
+
+- **Judge it at game scale, in every state, before showing it**: asleep, waking, moving, struck, and the worst angle of a turn. A render that reads as "a vampire head" at game size is a
+  refusal, however good the zoomed art. Put the candidate beside the previous one and beside a creature the user approved (the bat is the bar for new designs: "on par in design quality").
+- **"Revamp X" keeps X's concept.** The snake redesign was refused for the caterpillar the user had. Improve the same animal (silhouette, segments, face, motion); do not replace it.
+  When the user praises a part ("I do like only their ears hanging off the ceiling"), that part is frozen.
+- **"Redesign from the ground up" means a new silhouette**, not a recolour or a bigger head: change the construction (proportions, limbs, wings) and show a before/after strip.
+- A creature is **never placed on top of another**: placers keep a minimum spacing across species (two worms once spawned on the same spot) and a test checks it over many seeds.
+- **A banished enemy stays banished** until its own comeback rule runs (a worm knocked off-screen came back stunned where it was hit: the state must be tested after the screen edge).
+- Every new creature is handled by **every striker**: fist, boomerang, fireball, airborne somersault (the user asked for the bats to take the somersault "like every other enemy").
+- Wake rules are shared (`npc/wake.c`, the snowmen's), with the numbers the user states (the bat's late timer 5 s, not 10 s).

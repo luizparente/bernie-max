@@ -59,3 +59,11 @@ smash; tree in front hides Bernie fully; coin pickup delay 0.35 s. Mention new o
 ## Coverage (project rule: 100%, new code included)
 
 New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): retuning must not leave a branch unrun: a knob that makes a path unreachable means that path is dead code and is removed.
+
+## Fairness rules the user set for the cave (2026-12-09)
+
+- A clocked hazard keeps a **window**: fire never spits twice within 1 s anywhere on screen (`LAVA_SPIT_MIN_GAP`).
+- A hazard that takes his item gives it back **close to where he can reach it**: the Lantern lands on the nearest bank beside the lava pit he fell in.
+- A jump he must make is never longer than `level_limit_pit_cols()`, a stone he must land on is a double and a gap he must clear is two or more columns (`LAVA_STONE_COLS`, `LAVA_GAP_FLOOR_COLS`).
+- Difficulty rises **within a stage** as well as between stages: the crowd thickens linearly to +50% at the end of every level and starts over in the next (`ENEMY_END_GAIN`).
+- Numbers are reported with their knob names and measured counts, never "about".

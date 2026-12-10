@@ -18,7 +18,8 @@ make test         # engine unit tests (headless, no display needed)
 make shots        # render reference screenshots to build/shots/*.bmp
 make sounds       # write every sound effect and the four soundtracks as WAVs to build/sounds/
 make SAN=1 test   # same, under AddressSanitizer + UBSan
-make sdltest      # the real game played headless on SDL's dummy drivers (key script, forced failures)
+make sdltest      # the real game played headless on SDL's dummy drivers (key script, forced failures); runs from build/sdltest/ so it never touches your save file
+make clean        # removes build/ but keeps build/.bernie-max.json (your progress and money)
 make coverage     # THE GATE: instrumented build, runs everything, fails below 100% line/function coverage
 make dump SEED=7 DIFFICULTY=0.5   # print a generated level as ASCII (add THEME=cave for the Ember Caverns)
 ```

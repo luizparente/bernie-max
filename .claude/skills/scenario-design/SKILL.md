@@ -6,9 +6,11 @@ description: Design levels and scenery for Bernie Max: the random level generato
 # Scenario design
 
 World: a **snowy winter night near Christmas**, moonlit, aurora, falling snow, a cabin and pine forests in parallax; cool blues with
-warm accents. Platformer-fair, generated at random, always the same length.
+warm accents. Platformer-fair, generated at random, always the same length (`LEVEL_LENGTH_COLS`).
 
-## Level structure (`src/world/levelgen.c` sequences it; the parts are `level_hazards.c`, `level_terraces.c`, `level_boomerang.c`, `level_builder.c`, `level_limits.c`, `level_params.c`)
+**A whole new stage** (a new theme, enemies, item, music, map node) follows the `stage-design` skill; this one is the generator and the scenery.
+
+## Level structure (`src/world/levelgen.c` sequences it; the parts are `level_hazards.c`, `level_terraces.c`, `level_boomerang.c`, `level_cave.c`, `level_builder.c`, `level_limits.c`, `level_params.c`)
 
 run-in flat → repeated (hazard + flat recovery to land) → finish flat with the **goal pole** (a candy cane pole; touching builds a
 new level from a derived seed). 14 rows (`LEVEL_ROWS`), base surface row 12, terrain up to 3 rows high, 1700 columns.
@@ -101,3 +103,17 @@ levels must stay byte-identical (`make dump`; `make dump ... THEME=cave` prints 
 (`HAZARD_LAVA_FIELD`, weight 0 outside the cave: `emit_lava_field`): **double** brick stones (`LAVA_STONE_COLS`) one row above the floor (`LAVA_STONE_RISE_ROWS`, clear of the lava) with gaps of two or more (`LAVA_GAP_FLOOR_COLS`)
 the bot can jump (`lava_gap_*`, each at most `level_limit_pit_cols()`), and no presents in a field (they cut a gap into singles). The lakes throw fire (`world/lava_spit.c`; the bot test sets `lava_spits.percent = 0` because it
 does not dodge). A tile-free hazard still needs the bot test: it brakes in the air (`lands_ahead`) to hit a stone (a double since 2026-12-09).
+
+### Rules learned from the cave (the user's feedback, 2026-12-09)
+
+- **A wide hazard is crossed on doubles**: stones `LAVA_STONE_COLS` (2) wide, gaps never under `LAVA_GAP_FLOOR_COLS` (2), the last gap to the bank nothing or 2+ (never 1),
+  no breakable present in the way. The user's words were "doubles, not singles... the gap at least a double too". Test **every field length x every gap range**
+  (`test_every_wide_field_is_crossed_on_doubles_with_gaps_of_two_or_more`), not a handful of seeds: the single-column leftover only appears at some lengths.
+- **A rule stated as "at least N" is a named constant, clamped in `level_params_sanitize` and asserted on every instance**, never a default that a parameter can undercut.
+- **Hazards on a clock keep a window** (`LAVA_SPIT_MIN_GAP`, 1 s): there is always time to cross.
+- **Enemy density** is gap-based in `tuning.h` (`PENGUIN_GAP_*`, `BAT_GAP_*`, `BURROWER_GAP_*`; snowmen unchanged), halved once at the user's request ("double the enemies except snowmen"),
+  then divided by `1 + ENEMY_END_GAIN * progress` through `enemy_ramp_gap` (`npc/enemy_ramp.[ch]`): the crowd thickens linearly to +50% at the end of the placement stretch and
+  **starts over at the base density in every level** (a new level has its own stretch; `test_every_level_starts_over_at_the_ordinary_density`). Measure the count per level over
+  40 seeds after any change (about 68 forest-penguins/worms, 79 bats, 85 floor worms, 25 snowmen) and size the pools (`MAX_PENGUINS` 128, `MAX_BATS` 128, `MAX_BURROWERS` 160) above the
+  maximum seen; a pool that fills silently truncates the thick end of the level.
+- Placers that look for `TILE_GROUND` run before the roof; two enemy kinds never share a column.

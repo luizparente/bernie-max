@@ -58,3 +58,11 @@ where they appear", "all probabilities should be configurable parameters".
 ## Coverage (project rule: 100%, new code included)
 
 New code is covered 100% in the same change, and `make coverage` must pass (see `code-quality`, "Code coverage"): every probability branch is run by a test that forces it (parameter at 0 and at 1, a seed that rolls each outcome).
+
+## Placement counts and ramps (2026-12-09)
+
+- Enemy placement is gap-based (`col += rng_range(MIN, MAX)`); to change a density change the gap, and **measure the count per level over 40 seeds** (average and maximum) before and after.
+  A pool smaller than the maximum silently cuts the end of a level: raise `MAX_*` above the maximum seen.
+- A rule that changes along a level (the +50% crowd) is a **pure function of the column inside that level's own stretch** (`enemy_ramp_gap(gap, col, first, last)`), so a new level starts over by construction.
+  Test it across three consecutive levels of the endless run (`level_next_seed`).
+- A parameter that must stay in a range is clamped in `level_params_sanitize` and tested with absurd inputs (min 50, max 999, 1/1), so a sloppy `LevelParams` cannot break a guarantee.

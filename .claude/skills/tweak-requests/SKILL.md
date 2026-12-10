@@ -58,3 +58,11 @@ request.
 
 After the change: rebuild, update the test that encoded the old number, README/memory numbers. A tweak is still a change:
 `make coverage` must pass (the 100% rule), even when the edit is one number; a tweak that adds a branch adds its test.
+
+## More rules from 2026-12-09
+
+10. **Numbered feedback lists are answered by number.** Do every item, in order, and report each ("1 done, 2 done, 3 ... judgement call"). An item left out is the most common complaint.
+11. **"At least N" / "no less than" is a rule, not a default**: make it a named constant, clamp the parameter that could undercut it and assert it on every instance in a test (the lava gaps: "at least a double").
+12. **"Double / half the enemies"** halves the gap or doubles the count of exactly the named kinds ("except snowmen"), then **measure the real count over many seeds** and quote it; resize any pool that the new count can fill.
+13. **A new rule on top of a just-approved number** ("the number is good now, but add a ramp") starts from that number: the base stays exactly as it was and the new rule is a multiplier with its own knob (`ENEMY_END_GAIN`).
+14. **"Keep X when you rebuild"** means a build or a clean must never remove it, and a test must never share it. Fix the cause (a separate test folder, a clean that keeps the file), and re-create it from the user's words if it was lost.

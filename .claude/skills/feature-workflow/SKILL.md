@@ -102,3 +102,16 @@ commit unless asked.
       no new `cov-exempt` (if unavoidable, say so in the report)
 - [ ] files are in the right module directory, headers in `include/`, Makefile lists updated, the new thing has its own file (not appended to another)
 - [ ] README + memory updated
+
+## Lessons from the Ember Caverns session (2026-12-09)
+
+- **A brief is a checklist.** Long briefs (the stage-2 brief had 15+ asks) are split into numbered items in the plan, each ticked in the report by number. A forgotten item
+  ("add the stage flags", "the money counter on the map", "a scary cave entrance in the forest") costs the user a round.
+- **Later words win, everywhere**: Fire Ring became Fire Lantern; "single blocks and/or presents" became doubles with no presents; "map only after the first clear" became "enable it before"; "house on first play"
+  became "house always". Replace the old rule in code, tests, README, CLAUDE.md, skills and memory in one change and grep for the old word before the report.
+- **Restate a rule with its edges** when it involves a range or a counter: where it starts, where it ends, what happens on the next level, what is excluded (the enemy ramp: "+50% at the end, resets in every
+  level, snowmen out"). Prove every edge with a test, and say your reading of anything the user did not state.
+- **Anything the user did not ask for is named in the report** as a removable extra (the map's cleared-stars tally was one) and lives in its own file.
+- **"Wow x1000" / "AAA" = bold and self-critiqued with shots**, then reported honestly (what is visible only on wide screens, what was not looked at).
+- **A change to what a build does to the user's own files is a bug**: the player's `.bernie-max.json` sits next to the executable; tests run elsewhere and `make clean` keeps it.
+- A whole new stage follows `stage-design`; a new enemy `character-design`; a new weapon `items-and-weapons`.

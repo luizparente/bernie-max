@@ -16,7 +16,8 @@ make run                  the same build + gate, then play
 make stage STAGE=<key>      build (no gate) and start in ONE stage, to test it: `house` (default: the whole house stitched together, from the playroom, world/housewalk.c) or a stage key from world/stage.c (`frozen-forest`, `ember-caverns`); i.e. --stage KEY. Every stage built from now on is tested like this
 make test                 unit tests, no display needed     make shots   headless screenshots -> build/shots/*.bmp
 make coverage             THE GATE: 100% of lines/functions (see "Code coverage"); instrumented build in build-cov/
-make sdltest              the real game played headless (tests/sdl/); also part of make coverage
+make sdltest              the real game played headless (tests/sdl/; the binary is build/sdltest/run-sdl-tests so it has its own save file); also part of make coverage
+make clean                removes build/ but KEEPS the player's build/.bernie-max.json (progress and money)
 make sounds               every sound/the soundtrack as WAV -> build/sounds/
 make dump SEED=n DIFFICULTY=0..1 [THEME=cave]   a level as ASCII  (the build puts objects in build/obj/src/<module>/)
 make BUILD=build-san SAN=1 test    ASan+UBSan run; then `rm -rf build-san`
@@ -268,6 +269,10 @@ way (a room may be narrower than the screen, >= 256 px: it is centred, black bes
 | Engine error paths (failed allocation, NULL results, a dead `default:`) were written but never run | The 100% coverage rule (2026-12-07): every line runs in a test. Make the path reachable (`alloc_sweep`, a parameter the test can set, an SDL fault from `sdl_harness`) or delete it as dead code. No exemptions for engine code. |
 | New code added later could slip below 100% unnoticed | `make coverage` is absolute (any uncovered line fails), so new code carries its tests in the same change; never relax the gate, its scope or its thresholds; run it before every report. |
 | A new `Game` per stage reset Bernie's money, cane and boomerang when he went through the map (2026-12-07) | Anything he carries from one level/stage to the next goes in `Carry` (`world/carry.h`); `main.c` keeps one across stage entries. A new thing he can hold must be added to it. |
+| The player's `.bernie-max.json` was wiped by a rebuild (the SDL test shared it with the game; `make clean` deleted it) (2026-12-10) | The save is the user's: tests run from `build/sdltest/`, `make clean` keeps it; never delete it, recreate it from the user's words if lost |
+| Snake "revamp" replaced the caterpillar concept; bats looked like "a vampire head" (2026-12-09) | A revamp keeps the old concept and improves it; judge a creature at game scale in every state against the approved bat before showing it (`character-design`) |
+| Lava stones were singles with presents in the gaps, leaving 1-column gaps (2026-12-09) | A range rule ("at least a double") is a named constant, clamped and tested on every generated instance; no breakable thing is the only way across (`stage-design`) |
+| A request "keep the number, add a ramp" must not change the base; "resets every level" was easy to misread (2026-12-09) | Restate edges (start, end, next level, exclusions) in the plan and prove each with a test (`test_enemy_ramp.c`) |
 | User could not commit: stale `.git/index.lock`; `build/` was tracked | `build/` is in `.gitignore`. Check no git process runs before removing a lock. |
 
 ## Things Claude cannot do here — be honest about them
@@ -351,6 +356,7 @@ index `MEMORY.md`. Record the user's *decisions and corrections* (with dates), n
 | Skill | Use it for |
 | --- | --- |
 | `feature-workflow` | any new feature or change: the standard loop from request to report |
+| `stage-design` | a whole new stage (theme, generator part, enemies, weapon, music, map node, way in): the order of work and what the user rejected |
 | `tweak-requests` | small numeric / "only this part" adjustments and visual nitpicks |
 | `bug-reports` | "it's broken / missing / jittery": reproduce, measure, fix, guard with a test |
 | `code-quality` | C conventions, warnings, headers, NULL guards, enum-parallel tables, untrusted input, tests, sanitizers |

@@ -47,3 +47,11 @@ structure that the repo already shows. Update rather than duplicate; mark supers
 Plain and short: what changed and which knobs; what was verified (checks, SAN, coverage figures, shots; list every `cov-exempt`
 as a deviation) and what was not (audio, live play);
 judgement calls to confirm; nothing about process.
+
+## The user's own files and the session's loose ends (2026-12-09)
+
+- The save file `.bernie-max.json` (progress, money, map flag) is the **user's data**: never delete, overwrite or "reset" it, and never let a test or `make clean` do so. If it is lost, recreate it
+  exactly as the user describes (e.g. "arrived at the caverns with 250 coins": `last_stage` the stage, `cleared` the stages before it, `money` 250) and say so.
+- At the end of a session the user asks for a **recap and a skills audit**: list what was done by the user's own requests (in order), find the skills that say something now untrue (grep the old
+  names: Fire Ring, single stones, presents in fields, first-play house), update them, and add a skill only for a repeatable job (`stage-design`). Update the CLAUDE.md skills index and the
+  "Mistakes made before" table with one line per lesson.

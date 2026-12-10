@@ -74,3 +74,14 @@ test in the matching `tests/test_<module file>.c`.
   snowmen → projectile pools → ball clash → boomerang bursts balls → foe balls hit Bernie → balls strike
   penguins → penguins shove Bernie → debris → coins from broken presents → coin pool → coin pickup → camera → cull →
   pit fall / goal check.
+
+## Reports from 2026-12-09 (stage 2)
+
+| Report | Cause / outcome |
+| --- | --- |
+| Respawn drop stayed above the ceiling off-screen | a body dropping in from above must pass through the roof until it first lands (`Player.dropping_in`) |
+| Snowballs thrown inside the house | no snow in the house or the cave: `Player.snowless` set per place |
+| A worm knocked off-screen came back stunned where it was hit | the banished state was reset by the screen-edge rule; banished stays until its own comeback; test the state after the edge |
+| Two worms on the same spot | placers did not share spacing across the worm and burrower streams; minimum spacing, tested over many seeds |
+| Cave music slow to begin | render order (cave last), a 1.5 s crossfade and a bare first bar; measured, fixed three ways, tested (`test_every_loop_starts_at_once`) |
+| The player's save file vanished on rebuild | the SDL test binary sat next to the game and shared its `.bernie-max.json`; it now runs from `build/sdltest/`, and `make clean` keeps the save |

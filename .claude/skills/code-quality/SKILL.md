@@ -83,6 +83,9 @@ and the best possible C code quality". That bar never lapsed.
   The generated-level **bot test must keep passing** at every difficulty.
 - When a rule changes, update the test that encoded the old rule; don't weaken it.
 - Free everything a test allocates (the sanitizer run catches leaks).
+- **Tests never touch the player's files.** The save file (`.bernie-max.json`) lives beside the executable, so the headless game test runs from its own folder
+  (`build/sdltest/run-sdl-tests`) and has its own; `make clean` keeps the player's. A new test that writes a file uses the test's own folder or a temp path.
+- A rule with a range ("at least 2", "never 1") is tested on **every instance a generator can make** (loop the parameter space), not on a few seeds.
 
 ## Code coverage: 100%, never violated (2026-12-07)
 
