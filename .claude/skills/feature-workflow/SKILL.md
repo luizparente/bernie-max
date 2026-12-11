@@ -102,6 +102,7 @@ commit unless asked.
 - [ ] **100% coverage** (`make coverage` passes): unit tests for every engine line (including failure paths: `alloc_sweep`),
       a `tools/render_shots.c` scene for every new draw state, a `tests/sdl` script/fault for new `main.c`/`platform` paths;
       no new `cov-exempt` (if unavoidable, say so in the report)
+- [ ] **install/uninstall scripts still work** (CLAUDE.md "The install/uninstall scripts are checked on every update"): the Linux flow run for real from this tree, the `.ps1`/macOS paths re-read against any Makefile or dependency change and reported as not run
 - [ ] files are in the right module directory, headers in `include/`, Makefile lists updated, the new thing has its own file (not appended to another)
 - [ ] README + memory updated
 

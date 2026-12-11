@@ -58,6 +58,27 @@ without a device are marked `cov-exempt: reason` in the source and listed by `ma
 are none for engine code. **All new code added from now on must be covered 100% in the same change**; the gate is
 absolute, so any uncovered new line fails it. See `CLAUDE.md` ("Code coverage") and the `code-quality` skill.
 
+### One-click build of the one executable (`scripts/`, 2026-12-11)
+
+For someone who only wants to play, with nothing installed beforehand (the user: "assume the user has zero dependencies... one-click... build one single executable, not install any binaries deep into the user's machine... clean up and remove repo files after building... make Bernie the icon"). Each script is a `.sh` (Linux and macOS, detected with `uname`) and a `.ps1` (Windows):
+
+```
+curl -fsSL https://raw.githubusercontent.com/luizparente/bernie-max/master/scripts/install/install.sh | bash
+irm https://raw.githubusercontent.com/luizparente/bernie-max/master/scripts/install/install.ps1 | iex
+```
+
+- **The result is one file**, `bernie-max` (`bernie-max.exe`), in the folder you run it from (`BERNIE_MAX_OUT` picks another place). No symlink, menu entry, Start Menu shortcut, PATH edit, registry key or Homebrew. The game has no asset files, so nothing else is needed to run it; your progress is saved beside it (`.bernie-max.json`).
+- **A progress bar** (one redrawn line on a terminal, a line per tenth in a log; `Write-Progress` on Windows): tools, source, then the build counted in compile steps (the total comes from a `make -n` dry run).
+- **Everything else is deleted** when it ends, even on an error or Ctrl-C: the downloaded source, the build, the logs, and on Windows and macOS the compiler/SDL2 sandbox. They live in a temporary folder that is removed.
+- **It checks every dependency and installs only what is missing**, and only as far as the machine needs:
+  - *Linux*: a compiler, make, pkg-config, the SDL2 development files and curl/wget/tar, with the distro's package manager (apt, dnf, pacman, zypper or apk) through `sudo`, once, only if something is missing (the user's choice: "package manager, build tools only"). The executable uses the system's SDL2 (Arch, for one, ships no static SDL2).
+  - *macOS*: Apple's command line tools (their own installer window, then it carries on by itself); SDL2 is **built from source in the temporary folder and linked into the executable** (`SDL_VERSION` 2.32.8), so it needs nothing from Homebrew.
+  - *Windows*: a **private** MSYS2 downloaded into a temporary folder (never one you already have), no administrator rights; the `.exe` is linked fully statically, so it needs no DLL.
+- **Bernie is the icon** (`render/draw_icon.[ch]`: his head sprite at a whole-number scale on a rounded dusk-sky plate, painted by the code, no icon file in the repository): the window gets it at start-up (`SDL_SetWindowIcon`: the taskbar, Alt-Tab), and the Windows build also paints it into an `.ico` (`tools/make_icon.c`, six sizes), wraps it with `windres` and links it in as the file's own icon (Explorer, pinned taskbar; `APP_ICON` in the Makefile, empty off Windows). If that step fails the Windows script builds again without it. Linux has no file icon for a bare executable and macOS shows its generic one in Finder and the Dock: only the window icon is possible there.
+- **Uninstall** with `scripts/uninstall/uninstall.sh` or `.ps1`: deletes that one executable (`[path]` for one that is elsewhere) and **keeps the saved progress**; `--purge` (`-Purge`, or `BERNIE_MAX_PURGE=1`) deletes it too. Linux build tools installed through the package manager are left (other programs may use them).
+- Settings (environment variables): `BERNIE_MAX_OUT`, `BERNIE_MAX_REPO`, `BERNIE_MAX_REF`, `BERNIE_MAX_SRC` (build a local folder instead of downloading it).
+- **Run for real: only the Linux scripts** (the build from GitHub and from a local tree, the bar on a terminal and in a pipe, a missing SDL2 installed through a stand-in package manager, a failed download leaving nothing behind, both uninstalls, the `.ico` written and decoded). **The macOS and Windows scripts and the Windows icon link were written but never run.** The Windows build also meets the `rename` caveat in `world/savefile.c` (on Windows `rename` does not replace an existing file, so the save would not update after the first write).
+
 ## Controls
 
 | Action | Keys |

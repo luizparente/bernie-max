@@ -93,6 +93,7 @@ KEYMAP_SRC := src/platform/keymap.c
 APP_SRC   := src/main.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 TEST_SRC  := $(wildcard tests/*.c) $(KEYMAP_SRC) $(ENGINE_SRC)
 SHOTS_SRC := tools/render_shots.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
+ICON_SRC  := tools/make_icon.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)       # writes Bernie's icon (render/draw_icon.c) as a Windows .ico
 DUMP_SRC  := tools/dump_level.c $(ENGINE_SRC)
 # The game played headless (tests/sdl/): main.c becomes a function the test calls, and the SDL
 # calls and start-up steps it makes can be scripted and made to fail (tests/sdl/sdl_harness.h).
@@ -102,7 +103,7 @@ SDLTEST_WRAPS := SDL_Init SDL_InitSubSystem SDL_CreateWindow SDL_CreateRenderer 
     mini_bernie_paint menu_init menu_art_create worldmap_art_create worldmap_init game_init game_init_stage game_init_room \
     sprites_create audio_init save_store world_get stage_at SDL_GetPerformanceCounter SDL_Delay \
     SDL_GetKeyboardState SDL_RenderPresent game_update carry_apply SDL_GetRendererOutputSize
-SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_creature_draw.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
+SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_creature_draw.c tests/sdl/test_icon.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c $(MUSIC_SRC) $(VOICE_SRC) src/core/rng.c
 
 comma := ,
@@ -111,6 +112,7 @@ obj = $(patsubst %.c,$(BUILD)/obj/%.o,$(1))
 APP_BIN   := $(BUILD)/bernie-max
 TEST_BIN  := $(BUILD)/run-tests
 SHOTS_BIN := $(BUILD)/render-shots
+ICON_BIN  := $(BUILD)/make-icon
 DUMP_BIN  := $(BUILD)/dump-level
 SOUNDS_BIN := $(BUILD)/render-sounds
 # The headless game test sits in a folder of its own: the save file is kept beside the executable, so the test must not share (or wipe) the one the player plays with.
@@ -178,7 +180,23 @@ $(DUMP_BIN): $(call obj,$(DUMP_SRC))
 $(SOUNDS_BIN): $(call obj,$(SOUNDS_SRC))
 	$(CC) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
-$(APP_BIN): $(call obj,$(APP_SRC))
+# The Windows build puts Bernie into the executable as its file icon (Explorer, the taskbar): the .ico is painted by make-icon, wrapped into a
+# resource by windres and linked in. Elsewhere (and with APP_ICON= on the command line) there is nothing to add.
+ifeq ($(OS),Windows_NT)
+APP_ICON := $(BUILD)/icon.o
+endif
+
+$(BUILD)/icon.ico: $(ICON_BIN)
+	./$(ICON_BIN) $@
+
+$(BUILD)/icon.o: $(BUILD)/icon.ico
+	echo '1 ICON "$(BUILD)/icon.ico"' > $(BUILD)/icon.rc
+	windres $(BUILD)/icon.rc -O coff -o $@
+
+$(ICON_BIN): $(call obj,$(ICON_SRC))
+	$(CC) $(LDFLAGS) $^ -o $@ $(SDL_LIBS) $(LDLIBS)
+
+$(APP_BIN): $(call obj,$(APP_SRC)) $(APP_ICON)
 	$(CC) $(LDFLAGS) $^ -o $@ $(SDL_LIBS) $(LDLIBS)
 
 $(SHOTS_BIN): $(call obj,$(SHOTS_SRC))

@@ -97,6 +97,7 @@ For stairs, ladders, one-way tiles, doors, room links and any mode that changes 
 - No background task, monitor or sub-agent you started is still running (list them, stop each by id; the user asked "anything running in the background?" and "kill any subagents you're no longer using").
 - The user's save file (`build/.bernie-max.json`) exists and is untouched; no sandbox directories are left in the scratchpad.
 - Usage budget: parallel sub-agents each run long builds; seven at once hit the 5-hour limit and three died. Prefer two or three agents on really independent rooms, have them tail their logs (a 100-line dump costs real budget), and plan to resume them (`SendMessage`).
+- The install/uninstall scripts were re-checked for this update (Linux flow run, `.ps1`/macOS re-read; see CLAUDE.md) and the report says which paths were run and which were not.
 - `git status`: nothing committed (unless asked), nothing stray.
 
 ## The report (short, honest, numbered)

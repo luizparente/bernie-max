@@ -24,6 +24,7 @@
 #include "world/housewalk.h"
 #include "world/progress.h"
 #include "world/stage.h"
+#include "render/draw_icon.h"
 #include "render/draw_transition.h"
 #include "world/savefile.h"
 #include "world/worlds.h"
@@ -663,6 +664,11 @@ int main(int argc, char **argv)
 
     if (!platform_init(&platform)) {
         return EXIT_FAILURE;
+    }
+    SDL_Surface *icon = draw_icon_create(ICON_WINDOW_SIZE);     /* Bernie, for the taskbar and Alt-Tab; no icon, no harm */
+    if (icon != NULL) {
+        SDL_SetWindowIcon(platform.window, icon);
+        SDL_FreeSurface(icon);
     }
     (void)audio_init(&audio);     /* no sound card: play in silence */
     if (sprites_create(&sheet, platform.renderer, platform.view.width)) {

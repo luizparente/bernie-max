@@ -866,6 +866,8 @@ int main(void)
     RUN(test_the_whole_game_with_sound);
     RUN(test_draw_states);
     RUN(test_the_creatures_drawn_from_shapes);
+    RUN(test_bernie_as_the_icon);
+    RUN(test_the_icons_head_is_scaled_in_whole_pixels);
     RUN(test_the_art_that_is_wrong);
     RUN(test_the_screens_that_fail_to_build);
     RUN(test_room_staircase_drawn);

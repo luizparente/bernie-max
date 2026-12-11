@@ -25,7 +25,7 @@ make BUILD=build-san SAN=1 test    ASan+UBSan run; then `rm -rf build-san`
 ```
 
 A change is done only when: `make` has **zero warnings**, `make test` passes, **`make coverage` passes (100%
-of lines and functions, see "Code coverage")**, the sanitizer run is clean, `make shots` was regenerated and *looked at* (visual work), README and memory
+of lines and functions, see "Code coverage")**, the sanitizer run is clean, **the install/uninstall scripts still work (see "The install/uninstall scripts are checked on every update")**, `make shots` was regenerated and *looked at* (visual work), README and memory
 are updated, and the report says honestly what was and was not verified.
 
 ## Source layout (headers and implementations are separate, one directory per module)
@@ -172,6 +172,21 @@ of piece are `ROOM_KIND_<NAME>` + n (`roompiece.h`: shared kinds below 100, then
 (`room_<name>_painters()`), its views for screenshots `tools/room_views_<name>.h` (`render-shots DIR room KEY`). `tests/test_house.c` and `tests/sdl/test_room_draw.c` check every room the same
 way (a room may be narrower than the screen, >= 256 px: it is centred, black beside; a piece with `front` set, `ROOM_FRONT`, is drawn in front of Bernie); the rooms are fixed scenes, **no randomness**; `--stage house` (`world/housewalk.c`) links them with a dithered fade (`render/draw_transition.c`); each room has its own `tests/test_room_<name>.c` (solid where painted, a bot that only runs and jumps reaches the exit) and `tests/sdl/test_room_<name>_draw.c`.
 
+`scripts/` (not C, not measured by the gate): `install/install.{sh,ps1}` and `uninstall/uninstall.{sh,ps1}`, the player's one-click build of ONE executable (see README "One-click build"): it leaves only that file (no links, launchers, PATH edits or kept toolchains), builds in a temporary folder that is always deleted, shows a progress bar, and runs `make build/bernie-max`, never the plain `make` (that is the developers' gate); uninstall keeps the save unless `--purge`. Bernie is its icon (`render/draw_icon`, `tools/make_icon.c`).
+
+## The install/uninstall scripts are checked on every update (2026-12-11, the user's standing rule)
+
+**For every update, whatever it touches, check that `scripts/install/install.{sh,ps1}` and `scripts/uninstall/uninstall.{sh,ps1}` still work, and say what was and was not checked in the report.** They build the game from source, so any change can break them
+(a new source directory, a new library or SDL call, a Makefile edit, a renamed target, a new file the link needs).
+
+1. **Every update, run the Linux flow for real** in a throwaway `HOME` and working folder under the scratchpad (never touch `build/.bernie-max.json`):
+   `BERNIE_MAX_SRC=<this tree> bash scripts/install/install.sh` must end with exactly one file (`bernie-max`) in that folder, an empty temp folder, and an executable that starts (run it briefly: `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 2 ./bernie-max --no-menu`);
+   then `bash scripts/uninstall/uninstall.sh` removes it and keeps the save, `--purge` removes the save too. Also `bash -n` on both `.sh` files.
+2. **The scripts build `make build/bernie-max`**: if the Makefile's default build target, `SDL_CFLAGS`/`SDL_LIBS`, `APP_ICON`, the link rule, or the list of files the build needs changes, re-read both install scripts against it (the Windows one links statically with `-static` and `SDL_LIBS` from `pkg-config --static`; macOS passes `SDL_CFLAGS`/`SDL_LIBS` itself).
+3. **A new dependency** (another SDL library, a new tool the build calls) goes into the package lists of `install.sh` (`packages_for` for each package manager, macOS, the static SDL build) and `install.ps1` (the pacman package list) in the *same change*.
+4. **Windows and macOS cannot be run here** (no machine, no `pwsh`): when a change could affect them, re-read the `.ps1`/macOS paths against it, parse the `.ps1` if `pwsh` exists, and report them as *not run*. Never write "works" for a path that was only read.
+5. A script that cannot be made to work, or a check that cannot be run, is reported in the first lines, not at the end.
+
 ## Architecture rules (never break these)
 
 1. **Engine is pure C with no SDL** (`ENGINE_SRC` in the Makefile: core, world, player, npc, items,
@@ -285,6 +300,7 @@ way (a room may be narrower than the screen, >= 256 px: it is centred, black bes
 | House rooms too wide and empty ("bring everything closer" x4), invented pieces (radiator cover, piano, second door), ragged curtains, a visible sink; stairs shipped with one route working; the first border touch sometimes did not transition (2026-12-08) | Compactness numbers, piece -> photo evidence, and the traversal matrix with held keys (gates H, I, J; `interior-design`, `pc-npc-movement`) |
 | Messages the user typed while work was running (fixes, "a few more sealions", "the map, go nuts") were easy to miss; sub-agents left running; seven parallel agents hit the usage limit (2026-12-08..10) | The ledger includes queued messages (gate K); stop everything you started (gate L); 2-3 agents per wave, tail logs (`agent-sandboxes`) |
 | Evil birds came back "way too big relative to the plane", then "unfinished", then "flat" (two mid-turn rounds, 2026-12-11); a witch scale went NaN at the end of her pass; `make coverage` failed on an engine helper only the painters called | Size is a named ratio against the thing it meets, fixed *before* drawing; per-pixel creatures get tone ramp, rim light, contrasting parts and details in the first pass (`first-try-quality` B5-B6); envelopes are sampled at `u = 0` and `1`; a hazard is measured with an idle and a dodging bot (F); every exported engine helper has a unit test, and `make test`/`make sdltest` are green before the long `make coverage` (`code-quality`) |
+| The scripts build from the repo, so a Makefile or source-layout change can silently break the one-click install (2026-12-11) | Re-run the Linux install/uninstall flow on every update and re-read the `.ps1`/macOS paths ("The install/uninstall scripts are checked on every update") |
 | User could not commit: stale `.git/index.lock`; `build/` was tracked | `build/` is in `.gitignore`. Check no git process runs before removing a lock. |
 
 ## Things Claude cannot do here — be honest about them
