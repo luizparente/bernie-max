@@ -68,6 +68,7 @@ static Game start(void)
 {
     Game game;
     CHECK(game_init_stage(&game, VIEW_W, sky_stage(), 7u));
+    birds_clear(&game.birds);                   /* an empty sky: these are about the way it flies (test_birds.c has the birds) */
     return game;
 }
 

@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "core/tuning.h"
 #include "sound/synth.h"
 #include "test.h"
 
@@ -254,8 +255,83 @@ static void test_the_plane_sounds(void)
     sample_free(&dive);
 }
 
+/* Zero crossings a second in [from, to): a crude pitch for a tonal sound. */
+static double crossings_per_second(const Sample *sample, int from, int to)
+{
+    int crossings = 0;
+    for (int i = from + 1; i < to && i < sample->length; i++) {
+        crossings += (sample->data[i - 1] < 0) != (sample->data[i] < 0) ? 1 : 0;
+    }
+    return (double)crossings * (double)SYNTH_RATE / (double)(to - from) / 2.0;
+}
+
+/* How many separate swells of loudness there are in [from, to) (windows of 10 ms, a swell begins where the level rises through half of its peak). */
+static int swells_between(const Sample *sample, int from, int to)
+{
+    const int window = SYNTH_RATE / 100;
+    double peak = 0.0;
+    for (int i = from; i + window <= to; i += window) {
+        const double level = level_between(sample, i, i + window);
+        peak = level > peak ? level : peak;
+    }
+    int swells = 0;
+    bool up = false;
+    for (int i = from; i + window <= to; i += window) {
+        const double level = level_between(sample, i, i + window);
+        if (!up && level > 0.6 * peak) {
+            up = true;
+            swells++;
+        } else if (up && level < 0.3 * peak) {
+            up = false;
+        }
+    }
+    return swells;
+}
+
+/* The evil birds', the struck plane's and the witch's sounds: each is a one-shot of its own character. */
+static void test_the_bird_plane_crash_and_witch_sounds(void)
+{
+    const SoundId ids[7] = { SOUND_BIRD_FLAP, SOUND_BIRD_CAW, SOUND_BIRD_LUNGE, SOUND_BIRD_BUMP, SOUND_PLANE_CRASH, SOUND_WITCH_WHOOSH, SOUND_WITCH_LAUGH };
+    Sample s[7];
+    for (int i = 0; i < 7; i++) {
+        CHECK(!synth_is_loop(ids[i]));
+        CHECK(synth_render(ids[i], &s[i]));
+        CHECK(level_between(&s[i], 0, s[i].length) > 0.02);                          /* audible */
+        CHECK(abs(s[i].data[0]) < 400 && abs(s[i].data[s[i].length - 1]) < 400);       /* no click at either end */
+        CHECK(peak_of(&s[i]) < 32000);
+    }
+    CHECK(s[0].length < SYNTH_RATE / 5);                                             /* a flap is short */
+    CHECK(s[6].length == (int)(WITCH_LAUGH_SECONDS * (float)SYNTH_RATE + 0.5f) || abs(s[6].length - (int)(WITCH_LAUGH_SECONDS * (float)SYNTH_RATE)) <= 2);   /* the laugh is exactly as long as her laugh */
+    /* The caw: two syllables, each falling. */
+    CHECK(swells_between(&s[1], 0, s[1].length) == 2);
+    CHECK(level_between(&s[1], SYNTH_RATE * 16 / 100, SYNTH_RATE * 19 / 100) < 0.25 * level_between(&s[1], 0, SYNTH_RATE / 10));       /* a gap between them... */
+    CHECK(level_between(&s[1], SYNTH_RATE * 22 / 100, SYNTH_RATE * 32 / 100) > 4.0 * level_between(&s[1], SYNTH_RATE * 16 / 100, SYNTH_RATE * 19 / 100));   /* ...and the second is the bigger */
+    /* The lunge is a shriek that bursts out and dies away as it falls. */
+    CHECK(level_between(&s[2], SYNTH_RATE / 20, SYNTH_RATE / 8) > 4.0 * level_between(&s[2], SYNTH_RATE * 28 / 100, SYNTH_RATE * 33 / 100));
+    /* The bump is a thump: loud at once, then dying. */
+    CHECK(level_between(&s[3], 0, SYNTH_RATE / 20) > 2.5 * level_between(&s[3], SYNTH_RATE / 5, SYNTH_RATE / 4));
+    /* The crash is the biggest of them: a crunch at the start, a tail that is still falling at the end. */
+    CHECK(level_between(&s[4], 0, SYNTH_RATE / 20) > 0.08);
+    CHECK(level_between(&s[4], 0, SYNTH_RATE / 20) > 3.0 * level_between(&s[4], SYNTH_RATE * 9 / 10, SYNTH_RATE));
+    CHECK(level_between(&s[4], SYNTH_RATE / 2, SYNTH_RATE * 7 / 10) > 0.01);
+    /* The whoosh swells in the middle and dies away at both ends. */
+    CHECK(level_between(&s[5], s[5].length * 2 / 5, s[5].length * 3 / 5) > 3.0 * level_between(&s[5], 0, s[5].length / 20));
+    CHECK(level_between(&s[5], s[5].length * 2 / 5, s[5].length * 3 / 5) > 3.0 * level_between(&s[5], s[5].length * 19 / 20, s[5].length));
+    /* The laugh: a long wail that rises, then a run of "ha"s, then a rising screech. */
+    CHECK(crossings_per_second(&s[6], SYNTH_RATE * 3 / 10, SYNTH_RATE * 4 / 10) > 150.0);
+    const int from = (int)(WITCH_HA_FROM_SECONDS * (float)SYNTH_RATE);
+    const int to = (int)(WITCH_HA_TO_SECONDS * (float)SYNTH_RATE);
+    const int has = swells_between(&s[6], from, to);
+    CHECK(has >= 6 && has <= 8);
+    CHECK(crossings_per_second(&s[6], s[6].length * 9 / 10, s[6].length * 19 / 20) > 1.4 * crossings_per_second(&s[6], SYNTH_RATE * 3 / 10, SYNTH_RATE * 4 / 10));   /* the screech is much higher than the wail */
+    for (int i = 0; i < 7; i++) {
+        sample_free(&s[i]);
+    }
+}
+
 void test_synth(void)
 {
+    test_the_bird_plane_crash_and_witch_sounds();
     test_the_plane_sounds();
     test_every_sound_renders_audibly_and_never_clips();
     test_rendering_is_the_same_every_time();

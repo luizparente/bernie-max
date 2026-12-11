@@ -9,6 +9,7 @@
 #include "sound/sfx_coins.h"
 #include "sound/sfx_countdown.h"
 #include "sound/sfx_bats.h"
+#include "sound/sfx_birds.h"
 #include "sound/sfx_burrowers.h"
 #include "sound/sfx_fireball.h"
 #include "sound/sfx_lava.h"
@@ -24,6 +25,7 @@
 #include "sound/sfx_player.h"
 #include "sound/sfx_snowmen.h"
 #include "sound/sfx_stage_clear.h"
+#include "sound/sfx_witch.h"
 
 /* Sounds panned hard to a side still keep a little of the other speaker. */
 #define SFX_PAN_WIDTH 0.7f
@@ -101,7 +103,9 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_lava(sfx, game);
     sfx_observe_ice(sfx, game);
     sfx_observe_gulls(sfx, game);
+    sfx_observe_birds(sfx, game);
     sfx_observe_sealions(sfx, game);
     sfx_observe_room_shift(sfx, game);
     sfx_observe_plane(sfx, game);
+    sfx_observe_witch(sfx, game);
 }

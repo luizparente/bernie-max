@@ -23,6 +23,7 @@ extern int g_failures;
 
 /* The suites of the other files. */
 void test_draw_states(void);
+void test_the_creatures_drawn_from_shapes(void);
 void test_the_art_that_is_wrong(void);
 void test_the_screens_that_fail_to_build(void);
 void test_the_map_drawn_in_every_state(void);

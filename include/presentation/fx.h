@@ -28,7 +28,7 @@
 enum {
     FX_MAX_CALM_FLAKES = 192,
     FX_MAX_FLAKES = FX_MAX_CALM_FLAKES * 6, /* (a storm is FLAKE_STORM_GAIN times the calm snow) */
-    FX_MAX_PARTICLES = 160,
+    FX_MAX_PARTICLES = 256,        /* (the witch's trail and the plane's smoke need more than the snow ever did) */
     FX_MAX_DIPS = 12,       /* floating presents bearing a weight at once */
     FX_FLAKE_LAYERS = 3,    /* far, middle, near: slower and fainter when far */
     FX_BOOM_TRAIL = 9,      /* where the boomerang was, tick by tick, for its streak */
@@ -70,6 +70,10 @@ typedef enum Tint {
     TINT_WATER,         /* the lake's spray */
     TINT_FUR,           /* a sealion's brown */
     TINT_FEATHER,       /* a gull's white-grey */
+    TINT_SOOT,          /* the plane's black smoke when it is hit, and a raven's feathers */
+    TINT_MAGIC_GREEN,   /* the witch's sparks */
+    TINT_MAGIC_PINK,
+    TINT_MAGIC_VIOLET,
     TINT_COUNT
 } Tint;
 

@@ -25,7 +25,7 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     }
 
     if (p.theme == LEVEL_THEME_SKY) {
-        carve_sky(level, &p);               /* open sky: no ground to lay, nothing to hurdle */
+        carve_sky(level, &p, seed);               /* open sky: no ground to lay, nothing to hurdle */
         return true;
     }
 

@@ -17,6 +17,9 @@ int to_pixel(float value);
  * a map narrower than the screen sits centred). Everything below draws in world
  * coordinates plus origin_x.
  */
+/* One sprite turned `degrees` counter-clockwise about its own middle (nearest-neighbour, nothing smoothed): its top left corner is where the unturned one would be. */
+void draw_sprite_turned(SDL_Renderer *renderer, const SpriteSheet *sheet, SpriteId id, int x, int y, float degrees);
+
 void draw_sprite(SDL_Renderer *renderer, const SpriteSheet *sheet,
                  SpriteId id, int x, int y, bool flip);
 

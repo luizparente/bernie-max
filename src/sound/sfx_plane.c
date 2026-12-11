@@ -21,6 +21,19 @@ void sfx_observe_plane(Sfx *sfx, const Game *game)
         return;
     }
     const Plane *plane = &game->plane;
+    if (plane->events & PLANE_EVENT_KNOCKED) {
+        sfx_emit(sfx, game, SOUND_PLANE_CRASH, plane->pos.x, SFX_THROW_PITCH_SPREAD);
+    }
+    if (plane->state == PLANE_KNOCKED || plane->state == PLANE_AWAY) {
+        sfx->engine.gain = 0.0f;                    /* the engine is dead until it comes back in */
+        sfx->wind.gain = 0.0f;
+        sfx->was_flying = true;
+        return;
+    }
+    if (plane->events & PLANE_EVENT_BACK) {
+        sfx_emit(sfx, game, SOUND_PLANE_START, plane->pos.x, 0.0f);       /* the engine catching again */
+        sfx->plane_gap = SFX_PLANE_GAP_TICKS;
+    }
     const float throttle = plane_throttle(plane);
     const float forward = clampf(throttle, 0.0f, 1.0f);
     const float x = plane->pos.x;

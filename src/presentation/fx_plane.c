@@ -51,6 +51,9 @@ void fx_observe_plane(Fx *fx, const Game *game)
         return;
     }
     const Plane *plane = &game->plane;
+    if (plane->state == PLANE_KNOCKED || plane->state == PLANE_AWAY) {
+        return;                                                         /* (fx_plane_knock: black smoke, then nothing out of sight) */
+    }
     leave_smoke(fx, plane_point(plane, PLANE_SMOKE_DX, PLANE_SMOKE_DY),
                (Vec2){ plane->speed + plane->vel.x, plane->vel.y }, 0.0f);
 }

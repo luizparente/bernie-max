@@ -8,7 +8,9 @@
 #include "render/draw_countdown.h"
 #include "render/draw_debris.h"
 #include "render/draw_debug.h"
+#include "render/draw_birds.h"
 #include "render/draw_flight.h"
+#include "render/draw_witch.h"
 #include "render/draw_goal.h"
 #include "render/draw_sky_gate.h"
 #include "render/draw_wind_streaks.h"
@@ -94,8 +96,10 @@ static void render_flight(SDL_Renderer *renderer, const SpriteSheet *sheet, cons
     }
     draw_wind_streaks(renderer, sheet->view_w, plane_throttle(&game->plane), fx->time);
     draw_flight(renderer, sheet, game, fx, origin_x, fx->time);
+    draw_birds(renderer, sheet, game, origin_x, sheet->view_w);                      /* in front of the plane: they come down on it */
     draw_particles(renderer, sheet, fx, origin_x);
     backdrop_sky_draw_front(renderer, &sheet->sky_backdrop, camera_px, fx->time);     /* the nearest clouds pass over all of it */
+    draw_witch(renderer, &game->witch);                                              /* and she passes over all of it, clouds too: she is nearest */
 }
 
 void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,

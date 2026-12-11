@@ -67,7 +67,14 @@ static const char *const names[SOUND_COUNT] = {
     [SOUND_PLANE_START] = "plane_start",
     [SOUND_PLANE_CLIMB] = "plane_climb",
     [SOUND_PLANE_DIVE] = "plane_dive",
-    [SOUND_PLANE_BACKFIRE] = "plane_backfire"
+    [SOUND_PLANE_BACKFIRE] = "plane_backfire",
+    [SOUND_BIRD_FLAP] = "bird_flap",
+    [SOUND_BIRD_CAW] = "bird_caw",
+    [SOUND_BIRD_LUNGE] = "bird_lunge",
+    [SOUND_BIRD_BUMP] = "bird_bump",
+    [SOUND_PLANE_CRASH] = "plane_crash",
+    [SOUND_WITCH_WHOOSH] = "witch_whoosh",
+    [SOUND_WITCH_LAUGH] = "witch_laugh"
 };
 
 static void put_u16(FILE *file, unsigned value)

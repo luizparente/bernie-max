@@ -76,6 +76,13 @@ typedef enum SoundId {
     SOUND_PLANE_CLIMB,      /* the nose lifting: the engine note sweeps up */
     SOUND_PLANE_DIVE,       /* the nose dropping: a falling whistle */
     SOUND_PLANE_BACKFIRE,   /* the throttle cut: a pop and crackles */
+    SOUND_BIRD_FLAP,        /* an evil bird's wings: a quick two-part flutter */
+    SOUND_BIRD_CAW,         /* it sees the plane: a harsh, rattling "kra-KRAAH" */
+    SOUND_BIRD_LUNGE,       /* it strikes: a sharp rising "kyee" and a rush of air */
+    SOUND_BIRD_BUMP,        /* it meets the plane: a startled "QWAK" and feathers */
+    SOUND_PLANE_CRASH,      /* the plane hit by a bird: a thump and crunch, a twanging wing, the engine sputtering out as it tumbles away */
+    SOUND_WITCH_WHOOSH,     /* the witch flies by on her broom: a swelling rush of air with a glitter of magic in it */
+    SOUND_WITCH_LAUGH,      /* her evil laugh: a rising wail, seven "ha"s and a long wavering screech */
     SOUND_COUNT
 } SoundId;
 

@@ -18,6 +18,9 @@ static bool sky_scene(Scene *scene, int view_w, uint32_t seed)
     return game_init_stage(&scene->game, view_w, stage, seed);
 }
 
+#include "bird_shots.h"     /* (they use sky_scene) */
+#include "witch_shots.h"
+
 /* The nine tilts of the plane side by side on flat magenta, each in its own cell with a 4 px gap, to see them and to check that none touches its cell's edge. */
 static bool shoot_biplane_tilts(const char *dir)
 {
@@ -91,7 +94,7 @@ static bool shoot_sky(const char *dir)
     ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "126_sky_cleared");
     game_free(&scene.game);
     canvas_destroy(&canvas);
-    return ok && shoot_biplane_tilts(dir);
+    return ok && shoot_biplane_tilts(dir) && shoot_bird_sheet(dir) && shoot_witch_sheet(dir) && shoot_witch_face(dir) && shoot_sky_birds(dir);
 }
 
 #endif /* BERNIE_SKY_SHOTS_H */

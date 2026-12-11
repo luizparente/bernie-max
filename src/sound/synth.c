@@ -5,6 +5,7 @@
 #include <stdlib.h>
 
 #include "core/mathutil.h"
+#include "core/tuning.h"
 #include "sound/voice_boomerang_catch.h"
 #include "sound/voice_boomerang_throw.h"
 #include "sound/voice_boomerang_whirr.h"
@@ -14,7 +15,14 @@
 #include "sound/voice_countdown.h"
 #include "sound/voice_room_shift.h"
 #include "sound/voice_hurt.h"
+#include "sound/voice_bird_bump.h"
+#include "sound/voice_bird_caw.h"
+#include "sound/voice_bird_flap.h"
+#include "sound/voice_bird_lunge.h"
 #include "sound/voice_double_jump.h"
+#include "sound/voice_plane_crash.h"
+#include "sound/voice_witch_laugh.h"
+#include "sound/voice_witch_whoosh.h"
 #include "sound/voice_jump.h"
 #include "sound/voice_penguin_banish.h"
 #include "sound/voice_penguin_hit.h"
@@ -133,7 +141,14 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_PLANE_START] = { 1.00f, 0.70f, 62u, voice_plane_start, false },
     [SOUND_PLANE_CLIMB] = { 0.50f, 0.50f, 63u, voice_plane_climb, false },
     [SOUND_PLANE_DIVE] = { 0.55f, 0.50f, 64u, voice_plane_dive, false },
-    [SOUND_PLANE_BACKFIRE] = { 0.30f, 0.65f, 65u, voice_plane_backfire, false }
+    [SOUND_PLANE_BACKFIRE] = { 0.30f, 0.65f, 65u, voice_plane_backfire, false },
+    [SOUND_BIRD_FLAP] = { 0.12f, 0.30f, 67u, voice_bird_flap, false },
+    [SOUND_BIRD_CAW] = { 0.55f, 0.58f, 68u, voice_bird_caw, false },
+    [SOUND_BIRD_LUNGE] = { 0.34f, 0.52f, 69u, voice_bird_lunge, false },
+    [SOUND_BIRD_BUMP] = { 0.32f, 0.62f, 70u, voice_bird_bump, false },
+    [SOUND_PLANE_CRASH] = { 1.00f, 0.80f, 71u, voice_plane_crash, false },
+    [SOUND_WITCH_WHOOSH] = { 0.90f, 0.55f, 72u, voice_witch_whoosh, false },
+    [SOUND_WITCH_LAUGH] = { WITCH_LAUGH_SECONDS, 0.72f, 73u, voice_witch_laugh, false }
 };
 
 static bool known(SoundId id)

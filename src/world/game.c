@@ -38,6 +38,7 @@ static void reset_run(Game *game)
 {
     player_init(&game->player, game->spawn);
     plane_init(&game->plane, game->spawn);      /* (the sky: spawn is where its middle starts) */
+    witch_init(&game->witch);
     if (game_flying(game)) {
         game_flight_seat_player(game);
     }
@@ -78,6 +79,7 @@ static bool load_generated_level(Game *game)
     game->bats = level.bats;
     game->burrowers = level.burrowers;
     game->gulls = level.gulls;
+    game->birds = level.birds;
     game->sealions = level.sealions;
     (void)thin_ice_scan(&game->thin_ice, &game->map);
     game->penguins = level.penguins;

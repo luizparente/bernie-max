@@ -50,7 +50,15 @@ static float pitch_target(const Plane *plane)
     return clampf(share * (float)PLANE_PITCH_STEPS, -(float)PLANE_PITCH_STEPS, (float)PLANE_PITCH_STEPS);
 }
 
-void plane_update(Plane *plane, const Input *input, float view_w, float world_w, bool leaving)
+/* The scene flows on at the plane's speed, whatever the plane is doing (to the end of the sky and no further). */
+static void flow_on(Plane *plane, float want_speed, float view_w, float world_w)
+{
+    plane->speed = approachf(plane->speed, want_speed, PLANE_THROTTLE_ACCEL * TICK_DT);
+    plane->scroll = clampf(plane->scroll + plane->speed * TICK_DT, 0.0f, world_w - view_w);
+}
+
+/* One tick of the plane in the air: the stick, the weave, the tilt, the fences. */
+static void fly(Plane *plane, const Input *input, float view_w, float world_w, bool leaving)
 {
     plane->cmd_x = axis(input, BUTTON_LEFT, BUTTON_RIGHT);
     plane->cmd_y = axis(input, BUTTON_UP, BUTTON_DOWN);
@@ -64,7 +72,6 @@ void plane_update(Plane *plane, const Input *input, float view_w, float world_w,
     plane->vel.x = steer(plane->vel.x, want_slide, PLANE_ACCEL_X, PLANE_DRAG_X);
     plane->vel.y = steer(plane->vel.y, want_y, PLANE_ACCEL_Y, PLANE_DRAG_Y);
 
-    plane->age += TICK_DT;
     plane->drift = weave(plane->age);
     plane->pitch_vel += (PLANE_PITCH_STIFFNESS * (pitch_target(plane) - plane->pitch) - PLANE_PITCH_DAMPING * plane->pitch_vel) * TICK_DT;
     plane->pitch += plane->pitch_vel * TICK_DT;
@@ -85,6 +92,116 @@ void plane_update(Plane *plane, const Input *input, float view_w, float world_w,
     }
 }
 
+/* Thrown: off to the left of the screen, tumbling, until it is out of sight. */
+static void tumble(Plane *plane, float view_w, float world_w)
+{
+    plane->cmd_x = 0;
+    plane->cmd_y = 0;
+    flow_on(plane, PLANE_CRUISE_SPEED, view_w, world_w);
+    plane->pos.x += (plane->speed + plane->knock_vel.x) * TICK_DT;
+    plane->pos.y += plane->knock_vel.y * TICK_DT;
+    plane->spin += PLANE_KNOCK_SPIN * TICK_DT;
+    plane->state_time += TICK_DT;
+    const bool out = plane->pos.x - plane->scroll < -PLANE_OFF_MARGIN || plane->pos.y < -PLANE_OFF_MARGIN;
+    if (out || plane->state_time >= PLANE_KNOCK_MAX_SECONDS) {
+        plane->state = PLANE_AWAY;
+        plane->state_time = 0.0f;
+        plane->spin = 0.0f;
+        plane->pitch = 0.0f;
+        plane->pitch_vel = 0.0f;
+    }
+}
+
+/* Out of sight, waiting at the left edge for the scene to flow on, then it begins to come in. */
+static void wait_outside(Plane *plane, float view_w, float world_w)
+{
+    plane->cmd_x = 0;
+    plane->cmd_y = 0;
+    flow_on(plane, PLANE_CRUISE_SPEED, view_w, world_w);
+    plane->pos = (Vec2){ plane->scroll - PLANE_RETURN_START_MARGIN, plane->hit_y };
+    plane->state_time += TICK_DT;
+    if (plane->state_time >= PLANE_AWAY_SECONDS) {
+        plane->state = PLANE_RETURNING;
+        plane->state_time = 0.0f;
+        plane->vel = (Vec2){ 0.0f, 0.0f };
+        plane->invulnerable = PLANE_INVULNERABLE_TIME;
+        plane->events |= PLANE_EVENT_BACK;
+    }
+}
+
+/* Gliding in over the left edge: up and down are his from the first, along the screen the glide is the plane's own. */
+static void glide_in(Plane *plane, const Input *input, float view_w, float world_w)
+{
+    const Input up_and_down = { input->held & (BUTTON_UP | BUTTON_DOWN), 0, 0 };
+    fly(plane, &up_and_down, view_w, world_w, false);
+    plane->state_time += TICK_DT;
+    const float u = clampf(plane->state_time / PLANE_RETURN_SECONDS, 0.0f, 1.0f);
+    const float eased = 1.0f - (1.0f - u) * (1.0f - u);                  /* it slows as it settles */
+    plane->pos.x = plane->scroll + (-PLANE_RETURN_START_MARGIN + (PLANE_RETURN_X + PLANE_RETURN_START_MARGIN) * eased);
+    plane->vel.x = 0.0f;
+    if (u >= 1.0f) {
+        plane->state = PLANE_FLYING;
+        plane->state_time = 0.0f;
+    }
+}
+
+void plane_update(Plane *plane, const Input *input, float view_w, float world_w, bool leaving)
+{
+    plane->events = 0;
+    plane->age += TICK_DT;
+    plane->invulnerable = fmaxf(plane->invulnerable - TICK_DT, 0.0f);
+    switch (plane->state) {
+    case PLANE_KNOCKED:
+        tumble(plane, view_w, world_w);
+        break;
+    case PLANE_AWAY:
+        wait_outside(plane, view_w, world_w);
+        break;
+    case PLANE_RETURNING:
+        glide_in(plane, input, view_w, world_w);
+        break;
+    case PLANE_FLYING:
+    default:
+        fly(plane, input, view_w, world_w, leaving);
+        break;
+    }
+}
+
+bool plane_hurtable(const Plane *plane)
+{
+    return plane->state == PLANE_FLYING && plane->invulnerable <= 0.0f;
+}
+
+bool plane_knock(Plane *plane)
+{
+    if (!plane_hurtable(plane)) {
+        return false;
+    }
+    plane->state = PLANE_KNOCKED;
+    plane->state_time = 0.0f;
+    plane->knock_vel = (Vec2){ PLANE_KNOCK_SPEED_X * -1.0f, PLANE_KNOCK_SPEED_Y };
+    plane->spin = 0.0f;
+    plane->hit_y = plane->pos.y;
+    plane->vel = (Vec2){ 0.0f, 0.0f };
+    plane->events |= PLANE_EVENT_KNOCKED;
+    return true;
+}
+
+bool plane_blink_off(const Plane *plane)
+{
+    return plane->invulnerable > 0.0f && (((int)(plane->invulnerable * 16.0f)) & 1) != 0;
+}
+
+bool plane_visible(const Plane *plane)
+{
+    return plane->state != PLANE_AWAY;
+}
+
+float plane_angle_degrees(const Plane *plane)
+{
+    return plane_pitch_degrees(plane_pitch_step(plane)) + plane->spin;
+}
+
 Rect plane_rect(const Plane *plane)
 {
     return (Rect){ plane->pos.x - PLANE_HALF_W, plane->pos.y - PLANE_HALF_H, 2.0f * PLANE_HALF_W, 2.0f * PLANE_HALF_H };
@@ -102,7 +219,12 @@ float plane_pitch_degrees(int step)
 
 Vec2 plane_turn(int step, float dx, float dy)
 {
-    const float angle = plane_pitch_degrees(step) * 3.14159265f / 180.0f;
+    return plane_turn_degrees(plane_pitch_degrees(step), dx, dy);
+}
+
+Vec2 plane_turn_degrees(float degrees, float dx, float dy)
+{
+    const float angle = degrees * 3.14159265f / 180.0f;
     const float c = cosf(angle);
     const float s = sinf(angle);
     /* Nose up turns the picture counter-clockwise: what is ahead of the middle rises. */
@@ -111,7 +233,7 @@ Vec2 plane_turn(int step, float dx, float dy)
 
 Vec2 plane_point(const Plane *plane, float dx, float dy)
 {
-    const Vec2 turned = plane_turn(plane_pitch_step(plane), dx, dy);
+    const Vec2 turned = plane_turn_degrees(plane_angle_degrees(plane), dx, dy);
     return (Vec2){ plane->pos.x + turned.x, plane->pos.y + turned.y };
 }
 

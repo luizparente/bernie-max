@@ -11,6 +11,12 @@
  * never sits still either: the air carries it round on a slow weave in every direction (`drift`, PLANE_DRIFT_*), whatever the stick does. It always faces
  * right. It cannot leave the screen (PLANE_MIN_Y..PLANE_MAX_Y, PLANE_EDGE_MARGIN, PLANE_SCREEN_RIGHT_MARGIN), so at the end of the sky, where the scene stops, it reaches the right margin of the last screen and no further.
  *
+ * A bird can knock it out of the sky (the user, 2026-12-10: "being hit by a bird throws the biplane off screen, same animation as enemies when hit,
+ * but it then comes back into scene from the left, blinking like when Bernie respawns"): `plane_knock` throws it off to the left of the screen,
+ * tumbling (PLANE_KNOCK_*, the way a struck enemy goes), it stays out for PLANE_AWAY_SECONDS with the scene flowing on, comes gliding in from the left
+ * edge (PLANE_RETURN_*) at the height it was hit, steerable up and down from the first, and blinks, not to be hurt again, for PLANE_INVULNERABLE_TIME.
+ * It costs nothing else: no money, no time but the flight lost.
+ *
  * The picture tilts with the climb (plane_pitch_step: two steps each way) and the head comes out of the cockpit wherever the tilt puts it
  * (plane_neck), so the engine and the painters agree where Bernie is. No SDL.
  */
@@ -18,9 +24,23 @@
 #define BERNIE_PLANE_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "core/geometry.h"
 #include "core/input.h"
+
+typedef enum PlaneState {
+    PLANE_FLYING,       /* in the air and his to steer (blinking and safe while `invulnerable` runs) */
+    PLANE_KNOCKED,      /* thrown out of the sky by a bird: tumbling off to the left of the screen */
+    PLANE_AWAY,         /* off the screen, out of sight, while the scene flows on */
+    PLANE_RETURNING     /* gliding in from the left edge, blinking: steerable up and down, not yet along */
+} PlaneState;
+
+/* What happened in the last tick (bits of Plane.events), for the effects and the sounds. */
+enum {
+    PLANE_EVENT_KNOCKED = 1,    /* a bird has just hit it */
+    PLANE_EVENT_BACK = 2        /* it has just begun to come back in */
+};
 
 typedef struct Plane {
     Vec2 pos;       /* the middle of the plane (and of its hitbox), world pixels */
@@ -33,6 +53,13 @@ typedef struct Plane {
     float pitch_vel;/* steps/s */
     int cmd_x;      /* what the stick asked for in the last tick: +1 RIGHT (full throttle, slide right), -1 LEFT (throttle back, slide left), 0 */
     int cmd_y;      /* +1 down, -1 up, 0 (y grows downwards) */
+    PlaneState state;
+    float state_time;   /* seconds in the state (knocked, away, returning) */
+    Vec2 knock_vel;     /* knocked: px/s ACROSS THE SCREEN it is thrown at (the scene's own flow is on top of it) */
+    float spin;         /* knocked: degrees it has tumbled so far, counter-clockwise */
+    float hit_y;        /* where it was hit: the height it comes back at */
+    float invulnerable; /* seconds left of the blinking after a return (and of nothing being able to hurt it) */
+    uint8_t events;
 } Plane;
 
 /* A plane at cruising speed with its middle at `pos`, the screen starting at the start of the sky. */
@@ -49,6 +76,21 @@ void plane_update(Plane *plane, const Input *input, float view_w, float world_w,
 /* Its hitbox. */
 Rect plane_rect(const Plane *plane);
 
+/* True while a bird can hurt it: flying, and not blinking after a return. */
+bool plane_hurtable(const Plane *plane);
+
+/* Throws it out of the sky, off to the left of the screen (if it can be hurt; false and nothing happens when it cannot). */
+bool plane_knock(Plane *plane);
+
+/* True while it blinks (it is back and safe) and this is a tick of it that is not drawn: the same flicker as his respawn's. */
+bool plane_blink_off(const Plane *plane);
+
+/* False while it is out of the screen between being thrown and coming back: there is nothing to draw. */
+bool plane_visible(const Plane *plane);
+
+/* The whole turn of the picture in degrees: the tilt of the nose and, thrown, the tumble (counter-clockwise positive). */
+float plane_angle_degrees(const Plane *plane);
+
 /* How far it is tilted: the nose follows where it is going up or down (stick and weave together) on a lightly underdamped spring (PLANE_PITCH_STIFFNESS/DAMPING), so every change of tilt eases in with a touch of overshoot. Rounded to a picture: -PLANE_PITCH_STEPS (nose down, clockwise, sinking or diving) ..
  * +PLANE_PITCH_STEPS (nose up, counter-clockwise, rising); 0 level. */
 int plane_pitch_step(const Plane *plane);
@@ -59,7 +101,10 @@ float plane_pitch_degrees(int step);
 /* A point `(dx, dy)` from the middle of the level plane (x forward, y down), turned with tilt `step` (nose up counter-clockwise): the same offset, from the middle. */
 Vec2 plane_turn(int step, float dx, float dy);
 
-/* That point of the plane in world pixels, for the plane's own tilt. */
+/* The same for any angle in degrees (the tumble's). */
+Vec2 plane_turn_degrees(float degrees, float dx, float dy);
+
+/* That point of the plane in world pixels, for the plane's own tilt (and its tumble). */
 Vec2 plane_point(const Plane *plane, float dx, float dy);
 
 /* Where the head comes out of the cockpit, in world pixels, for the plane's tilt. */

@@ -9,6 +9,15 @@ float sfx_player_x(const Game *game)
     return game->player.body.pos.x + game->player.body.size.x / 2.0f;
 }
 
+void sfx_emit_pitched(Sfx *sfx, const Game *game, SoundId sound, float x, float base, float pitch_spread)
+{
+    const int before = sfx->count;
+    sfx_emit(sfx, game, sound, x, pitch_spread);
+    if (sfx->count > before) {
+        sfx->events[before].pitch *= base;
+    }
+}
+
 void sfx_emit(Sfx *sfx, const Game *game, SoundId sound, float x,
               float pitch_spread)
 {

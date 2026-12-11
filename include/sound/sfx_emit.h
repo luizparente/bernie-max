@@ -17,6 +17,9 @@
 
 float sfx_player_x(const Game *game);
 
+/* The same, then the pitch scaled by `base` (a big bird's voice is lower than a small one's). */
+void sfx_emit_pitched(Sfx *sfx, const Game *game, SoundId sound, float x, float base, float pitch_spread);
+
 /* Adds a sound heard from world position `x`; a full list drops the newest. */
 void sfx_emit(Sfx *sfx, const Game *game, SoundId sound, float x,
               float pitch_spread);

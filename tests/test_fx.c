@@ -11,6 +11,9 @@
 #include "world/game_flight.h"
 #include "world/game_takeoff.h"
 #include "world/plane.h"
+#include "npc/bird.h"
+#include "npc/witch.h"
+#include "world/game_witch.h"
 #include "test.h"
 
 #define VIEW_W 480
@@ -1073,6 +1076,7 @@ static void sky_game(Game *game, Fx *fx)
 {
     StageList list = stage_list();
     CHECK(game_init_stage(game, VIEW_W, stage_at(&list, stage_find(&list, "aurora-ridge")), 3u));
+    birds_clear(&game->birds);                  /* an empty sky: these are about the plane's own air */
     fx_init(fx, VIEW_W, 1u);
 }
 
@@ -1284,8 +1288,135 @@ static void test_the_gate_sparkles_the_height_of_the_screen(void)
     game_free(&game);
 }
 
+/* ---- The evil birds, the plane thrown out of the sky and the witch (fx_birds.h, fx_plane_knock.h, fx_witch.h) ---- */
+
+static int count_tint(const Fx *fx, ParticleKind kind, Tint tint)
+{
+    int count = 0;
+    for (int i = 0; i < FX_MAX_PARTICLES; i++) {
+        count += fx->particles[i].active && fx->particles[i].kind == kind && fx->particles[i].tint == tint;
+    }
+    return count;
+}
+
+static Bird *bird_in_view(Game *game, int palette)
+{
+    birds_clear(&game->birds);
+    CHECK(birds_add(&game->birds, (Vec2){ game->camera.x + 100.0f, 80.0f }, 3u));
+    Bird *bird = &game->birds.items[0];
+    bird->entered = true;
+    bird->palette = palette;
+    bird->pos = (Vec2){ game->camera.x + 100.0f, 80.0f };
+    return bird;
+}
+
+static void test_a_bird_ruffles_its_own_feathers_up_to_scream_and_bursts_in_them_when_it_hits(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    sky_game(&game, &fx);
+    step(&game, &fx, &input, 0, 5);
+    const int quiet = count_kind(&fx, PARTICLE_FLECK);
+    Bird *bird = bird_in_view(&game, 3);                                  /* a violet one */
+    bird->events = BIRD_EVENT_FLAP | BIRD_EVENT_ENTER;
+    fx_update(&fx, &game);
+    CHECK(count_kind(&fx, PARTICLE_FLECK) == quiet);                       /* beating its wings and coming in shed nothing */
+    bird->events = BIRD_EVENT_NOTICE;
+    fx_update(&fx, &game);
+    const int ruffled = count_kind(&fx, PARTICLE_FLECK) - quiet;
+    CHECK(ruffled >= 3 && ruffled <= 8 && count_tint(&fx, PARTICLE_FLECK, TINT_PLUM) > 0);      /* a few feathers of its own plumage */
+    bird->events = BIRD_EVENT_BUMP;
+    fx_update(&fx, &game);
+    CHECK(count_kind(&fx, PARTICLE_FLECK) - quiet - ruffled >= 14);        /* a cloud of them... */
+    CHECK(count_kind(&fx, PARTICLE_PUFF) >= 3);                            /* ...and a puff */
+    bird->active = false;
+    const int before = count_kind(&fx, PARTICLE_FLECK);
+    bird->events = BIRD_EVENT_BUMP;
+    fx_update(&fx, &game);
+    CHECK(count_kind(&fx, PARTICLE_FLECK) <= before);                      /* a bird that is gone sheds nothing */
+    game_free(&game);
+}
+
+static void test_a_plane_thrown_bursts_trails_black_smoke_and_comes_back_in_a_ring_of_sparkles(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    sky_game(&game, &fx);
+    step(&game, &fx, &input, 0, 40);
+    CHECK(count_kind(&fx, PARTICLE_CONTRAIL) > 0);                         /* flying: its white smoke */
+    Bird *bird = bird_in_view(&game, 0);
+    bird->pos = game.plane.pos;
+    bird->aggressive = true;
+    bird->phase = BIRD_LUNGE;
+    const int sparkles = count_kind(&fx, PARTICLE_SPARKLE);
+    step(&game, &fx, &input, 0, 1);
+    CHECK(game.plane.state == PLANE_KNOCKED);
+    CHECK(count_kind(&fx, PARTICLE_SPARKLE) - sparkles >= 14);             /* sparks from the blow */
+    CHECK(count_tint(&fx, PARTICLE_FLECK, TINT_RED) >= 8);                 /* chips of red paint... */
+    CHECK(count_kind(&fx, PARTICLE_SMOKE) >= 5);                           /* ...and smoke */
+    int contrails = count_kind(&fx, PARTICLE_CONTRAIL);
+    int soot = count_tint(&fx, PARTICLE_SMOKE, TINT_SOOT);
+    step(&game, &fx, &input, 0, 20);
+    CHECK(game.plane.state == PLANE_KNOCKED || game.plane.state == PLANE_AWAY);
+    CHECK(count_tint(&fx, PARTICLE_SMOKE, TINT_SOOT) > soot);              /* the engine burns as it falls */
+    CHECK(count_kind(&fx, PARTICLE_CONTRAIL) <= contrails);                /* and the faint white trail is not laid by a dead plane */
+    contrails = count_kind(&fx, PARTICLE_CONTRAIL);
+    while (game.plane.state != PLANE_RETURNING) {
+        step(&game, &fx, &input, 0, 1);
+    }
+    CHECK(count_tint(&fx, PARTICLE_SPARKLE, TINT_ICE) >= 3);               /* it is back: a ring of glints at the left edge */
+    int near_edge = 0;
+    for (int i = 0; i < FX_MAX_PARTICLES; i++) {
+        const Particle *p = &fx.particles[i];
+        near_edge += p->active && p->kind == PARTICLE_SPARKLE && p->tint == TINT_ICE && fabsf(p->pos.x - game.camera.x) < 40.0f;
+    }
+    CHECK(near_edge >= 3);
+    game_free(&game);
+}
+
+static void test_the_witch_trails_sparks_and_embers_and_bursts_for_each_ha_and_her_pass(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    sky_game(&game, &fx);
+    step(&game, &fx, &input, 0, 5);
+    const int idle = count_tint(&fx, PARTICLE_SPARKLE, TINT_MAGIC_GREEN) + count_tint(&fx, PARTICLE_SPARKLE, TINT_MAGIC_PINK) + count_tint(&fx, PARTICLE_SPARKLE, TINT_MAGIC_VIOLET);
+    CHECK(idle == 0);                                                       /* no witch yet: none of her magic */
+    game.plane.scroll = game_goal_x(&game) - WITCH_LEAD_PX - (float)VIEW_W - 5.0f;
+    game.plane.pos.x = game.plane.scroll + 150.0f;
+    int max_magic = 0;
+    int embers = 0;
+    int ha_bursts = 0;
+    int passes = 0;
+    for (int i = 0; i < (int)(WITCH_SECONDS / TICK_DT) + 10; i++) {
+        const int before = count_kind(&fx, PARTICLE_SPARKLE);
+        step(&game, &fx, &input, 0, 1);
+        const int made = count_kind(&fx, PARTICLE_SPARKLE) - before;
+        embers = count_kind(&fx, PARTICLE_EMBER) > embers ? count_kind(&fx, PARTICLE_EMBER) : embers;
+        if ((game.witch.events & WITCH_EVENT_HA) != 0) {
+            ha_bursts += made >= 4 ? 1 : 0;
+        }
+        if ((game.witch.events & WITCH_EVENT_PASS) != 0) {
+            passes += made >= 20 ? 1 : 0;
+        }
+        const int magic = count_tint(&fx, PARTICLE_SPARKLE, TINT_MAGIC_GREEN) + count_tint(&fx, PARTICLE_SPARKLE, TINT_MAGIC_PINK) + count_tint(&fx, PARTICLE_SPARKLE, TINT_MAGIC_VIOLET);
+        max_magic = magic > max_magic ? magic : max_magic;
+    }
+    CHECK(max_magic > 20 && embers > 3);
+    CHECK(ha_bursts == game.witch.has && ha_bursts >= 6);                   /* a burst at her head for every "ha" */
+    CHECK(passes == 1);                                                      /* and one big one as she passes */
+    CHECK(game.witch.gone);
+    game_free(&game);
+}
+
 void test_fx(void)
 {
+    test_a_bird_ruffles_its_own_feathers_up_to_scream_and_bursts_in_them_when_it_hits();
+    test_a_plane_thrown_bursts_trails_black_smoke_and_comes_back_in_a_ring_of_sparkles();
+    test_the_witch_trails_sparks_and_embers_and_bursts_for_each_ha_and_her_pass();
     test_the_wind_blows_his_scarf_back_harder_the_faster_he_flies();
     test_his_scarf_streams_out_behind_him_in_flight();
     test_the_plane_leaves_a_faint_smoke_from_its_tail_that_hangs_behind_it();

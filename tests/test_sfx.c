@@ -9,6 +9,9 @@
 #include "sound/sfx.h"
 #include "sound/sfx_emit.h"
 #include "sound/sfx_plane.h"
+#include "world/game_witch.h"
+#include "npc/bird.h"
+#include "npc/witch.h"
 #include "world/game_flight.h"
 #include "world/game_takeoff.h"
 #include "world/housewalk.h"
@@ -818,6 +821,7 @@ static void sky_rig(Rig *rig)
 {
     memset(&rig->input, 0, sizeof rig->input);
     CHECK(game_init_stage(&rig->game, VIEW_W, sky_stage_for_sfx(), 3u));
+    birds_clear(&rig->game.birds);              /* an empty sky: these are about the plane's own sounds */
     sfx_init(&rig->sfx, 1);
 }
 
@@ -950,8 +954,130 @@ static void test_tapping_the_stick_is_not_a_machine_gun(void)
     game_free(&rig.game);
 }
 
+/* ---- The evil birds, the plane thrown out of the sky and the witch (sfx_birds.h, sfx_witch.h, sfx_plane.h) ---- */
+
+/* A bird in view of the sky rig. */
+static Bird *rig_bird(Rig *rig, float size)
+{
+    birds_clear(&rig->game.birds);
+    CHECK(birds_add(&rig->game.birds, (Vec2){ rig->game.camera.x + 100.0f, 80.0f }, 3u));
+    Bird *bird = &rig->game.birds.items[0];
+    bird->entered = true;
+    bird->size = size;
+    bird->pos = (Vec2){ rig->game.camera.x + 100.0f, 80.0f };
+    return bird;
+}
+
+static float pitch_of(const Sfx *sfx, SoundId sound)
+{
+    for (int i = 0; i < sfx->count; i++) {
+        if (sfx->events[i].sound == sound) {
+            return sfx->events[i].pitch;
+        }
+    }
+    return 0.0f;
+}
+
+static void test_each_thing_a_bird_does_has_its_own_sound_and_a_bigger_bird_sounds_lower(void)
+{
+    Rig rig;
+    sky_rig(&rig);
+    tick(&rig.game, &rig.sfx, &rig.input, 0);
+    static const struct { uint8_t event; SoundId sound; } k_rows[4] = {
+        { BIRD_EVENT_NOTICE, SOUND_BIRD_CAW }, { BIRD_EVENT_FLAP, SOUND_BIRD_FLAP },
+        { BIRD_EVENT_LUNGE, SOUND_BIRD_LUNGE }, { BIRD_EVENT_BUMP, SOUND_BIRD_BUMP }
+    };
+    for (int i = 0; i < 4; i++) {
+        Bird *bird = rig_bird(&rig, 1.0f);
+        bird->events = k_rows[i].event;
+        sfx_update(&rig.sfx, &rig.game);
+        CHECK(rig.sfx.count == 1 && heard(&rig.sfx, k_rows[i].sound) == 1);             /* one event, one sound, and not another thing's */
+        CHECK_NEAR(pitch_of(&rig.sfx, k_rows[i].sound), 1.0f, 0.07f);
+        bird = rig_bird(&rig, BIRD_SIZE_MAX);
+        bird->events = k_rows[i].event;
+        sfx_update(&rig.sfx, &rig.game);
+        CHECK(pitch_of(&rig.sfx, k_rows[i].sound) < 0.9f);                               /* an eagle is lower than a crow */
+    }
+    Bird *bird = rig_bird(&rig, 1.0f);
+    bird->events = BIRD_EVENT_ENTER;                                                      /* coming in is silent (the wings beat on their own) */
+    sfx_update(&rig.sfx, &rig.game);
+    CHECK(rig.sfx.count == 0);
+    bird->events = BIRD_EVENT_NOTICE;
+    bird->active = false;
+    sfx_update(&rig.sfx, &rig.game);
+    CHECK(rig.sfx.count == 0);                                                            /* a bird that is gone is silent */
+    game_free(&rig.game);
+}
+
+static void test_the_plane_thrown_crashes_once_goes_silent_and_catches_again_when_it_is_back(void)
+{
+    Rig rig;
+    sky_rig(&rig);
+    for (int i = 0; i < 30; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+    }
+    CHECK(rig.sfx.engine.gain > 0.1f);
+    Bird *bird = rig_bird(&rig, 1.0f);
+    bird->aggressive = true;
+    bird->pos = rig.game.plane.pos;
+    bird->phase = BIRD_LUNGE;
+    tick(&rig.game, &rig.sfx, &rig.input, 0);
+    CHECK(rig.game.plane.state == PLANE_KNOCKED);
+    CHECK(heard(&rig.sfx, SOUND_PLANE_CRASH) == 1 && heard(&rig.sfx, SOUND_BIRD_BUMP) == 1);   /* the crash and the bird's own thump, apart */
+    CHECK(rig.sfx.engine.gain == 0.0f && rig.sfx.wind.gain == 0.0f);                     /* the engine is dead */
+    int crashes = 0;
+    int starts = 0;
+    bool silent_while_out = true;
+    while (rig.game.plane.state != PLANE_FLYING) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+        crashes += heard(&rig.sfx, SOUND_PLANE_CRASH);
+        starts += heard(&rig.sfx, SOUND_PLANE_START);
+        if (rig.game.plane.state == PLANE_KNOCKED || rig.game.plane.state == PLANE_AWAY) {
+            silent_while_out = silent_while_out && rig.sfx.engine.gain == 0.0f && rig.sfx.wind.gain == 0.0f;
+        }
+    }
+    CHECK(crashes == 0 && starts == 1 && silent_while_out);                              /* once, as it comes back in */
+    tick(&rig.game, &rig.sfx, &rig.input, 0);
+    CHECK(rig.sfx.engine.gain > 0.1f && rig.sfx.wind.gain > 0.0f);                       /* and it runs again */
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 200, SOUND_PLANE_START) == 0);
+    game_free(&rig.game);
+}
+
+static void test_the_witch_whooshes_in_and_by_and_laughs_once(void)
+{
+    Rig rig;
+    sky_rig(&rig);
+    tick(&rig.game, &rig.sfx, &rig.input, 0);
+    const float gate = game_goal_x(&rig.game);
+    rig.game.plane.scroll = gate - WITCH_LEAD_PX - (float)VIEW_W - 5.0f;
+    rig.game.plane.pos.x = rig.game.plane.scroll + 150.0f;
+    int whooshes = 0;
+    int laughs = 0;
+    float first_pitch = 0.0f;
+    float second_pitch = 0.0f;
+    for (int i = 0; i < (int)(WITCH_SECONDS / TICK_DT) + 30; i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+        const int here = heard(&rig.sfx, SOUND_WITCH_WHOOSH);
+        if (here > 0 && whooshes == 0) {
+            first_pitch = pitch_of(&rig.sfx, SOUND_WITCH_WHOOSH);
+        } else if (here > 0 && whooshes == 1) {
+            second_pitch = pitch_of(&rig.sfx, SOUND_WITCH_WHOOSH);
+        }
+        whooshes += here;
+        laughs += heard(&rig.sfx, SOUND_WITCH_LAUGH);
+    }
+    CHECK(whooshes == 2 && laughs == 1);
+    CHECK(second_pitch < first_pitch - 0.05f);                                            /* the second is the deeper one of her passing close */
+    CHECK(rig.game.witch.gone);
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 120, SOUND_WITCH_LAUGH) == 0);   /* nothing after she is gone */
+    game_free(&rig.game);
+}
+
 void test_sfx(void)
 {
+    test_each_thing_a_bird_does_has_its_own_sound_and_a_bigger_bird_sounds_lower();
+    test_the_plane_thrown_crashes_once_goes_silent_and_catches_again_when_it_is_back();
+    test_the_witch_whooshes_in_and_by_and_laughs_once();
     test_the_engine_catches_as_the_flight_begins_and_never_again();
     test_the_engine_and_the_wind_run_in_the_sky_and_are_silent_on_the_ground();
     test_the_engine_starts_when_he_touches_the_lakes_plane_and_runs_on_into_the_sky();

@@ -9,6 +9,7 @@
 #include "world/game_takeoff.h"
 #include "presentation/fx_boomerang.h"
 #include "presentation/fx_bats.h"
+#include "presentation/fx_birds.h"
 #include "presentation/fx_burrowers.h"
 #include "presentation/fx_fireball.h"
 #include "presentation/fx_lava.h"
@@ -27,6 +28,8 @@
 #include "presentation/fx_penguins.h"
 #include "presentation/fx_player.h"
 #include "presentation/fx_plane.h"
+#include "presentation/fx_plane_knock.h"
+#include "presentation/fx_witch.h"
 #include "presentation/fx_presents.h"
 #include "presentation/fx_projectiles.h"
 #include "presentation/fx_shooting_star.h"
@@ -117,6 +120,8 @@ void fx_update(Fx *fx, const Game *game)
     update_particles(fx);
     fx_observe_player(fx, game);
     fx_observe_plane(fx, game);
+    fx_observe_plane_knock(fx, game);
+    fx_observe_witch(fx, game);
     fx_observe_projectiles(fx, game);
     fx_observe_debris(fx, game);
     fx_observe_canes(fx, game);
@@ -129,6 +134,7 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_water(fx, game);
     fx_observe_sealions(fx, game);
     fx_observe_gulls(fx, game);
+    fx_observe_birds(fx, game);
     fx_observe_frozen(fx, game);
     fx_observe_penguins(fx, game);
     fx_observe_presents(fx, game);

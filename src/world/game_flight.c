@@ -7,7 +7,9 @@
 
 #include "core/config.h"
 #include "core/tuning.h"
+#include "world/game_birds.h"
 #include "world/game_stage_clear.h"
+#include "world/game_witch.h"
 #include "world/plane.h"
 
 bool game_flying(const Game *game)
@@ -42,10 +44,15 @@ void game_update_flight(Game *game, const Input *input)
     game_flight_seat_player(game);
     game->camera.x = game->plane.scroll;                    /* the scene flows by at the plane's speed: it is not following the sprite */
 
+    game_update_birds(game);
+    game_update_witch(game);
+
     game->level_ticks++;
     if (cleared) {
         game->clear_ticks++;
-    } else if (game->has_goal && game->plane.pos.x >= game_goal_x(game)) {
+    } else if (game->has_goal && game->plane.state == PLANE_FLYING && game->plane.pos.x >= game_goal_x(game)) {
         game_finish_stage(game);
+    } else {
+        (void)game_knock_plane_with_birds(game);
     }
 }

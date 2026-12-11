@@ -716,4 +716,70 @@
 #define PLANE_SCARF_GUST          0.12f /* the gusts' share */
 #define PLANE_SCARF_RIPPLE        0.10f /* how hard it flutters (his scarf's still-moment ripple is 0.016) */
 
+/*
+ * ---- Aurora Ridge: the evil birds, the plane that is knocked out of the sky, and the witch ----------------------------------------------
+ * (the user, 2026-12-10: "evil birds of varying sizes and colors... pretty much just flying by, but they attack the biplane if it gets too close.
+ * Being hit by a bird throws the biplane off screen (same animation as enemies when hit), but it then comes back into scene from the left (blinking
+ * like when Bernie respawns). Also add a witch flying on her broom at the very end. She passes by, gives her evil laugh, and flies off, not attacking.")
+ */
+#define MAX_BIRDS                192
+#define BIRD_START_MARGIN_COLS    30    /* none before this many tiles into the sky: a few seconds of clean air to settle into the flying (about 4 s at cruising speed) */
+#define BIRD_END_MARGIN_COLS      70    /* ...and none in the last stretch before the gate: the witch has the end to herself (about 9 s at cruising speed) */
+#define BIRD_GAP_MIN_COLS         26    /* tiles between the places two birds come in at (about 3.5 to 7 s at cruising speed): they thicken to 50% more at the end (enemy_ramp.h) */
+#define BIRD_GAP_MAX_COLS         52
+#define BIRD_GANG_PERCENT         22    /* of those places a bird comes with company: a gang of... */
+#define BIRD_GANG_MIN_EXTRA        1    /* ...this many more... */
+#define BIRD_GANG_MAX_EXTRA        2    /* ...to this many, each its own size and colour, a little apart */
+#define BIRD_GANG_SPREAD_X        70.0f /* px a gang's birds are spread over, along the sky... */
+#define BIRD_GANG_SPREAD_Y        46.0f /* ...and up and down */
+#define BIRD_SIZE_MIN              0.8f  /* the size each bird is rolled once, at its making (1 is a bird about 22 px across the body and 30 tall with its wings up, the plane is 92 px long): a crow... */
+#define BIRD_SIZE_MAX              1.5f  /* ...to an eagle about a third of the plane's length (the user, 2026-12-11: "some are just way too big relative to the plane"); the hit box, the wing beat and the voice follow it */
+#define BIRD_Y_MIN                44.0f /* the height it comes in at (its middle), by bird: the plane's own flight range (PLANE_MIN_Y .. PLANE_MAX_Y) less a margin */
+#define BIRD_Y_MAX               186.0f
+#define BIRD_ATTACK_PERCENT       40    /* of the birds are the vicious kind (rolled once, at their making): they go for the plane when it comes close. The rest just fly by ("birds are pretty much just flying by") */
+#define BIRD_TOWARD_PERCENT       62    /* of the birds fly towards the plane (left, with the scene rushing at them)... */
+#define BIRD_SPEED_MIN            26.0f /* ...at this speed through the sky (px/s), or along with it (right), slower than the plane so it is overtaken */
+#define BIRD_SPEED_MAX            72.0f
+#define BIRD_ENTER_MARGIN         28.0f /* it comes in this far outside the right edge of the screen... */
+#define BIRD_LEAVE_MARGIN         96.0f /* ...and is gone when it is this far outside either edge */
+#define BIRD_BOB_PX                5.0f /* it rises and falls a little as it flies... */
+#define BIRD_BOB_HZ                0.9f
+#define BIRD_FLAP_HZ               7.0f /* wing beats a second for a bird of size 1 (a bigger bird beats slower: / size^0.6) */
+#define BIRD_WIDTH                24.0f /* the hit box at size 1 */
+#define BIRD_HEIGHT               12.0f
+#define BIRD_NOTICE_RANGE        140.0f /* it goes for the plane when its middle comes this close to the bird's (px, both ways) */
+#define BIRD_WARN_TIME             0.50f /* it hangs there, wings flared, and screams: the plane's chance to get out of the way */
+#define BIRD_LUNGE_TIME            0.85f /* then it shoots at where the plane was, for this long at most */
+#define BIRD_LUNGE_SPEED         215.0f /* px/s through the sky... */
+#define BIRD_LUNGE_TURN          120.0f /* ...turning towards the plane at no more than this many degrees a second, so a plane that has moved away is missed */
+#define BIRD_RUFFLE_TIME           0.40f /* a bird that has hit the plane squawks and is ruffled this long */
+#define BIRD_ACCEL               320.0f /* px/s^2 it changes pace and way at */
+#define BIRD_WARN_SLOWDOWN         0.25f /* the share of its pace it keeps while it screams */
+#define PLANE_KNOCK_SPEED_X      250.0f /* a plane hit by a bird is thrown to the left of the screen at this many px/s (on top of the scene's flow)... */
+#define PLANE_KNOCK_SPEED_Y     -150.0f /* ...and up... */
+#define PLANE_KNOCK_SPIN         540.0f /* ...tumbling this many degrees a second (counter-clockwise): the way an enemy that is struck goes, tumbling out of the screen */
+#define PLANE_KNOCK_MAX_SECONDS    1.6f /* it has left the screen by then whatever the geometry */
+#define PLANE_OFF_MARGIN          70.0f /* it is gone once its middle is this far outside the screen */
+#define PLANE_AWAY_SECONDS         0.7f /* it stays out of the screen this long before it comes back... */
+#define PLANE_RETURN_START_MARGIN  96.0f /* ...in from this far outside the left edge... */
+#define PLANE_RETURN_SECONDS       0.9f /* ...gliding in over this long... */
+#define PLANE_RETURN_X            104.0f /* ...to this far from the left edge of the screen, where it is his again, at the height it was hit */
+#define PLANE_INVULNERABLE_TIME    2.5f /* and it blinks, not to be hurt again, this long from the start of its return (the same 2.5 s as his respawn, RESPAWN_INVULNERABLE_TIME) */
+#define PLANE_TUMBLE_STEPS        24    /* the pictures of its tumble: one every 360 / this many degrees */
+#define WITCH_SECONDS              6.4f /* her whole pass, from the moment she shows at the right edge to the moment she is gone at the left */
+#define WITCH_LEAD_PX            560.0f /* she comes when the screen's right edge is this far before the finish gate (about 5 s at cruising speed): "at the very end" */
+#define WITCH_FROM_X_MARGIN       80.0f /* she begins this far outside the right edge of the screen and ends this far outside the left */
+#define WITCH_HIGH_Y              28.0f /* she begins and ends high in the sky... */
+#define WITCH_LOW_Y              122.0f /* ...and sweeps down to this height as she goes by the plane */
+#define WITCH_LOOP_FROM            0.30f /* the share of the pass at which she goes into a loop... */
+#define WITCH_LOOP_TO              0.62f /* ...and comes out of it */
+#define WITCH_LOOP_RADIUS         30.0f /* px, at her own size */
+#define WITCH_SCALE_FAR            0.62f /* her size (1 is a broom about 50 px long) as she comes in from the far side of the sky... */
+#define WITCH_SCALE_NEAR           1.55f /* ...and as she flies by in front of the camera */
+#define WITCH_LAUGH_FROM           0.26f /* the laugh starts at this share of the pass... */
+#define WITCH_LAUGH_SECONDS        2.7f  /* ...and goes on this long (the sound is as long) */
+#define WITCH_HA_HZ                5.2f  /* her shoulders heave and her head snaps back this many times a second... */
+#define WITCH_HA_FROM_SECONDS      0.45f /* ...from this long into her laugh (it starts with a long "mwaaa")... */
+#define WITCH_HA_TO_SECONDS        1.85f /* ...to this (then comes a long, rising screech to finish) */
+
 #endif /* BERNIE_TUNING_H */

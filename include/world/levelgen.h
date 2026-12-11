@@ -35,6 +35,7 @@
 #include "items/fire_lantern.h"
 #include "npc/bat.h"
 #include "npc/burrower.h"
+#include "npc/bird.h"
 #include "npc/gull.h"
 #include "npc/sealion.h"
 #include "npc/penguin.h"
@@ -154,6 +155,7 @@ typedef struct Level {
     BatField bats;              /* a cave: bats hanging from the roof */
     BurrowerField burrowers;    /* a cave: worms lying in the floor */
     GullField gulls;            /* the lake: seagulls in the sky */
+    BirdField birds;            /* Aurora Ridge: the evil birds, each a place in the sky until the screen reaches it */
     SealionField sealions;      /* the lake: sealions asleep on the rocks and in wait under the thin ice */
     FireLanternPickup lantern;        /* the Fire Lantern, in a cave: the same stretch of the level */
     TreeField trees;            /* pine trees standing on the ground */

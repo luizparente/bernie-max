@@ -14,6 +14,7 @@ redrawn, sprites cut off, ground read wrongly, stones unreachable, items not gen
 
 | Rule (date) | Applies to |
 | --- | --- |
+| A creature drawn per pixel from shapes is judged at game scale beside the thing it meets (the plane, Bernie) for **size** and for **form**: warm lit side, indigo shadow side, a rim light, contrasting parts, details (the birds were "unfinished", "flat", "way too big", 2026-12-11) | every flying creature, the witch, anything painted through `render/shape_canvas` |
 | Money is always kept: across stages, the map, sessions, falls (2026-12-09) | every stage, every hazard, every transition; the map shows the counter |
 | **Every item** he holds is put back on the nearest free floor to where he fell or died (2026-12-10) | cane, boomerang, Fire Lantern, Icy Sword, any future item; add it to `Carry` and `game_fall.c` |
 | Net new music, net new sounds per enemy verb, net new sounds for the item (2026-12-09) | every stage |

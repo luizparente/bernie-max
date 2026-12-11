@@ -14,6 +14,13 @@ int to_pixel(float value)
     return (int)floorf(value + 0.5f);
 }
 
+void draw_sprite_turned(SDL_Renderer *renderer, const SpriteSheet *sheet, SpriteId id, int x, int y, float degrees)
+{
+    const SDL_Rect *src = &sheet->rects[id];
+    const SDL_Rect dst = { x, y, src->w, src->h };
+    SDL_RenderCopyEx(renderer, sheet->atlas, src, &dst, (double)-degrees, NULL, SDL_FLIP_NONE);
+}
+
 void draw_sprite(SDL_Renderer *renderer, const SpriteSheet *sheet,
                  SpriteId id, int x, int y, bool flip)
 {

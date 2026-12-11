@@ -142,6 +142,11 @@ Workflow for new code: write the test with the code (red, then green); run `make
 the "never ran" list: each line is either a missing test, dead code to delete, or (rarely) an exemption. A bug fix
 adds the test that failed first. Removing a test is not allowed if the lines it covered then go unrun.
 
+Lessons from the 2026-12-11 bird/witch work (two `make coverage` runs of 15-20 min, the first wasted):
+- **`make test` and `make sdltest` are green before `make coverage` starts**, and `src/` and `tests/` are not touched while it runs (a stray start with two failing tests cost a kill and a restart). Run it in the background with a log and wait for it; do not poll.
+- **An engine function the renderer happens to call is not covered**: the engine is measured by the unit tests alone, so `plane_turn` (used by the painters) failed the gate at lines 220/222 until a unit test called it. For every new exported engine helper, name its unit test in the plan.
+- A new tool header included from `tools/sky_shots.h` goes after the helper it uses (`sky_scene`); a `static` helper is defined before its first user (`seg` before `stroke_to`). Both cost a compile round.
+
 ## Sanitizers
 
 ```

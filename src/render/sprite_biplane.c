@@ -210,6 +210,13 @@ static int colour_at(Pt p, int *depth, int *group)
     return colour;
 }
 
+int biplane_colour(float dx, float dy, int *depth, int *group)
+{
+    *depth = 99;
+    *group = -1;
+    return colour_at((Pt){ MID_X + dx, MID_Y + dy }, depth, group);
+}
+
 /* The level picture's point for a pixel of frame `step`'s cell, turned back by the frame's tilt (nose up turns the picture counter-clockwise). */
 static Pt design_point(int step, int px, int py)
 {

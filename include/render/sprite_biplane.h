@@ -32,6 +32,9 @@
 #define BIPLANE_TAIL_DX -48.0f      /* the tip of the tail */
 #define BIPLANE_WHEEL_BOTTOM_DY 25.5f   /* the underside of the tyre */
 
+/* The colour (0xRRGGBB, or -1 for none) of the level picture at an offset (dx, dy) from the plane's middle, and the part's depth (0 the front) and group: the same shapes the nine tilts are painted from, for the one that tumbles (draw_plane_tumble.h) to be painted from at any angle. */
+int biplane_colour(float dx, float dy, int *depth, int *group);
+
 /* Puts this thing's sprites into the table of definitions. */
 void biplane_sprites_define(SpriteDef *defs);
 

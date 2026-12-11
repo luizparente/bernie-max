@@ -25,6 +25,8 @@
 #include "items/coins.h"
 #include "items/fire_lantern.h"
 #include "npc/bat.h"
+#include "npc/bird.h"
+#include "npc/witch.h"
 #include "npc/burrower.h"
 #include "npc/gull.h"
 #include "npc/sealion.h"
@@ -53,6 +55,8 @@ typedef struct Game {
     ThinIceField thin_ice;      /* the lake's thin ice patches and their clocks (thin_ice.h) */
     BurrowerField burrowers;    /* the cave's worms in the floor (burrower.h) */
     GullField gulls;            /* the lake's seagulls (gull.h) */
+    BirdField birds;            /* Aurora Ridge's evil birds (bird.h, game_birds.h) */
+    Witch witch;                /* ...and the witch who flies by at its end (witch.h, game_witch.h) */
     SealionField sealions;      /* the lake's sealions (sealion.h) */
     FireLanternPickup lantern_item;   /* the Fire Lantern (a cave), until he takes it */
     Fireball fireball;          /* the one fireball he may have on screen (fireball.h) */
