@@ -54,7 +54,7 @@ under steps 1-3, or forward over them, lands on a step: "jump at the entrance to
   jump buffer), the ball leaves at 10° (`SNOWBALL_LAUNCH_SLOPE`) from hand height (`PLAYER_SNOW_HAND_TOP`); releasing early aborts;
   the rate-of-fire rest (`PLAYER_SNOW_FIRE_RATE`, `PLAYER_SNOW_COOLDOWN`) is separate from the animation time; balls do not bounce.
   The boomerang throw also plants his feet until `PLAYER_BOOM_PLANTED_END` (`player_boom_planted`), then he may move.
-- Somersault: second jump press in the air, once per jump, no extra height; smashes breakables/penguins under him (`player_stomp_rect`).
+- Somersault = the double jump (2026-12-10, the user: "50% higher in somersaults"): second jump press in the air, once per jump, throws him up `PLAYER_DOUBLE_JUMP_HEIGHT` (the second jump is 50% of the first, 1.5x overall; the user corrected my first reading, 1.5x for the second jump alone) with its own sound; smashes breakables/penguins under him (`player_stomp_rect`).
 - Ladders: Up/W grabs and climbs (still jumps when no ladder), Down descends, Z/Space jumps off; **mount hop at the top**; a
   `climb_lock` for a few ticks prevents jitter when Up+direction is held at the top.
 - Items: see `items-and-weapons`. Airborne throws allowed for cane and boomerang.

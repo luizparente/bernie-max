@@ -6,6 +6,7 @@
 #include "core/config.h"
 #include "core/tuning.h"
 #include "world/game_flight.h"
+#include "world/game_takeoff.h"
 #include "presentation/fx_boomerang.h"
 #include "presentation/fx_bats.h"
 #include "presentation/fx_burrowers.h"
@@ -105,7 +106,7 @@ void fx_update(Fx *fx, const Game *game)
         fx->seen = true;
     }
 
-    const bool flying = game_flying(game);
+    const bool flying = game_flying(game) || game_takeoff_aboard(game);
     fx->bernie.wind = flying ? fx_plane_wind(fx, game) : fx_wind(fx, 1000) * BERNIE_WIND_SHARE;
     fx->bernie.ripple = flying ? PLANE_SCARF_RIPPLE : BERNIE_BREEZE_RIPPLE;
     bernie_anim_update(&fx->bernie, &game->player);

@@ -12,6 +12,7 @@ void game_finish_stage(Game *game)
 {
     if (game->clear_ticks == 0) {
         game->clear_ticks = 1;
+        game->clear_pos = game->player.body.pos;
     }
 }
 

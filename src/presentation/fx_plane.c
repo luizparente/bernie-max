@@ -10,6 +10,7 @@
 #include "core/tuning.h"
 #include "presentation/fx_emit.h"
 #include "world/game_flight.h"
+#include "world/game_takeoff.h"
 #include "world/plane.h"
 
 #define SMOKE_NEAR_PX  96.0f       /* the parked plane smokes while its tail is within this far of the screen */
@@ -32,8 +33,9 @@ static void leave_smoke(Fx *fx, Vec2 at, Vec2 push, float wash)
 
 void fx_observe_plane(Fx *fx, const Game *game)
 {
-    const bool parked = game->params.theme == LEVEL_THEME_LAKE;
-    if (!game_flying(game) && !parked) {
+    const bool aloft = game_flying(game) || game_takeoff_aboard(game);     /* the plane that moves: the sky's, or the lake's once it runs */
+    const bool parked = game->params.theme == LEVEL_THEME_LAKE && !aloft;
+    if (!aloft && !parked) {
         return;
     }
     const long tick = (long)lroundf(fx->time / TICK_DT);

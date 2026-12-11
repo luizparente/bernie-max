@@ -390,7 +390,7 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
             render_fade(platform->renderer, platform->view.width,
                         (float)(1.0 - since_start / GAME_FADE_IN_SECONDS));
         }
-        if (game_stage_cleared(game)) {
+        if (game_stage_cleared(game) && housewalk_darkness(walk) == 0.0f) {      /* (the plane flying on has the dithered fade instead) */
             render_fade(platform->renderer, platform->view.width, game_stage_fade(game));
         }
         draw_transition(platform->renderer, platform->view.width, housewalk_darkness(walk));
@@ -560,6 +560,7 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
         } else {
             const int index = worldmap_stage(&map);
             const Stage *stage = stage_at(&stages, index);
+            const Stage *ended = stage;         /* the stage he leaves from: not the one he entered when a plane carried him on */
             Game game;
             RunEnd result = RUN_FAILED;
             if (stage != NULL && strcmp(stage->key, HOUSE_FIRST_STAGE_KEY) == 0) {
@@ -570,8 +571,11 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
             } else if (stage != NULL && game_init_stage(&game, platform->view.width, stage, fresh_seed())) {
                 carry_apply(&game, &carry);
                 printf("stage: %s\n", stage->name);
-                result = run(platform, sheet, &game, audio, true, true, NULL);
+                HouseWalk walk;
+                housewalk_init(&walk, fresh_seed());            /* (the lake's plane flies on into the sky: housewalk.h) */
+                result = run(platform, sheet, &game, audio, true, true, &walk);
                 carry = carry_of(&game);
+                ended = game.stage;
                 game_free(&game);
             }
             if (result == RUN_FAILED) {
@@ -580,8 +584,14 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
                 continue;
             }
             keep_money(save, carry.money);
-            if (result == RUN_CLEARED) {
+            if (ended != stage) {
+                /* A plane carried him on into the next stage: the one he took off from is won, whatever comes of the flight. */
                 worldmap_stage_cleared(&map, index);
+                keep_progress(save, worldmap_progress(&map));
+                worldmap_stage_reached(&map, stage_find(&stages, ended->key));     /* and he comes back to the map on the node of the one he flew into */
+            }
+            if (result == RUN_CLEARED) {
+                worldmap_stage_cleared(&map, stage_find(&stages, ended->key));
                 keep_progress(save, worldmap_progress(&map));
             } else if (result == RUN_MAP) {
                 worldmap_resume(&map);
@@ -676,7 +686,9 @@ int main(int argc, char **argv)
                     end = run_house(&platform, &sheet, &audio, options.seed, &carry, &cleared, false);
                 } else if (game_init_stage(&game, platform.view.width, options.stage, fresh_seed())) {
                     carry_apply(&game, &carry);
-                    end = run(&platform, &sheet, &game, &audio, false, false, NULL);
+                    HouseWalk walk;
+                    housewalk_init(&walk, fresh_seed());
+                    end = run(&platform, &sheet, &game, &audio, false, false, &walk);
                     carry = carry_of(&game);
                     game_free(&game);
                 } else {

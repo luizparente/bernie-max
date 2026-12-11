@@ -4,6 +4,7 @@
 
 #include "core/config.h"
 #include "core/mathutil.h"
+#include "core/tuning.h"
 #include "world/level_boomerang.h"
 #include "world/level_cave.h"
 #include "world/level_hazards.h"
@@ -50,7 +51,7 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
 
     level->spawn = (Vec2){ ((float)SPAWN_COL + 0.5f) * (float)TILE_SIZE,
                            (float)(BASE_SURFACE_ROW * TILE_SIZE) };
-    level->goal_col = p.length_cols - GOAL_FROM_END_COLS;
+    level->goal_col = p.length_cols - GOAL_FROM_END_COLS - (p.theme == LEVEL_THEME_LAKE ? LAKE_RUNWAY_COLS : 0);   /* (a lake ends at a plane that needs a runway) */
     level->goal_row = surface_row(&b);
     level->theme = p.theme;
     if (p.theme == LEVEL_THEME_CAVE) {

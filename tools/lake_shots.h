@@ -214,6 +214,19 @@ static bool shoot_lake(const char *dir)
     scene_ticks(&scene, 0, 20);
     ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "119_lake_biplane_running");
     game_free(&scene.game);
+
+    /* The plane takes him away (game_takeoff.h): touching it, he hops in; it runs along the ice, leaves it and climbs. */
+    ok = ok && lake_scene(&scene, view.width, 41u);
+    game_place_player(&scene.game, (Vec2){ game_goal_x(&scene.game) + 1.0f, floor_y }, FACING_RIGHT);
+    scene_ticks(&scene, 0, 14);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "128_lake_takeoff_hop");
+    scene_ticks(&scene, 0, 31);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "129_lake_takeoff_roll");
+    scene_ticks(&scene, 0, 35);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "130_lake_takeoff_lift");
+    scene_ticks(&scene, 0, 25);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "131_lake_takeoff_climb");
+    game_free(&scene.game);
     canvas_destroy(&canvas);
     return ok;
 }

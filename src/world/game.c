@@ -22,6 +22,7 @@
 #include "world/game_player.h"
 #include "world/game_snowballs.h"
 #include "world/game_stage_clear.h"
+#include "world/game_takeoff.h"
 #include "world/levels.h"
 #include "world/house.h"
 #include "world/stage.h"
@@ -289,8 +290,10 @@ void game_update(Game *game, const Input *input)
     if (cleared) {
         game->clear_ticks++;
     }
+    const bool takes_off = game_taking_off(game);       /* the lake's plane takes him away: the camera goes with it */
+    game_update_takeoff(game);
 
-    camera_follow(&game->camera, feet.x, game->view_w,
+    camera_follow(&game->camera, takes_off ? game->plane.pos.x : feet.x, game->view_w,
                   game->map.cols * TILE_SIZE);
     projectile_pool_cull(&game->projectiles,
                          game->camera.x - PROJECTILE_CULL_MARGIN_PX,
@@ -313,6 +316,7 @@ void game_update(Game *game, const Input *input)
     } else if (game->has_goal && game_player_center_x(game) >= game_goal_x(game)) {
         if (game->single_stage) {
             game_finish_stage(game);
+            game_update_takeoff(game);              /* (the lake's plane: it is at its place for this very tick's observers) */
         } else {
             handle_goal(game);
         }

@@ -102,6 +102,12 @@ int worldmap_stage(const WorldMap *map);
 void worldmap_resume(WorldMap *map);
 
 /*
+ * He flew on from the stage he chose into `stage` (the lake's plane carries him into Aurora Ridge, housewalk.h): from now on he is
+ * standing on ITS node, when he comes back to the map (worldmap_resume, worldmap_stage_cleared). A stage that is not on the map changes nothing.
+ */
+void worldmap_stage_reached(WorldMap *map, int stage);
+
+/*
  * Back on the map after clearing `stage`: it is marked cleared, Bernie stands on
  * its node, and the nodes and paths it opens draw themselves in once the pause
  * is over. Also does what worldmap_resume() does.

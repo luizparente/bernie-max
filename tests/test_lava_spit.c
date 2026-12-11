@@ -274,7 +274,7 @@ static void test_the_cave_has_many_lakes_and_a_few_wide_fields_crossed_on_stones
         level_free(&level);
     }
     CHECK(wide >= 12 && stones >= 3 * wide);       /* a few per level, each with stepping stones */
-    CHECK(lakes_cave >= 12 * 40);                                   /* and way more lakes than before */
+    CHECK(lakes_cave >= 12 * 20);                                   /* and way more lakes than before (about 40 a level at 1700 tiles, 20 at LEVEL_LENGTH_COLS = 850) */
     CHECK(lakes_forest > 0);
 }
 

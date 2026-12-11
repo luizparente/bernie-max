@@ -14,6 +14,7 @@
 #include "sound/voice_countdown.h"
 #include "sound/voice_room_shift.h"
 #include "sound/voice_hurt.h"
+#include "sound/voice_double_jump.h"
 #include "sound/voice_jump.h"
 #include "sound/voice_penguin_banish.h"
 #include "sound/voice_penguin_hit.h"
@@ -78,6 +79,7 @@ typedef struct SoundSpec {
 /* Indexed by SoundId. */
 static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_JUMP]          = { 0.28f, 0.50f, 11u, voice_jump },
+    [SOUND_DOUBLE_JUMP]   = { 0.30f, 0.50f, 66u, voice_double_jump },
     [SOUND_PUNCH]         = { 0.17f, 0.80f, 12u, voice_punch },
     [SOUND_SNOWMAN_AWAKE] = { 1.15f, 0.85f, 13u, voice_snowman_awake },
     [SOUND_PRESENT_BREAK] = { 0.50f, 0.65f, 14u, voice_present_break },

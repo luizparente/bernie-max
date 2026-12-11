@@ -12,11 +12,15 @@ void sfx_observe_player(Sfx *sfx, const Game *game)
     const Player *player = &game->player;
     const bool punching = player->punch_timer > 0.0f && !player->lantern_cast;     /* a cast has its own sound */
 
-    /* The somersault is a second press in the air and clears `jumping`, so
-     * only a real take-off from the ground or a ladder counts. */
-    if (player->jumping && !sfx->was_jumping) {
+    /* The double jump is a second press in the air: it sets `jumping` again, but it has its own sound, so only a take-off from the ground or
+     * a ladder is the jump's. */
+    if (player->jumping && !sfx->was_jumping && !player->somersaulting) {
         sfx_emit(sfx, game, SOUND_JUMP, sfx_player_x(game), 0.0f);
     }
+    if (player->somersaulting && !sfx->was_somersault) {
+        sfx_emit(sfx, game, SOUND_DOUBLE_JUMP, sfx_player_x(game), 0.0f);
+    }
+    sfx->was_somersault = player->somersaulting;
     if (punching && !sfx->was_punching) {
         sfx_emit(sfx, game, player_sword_is_icy(player) ? SOUND_ICY_SWORD_SWING : SOUND_PUNCH, sfx_player_x(game),
                  SFX_PUNCH_PITCH_SPREAD);

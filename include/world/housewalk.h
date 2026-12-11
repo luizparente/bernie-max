@@ -32,6 +32,10 @@
  * It is the same fade, the same sound and the same carry as between two rooms: that one transition is used throughout
  * the whole game (interior-design skill). Only a game that was started with a HouseWalk (main.c) has any of this.
  *
+ * The lake and the sky (2026-12-10, the user: the lake's plane "takes off and carries Bernie straight into the sky stage"): the one stage that
+ * leads into another without the map is the table `k_flights` (glimmer-lake -> aurora-ridge): when game_takeoff_ready says the plane is away, the
+ * same fade takes him into that stage, the plane still flying on as the screen goes dark (`by_air`: the game is not frozen).
+ *
  * This is the engine half (SDL-free); main.c asks `housewalk_darkness` for the fade, and skips game_update
  * while `housewalk_frozen`. Money, a cane and the boomerang go with him (carry.h).
  */
@@ -93,6 +97,7 @@ typedef struct HouseWalk {
     Vec2 feet;                  /* where his feet will be there */
     Facing facing;
     bool by_door;               /* the way out being taken is a door */
+    bool by_air;                /* ...or the lake's plane (game_takeoff.h): the game does not stand still while the screen goes dark, the plane flies on */
     int disarm;                 /* the side he arrives at when it is the side he left by: it waits for its key to be let go (-1: none) */
     bool armed_left;            /* the left wall leads out (not the side he came in by while its key is still held) */
     bool armed_right;
@@ -115,7 +120,7 @@ const HouseDoor *housewalk_doors(int *count);
  */
 bool housewalk_update(HouseWalk *walk, Game *game, const Input *input);
 
-/* True while the game must stand still (the screen going dark). */
+/* True while the game must stand still (the screen going dark; not when the plane is carrying him off: it flies on into the dark). */
 bool housewalk_frozen(const HouseWalk *walk);
 
 /* How dark the screen is, 0 (not at all) .. 1 (black). */

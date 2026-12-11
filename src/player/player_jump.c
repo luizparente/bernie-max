@@ -4,6 +4,9 @@
  */
 #include "player/player_jump.h"
 
+#include <math.h>
+
+#include "core/tuning.h"
 #include "player/player_body.h"
 
 /*
@@ -23,7 +26,7 @@ static bool landing_imminent(const Player *player, const TileMap *map)
     return tilemap_rect_has_support(map, below);
 }
 
-/* A second press in the air, once per jump, starts the somersault. */
+/* A second press in the air, once per jump, starts the somersault and throws him up again: the double jump. */
 static bool try_somersault(Player *player, const Input *input,
                            const TileMap *map)
 {
@@ -34,7 +37,8 @@ static bool try_somersault(Player *player, const Input *input,
     }
     player->somersaulting = true;
     player->somersault_used = true;
-    player->jumping = false;
+    player->body.vel.y = -sqrtf(2.0f * GRAVITY * PLAYER_DOUBLE_JUMP_HEIGHT);
+    player->jumping = true;             /* rising on a jump again: letting go of the button cuts it short, as on the ground */
     player->jump_buffer_timer = 0.0f;   /* the press is spent: no jump on landing */
     player->punch_timer = 0.0f;
     return true;

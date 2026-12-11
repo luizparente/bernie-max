@@ -18,6 +18,7 @@
 
 typedef enum SoundId {
     SOUND_JUMP,             /* a bright rising chirp, after Super Mario Bros */
+    SOUND_DOUBLE_JUMP,      /* the second jump in the air: a higher, quicker chirp with a glassy fifth, a flip */
     SOUND_PUNCH,            /* a snappy noise "pow" over a falling blip, after Alex Kidd */
     SOUND_SNOWMAN_AWAKE,    /* eyes zap on, a cracked bell tolls, an evil growl */
     SOUND_PRESENT_BREAK,    /* paper crunch, a pop, then a sparkling arpeggio */

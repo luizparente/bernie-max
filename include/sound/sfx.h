@@ -77,6 +77,7 @@ typedef struct Sfx {
     float boom_distance;                /* how far it was from him last tick, or -1 */
     Rng rng;                            /* the small pitch variations */
     bool was_jumping;                   /* what the last tick showed... */
+    bool was_somersault;
     bool was_punching;
     bool was_released;                  /* a snow or cane throw has let go of its missile */
     bool was_scooping;                  /* his hand is in the snow */

@@ -9,11 +9,12 @@
 #include "core/tuning.h"
 #include "sound/sfx_emit.h"
 #include "world/game_flight.h"
+#include "world/game_takeoff.h"
 #include "world/plane.h"
 
 void sfx_observe_plane(Sfx *sfx, const Game *game)
 {
-    if (!game_flying(game)) {
+    if (!game_flying(game) && !game_taking_off(game)) {
         sfx->engine.gain = 0.0f;
         sfx->wind.gain = 0.0f;
         sfx->was_flying = false;

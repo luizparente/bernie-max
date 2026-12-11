@@ -40,6 +40,7 @@
 #include "render/draw_trees.h"
 #include "render/draw_util.h"
 #include "world/game_flight.h"
+#include "world/game_takeoff.h"
 #include "world/plane.h"
 
 void render_sky(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx,
@@ -150,7 +151,8 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     }
     draw_snowmen(renderer, sheet, fx, &game->snowmen, origin_x, view_w);
     const bool down = game_player_down(game);      /* fallen: out of the game */
-    if (!down) {
+    const bool aboard = game_takeoff_aboard(game); /* the lake's plane is taking him away: he is in it, and the plane is the flying one */
+    if (!down && !aboard) {
         draw_player_shadow(renderer, sheet, game, origin_x);
     }
     draw_penguins(renderer, sheet, game, fx, origin_x, view_w);
@@ -167,7 +169,9 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     const int ride = game->player.on_ground
         ? to_pixel(fx_support_lift(fx, &game->map,
                                    body_rect(&game->player.body))) : 0;
-    if (!blink) {
+    if (aboard) {
+        draw_flight(renderer, sheet, game, fx, origin_x, time);
+    } else if (!blink) {
         lift_begin(renderer, ride, view_w);
         draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, true);
         draw_player(renderer, sheet, &game->player, &fx->bernie, origin_x);
@@ -186,7 +190,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_debris(renderer, sheet, &game->debris, fx, origin_x);
     draw_coins(renderer, sheet, game, fx, origin_x, view_w);
     /* The blade in his hand cuts through the pieces it has just made. */
-    if (!blink) {
+    if (!blink && !aboard) {
         lift_begin(renderer, ride, view_w);
         draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, false);
         /* Always in front: of him, and of any cane drawn just before it. */

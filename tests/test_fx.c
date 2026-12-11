@@ -9,6 +9,7 @@
 #include "core/input.h"
 #include "presentation/fx_plane.h"
 #include "world/game_flight.h"
+#include "world/game_takeoff.h"
 #include "world/plane.h"
 #include "test.h"
 
@@ -1225,6 +1226,37 @@ static void test_the_plane_smokes_at_the_end_of_the_lake_while_it_stands_on_the_
     game_free(&game);
 }
 
+static void test_the_lake_plane_smokes_from_its_tail_wherever_it_runs_and_his_scarf_streams_once_aboard(void)
+{
+    Game game;
+    Fx fx;
+    Input input = { 0, 0, 0 };
+    StageList list = stage_list();
+    CHECK(game_init_stage(&game, VIEW_W, stage_at(&list, stage_find(&list, "glimmer-lake")), 5u));
+    fx_init(&fx, VIEW_W, 1u);
+    game_place_player(&game, (Vec2){ game_goal_x(&game) + 1.0f, (float)(game.goal_row * TILE_SIZE) }, FACING_RIGHT);
+    const Vec2 parked = plane_parked_middle(game.goal_col, game.goal_row);
+    step(&game, &fx, &input, 0, 2);                                           /* the finish: he climbs in; it stands */
+    CHECK(game_taking_off(&game) && !game_takeoff_aboard(&game));
+    const float standing_wind = fx.bernie.wind;
+    step(&game, &fx, &input, 0, (int)((TAKEOFF_LEAVE_SECONDS - 0.2f) * (float)TICKS_PER_SECOND));
+    CHECK(game_takeoff_aboard(&game) && game.plane.pos.x > parked.x + 30.0f);
+    CHECK(fx.bernie.wind < standing_wind && fx.bernie.wind < -PLANE_SCARF_WIND + 0.2f);       /* the plane's wind, as in the sky: back */
+    /* The newest puff is at the tail of the plane where it is now, not at the parked place it left */
+    const Vec2 tail = plane_point(&game.plane, PLANE_SMOKE_DX, PLANE_SMOKE_DY);
+    float newest_x = -1.0e9f;
+    float newest_age = 1.0e9f;
+    for (int i = 0; i < FX_MAX_PARTICLES; i++) {
+        const Particle *p = &fx.particles[i];
+        if (p->active && p->kind == PARTICLE_CONTRAIL && p->age < newest_age) {
+            newest_age = p->age;
+            newest_x = p->pos.x;
+        }
+    }
+    CHECK(newest_age < 0.1f && fabsf(newest_x - tail.x) < 6.0f && newest_x > parked.x + PLANE_SMOKE_DX + 20.0f);
+    game_free(&game);
+}
+
 static void test_the_gate_sparkles_the_height_of_the_screen(void)
 {
     Game game;
@@ -1259,6 +1291,7 @@ void test_fx(void)
     test_the_plane_leaves_a_faint_smoke_from_its_tail_that_hangs_behind_it();
     test_the_smoke_always_moves_left_across_the_screen_faster_the_faster_the_plane_flies();
     test_the_plane_smokes_at_the_end_of_the_lake_while_it_stands_on_the_ice();
+    test_the_lake_plane_smokes_from_its_tail_wherever_it_runs_and_his_scarf_streams_once_aboard();
     test_the_gate_sparkles_the_height_of_the_screen();
     test_what_stands_in_front_of_him_is_over_him_only_while_he_is_up_on_the_stairs();
     test_snow_fills_the_screen_in_three_depths();

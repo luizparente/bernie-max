@@ -159,6 +159,14 @@ void worldmap_free(WorldMap *map)
 
 /* ---- Coming back --------------------------------------------------------------------- */
 
+void worldmap_stage_reached(WorldMap *map, int stage)
+{
+    const int node = world_node_of_stage(map->def, stage);
+    if (node != MAP_NO_NODE) {
+        map->chosen = node;
+    }
+}
+
 void worldmap_resume(WorldMap *map)
 {
     map->leaving = WORLDMAP_OUTCOME_NONE;

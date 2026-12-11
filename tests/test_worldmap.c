@@ -603,6 +603,25 @@ static void test_leaving_a_stage_for_the_map_puts_him_back_where_he_chose_it(voi
     worldmap_free(&rig.map);
 }
 
+static void test_flying_on_into_another_stage_puts_him_on_its_node_when_he_comes_back(void)
+{
+    Progress progress = cleared(0, -1);
+    Rig rig;
+    rig_init(&rig, 480, &progress);
+    tick(&rig, BUTTON_CONFIRM, false);                           /* he chose stage 0 (node 0)... */
+    wait(&rig, 100);
+    worldmap_stage_reached(&rig.map, 1);                         /* ...and a plane carried him on into stage 1 (node 1) */
+    worldmap_resume(&rig.map);
+    CHECK(on_node(&rig, 1));
+    worldmap_stage_reached(&rig.map, MAP_NO_STAGE);              /* not a stage of the map: nothing changes */
+    worldmap_stage_reached(&rig.map, 99);
+    worldmap_resume(&rig.map);
+    CHECK(on_node(&rig, 1));
+    worldmap_stage_cleared(&rig.map, 1);                         /* winning it: on its node too, the one it opens drawing in */
+    CHECK(on_node(&rig, 1));
+    worldmap_free(&rig.map);
+}
+
 /* ---- Bends, heading, stages not built yet --------------------------------------------------- */
 
 /* 0 - 1 - bend - bend - 2, with the bends turning the road up and across. */
@@ -833,6 +852,7 @@ void test_worldmap(void)
     test_the_unlock_sound_comes_once_when_the_path_starts_to_draw();
     test_clearing_a_stage_again_opens_nothing_new();
     test_leaving_a_stage_for_the_map_puts_him_back_where_he_chose_it();
+    test_flying_on_into_another_stage_puts_him_on_its_node_when_he_comes_back();
     test_a_bend_is_walked_through_without_stopping();
     test_he_stops_at_a_bend_when_the_road_beyond_is_closed();
     test_he_turns_back_through_a_bend();

@@ -382,6 +382,34 @@ static void test_the_cave_stage_is_played_from_the_map(void)
     silence_audio(0);
 }
 
+/* The lake's plane takes him away: from the map, touching it flies on into Aurora Ridge, and the lake is won and kept whatever comes of the flight. */
+static void test_the_lakes_plane_flies_on_into_the_sky_and_the_lake_is_kept(void)
+{
+    fault_reset();
+    silence_audio(1);
+    write_save_file("{ \"world_map\": true, \"progress\": { \"cleared\": [\"frozen-forest\", \"ember-caverns\"] } }");
+    const Step steps[] = {
+        { 30, STEP_TAP, SDL_SCANCODE_RETURN },       /* START GAME -> the map */
+        { 100, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },  /* east along the road to Ember Caverns... */
+        { 330, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 350, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },  /* ...and on to Glimmer Lake (open: the cave is cleared) */
+        { 580, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 600, STEP_TAP, SDL_SCANCODE_RETURN },      /* the lake */
+        { 800, STEP_TELEPORT, 0 },                   /* the plane: he climbs in, it takes off, the fade, the sky (about 130 ticks) */
+        { 1100, STEP_ESCAPE, 0 },                    /* in the sky: pause */
+        { 1130, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 1140, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAP */
+        { 1500, STEP_ESCAPE, 0 },                    /* the map: back to the menu */
+        { 1600, STEP_QUIT, 0 },
+    };
+    const char *const args[] = { "--map" };
+    CHECK(play(steps, COUNT(steps), 3200, 1, args) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    CHECK(save_says_cleared("glimmer-lake"));                   /* he took off from it */
+    CHECK(!save_says_cleared("aurora-ridge"));                  /* and has not finished the flight */
+    silence_audio(0);
+}
+
 static void test_money_and_what_he_holds_go_with_him_through_the_map(void)
 {
     fault_reset();
@@ -827,6 +855,7 @@ int main(void)
     RUN(test_the_menu_and_the_pause_menu);
     RUN(test_the_map_and_a_stage_cleared);
     RUN(test_the_cave_stage_is_played_from_the_map);
+    RUN(test_the_lakes_plane_flies_on_into_the_sky_and_the_lake_is_kept);
     RUN(test_money_and_what_he_holds_go_with_him_through_the_map);
     RUN(test_what_fails_at_start_up);
     RUN(test_each_picture_failing_in_turn);

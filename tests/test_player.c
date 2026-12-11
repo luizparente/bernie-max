@@ -539,16 +539,17 @@ static void test_coyote_time(void)
     walk_off_ledge(&grace);
     ticks(&grace, BUTTON_RIGHT, 1);
     tick(&grace, BUTTON_RIGHT | BUTTON_JUMP);
-    CHECK(grace.player.body.vel.y < 0.0f);
+    CHECK_NEAR(grace.player.body.vel.y, -PLAYER_JUMP_SPEED, 15.0f);       /* the ledge jump itself */
     fixture_free(&grace);
 
-    /* ...but not once the grace period (0.08 s) is over. */
+    /* ...but not once the grace period (0.08 s) is over: in the air it is the second jump, not the first. */
     Fixture late;
     fixture_init(&late);
     walk_off_ledge(&late);
     ticks(&late, BUTTON_RIGHT, 8);
     tick(&late, BUTTON_RIGHT | BUTTON_JUMP);
-    CHECK(late.player.body.vel.y > 0.0f);
+    CHECK(late.player.somersaulting);
+    CHECK_NEAR(late.player.body.vel.y, -sqrtf(2.0f * GRAVITY * PLAYER_DOUBLE_JUMP_HEIGHT), 15.0f);
     fixture_free(&late);
 }
 
@@ -1413,26 +1414,109 @@ static void test_a_press_on_the_ground_is_only_a_jump(void)
     fixture_free(&fx);
 }
 
-static void test_the_somersault_does_not_change_the_flight(void)
+/* A full jump from the floor of column 6, then a second press `wait` ticks after the apex (negative: before it) with the button held `hold`
+ * ticks: how high the first jump went, and how far above where he pressed the second one carried him. */
+typedef struct DoubleJump {
+    float first_rise;           /* px above the floor at the first apex */
+    float second_rise;          /* px above the place of the second press at the second apex */
+    bool somersaulting;
+} DoubleJump;
+
+static DoubleJump double_jump(int wait, int hold)
 {
-    /* The same jumps, with and without the extra press, fly the same arc. */
-    Fixture plain, spin;
-    fixture_init(&plain);
-    fixture_init(&spin);
-    settle(&plain);
-    settle(&spin);
-    for (int i = 0; i < 70; i++) {
-        const uint32_t steer = i < 40 ? BUTTON_RIGHT : BUTTON_LEFT;
-        const uint32_t jump = i == 0 ? BUTTON_JUMP : (i < 12 ? BUTTON_JUMP : 0);
-        tick(&plain, steer | jump);
-        tick(&spin, steer | jump | (i == 15 ? BUTTON_JUMP : 0));
-        CHECK(plain.player.body.pos.x == spin.player.body.pos.x);
-        CHECK(plain.player.body.pos.y == spin.player.body.pos.y);
-        CHECK(plain.player.body.vel.y == spin.player.body.vel.y);
+    Fixture fx;
+    fixture_init(&fx);
+    fx.player.body.pos.x = 6.0f * TILE_SIZE;
+    settle(&fx);
+    const float ground = feet(&fx);
+    DoubleJump out = { 0 };
+    tick(&fx, BUTTON_JUMP);
+    float apex = ground;
+    int since_apex = -1;                                /* ticks since the apex (-1: not there yet) */
+    for (int i = 0; i < 200; i++) {
+        tick(&fx, BUTTON_JUMP);
+        apex = fminf(apex, feet(&fx));
+        const float vy = fx.player.body.vel.y;
+        if (wait < 0 && vy < 0.0f && vy > -PLAYER_JUMP_SPEED * 0.5f) {
+            break;                                      /* still rising, past half way: press now */
+        }
+        if (vy >= 0.0f) {
+            since_apex++;
+        }
+        if (since_apex >= wait && wait >= 0) {
+            break;
+        }
     }
-    CHECK(spin.player.somersault_used || spin.player.on_ground);
-    fixture_free(&plain);
-    fixture_free(&spin);
+    out.first_rise = ground - apex;
+    tick(&fx, 0);                                       /* the button up: the next press is a press */
+    const float press_y = feet(&fx);
+    float second_apex = press_y;
+    for (int i = 0; i < 120; i++) {
+        tick(&fx, i < hold ? BUTTON_JUMP : 0u);
+        if (i == 0) {
+            out.somersaulting = fx.player.somersaulting;
+        }
+        second_apex = fminf(second_apex, feet(&fx));
+    }
+    out.second_rise = press_y - second_apex;
+    fixture_free(&fx);
+    return out;
+}
+
+static void test_the_second_jump_in_the_air_is_half_the_first_so_the_whole_is_one_and_a_half_times(void)
+{
+    /* Pressed at the apex of the first jump, button held: the second goes half as high as the first did (the user,
+     * 2026-12-10: "50% the height of the first one, so the total height jumped would be 1.5x overall")... */
+    const DoubleJump at_apex = double_jump(0, 120);
+    CHECK_NEAR(at_apex.first_rise, PLAYER_JUMP_HEIGHT, 0.6f);
+    CHECK_NEAR(at_apex.second_rise, PLAYER_DOUBLE_JUMP_HEIGHT, 1.0f);
+    CHECK_NEAR(at_apex.second_rise / at_apex.first_rise, 0.5f, 0.03f);
+    CHECK_NEAR(PLAYER_DOUBLE_JUMP_HEIGHT, 0.5f * PLAYER_JUMP_HEIGHT, 0.001f);
+    CHECK_NEAR((at_apex.first_rise + at_apex.second_rise) / at_apex.first_rise, 1.5f, 0.03f);   /* 1.5x overall */
+    CHECK(at_apex.somersaulting);                       /* and it is the somersault */
+    /* ...the same wherever in the air it is pressed: rising, falling, nearly down */
+    const DoubleJump rising = double_jump(-1, 120);
+    CHECK(rising.second_rise > PLAYER_DOUBLE_JUMP_HEIGHT - 1.0f && rising.second_rise < PLAYER_DOUBLE_JUMP_HEIGHT + 1.0f);
+    const DoubleJump falling = double_jump(6, 120);
+    CHECK_NEAR(falling.second_rise, PLAYER_DOUBLE_JUMP_HEIGHT, 1.0f);
+}
+
+static void test_the_second_jump_is_cut_short_by_letting_go_as_the_first_is(void)
+{
+    const DoubleJump held = double_jump(0, 120);
+    const DoubleJump tapped = double_jump(0, 2);
+    CHECK(tapped.second_rise > 4.0f);
+    CHECK(tapped.second_rise < held.second_rise * 0.8f);      /* (the cut caps the upward speed at PLAYER_JUMP_CUT_SPEED, 140: 18 px against 25) */
+}
+
+static void test_there_is_only_one_second_jump_and_landing_brings_it_back(void)
+{
+    Fixture fx;
+    fixture_init(&fx);
+    fx.player.body.pos.x = 6.0f * TILE_SIZE;
+    settle(&fx);
+    tick(&fx, BUTTON_JUMP);
+    ticks(&fx, BUTTON_RIGHT, 9);
+    const float run = fx.player.body.vel.x;
+    tick(&fx, BUTTON_RIGHT | BUTTON_JUMP);              /* the second jump (steering is not touched by it) */
+    CHECK(run > 0.0f && fx.player.body.vel.x >= run);
+    CHECK(fx.player.somersaulting && fx.player.body.vel.y < -0.5f * PLAYER_JUMP_SPEED);        /* thrown up, slower than the first */
+    CHECK_NEAR(fx.player.body.vel.y, -sqrtf(2.0f * GRAVITY * PLAYER_DOUBLE_JUMP_HEIGHT), 15.0f);       /* (less the tick of gravity that has already run) */
+    while (fx.player.body.vel.y < 0.0f) {
+        tick(&fx, 0);
+    }
+    tick(&fx, BUTTON_JUMP);                             /* a third: nothing, he is falling */
+    CHECK(fx.player.body.vel.y > 0.0f);
+    for (int i = 0; i < 300 && !fx.player.on_ground; i++) {
+        tick(&fx, 0);
+    }
+    CHECK(fx.player.on_ground);
+    tick(&fx, BUTTON_JUMP);                             /* the next jump... */
+    CHECK_NEAR(fx.player.body.vel.y, -PLAYER_JUMP_SPEED, 15.0f);
+    ticks(&fx, 0, 8);
+    tick(&fx, BUTTON_JUMP);                             /* ...and its second one again */
+    CHECK(fx.player.somersaulting && fx.player.body.vel.y < -0.5f * PLAYER_JUMP_SPEED);
+    fixture_free(&fx);
 }
 
 static void test_early_and_ledge_presses_stay_ordinary_jumps(void)
@@ -1465,7 +1549,10 @@ static void test_early_and_ledge_presses_stay_ordinary_jumps(void)
     fall_until_near_floor(&spare, 100.0f, 70.0f);
     tick(&spare, BUTTON_JUMP);
     CHECK(spare.player.somersaulting);
-    CHECK(!hops_after_landing(&spare, 90));
+    while (spare.player.body.vel.y < 0.0f) {
+        tick(&spare, 0);                        /* (it throws him up first: the double jump) */
+    }
+    CHECK(!hops_after_landing(&spare, 120));
     fixture_free(&spare);
 }
 
@@ -1488,6 +1575,9 @@ static void test_a_somersault_smashes_what_it_falls_on(void)
     CHECK(present_tiles_at(&fx, 12, 10, 11) == 2);
     tick(&fx, BUTTON_JUMP);
     CHECK(fx.player.somersaulting);
+    while (fx.player.body.vel.y < 0.0f) {
+        tick(&fx, 0);                           /* up first (the double jump), then down on the stack */
+    }
     for (int i = 0; i < 300 && !fx.player.on_ground; i++) {
         tick(&fx, 0);
     }
@@ -1536,6 +1626,10 @@ static void test_only_a_falling_somersault_smashes(void)
     hang_over(&fx, 12, 60.0f);
     CHECK(!player_stomp_rect(&fx.player, &box));        /* not spinning */
     tick(&fx, BUTTON_JUMP);
+    CHECK(!player_stomp_rect(&fx.player, &box));        /* spinning, but thrown up: not falling yet */
+    while (fx.player.body.vel.y < 0.0f) {
+        tick(&fx, 0);
+    }
     CHECK(player_stomp_rect(&fx.player, &box));         /* falling and spinning */
     CHECK_NEAR(box.x, fx.player.body.pos.x, 0.001);
     CHECK_NEAR(box.y, feet(&fx), 0.001);
@@ -2632,7 +2726,9 @@ void test_player(void)
     test_a_shelf_is_walked_under_jumped_up_through_and_stood_on();
     test_a_press_just_before_landing_on_a_shelf_is_a_buffered_jump();
     test_a_press_on_the_ground_is_only_a_jump();
-    test_the_somersault_does_not_change_the_flight();
+    test_the_second_jump_in_the_air_is_half_the_first_so_the_whole_is_one_and_a_half_times();
+    test_the_second_jump_is_cut_short_by_letting_go_as_the_first_is();
+    test_there_is_only_one_second_jump_and_landing_brings_it_back();
     test_early_and_ledge_presses_stay_ordinary_jumps();
     test_a_somersault_smashes_what_it_falls_on();
     test_a_somersault_spares_bricks_and_ends_on_them();

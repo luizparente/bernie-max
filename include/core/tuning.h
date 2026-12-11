@@ -41,13 +41,19 @@
 #define PLAYER_JUMP_BUFFER_TIME   0.10f /* early press remembered until landing */
 
 /*
- * ---- Bernie: somersault ---------------------------------------------------
+ * ---- Bernie: somersault, and the double jump -------------------------------
  * A second jump press while airborne (once per jump) tucks him into a spinning
- * somersault until he lands. It does not change how he moves: the same
- * gravity, the same steering, no extra height. What it adds is a smashing
- * landing: while he falls in a somersault, anything breakable under his feet
- * is destroyed and he carries on falling through it.
+ * somersault until he lands, and it is a second jump (the user, 2026-12-10:
+ * "double-jump capabilities ... pressing SPACE while airborne triggers a second
+ * jump that allows him to go 50% higher in somersaults"; the user's correction:
+ * the second jump is 50% the height of the first, 1.5x the height overall): he
+ * is thrown up again, PLAYER_DOUBLE_JUMP_HEIGHT high from where he is (the button held
+ * decides the height as on the ground), with the same gravity and steering.
+ * It also adds a smashing landing: while he falls in a somersault, anything
+ * breakable under his feet is destroyed and he carries on falling through it.
  */
+#define PLAYER_DOUBLE_JUMP_SCALE  0.5f  /* the second jump is this fraction of the first: 50% of it, so 1.5x overall */
+#define PLAYER_DOUBLE_JUMP_HEIGHT (PLAYER_JUMP_HEIGHT * PLAYER_DOUBLE_JUMP_SCALE)   /* px at its apex, button held (25.2: about 1.6 tiles) */
 #define PLAYER_SOMERSAULT_REACH   1.5f  /* px below his feet that already count */
 
 /* ---- Bernie: punch ------------------------------------------------------ */
@@ -311,9 +317,9 @@
 /*
  * Every generated level is exactly this long, whatever the difficulty. At the
  * typical pace of a player who is jumping, ducking and stopping to punch
- * presents (well under the top speed) this is five to seven minutes.
+ * presents (well under the top speed) this is two to three and a half minutes (it was five to seven at 1700).
  */
-#define LEVEL_LENGTH_COLS      1700
+#define LEVEL_LENGTH_COLS       850   /* half of the 1700 it was (the user, 2026-12-10: "every other stage, including new stages moving forward, 50% shorter. it takes a long while to finish each level"); the house is rooms and Aurora Ridge has its own SKY_LENGTH_COLS, so neither is touched */
 
 /* ---- Animation ---------------------------------------------------------- */
 #define PLAYER_WALK_STRIDE_PX     6.0f  /* distance walked per animation step */
@@ -696,6 +702,15 @@
 #define PLANE_SMOKE_LIFE_MAX      1.5f
 #define PLANE_PARKED_MIDDLE_DX   44.0f  /* the plane parked at the end of Glimmer Lake: its middle, from the middle of the goal tile (x) and the ice (y, up negative): tail tip 4 px left of the goal line, tyres on the ice (render/sprite_biplane.h, checked by tests/sdl) */
 #define PLANE_PARKED_MIDDLE_DY  -26.0f
+#define LAKE_RUNWAY_COLS         14     /* the lake's plane stands this many tiles further from the end of the level than a pole would (6), so there is ice to run along to take off (96 px of runway was not enough: the plane left the world's edge) */
+#define TAKEOFF_BOARD_SECONDS     0.45f /* the lake's finish (the user, 2026-12-10: the plane "takes off and carries Bernie straight into the sky stage"): he hops from where he stood into the cockpit in this long... */
+#define TAKEOFF_HOP_PX           20.0f  /* ...over an arc this high */
+#define TAKEOFF_ROLL_ACCEL      130.0f  /* then the plane runs along the ice, picking up this much speed a second a second (px/s^2)... */
+#define TAKEOFF_LIFT_SECONDS      0.80f /* ...the wheels leave the ice this long after it starts to roll... */
+#define TAKEOFF_CLIMB_ACCEL     240.0f  /* ...and it climbs, quicker and quicker (px/s^2) with the nose up (TAKEOFF_NOSE_STEPS)... */
+#define TAKEOFF_NOSE_STEPS        3
+#define TAKEOFF_NOSE_SECONDS      0.25f /* ...the nose coming up over this long */
+#define TAKEOFF_LEAVE_SECONDS     1.80f /* from the finish to the dithered fade into the sky (it must leave before the plain fade of STAGE_CLEAR_* would begin) */
 #define PLANE_SCARF_WIND          0.42f /* px/tick^2 the propeller's wash and the air blow his scarf BACK, at rest (the user, 2026-12-10: "Bernie's scarf animated going backwards because of the wind")... */
 #define PLANE_SCARF_WIND_FAST     0.45f /* ...and more at full throttle (throttled back it eases to about half) */
 #define PLANE_SCARF_GUST          0.12f /* the gusts' share */

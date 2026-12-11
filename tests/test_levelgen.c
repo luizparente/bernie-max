@@ -611,7 +611,7 @@ static void test_terraces_keep_their_promises(void)
         level_free(&level);
     }
     CHECK(terraced >= 50);              /* nearly every level has a few */
-    CHECK(two_levels >= 20);            /* and many have a second level */
+    CHECK(two_levels >= 10);            /* and many have a second level (20 of the 60 at 1700 tiles; the levels are half as long now) */
     CHECK(stones > 0 && presents > 0);  /* of both kinds of block */
     CHECK(presents * 2 < stones);       /* mostly stone */
 }

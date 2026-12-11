@@ -13,6 +13,7 @@
 
 static const char *const names[SOUND_COUNT] = {
     [SOUND_JUMP] = "jump",
+    [SOUND_DOUBLE_JUMP] = "double_jump",
     [SOUND_PUNCH] = "punch",
     [SOUND_SNOWMAN_AWAKE] = "snowman_awake",
     [SOUND_PRESENT_BREAK] = "present_break",

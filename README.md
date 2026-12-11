@@ -64,7 +64,7 @@ absolute, so any uncovered new line fails it. See `CLAUDE.md` ("Code coverage") 
 | --- | --- |
 | Move | Left / Right, A / D |
 | Duck (in front of a candy cane: take it as a sword; in front of the golden boomerang or the Fire Lantern: pick it up; with a full hand: swap it for what he holds) | Down, S |
-| Jump (hold = higher); press again in the air for a somersault | Z, Space, Up, W |
+| Jump (hold = higher); press again in the air for a double jump (a somersault, half a jump more) | Z, Space, Up, W |
 | Climb a ladder: Up grabs it and climbs, Down goes down. Jump off with Z or Space | Up, W / Down, S |
 | Punch forward (breaks presents). With the Fire Lantern in his hand Ctrl and Alt cast a fireball instead (they are fire keys too: X and J still punch). With the Icy Sword the punch is a sword stroke that freezes whatever it hits | X, J, Ctrl, Alt (either side) |
 | Scoop and throw snow (hold; snowy ground only). In front of a candy cane: grab it and throw it instead. With a cane in hand: throw it (press; also in mid-air). With the golden boomerang: throw it (press; also in mid-air). With the Fire Lantern (the cave): cast a fireball (press; one on screen at a time; Ctrl and Alt cast it too). In the house and in the cave there is no snow, so no snowball | Shift (either side) |
@@ -84,9 +84,14 @@ it. See `view.h`.
 ## Levels
 
 Every level is **generated at random** and is exactly `LEVEL_LENGTH_COLS`
-(1700) tiles long, so each play is different but always the same size. A bot
-that never stops running finishes one in about 4.7 minutes; a player who jumps,
-ducks and punches presents along the way should take five to seven.
+(850) tiles long, so each play is different but always the same size. **Half of
+what it was** (the user, 2026-12-10: "with the exception of the house and aurora ridge, let's make every other
+stage, including new stages moving forward, 50% shorter. it takes a long while to finish each level"): it was 1700,
+the forest, the caves and the lake and every stage to come take this length (the house is rooms, and Aurora Ridge has
+its own `SKY_LENGTH_COLS`), and so does the endless run, which is the same generator. The crowds keep their density per tile
+(so half as many of everything), and the ramp of the crowd, the sword's place and the rest are shares of the length. A bot
+that never stops running finishes one in about 2.3 minutes; a player who jumps,
+ducks and punches presents along the way should take two to three and a half.
 
 - Falling into a pit does **not** restart the level: `deaths` goes up and the
   game carries on exactly as it was (broken presents stay broken, penguins where
@@ -165,11 +170,16 @@ else) and must finish every level at every difficulty.
   while airborne.
 - **Variable-height jump** (release early to cut it), **coyote time** and
   **jump buffering**.
-- **Somersault**: a second jump press in the air (once per jump, re-armed on
-  landing) tucks him into a spinning ball until he lands. It changes nothing
-  about how he flies (same gravity, same steering, no extra height, so every
-  generated level stays exactly as hard as before). What it adds is a smashing
-  landing: while he falls in a somersault, anything breakable under his feet
+- **Double jump = the somersault** (the user, 2026-12-10: "let's also give Bernie double-jump capabilities. pressing SPACE
+  while airborne triggers a second jump that allows him to go 50% higher in somersaults"; it supersedes "the somersault
+  changes nothing about how he flies, no extra height"): a second jump press in the air (Z, Space, Up or W; once per
+  jump, re-armed on landing; from a jump, a fall or a walk off a ledge once the coyote time is over) tucks him into a
+  spinning ball until he lands **and throws him up again**: **the second jump is 50% the height of the first**
+  (the user's correction the same day: "the total height jumped would be 1.5x overall"), `PLAYER_DOUBLE_JUMP_SCALE` = 0.5
+  of `PLAYER_JUMP_HEIGHT`, so 25.2 px (about 1.6 tiles) from wherever he presses it; pressed at the top of a jump he
+  reaches 75.6 px in all, 1.5x a single jump. Holding the button gives the full height and letting go cuts it short
+  (the same speed cap as the first jump, so it takes off 7 px of the 25), gravity and steering are untouched. Its own sound (`SOUND_DOUBLE_JUMP`, below). It also
+  adds a smashing landing: while he falls in a somersault, anything breakable under his feet
   (today the presents) shatters and he carries on falling through it.
   `player_stomp_rect()` gives the area under his feet, ready for enemies to be
   tested against. A press just before touching down is still the buffered
@@ -290,7 +300,7 @@ world/         the level and the simulation that runs it
   game_snowballs.[ch]  snowballs bursting on the boomerang or hurting Bernie
   game_coins.[ch]      coins thrown from broken presents
   game_player.[ch]     where Bernie is, for the rules above
-  plane.[ch]     the biplane's flight (Aurora Ridge): inertia, the idle weave, the pitch spring, the neck; game_flight.[ch] the flight rule (`game_flying`, seating Bernie, the gate); level_sky.[ch] the empty sky level
+  plane.[ch]     the biplane's flight (Aurora Ridge): inertia, the idle weave, the pitch spring, the neck; game_flight.[ch] the flight rule (`game_flying`, seating Bernie, the gate); game_takeoff.[ch] the lake's plane taking him off into it; level_sky.[ch] the empty sky level
   tree.[ch]      pines on the ground: random placement, size, snow, depth
   debris.[ch]    fragments of broken blocks (visual only)
 player/        Bernie
@@ -896,6 +906,7 @@ the same seven layers as the forest's night backdrop built from the same painter
   sweeps over it now and then, with a few twinkling glints and frost dust at its feet (`draw_frozen.c`); in the thaw the frost gives way pixel by pixel and drops of water run off. The penguins have frozen twin sprites in the atlas. `Carry` takes the sword to the next stage like the cane.
 - **The red biplane** (2026-12-10; `sprite_biplane.c`, `draw_biplane.c`): where the other stages have the goal pole, the lake ends at **a red biplane facing right**. Redesigned the same day after the user's reference (see "Aurora Ridge"): a round gold cowling with a red band and cream studs, a long red body with light streaks that narrows to the tail, two gold wings on slanted red struts, an open cockpit (empty here), a striped tail fin and one big wheel on a leg.
   Reaching it ends the stage as the pole does (the tail is the goal line); its **propeller is running from the first** (the user, 2026-12-10: "as if it is ready to take off"; the idle blade is gone), a **faint white smoke** streams from its tail tip while it stands on the ice (`fx_plane.c`, only while it is near the screen; the same smoke as the plane in the sky, blown back a little harder by the propeller: `PLANE_PARKED_WASH`), and it is **the same aeroplane as the one Bernie flies**: the same sprite, wheel hub and cowl gleam (`draw_plane_trim.c`, shared), its middle fixed by `plane_parked_middle` (`PLANE_PARKED_MIDDLE_DX/DY`, checked against the sprite's constants by `tests/sdl`). Judgement call: the plane is only the goal, it does not fly off. (The user asked for the new design for the plane Bernie flies; replacing the lake's parked one with it too keeps them one plane: confirm.)
+- **The plane takes off with him, into Aurora Ridge** (2026-12-10, the user: "yea do that", about the lake's plane flying him "straight into the sky stage"; `world/game_takeoff.[ch]`, `housewalk.c` `k_flights`): touching the plane still wins the lake (and the fanfare and fireworks play), but he no longer cheers: **he hops over an arc into the cockpit** (`TAKEOFF_BOARD_SECONDS` 0.45 s, `TAKEOFF_HOP_PX` 20), **the plane runs along the ice** with the engine wide open (`TAKEOFF_ROLL_ACCEL`), **the wheels leave it** after `TAKEOFF_LIFT_SECONDS` 0.8 s and it **climbs with its nose up** (`TAKEOFF_CLIMB_ACCEL`, `TAKEOFF_NOSE_STEPS`), the camera going with it, and at `TAKEOFF_LEAVE_SECONDS` 1.8 s the game's one dithered fade carries him into `aurora-ridge` (the plane still flying on as the screen goes dark: `HouseWalk.by_air`), with his money and what he holds. It is the same plane as the one he flies there: the sprite, propeller, smoke, scarf wind and engine sound are the flying stage's own, so the engine catches once when he touches it and runs on into the sky. To give it ice to run on the lake's plane stands `LAKE_RUNWAY_COLS` = 14 tiles further from the end of the level than a pole would (`levelgen.c`; a lake is 14 tiles shorter to play, its stones, gulls and sealions end before the plane as before). The lake counts as cleared the moment he takes off (`main.c`: the stage he leaves from is saved when the one he ended in is another), whatever he does in the sky; with nobody to carry him (a game with no walk) the stage ends as any stage does. Only a lake stage does this (`k_flights` is the table to add a row to for another). `make stage STAGE=glimmer-lake` flies on into the sky too.
 - **Items he loses** (2026-12-10, the user's rule for EVERY item): what he held when he fell into a pit, the lava or the water (the Icy Sword, a candy cane with the wear it had, the Fire Lantern, the golden boomerang) is put back on **the nearest free floor to where he fell** (within `ITEM_PIT_REACH_COLS`, on ice too), not where it first appeared; with no floor in reach the lantern and boomerang go back where they were taken from, a cane at the level's start. This replaced "a worn cane is lost for good" in the forest.
 - **Music:** `Glimmer`, the fifth soundtrack (see "The soundtrack").
 
@@ -919,7 +930,7 @@ The user: "let's change the order a bit. Blizzard Pass will come later. the imme
 - **Sound** (net new, as every stage): `SOUND_PLANE_ENGINE` (a loop, 75 Hz drone chopped 25 times a second by the cylinders; **pitch and loudness follow the throttle**), `SOUND_PLANE_WIND` (a loop; louder with speed and in a dive), `SOUND_PLANE_START` (the engine catching as the stage begins), `SOUND_PLANE_CLIMB` (the note sweeps up as the nose lifts), `SOUND_PLANE_DIVE` (a falling whistle), `SOUND_PLANE_BACKFIRE` (a pop and crackles when full throttle is let go); `sfx_plane.c` (a direction's sound does not repeat within `SFX_PLANE_GAP_TICKS`). `AUDIO_MAX_LOOPS` is now 3, and `audio_silence_loops` really silences every loop on pause and leaving (the old call named a sound that is no loop and did nothing).
 - **Music** (net new): **Afterburner** (`music_sky.c`, track `SKY`), upbeat rock with a Top Gun feel, an original tune in E minor, 16 bars at 140 BPM = 27.4 s: two overdriven guitars double-tracked left and right (`kit_guitar_tone`: sawtooth power chords through a clipper), palm-muted eighths opening into ringing chords in the chorus, a picked bass, a soaring lead synth, a kick and snare backbeat with running hats, crashes on the section downbeats and a tom fill, a pad underneath; Em Em C D | Em Em C D | C G D Em | C G D D and round again.
 
-Judgement calls (the user has not confirmed them): Left throttles back and slides the sprite left rather than flying backwards (the user's correction), and the sprite stays where it is slid to; the speeds (120 cruise, 180 full, 60 slow) and the slide speeds (74 right, 46 left: slow, because the sprite must never move backwards past the scenery); the jump keys do nothing in the sky (Up is the climb key, and it is also a jump key elsewhere); the gate's look; Aurora Ridge is stage 4, Gingerbread Village 5 and Blizzard Pass 7; the lake's parked plane now has the new design; the idle drift (about 10 and 14 px/s) and the 12 degrees of tilt; the aurora's strength. Not heard by Claude: the engine, wind and music were checked numerically (levels, seams, pitch classes, beats), never by ear.
+Judgement calls (the user has not confirmed them): the lake's plane flies him straight into the sky (the lake is saved as cleared at take-off; back on the map he stands at the lake's node, not at Aurora Ridge's; the lake's plane stands 14 tiles earlier for the runway; the hop, the roll and the 1.8 s are my numbers); Left throttles back and slides the sprite left rather than flying backwards (the user's correction), and the sprite stays where it is slid to; the speeds (120 cruise, 180 full, 60 slow) and the slide speeds (74 right, 46 left: slow, because the sprite must never move backwards past the scenery); the jump keys do nothing in the sky (Up is the climb key, and it is also a jump key elsewhere); the gate's look; Aurora Ridge is stage 4, Gingerbread Village 5 and Blizzard Pass 7; the lake's parked plane now has the new design; the idle drift (about 10 and 14 px/s) and the 12 degrees of tilt; the aurora's strength. Not heard by Claude: the engine, wind and music were checked numerically (levels, seams, pitch classes, beats), never by ear.
 
 ### Gold coins and money
 
@@ -1183,7 +1194,8 @@ that is quiet until the first jump made that jump seem to have no sound.
 
 | Event | Sound |
 | --- | --- |
-| Jump (from the ground or off a ladder; not the somersault) | a pulse wave sliding up an octave and a half in steps, in the spirit of Super Mario Bros |
+| Jump (from the ground or off a ladder; not the double jump) | a pulse wave sliding up an octave and a half in steps, in the spirit of Super Mario Bros |
+| Double jump (the second press in the air) | a higher, quicker chirp: a pulse sliding up nearly two octaves in 0.13 s with a flutter like the spin and a glassy fifth above it (`SOUND_DOUBLE_JUMP`, `voice_double_jump.c`) |
 | Punch or sword swing starts | a crack of noise, a falling blip and a low thump, in the spirit of Alex Kidd |
 | A snowman wakes | three electric eye-zaps, a cracked bell (two clashing rings) and an evil, gargling growl |
 | A present breaks | paper crunch, a pop, then a five-note sparkle |

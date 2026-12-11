@@ -10,6 +10,8 @@
 #include "sound/sfx_emit.h"
 #include "sound/sfx_plane.h"
 #include "world/game_flight.h"
+#include "world/game_takeoff.h"
+#include "world/housewalk.h"
 #include "world/plane.h"
 #include "npc/snowman.h"
 #include "test.h"
@@ -209,16 +211,32 @@ static void test_a_jump_chirps_once_as_he_leaves_the_ground(void)
     game_free(&rig.game);
 }
 
-static void test_the_somersault_is_not_a_second_jump(void)
+static void test_the_double_jump_has_its_own_sound_and_is_not_a_second_jump_chirp(void)
 {
     Rig rig;
     rig_init(&rig);
 
     tick(&rig.game, &rig.sfx, &rig.input, BUTTON_JUMP);
-    CHECK(heard(&rig.sfx, SOUND_JUMP) == 1);
+    CHECK(heard(&rig.sfx, SOUND_JUMP) == 1 && heard(&rig.sfx, SOUND_DOUBLE_JUMP) == 0);
     heard_over(&rig.game, &rig.sfx, &rig.input, 0, 10, SOUND_JUMP);
-    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, BUTTON_JUMP, 1, SOUND_JUMP) == 0);
+    tick(&rig.game, &rig.sfx, &rig.input, BUTTON_JUMP);                 /* the second press, still rising */
     CHECK(rig.game.player.somersaulting);
+    CHECK(heard(&rig.sfx, SOUND_DOUBLE_JUMP) == 1 && heard(&rig.sfx, SOUND_JUMP) == 0);
+    CHECK(rig.sfx.events[0].pitch == 1.0f);
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, BUTTON_JUMP, 90, SOUND_DOUBLE_JUMP) == 0);      /* once, not while it is held */
+    CHECK(heard_over(&rig.game, &rig.sfx, &rig.input, 0, 120, SOUND_JUMP) == 0);                       /* and not the landing's either */
+    CHECK(rig.game.player.on_ground);
+
+    /* Pressed on the way down, after the first jump has ended: the jump flag goes up again, and it is still only the double jump's sound. */
+    tick(&rig.game, &rig.sfx, &rig.input, BUTTON_JUMP);
+    CHECK(heard(&rig.sfx, SOUND_JUMP) == 1);
+    for (int i = 0; i < 40 && (rig.game.player.jumping || rig.game.player.body.vel.y < 0.0f); i++) {
+        tick(&rig.game, &rig.sfx, &rig.input, 0);
+    }
+    CHECK(!rig.game.player.jumping && !rig.game.player.on_ground);
+    tick(&rig.game, &rig.sfx, &rig.input, BUTTON_JUMP);
+    CHECK(rig.game.player.somersaulting);
+    CHECK(heard(&rig.sfx, SOUND_DOUBLE_JUMP) == 1 && heard(&rig.sfx, SOUND_JUMP) == 0);
     game_free(&rig.game);
 }
 
@@ -827,6 +845,33 @@ static void test_the_engine_and_the_wind_run_in_the_sky_and_are_silent_on_the_gr
     game_free(&rig.game);
 }
 
+/* The lake's plane takes off with him: its engine catches as he touches it and runs on, one note, into the sky stage. */
+static void test_the_engine_starts_when_he_touches_the_lakes_plane_and_runs_on_into_the_sky(void)
+{
+    Rig rig;
+    memset(&rig.input, 0, sizeof rig.input);
+    StageList list = stage_list();
+    CHECK(game_init_stage(&rig.game, VIEW_W, stage_at(&list, stage_find(&list, "glimmer-lake")), 3u));
+    sfx_init(&rig.sfx, 1);
+    HouseWalk walk;
+    housewalk_init(&walk, 1u);
+    game_place_player(&rig.game, (Vec2){ game_goal_x(&rig.game) + 1.0f, (float)(rig.game.goal_row * TILE_SIZE) }, FACING_RIGHT);
+    int starts = 0;
+    for (int i = 0; i < 4 * TICKS_PER_SECOND; i++) {
+        input_update(&rig.input, 0);
+        (void)housewalk_update(&walk, &rig.game, &rig.input);
+        game_update(&rig.game, &rig.input);
+        sfx_update(&rig.sfx, &rig.game);
+        starts += heard(&rig.sfx, SOUND_PLANE_START);
+        if (i == 5) {
+            CHECK(game_taking_off(&rig.game) && rig.sfx.engine.gain > 0.2f && rig.sfx.wind.gain > 0.0f);     /* running before it has moved */
+        }
+    }
+    CHECK(game_flying(&rig.game));                                              /* the sky, by now */
+    CHECK(starts == 1 && rig.sfx.engine.gain > 0.2f);                           /* caught once, and not again for the sky */
+    game_free(&rig.game);
+}
+
 static void test_the_engine_climbs_in_pitch_and_the_wind_swells_with_speed_and_a_dive(void)
 {
     Rig rig;
@@ -909,6 +954,7 @@ void test_sfx(void)
 {
     test_the_engine_catches_as_the_flight_begins_and_never_again();
     test_the_engine_and_the_wind_run_in_the_sky_and_are_silent_on_the_ground();
+    test_the_engine_starts_when_he_touches_the_lakes_plane_and_runs_on_into_the_sky();
     test_the_engine_climbs_in_pitch_and_the_wind_swells_with_speed_and_a_dive();
     test_a_climb_a_dive_and_a_backfire_are_each_heard_when_they_begin();
     test_tapping_the_stick_is_not_a_machine_gun();
@@ -919,7 +965,7 @@ void test_sfx(void)
     test_each_coin_taken_blings_in_alternate_ears();
     test_a_coin_that_is_not_taken_makes_no_sound();
     test_a_jump_chirps_once_as_he_leaves_the_ground();
-    test_the_somersault_is_not_a_second_jump();
+    test_the_double_jump_has_its_own_sound_and_is_not_a_second_jump_chirp();
     test_a_punch_sounds_when_it_starts_hit_or_miss();
     test_punching_a_present_adds_its_crunch_to_the_punch();
     test_a_shattered_cane_tinkles_and_a_present_does_not();

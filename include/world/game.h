@@ -89,6 +89,7 @@ typedef struct Game {
     bool single_stage;          /* one stage of the map: the goal ends the game */
     const struct Stage *stage;  /* which one (NULL when it is not a stage: the endless run, the test room, a room of the house) */
     int clear_ticks;            /* 0 while playing; counts up from the goal pole */
+    Vec2 clear_pos;             /* where his body stood when the stage was won (the lake's plane takes him from there: game_takeoff.h) */
 
     int respawn_ticks;          /* ticks left of the wait after a fall; 0 = playing */
     Vec2 respawn_feet;          /* where he will land (feet) once it is over */

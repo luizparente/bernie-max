@@ -15,7 +15,7 @@ feel problems surface immediately ("jump a bit too high", "firing speed", "too m
 - Punch 0.30 s (fist 0.08–0.22); snowball rate: one per ~1.16 s held; boomerang/cane throw cycles `PLAYER_BOOM_*`.
 - Fullscreen always; integer scale; logical width fills the display (480x224 at 1080p).
 - **Controls (do not add keys unprompted)**: Left/Right/A/D move; Down/S duck + take/swap item; Z/Space/Up/W jump (second
-  press in air = somersault; Up/W climb on ladders); X/J/Ctrl/Alt punch; Shift scoop/throw; F1 debug overlay; Esc pause;
+  press in air = double jump + somersault (+50% of a jump: 1.5x overall); Up/W climb on ladders); X/J/Ctrl/Alt punch; Shift scoop/throw; F1 debug overlay; Esc pause;
   in menus Up/Down (W/S) move and Enter, the jump keys Z/Space (not Up/W) or the punch keys X/J/Ctrl/Alt choose
   (`menu_input_chooses`); keys are data in `src/platform/keymap.c`. There are **no sound/mute/music keys** (the user removed N and M) and no C/K throws.
 - Fairness: shove has a grace period and no damage; pit fall = countdown 5 s and drop back in flashing 2.5 s; no lives/game over;
@@ -23,7 +23,7 @@ feel problems surface immediately ("jump a bit too high", "firing speed", "too m
 
 ## Level pacing
 
-1700 tiles long always; target 5–7 min of play (a bot that never stops takes ~4.7 min); difficulty 0..1 changes hazard weights
+850 tiles long always (half of the 1700 it was, 2026-12-10, the user: every stage but the house and Aurora Ridge 50% shorter, new stages too; `LEVEL_LENGTH_COLS`); target 2–3.5 min of play (a bot that never stops takes ~2.3 min); difficulty 0..1 changes hazard weights
 and sizes via `level_params_for_difficulty`; **every size is clamped to what the jump can physically clear** (`level_limit_*`);
 the bot test proves solvability at all difficulties. Rare items must be discoverable (boomerang guaranteed beside a snowman).
 
@@ -43,7 +43,7 @@ the bot test proves solvability at all difficulties. Rare items must be discover
 
 ## Judgement calls to flag (unconfirmed by the user)
 
-Sword reach 16 px; only swings that smash something use a hit; penguin stun window 1.8 s; no extra bounce after a somersault
+Sword reach 16 px; only swings that smash something use a hit; penguin stun window 1.8 s; no extra bounce after a somersault landing
 smash; tree in front hides Bernie fully; coin pickup delay 0.35 s. Mention new ones in the report and memory.
 
 ## Where it goes

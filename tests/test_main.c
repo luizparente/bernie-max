@@ -32,6 +32,7 @@ int main(void)
     RUN_SUITE(test_lake);
     RUN_SUITE(test_plane);
     RUN_SUITE(test_sky);
+    RUN_SUITE(test_takeoff);
     RUN_SUITE(test_gull);
     RUN_SUITE(test_sealion);
     RUN_SUITE(test_icy_sword);

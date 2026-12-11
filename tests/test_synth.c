@@ -108,6 +108,38 @@ static void test_each_sound_has_the_character_it_is_meant_to(void)
     sample_free(&awake);
 }
 
+static int crossings(const Sample *sample, int from, int span)
+{
+    int count = 0;
+    for (int i = from + 1; i < from + span; i++) {
+        count += (sample->data[i - 1] < 0) != (sample->data[i] < 0);
+    }
+    return count;
+}
+
+/* The double jump (SOUND_DOUBLE_JUMP): a chirp that rises like the jump's but starts higher and gets higher quicker, never the same sound. */
+static void test_the_double_jump_is_a_higher_quicker_chirp_than_the_jump(void)
+{
+    Sample jump;
+    Sample twice;
+    CHECK(synth_render(SOUND_JUMP, &jump));
+    CHECK(synth_render(SOUND_DOUBLE_JUMP, &twice));
+    CHECK(!synth_is_loop(SOUND_DOUBLE_JUMP));
+    const int span = SYNTH_RATE / 50;
+    CHECK(crossings(&twice, 0, span) > crossings(&jump, 0, span));                          /* higher to begin with */
+    CHECK(crossings(&twice, SYNTH_RATE / 14, span) > crossings(&twice, 0, span) * 3 / 2);   /* and it rises */
+    CHECK(crossings(&twice, SYNTH_RATE / 8, span) > crossings(&jump, SYNTH_RATE / 8, span));  /* and is higher than the jump's at every moment */
+    CHECK(twice.length > SYNTH_RATE / 5 && twice.length < SYNTH_RATE / 2);                  /* short, and dying away */
+    CHECK(level_between(&twice, twice.length * 3 / 4, twice.length) < 0.25 * level_between(&twice, 0, twice.length / 4));
+    int same = 0;
+    for (int i = 0; i < twice.length && i < jump.length; i++) {
+        same += twice.data[i] == jump.data[i];
+    }
+    CHECK(same < twice.length / 20);
+    sample_free(&jump);
+    sample_free(&twice);
+}
+
 /* The golden boomerang's three sounds: what each is meant to do. */
 static void test_the_boomerang_sounds(void)
 {
@@ -229,6 +261,7 @@ void test_synth(void)
     test_rendering_is_the_same_every_time();
     test_sounds_differ_from_each_other();
     test_each_sound_has_the_character_it_is_meant_to();
+    test_the_double_jump_is_a_higher_quicker_chirp_than_the_jump();
     test_the_boomerang_sounds();
     test_unknown_sounds_are_refused();
 }

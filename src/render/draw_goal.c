@@ -6,12 +6,15 @@
 #include "core/config.h"
 #include "render/draw_biplane.h"
 #include "render/draw_util.h"
+#include "world/game_takeoff.h"
 
 void draw_goal(SDL_Renderer *renderer, const SpriteSheet *sheet,
                const Game *game, int origin_x, float time)
 {
     if (game->params.theme == LEVEL_THEME_LAKE) {
-        draw_biplane(renderer, sheet, game, origin_x, time);       /* the lake ends at a red biplane, not a pole */
+        if (!game_takeoff_aboard(game)) {              /* (once he is in it, the plane is drawn with him: draw_flight) */
+            draw_biplane(renderer, sheet, game, origin_x, time);       /* the lake ends at a red biplane, not a pole */
+        }
         return;
     }
     const int x = origin_x + game->goal_col * TILE_SIZE;
