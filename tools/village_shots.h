@@ -5,6 +5,7 @@
 #define BERNIE_VILLAGE_SHOTS_H
 
 #include "player/player_lantern.h"
+#include "render/draw_tank.h"
 
 /* The village stage on a game. */
 static bool village_scene(Scene *scene, int view_w, uint32_t seed)
@@ -29,6 +30,35 @@ static void village_stand_at(Scene *scene, int col)
     }
     game_place_player(game, (Vec2){ ((float)col + 0.5f) * (float)TILE_SIZE, y }, FACING_RIGHT);
     scene_ticks(scene, 0, 4);
+}
+
+/* The Cannon Tank and its Baron in every mode and phase, side by side on a plain floor, for judging the paint at game scale (a 22 px bar is Bernie's height). */
+static bool shoot_tank_sheet(Canvas *canvas, const char *dir)
+{
+    static const struct { TankMode mode; int hp; int facing; float flash; float frozen; } k_tanks[] = {
+        { TANK_LOBBING, 9, 1, 0.0f, 0.0f }, { TANK_VENTING, 9, 1, 0.0f, 0.0f }, { TANK_CHARGING, 6, -1, 0.0f, 0.0f },
+        { TANK_VENTING, 3, 1, 0.0f, 0.0f }, { TANK_RECOVERING, 6, 1, 0.0f, 0.0f },
+        { TANK_ASLEEP, 9, 1, 0.0f, 0.0f }, { TANK_BACKING, 6, -1, 0.0f, 0.0f }, { TANK_LOBBING, 6, 1, 0.07f, 0.0f },
+        { TANK_LOBBING, 3, 1, 0.0f, FREEZE_SECONDS }, { TANK_DYING, 1, 1, 0.0f, 0.0f }
+    };
+    SDL_Renderer *r = canvas->renderer;
+    SDL_SetRenderDrawColor(r, 44, 26, 52, 255);
+    SDL_RenderClear(r);
+    const int columns = canvas->target->w / 96;
+    for (int i = 0; i < (int)(sizeof k_tanks / sizeof k_tanks[0]); i++) {
+        const int sx = 48 + (i % 5) * 96 + (columns > 5 ? 0 : 0);
+        const int sy = 108 + (i / 5) * 108;
+        SDL_SetRenderDrawColor(r, 92, 62, 70, 255);
+        SDL_Rect floor = { sx - 46, sy + 1, 92, 3 };
+        SDL_RenderFillRect(r, &floor);
+        Tank tank = { .present = true, .mode = k_tanks[i].mode, .hp = k_tanks[i].hp, .facing = k_tanks[i].facing, .flash = k_tanks[i].flash,
+                      .frozen = k_tanks[i].frozen, .pos = { (float)(i * 7), 0.0f } };
+        draw_tank_at(r, &tank, sx, sy, 0.9f + (float)i * 0.05f);
+    }
+    SDL_SetRenderDrawColor(r, 255, 120, 160, 255);
+    SDL_Rect bernie = { 2, 108 - 22, 2, 22 };
+    SDL_RenderFillRect(r, &bernie);
+    return save_canvas(canvas, dir, "172_village_tank_sheet");
 }
 
 static bool shoot_village(const char *dir)
@@ -304,6 +334,7 @@ static bool shoot_village(const char *dir)
     tank->frozen = 0.0f;
     tank->mode = TANK_DYING;
     ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "161_village_tank_dying");
+    ok = ok && shoot_tank_sheet(&canvas, dir);
     canvas_destroy(&canvas);
     return ok;
 }

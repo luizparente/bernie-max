@@ -151,6 +151,137 @@ static void test_the_cannon_tank_in_every_mode_phase_and_turn_is_cut_off_nowhere
     surf_close(&s);
 }
 
+/* The colour of the pixel `dx` right of the feet-middle and `up` above the feet (0xrrggbb); the sentinel where nothing was painted. */
+static uint32_t pixel_of(const Surf *s, int dx, int up)
+{
+    return ((const Uint32 *)s->surface->pixels)[(FEET_Y - up) * SIDE + FEET_X + dx] & 0xffffffu;
+}
+
+static void paint_tank(Surf *s, TankMode mode, int hp, int facing, float x, float time)
+{
+    Tank tank = { .present = true, .mode = mode, .hp = hp, .facing = facing, .pos = { x, 0.0f } };
+    surf_clear(s);
+    draw_tank_at(s->renderer, &tank, FEET_X, FEET_Y, time);
+}
+
+/* A fingerprint of a patch of the picture. */
+static uint32_t patch_of(const Surf *s, int x0, int x1, int up0, int up1)
+{
+    uint32_t sum = 2166136261u;
+    for (int up = up0; up <= up1; up++) {
+        for (int x = x0; x <= x1; x++) {
+            sum = (sum ^ pixel_of(s, x, up)) * 16777619u;
+        }
+    }
+    return sum;
+}
+
+/* How many pixels of the picture differ between two paintings of the tank. */
+static int differing(const Surf *a, const Surf *b)
+{
+    int count = 0;
+    for (int up = -2; up <= TANK_REACH_UP; up++) {
+        for (int x = -TANK_REACH_X; x <= TANK_REACH_X; x++) {
+            count += pixel_of(a, x, up) != pixel_of(b, x, up) ? 1 : 0;
+        }
+    }
+    return count;
+}
+
+static int ink_top(const Surf *s)
+{
+    for (int up = TANK_REACH_UP; up >= 0; up--) {
+        for (int x = -TANK_REACH_X; x <= TANK_REACH_X; x++) {
+            if (pixel_of(s, x, up) != (SENTINEL & 0xffffffu)) {
+                return up;
+            }
+        }
+    }
+    return -1;
+}
+
+static void test_the_baron_wears_a_different_face_for_everything_the_tank_does(void)
+{
+    static const TankMode k_modes[] = { TANK_ASLEEP, TANK_LOBBING, TANK_CHARGING, TANK_VENTING, TANK_RECOVERING, TANK_DYING };
+    const int n = (int)(sizeof k_modes / sizeof k_modes[0]);
+    uint32_t face[6];
+    Surf s;
+    CHECK(surf_open(&s));
+    for (int i = 0; i < n; i++) {
+        paint_tank(&s, k_modes[i], TANK_HP, 1, 0.0f, 0.5f);
+        face[i] = patch_of(&s, 4, 14, 37, 44);                 /* the head: eyes, brow, mouth */
+    }
+    for (int i = 0; i < n; i++) {
+        for (int j = i + 1; j < n; j++) {
+            CHECK(face[i] != face[j]);
+        }
+    }
+    paint_tank(&s, TANK_LOBBING, TANK_HP, 1, 0.0f, 0.0f);       /* a blink, now and then, between scowls */
+    const uint32_t blink = patch_of(&s, 4, 14, 37, 44);
+    CHECK(blink != face[1]);
+    surf_close(&s);
+}
+
+static void test_the_core_glows_only_while_the_tank_vents_and_the_dome_shuts_otherwise(void)
+{
+    Surf s;
+    CHECK(surf_open(&s));
+    int hot[2] = { 0, 0 };
+    for (int open = 0; open < 2; open++) {
+        paint_tank(&s, open ? TANK_VENTING : TANK_LOBBING, TANK_HP, 1, 0.0f, 0.5f);
+        for (int up = 26; up <= 42; up++) {
+            for (int x = -21; x <= -2; x++) {
+                const uint32_t c = pixel_of(&s, x, up);
+                hot[open] += (c == 0xfff0b0u || c == 0xff9a3au || c == 0xff4a6au) ? 1 : 0;
+            }
+        }
+    }
+    CHECK(hot[0] == 0);
+    CHECK(hot[1] > 40);
+    surf_close(&s);
+}
+
+static void test_each_phase_of_damage_changes_the_tank_and_the_baron(void)
+{
+    Surf a, b, c;
+    CHECK(surf_open(&a) && surf_open(&b) && surf_open(&c));
+    paint_tank(&a, TANK_LOBBING, TANK_HP, 1, 0.0f, 0.5f);
+    paint_tank(&b, TANK_LOBBING, TANK_HP - TANK_HITS_PER_PHASE, 1, 0.0f, 0.5f);
+    paint_tank(&c, TANK_LOBBING, TANK_HP - 2 * TANK_HITS_PER_PHASE, 1, 0.0f, 0.5f);
+    CHECK(differing(&a, &b) >= 3);
+    CHECK(differing(&b, &c) >= 10);
+    CHECK(patch_of(&a, 0, 14, 37, 44) != patch_of(&c, 0, 14, 37, 44));      /* the Baron shows it too */
+    surf_close(&a);
+    surf_close(&b);
+    surf_close(&c);
+}
+
+static void test_the_tank_faces_both_ways_as_exact_mirrors_and_its_tracks_and_turret_move(void)
+{
+    Surf right, left, later, rumble;
+    CHECK(surf_open(&right) && surf_open(&left) && surf_open(&later) && surf_open(&rumble));
+    paint_tank(&right, TANK_LOBBING, TANK_HP, 1, 0.0f, 0.5f);
+    paint_tank(&left, TANK_LOBBING, TANK_HP, -1, 0.0f, 0.5f);
+    int mirrored = 0;
+    for (int up = 0; up <= TANK_REACH_UP; up++) {
+        for (int x = -TANK_REACH_X; x <= TANK_REACH_X; x++) {
+            mirrored += pixel_of(&right, x, up) == pixel_of(&left, -x, up) ? 1 : 0;
+        }
+    }
+    CHECK(mirrored == (TANK_REACH_UP + 1) * (2 * TANK_REACH_X + 1));
+    paint_tank(&later, TANK_LOBBING, TANK_HP, 1, 6.0f, 0.5f);               /* it has rolled 6 px: the tread and the wheels' bolts have moved */
+    CHECK(differing(&right, &later) >= 8);
+    paint_tank(&rumble, TANK_LOBBING, TANK_HP, 1, 0.0f, 0.5f + 0.1f);       /* the engine's shudder lifts the turret and the Baron a pixel */
+    CHECK(ink_top(&rumble) == ink_top(&right) + 1 || ink_top(&rumble) == ink_top(&right) - 1);
+    paint_tank(&rumble, TANK_ASLEEP, TANK_HP, 1, 0.0f, 0.5f);                /* asleep, the engine is off: it never shudders */
+    paint_tank(&later, TANK_ASLEEP, TANK_HP, 1, 0.0f, 0.6f);
+    CHECK(ink_top(&rumble) == ink_top(&later));
+    surf_close(&right);
+    surf_close(&left);
+    surf_close(&later);
+    surf_close(&rumble);
+}
+
 static void test_no_villager_spring_or_spike_in_any_state_is_cut_off(void)
 {
     Surf s;
@@ -202,5 +333,9 @@ void test_the_village_drawn(void)
     test_the_village_backdrop_refuses_a_view_narrower_than_the_smallest_screen();
     test_no_grunt_sniper_or_crusher_in_any_state_is_cut_off();
     test_the_cannon_tank_in_every_mode_phase_and_turn_is_cut_off_nowhere();
+    test_the_baron_wears_a_different_face_for_everything_the_tank_does();
+    test_the_core_glows_only_while_the_tank_vents_and_the_dome_shuts_otherwise();
+    test_each_phase_of_damage_changes_the_tank_and_the_baron();
+    test_the_tank_faces_both_ways_as_exact_mirrors_and_its_tracks_and_turret_move();
     test_no_villager_spring_or_spike_in_any_state_is_cut_off();
 }

@@ -13,7 +13,7 @@
 
 /* How far from its feet-middle the painter can reach: the box a border test checks (the barrel's muzzle, the Baron's hat, the steam, the outline). */
 #define TANK_REACH_X  44
-#define TANK_REACH_UP 52
+#define TANK_REACH_UP 56
 
 /* The tank with its feet-middle at screen pixel (sx, sy). */
 void draw_tank_at(SDL_Renderer *renderer, const Tank *tank, int sx, int sy, float time);
