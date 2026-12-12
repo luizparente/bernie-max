@@ -49,6 +49,7 @@ static void tick_timers(Player *player, const Input *input)
     player->uppercut_timer = maxf(player->uppercut_timer - TICK_DT, 0.0f);
     player->snow_cooldown = maxf(player->snow_cooldown - TICK_DT, 0.0f);
     player->stagger_timer = maxf(player->stagger_timer - TICK_DT, 0.0f);
+    player->sticky_timer = maxf(player->sticky_timer - TICK_DT, 0.0f);
     player->invulnerable_timer = maxf(player->invulnerable_timer - TICK_DT, 0.0f);
 }
 

@@ -22,18 +22,26 @@ bool fireball_flying(const Fireball *fireball)
     return fireball->state == FIREBALL_FLYING;
 }
 
-bool fireball_launch(Fireball *fireball, Vec2 origin, int dir)
+bool fireball_launch_kind(Fireball *fireball, Vec2 origin, int dir, FireballKind kind)
 {
     if (fireball_present(fireball)) {
         return false;
     }
-    *fireball = (Fireball){ FIREBALL_FLYING, dir < 0 ? -1 : 1, origin, 0.0f, true, FIREBALL_EVENT_LAUNCHED };
+    const float grow = kind == FIREBALL_SWIRL ? (CANNON_SWIRL_SIZE - FIREBALL_SIZE) / 2.0f : 0.0f;
+    *fireball = (Fireball){ .state = FIREBALL_FLYING, .kind = kind, .dir = dir < 0 ? -1 : 1, .pos = { origin.x - grow, origin.y - grow },
+                            .fresh = true, .events = FIREBALL_EVENT_LAUNCHED };
     return true;
+}
+
+bool fireball_launch(Fireball *fireball, Vec2 origin, int dir)
+{
+    return fireball_launch_kind(fireball, origin, dir, FIREBALL_FLAME);
 }
 
 Rect fireball_rect(const Fireball *fireball)
 {
-    return (Rect){ fireball->pos.x, fireball->pos.y, FIREBALL_SIZE, FIREBALL_SIZE };
+    const float size = fireball->kind == FIREBALL_SWIRL ? CANNON_SWIRL_SIZE : FIREBALL_SIZE;
+    return (Rect){ fireball->pos.x, fireball->pos.y, size, size };
 }
 
 void fireball_update(Fireball *fireball, TileMap *map, DebrisPool *debris, float screen_left, float screen_right)
@@ -57,10 +65,15 @@ void fireball_update(Fireball *fireball, TileMap *map, DebrisPool *debris, float
     fireball->pos.x += (float)fireball->dir * FIREBALL_SPEED * TICK_DT;
     fireball->age += TICK_DT;
     /* Presents in its way are burned open and no longer in it; what is left that is solid ends it. */
-    if (player_break_tiles(map, fireball_rect(fireball), debris) > 0) {
+    if (fireball->kind != FIREBALL_DISC && player_break_tiles(map, fireball_rect(fireball), debris) > 0) {
         fireball->events |= FIREBALL_EVENT_BURNED;
     }
-    if (tilemap_rect_is_blocked(map, fireball_rect(fireball))) {
+    if (fireball->kind == FIREBALL_DISC && fireball->bounces < CANNON_DISC_BOUNCES && tilemap_rect_is_blocked(map, fireball_rect(fireball))) {
+        fireball->pos.x -= (float)fireball->dir * FIREBALL_SPEED * TICK_DT;      /* back out of the wall... */
+        fireball->dir = -fireball->dir;                                          /* ...and away from it */
+        fireball->bounces++;
+        fireball->events |= FIREBALL_EVENT_BOUNCED;
+    } else if (tilemap_rect_is_blocked(map, fireball_rect(fireball))) {
         fireball->state = FIREBALL_FLARE;
         fireball->age = 0.0f;
         fireball->events |= FIREBALL_EVENT_FLARED;

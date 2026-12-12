@@ -35,6 +35,13 @@
 #include "items/fire_lantern.h"
 #include "npc/bat.h"
 #include "npc/burrower.h"
+#include "npc/grunt.h"
+#include "npc/sniper.h"
+#include "npc/crusher.h"
+#include "npc/tank.h"
+#include "npc/villager.h"
+#include "world/spikes.h"
+#include "world/spring.h"
 #include "npc/bird.h"
 #include "npc/gull.h"
 #include "npc/sealion.h"
@@ -52,8 +59,18 @@ typedef enum LevelTheme {
     LEVEL_THEME_FOREST = 0,
     LEVEL_THEME_CAVE,
     LEVEL_THEME_LAKE,           /* Glimmer Lake: a frozen lake by day (level_lake.h) */
-    LEVEL_THEME_SKY             /* Aurora Ridge: no ground at all, he flies the red biplane (level_sky.h, plane.h) */
+    LEVEL_THEME_SKY,            /* Aurora Ridge: no ground at all, he flies the red biplane (level_sky.h, plane.h) */
+    LEVEL_THEME_VILLAGE         /* Gingerbread Village: a candy hamlet that darkens toward the Baron's foundry (level_village.h) */
 } LevelTheme;
+
+/* Where the village's parts stand, in columns (all 0 outside a village): what the renderer, the enemies and the boss read. */
+typedef struct VillageLayout {
+    int tunnel_first;           /* the Licorice Underpass: the first column of its roof... */
+    int tunnel_last;            /* ...and the last */
+    int falls_first;            /* Syrup Falls begins (its landing on the base street) */
+    int gate_first;             /* the foundry's gate (a steaming corridor) begins... */
+    int arena_first;            /* ...and the boss arena after it, to the end of the level */
+} VillageLayout;
 
 typedef struct LevelParams {
     LevelTheme theme;           /* what it is made of (zero: the forest) */
@@ -155,12 +172,20 @@ typedef struct Level {
     BatField bats;              /* a cave: bats hanging from the roof */
     BurrowerField burrowers;    /* a cave: worms lying in the floor */
     GullField gulls;            /* the lake: seagulls in the sky */
+    VillagerField villagers;    /* the village: trapped gingerbread folk, frozen in icing */
+    SpringField springs;        /* the village's gumdrop springs (spring.h) */
+    SpikeField spikes;          /* ...and its rock-candy spikes (spikes.h) */
+    Tank tank;                  /* the village's boss, waiting in the arena */
+    CrusherField crushers;      /* the village: Candy Cane Crushers on the banks of the syrup falls */
+    SniperField snipers;        /* the village: Icing Snipers on the roofs and ledges */
+    GruntField grunts;          /* the village: Gumdrop Grunts on the street */
     BirdField birds;            /* Aurora Ridge: the evil birds, each a place in the sky until the screen reaches it */
     SealionField sealions;      /* the lake: sealions asleep on the rocks and in wait under the thin ice */
     FireLanternPickup lantern;        /* the Fire Lantern, in a cave: the same stretch of the level */
     TreeField trees;            /* pine trees standing on the ground */
     PenguinField penguins;         /* evil penguins on the flat ground */
     SnowmanField snowmen;       /* one on top of every terrace platform */
+    VillageLayout village;      /* Gingerbread Village: where its tunnel, gate and arena are */
     Vec2 spawn;                 /* where Bernie's feet start (the sky: where the plane's middle starts) */
     int goal_col;               /* column of the goal pole (the sky: of the finish gate) */
     int goal_row;               /* first ground row under it (the sky: the row the gate is centred on) */

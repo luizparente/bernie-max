@@ -24,6 +24,7 @@ extern int g_failures;
 /* The suites of the other files. */
 void test_draw_states(void);
 void test_the_creatures_drawn_from_shapes(void);
+void test_the_village_drawn(void);
 void test_bernie_as_the_icon(void);
 void test_the_icons_head_is_scaled_in_whole_pixels(void);
 void test_the_art_that_is_wrong(void);

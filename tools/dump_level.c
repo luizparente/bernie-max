@@ -4,6 +4,7 @@
  *   make dump SEED=7 DIFFICULTY=0.5              (the forest)
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=cave   (the Ember Caverns: roof of rock ':')
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=lake   (Glimmer Lake: ice '~', thin ice 'o', crystal rocks 'B')
+ *   make dump SEED=7 DIFFICULTY=0.5 THEME=village   (Gingerbread Village: waffle ledges '=', iron ':')
  *
  * Legend: '.' empty  '#' ground  'B' brick  'X' present  'P' start  'F' goal.
  * The level is cut into chunks of --width columns so it fits a terminal.
@@ -35,6 +36,8 @@ static char glyph(TileType type)
         return '~';
     case TILE_THIN_ICE:
         return 'o';
+    case TILE_SHELF:
+        return '=';
     default:
         return '.';
     }
@@ -70,7 +73,8 @@ int main(int argc, char **argv)
 
     const bool cave = argc > 4 && strcmp(argv[4], "cave") == 0;
     const bool lake = argc > 4 && strcmp(argv[4], "lake") == 0;
-    const LevelParams params = level_params_for_theme(lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
+    const bool village = argc > 4 && strcmp(argv[4], "village") == 0;
+    const LevelParams params = level_params_for_theme(village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
                                                       difficulty);
     Level level;
     if (width <= 0 || !level_generate(&level, &params, (uint32_t)seed)) {

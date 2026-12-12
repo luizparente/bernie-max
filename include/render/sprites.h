@@ -12,6 +12,7 @@
 #include "render/backdrop.h"
 #include "render/backdrop_cave.h"
 #include "render/backdrop_lake.h"
+#include "render/backdrop_village.h"
 #include "render/backdrop_sky.h"
 #include "render/lighting.h"
 #include "render/room_art.h"
@@ -44,6 +45,12 @@ enum {
     CAVE_CRACK_ONE_IN = 7,      /* one tile in this many has one */
     LAKE_ICE_LOOKS = 4,         /* the lake's ice floor: four patterns of glassy ice */
     LAKE_ROCK_LOOKS = 3,        /* the frozen rocks: three facetings */
+    VILLAGE_GROUND_LOOKS = 4,   /* the village's gingerbread ground, under its icing: four patterns */
+    VILLAGE_BLOCK_LOOKS = 3,    /* the gingerbread blocks: a red, a green and a yellow gumdrop */
+    VILLAGE_GLASS_LOOKS = 3,    /* sugar glass: amber, ruby and mint */
+    VILLAGE_WAFFLE_PIECES = 3,  /* a waffle ledge: a left end, a middle, a right end */
+    VILLAGE_ROPE_PIECES = 3,    /* a licorice rope: two stretches, then its top */
+    VILLAGE_IRON_LOOKS = 2,     /* the foundry's iron: two looks, each with its lower row lit by the embers */
 
     TILE_EDGE_LEFT = 1,         /* flags: the neighbour on that side is open */
     TILE_EDGE_RIGHT = 2,
@@ -160,7 +167,17 @@ typedef enum SpriteId {
     SPRITE_BERNIE_HEAD = SPRITE_BIPLANE_LAST + 1,
     SPRITE_BERNIE_HEAD_BLINK,
 
-    SPRITE_COUNT = SPRITE_BERNIE_HEAD_BLINK + 1
+    /* Gingerbread Village's tiles (sprite_village_tiles.c): the ground under its icing and the dough under that (look * 4 + TILE_EDGE_* flags), the blocks
+     * (look * 2 + 1 when open above: a roof of icing), sugar glass, the waffle ledge, the licorice rope and the foundry's iron. */
+    SPRITE_VILLAGE_GROUND_0 = SPRITE_BERNIE_HEAD_BLINK + 1,
+    SPRITE_VILLAGE_DEEP_0 = SPRITE_VILLAGE_GROUND_0 + VILLAGE_GROUND_LOOKS * 4,
+    SPRITE_VILLAGE_BLOCK_0 = SPRITE_VILLAGE_DEEP_0 + VILLAGE_GROUND_LOOKS * 4,
+    SPRITE_VILLAGE_GLASS_0 = SPRITE_VILLAGE_BLOCK_0 + VILLAGE_BLOCK_LOOKS * 2,
+    SPRITE_VILLAGE_WAFFLE_0 = SPRITE_VILLAGE_GLASS_0 + VILLAGE_GLASS_LOOKS,
+    SPRITE_VILLAGE_ROPE_0 = SPRITE_VILLAGE_WAFFLE_0 + VILLAGE_WAFFLE_PIECES,
+    SPRITE_VILLAGE_IRON_0 = SPRITE_VILLAGE_ROPE_0 + VILLAGE_ROPE_PIECES,
+
+    SPRITE_COUNT = SPRITE_VILLAGE_IRON_0 + VILLAGE_IRON_LOOKS * 2
 } SpriteId;
 
 /*
@@ -274,6 +291,7 @@ typedef struct SpriteSheet {
     Backdrop backdrop;          /* sky, stars, aurora, parallax scenery */
     CaveBackdrop cave_backdrop; /* the cave's wall and rock formations */
     LakeBackdrop lake_backdrop; /* the lake's sunny day: sky, clouds, mountains, pines, yetis */
+    VillageBackdrop village_backdrop;   /* Gingerbread Village's golden hour: houses, gumdrop trees, the foundry at the end */
     SkyBackdrop sky_backdrop;   /* Aurora Ridge's: sunny blue, clouds, a sea of cloud and peaks below, a mild aurora */
     Lighting lighting;          /* glows and the vignette */
     RoomArt rooms[HOUSE_ROOM_COUNT];   /* every room of the house, painted whole (see room_art.h) */

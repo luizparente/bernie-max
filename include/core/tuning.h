@@ -512,6 +512,11 @@
 #define LANTERN_HEIGHT              14.0f
 #define FIREBALL_SIZE             6.0f  /* hitbox, square: a snowball's */
 #define FIREBALL_SPEED          240.0f  /* px/s, level, no gravity */
+/* The Peppermint Pop Cannon (items/fire_lantern.h `cannon`, items/fireball.h kinds): a tap fires a spinning disc that ricochets off the first wall it meets and chains
+ * through every creature on its way; holding for CANNON_CHARGE_TIME and letting go fires a big swirl that also shatters candy blocks. No ammo: it is never used up. */
+#define CANNON_CHARGE_TIME        1.0f  /* seconds held to charge the swirl */
+#define CANNON_SWIRL_SIZE        12.0f  /* the swirl's hitbox, square (the disc is a fireball's size) */
+#define CANNON_DISC_BOUNCES       1     /* walls the disc bounces off before it is spent */
 #define FIREBALL_EXIT_MARGIN_PX   6.0f  /* it is gone once it is this far outside the screen */
 #define FIREBALL_BURST_TIME       0.22f /* the flare where it meets a wall (it still counts as there) */
 #define LAVA_EMBER_PERCENT_PER_TICK 12  /* chance each tick (of 100) an ember lifts off a lake on screen */
@@ -781,5 +786,192 @@
 #define WITCH_HA_HZ                5.2f  /* her shoulders heave and her head snaps back this many times a second... */
 #define WITCH_HA_FROM_SECONDS      0.45f /* ...from this long into her laugh (it starts with a long "mwaaa")... */
 #define WITCH_HA_TO_SECONDS        1.85f /* ...to this (then comes a long, rising screech to finish) */
+
+/*
+ * ---- Gingerbread Village (stage 5, 2026-12-11; world/level_village.h) ----------------------------------------------------------------------
+ * The level is generated, never fixed, so the brief's five parts are SHARES of its length: the Frosted Gate, Main Street Rooftops, the Licorice
+ * Underpass, Syrup Falls and the Baron's Foundry Gate (a short corridor into the boss arena at the very end).
+ */
+#define VILLAGE_ROOFTOPS_FROM_SHARE   0.18f /* the Frosted Gate is the first 18% of the level; the rooftops follow... */
+#define VILLAGE_UNDERPASS_FROM_SHARE  0.45f /* ...to 45%, where the Licorice Underpass is laid on flat street... */
+#define VILLAGE_FALLS_FROM_SHARE      0.60f /* ...to 60%, then Syrup Falls to the foundry's gate */
+#define VILLAGE_UNDERPASS_COLS        36    /* the underpass: a roofed tunnel this long on the street... */
+#define VILLAGE_TUNNEL_OPEN_ROWS       3    /* ...this many tiles tall inside (he can hop, not jump: the roof is a slab of hard candy over it, a street of rooftops above)... */
+#define VILLAGE_TUNNEL_IN_COLS         3    /* ...with this many columns of open street before the roof begins and after it ends */
+#define VILLAGE_GATE_COLS             14    /* the foundry's gate: a steaming corridor this long... */
+#define VILLAGE_ARENA_COLS            34    /* ...into the arena the Baron's tank is fought in */
+#define VILLAGE_FOUNDRY_COLS         (VILLAGE_GATE_COLS + VILLAGE_ARENA_COLS)
+#define VILLAGE_DUSK_FROM_PERCENT    40     /* the day begins to go down this far along the level (of the camera's travel), and is a smoky caramel at the end */
+#define VILLAGE_FOUNDRY_PARALLAX_PERCENT 12 /* the foundry on the horizon moves at this share of the camera: it climbs into view over the last third of the level */
+#define VILLAGE_FOUNDRY_MUSIC_LEAD_COLS 20  /* the music goes dark this many tiles before the foundry's gate */
+#define SYRUP_SURFACE_Y             200.0f  /* the village's syrup pits: a falling Bernie goes under it here */
+#define SYRUP_SINK_MARGIN_PX          2.0f
+#define SYRUP_BUBBLE_PERCENT_PER_TICK 5     /* chance each tick that a bubble rises from a pit on screen */
+
+/* The Gumdrop Grunts of Gingerbread Village (npc/grunt.h). */
+#define MAX_GRUNTS                 128
+#define GRUNT_WIDTH                14.0f    /* px: a fat jelly gumdrop, the size of a small penguin */
+#define GRUNT_HEIGHT               13.0f
+#define GRUNT_PATROL_SPEED         28.0f    /* px/s: a wobbly amble */
+#define GRUNT_ACCEL                220.0f
+#define GRUNT_PATROL_RADIUS_PX     56.0f    /* it turns round this far from where it began */
+#define GRUNT_STEP_PX              9.0f     /* a wobble (and its sound) every this many px walked */
+#define GRUNT_GAP_MIN_COLS         9        /* tiles between two grunts... */
+#define GRUNT_GAP_MAX_COLS         16
+#define GRUNT_AIR_ROWS             2        /* rows of open air it needs above its floor */
+#define GRUNT_SQUASH_TIME          0.45f    /* seconds it lies flat before it is gone */
+#define GRUNT_STOMP_BOUNCE         190.0f   /* px/s up: the small bounce off a stomped grunt */
+#define GRUNT_FLING_SPEED_X        130.0f   /* a blow flings it off sideways... */
+#define GRUNT_FLING_SPEED_Y        (-170.0f)/* ...and up */
+#define GRUNT_FLING_TIME           1.1f     /* seconds until a flung grunt is gone */
+#define VILLAGE_GRUNT_START_MARGIN_COLS 10  /* no grunt this close to the start... */
+#define VILLAGE_GRUNT_END_MARGIN_COLS   4   /* ...or to the foundry gate */
+/* The Icing Snipers of Gingerbread Village (npc/sniper.h). */
+#define MAX_SNIPERS                64
+#define MAX_ICING_BLOBS            24
+#define MAX_STICKY_PATCHES         24
+#define SNIPER_WIDTH               12.0f    /* px: a gingerbread soldier, a little shorter than Bernie */
+#define SNIPER_HEIGHT              20.0f
+#define SNIPER_RANGE_PX            210.0f   /* it fires at him from this far across... */
+#define SNIPER_RANGE_UP_PX         120.0f   /* ...this far above it... */
+#define SNIPER_RANGE_DOWN_PX       70.0f    /* ...and this far below it */
+#define SNIPER_FIRST_DELAY         1.3f     /* seconds from seeing him to the first shot */
+#define SNIPER_FIRE_GAP            2.6f     /* seconds between shots, plus or minus SNIPER_GAP_SPREAD_PERCENT, rolled once for each sniper */
+#define SNIPER_GAP_SPREAD_PERCENT  20
+#define SNIPER_RECOIL_TIME         0.35f    /* seconds its pose kicks back after a shot */
+#define SNIPER_CRUMBLE_TIME        0.6f     /* seconds a struck sniper takes to crumble, then it is gone */
+#define SNIPER_GAP_MIN_COLS        26       /* tiles between two perches... */
+#define SNIPER_GAP_MAX_COLS        44
+#define SNIPER_AIR_ROWS            3        /* rows of open air it needs above its perch */
+#define SNIPER_PERCH_COLS          3        /* a perch is flat for at least this many tiles */
+#define SNIPER_FIRST_FROM_COL      26       /* the first Icing Sniper stands this far past the start (the Frosted Gate shows one) */
+#define ICING_BLOB_SPEED_X         85.0f    /* px/s across: a slow lob, he can see it come */
+#define ICING_BLOB_GRAVITY         240.0f
+#define ICING_BLOB_FLIGHT_MIN      0.8f     /* seconds in the air, shortest... */
+#define ICING_BLOB_FLIGHT_MAX      1.7f     /* ...and longest */
+#define ICING_BLOB_LIFE            4.0f
+#define ICING_BLOB_SIZE            5.0f     /* px: the blob's box */
+#define STICKY_PATCH_SECONDS       7.0f     /* a patch of icing on the street lies this long */
+#define STICKY_PATCH_WIDTH         20.0f
+#define STICKY_SECONDS             2.0f     /* he is slowed this long after icing touches him... */
+#define STICKY_SPEED_PERCENT       50       /* ...to this share of his speed */
+#define VILLAGE_SNIPER_END_MARGIN_COLS 6    /* no sniper this close to the foundry gate */
+#define VILLAGE_FIRST_PERCH_ROWS 2         /* the little house the first Icing Sniper may need is this many bricks high */
+/* The Candy Cane Crushers of Gingerbread Village (npc/crusher.h). */
+#define MAX_CRUSHERS               32
+#define MAX_SHOCKWAVES             16
+#define CRUSHER_WIDTH              12.0f    /* px: a giant cane, taller than Bernie... */
+#define CRUSHER_HEIGHT             38.0f
+#define CRUSHER_HP                 2        /* hits to break it (a fist, a somersault, the boomerang, a fireball or a swing of a sword each count one) */
+#define CRUSHER_HIT_FLASH          0.5f     /* seconds it flashes and cannot be hit again after a hit */
+#define CRUSHER_CROUCH_TIME        0.45f    /* seconds it crouches on its point before each hop */
+#define CRUSHER_HOP_SPEED          215.0f   /* px/s up: a hop 28 px high */
+#define CRUSHER_HOP_DRIFT          42.0f    /* px/s across, toward him when it sees him */
+#define CRUSHER_SIGHT_PX           170.0f
+#define CRUSHER_PATROL_RADIUS_PX   40.0f
+#define CRUSHER_SHOCK_SPEED        130.0f   /* px/s: the shockwave that runs along the street from each landing */
+#define CRUSHER_SHOCK_RANGE_PX     96.0f
+#define CRUSHER_SHOCK_WIDTH        10.0f
+#define CRUSHER_SHOCK_HEIGHT       8.0f     /* low: he jumps it */
+#define CRUSHER_GAP_MIN_COLS       30
+#define CRUSHER_GAP_MAX_COLS       50
+#define CRUSHER_AIR_ROWS           4
+#define CRUSHER_BANK_COLS          9        /* a crusher stands guard within this many tiles of a syrup pit */
+#define CRUSHER_FLING_SPEED_X      110.0f
+#define CRUSHER_FLING_SPEED_Y      (-200.0f)
+#define CRUSHER_FLING_TIME         1.3f
+/* The village's sky platforms (world/level_village_sky.h): waffle ledges up in the sky over a spring, with presents on them, and the Pop Cannon on one. Nearly every spring that has
+ * room has one over it, made red so that it throws him up to it (the user, 2026-12-11: "I was expecting to see more platforms at the top"). */
+#define SKY_PLATFORM_ROWS_UP        8        /* a ledge's height above the street, in tiles (a red spring throws him a little higher) */
+#define SKY_PLATFORM_HALF_COLS      3        /* the ledge is 2 * this + 1 tiles wide, over its spring */
+#define SKY_PLATFORM_CLEAR_ROWS     (SKY_PLATFORM_ROWS_UP + 3)   /* the street is at least this many rows down, so the ledge and its presents are inside the level */
+#define SKY_PLATFORM_SIDE_CLEAR_ROWS 2       /* a ledge's outer tiles need open air down to this many rows under it (a house of two tiles may stand beside the street under it) */
+#define SKY_PLATFORM_APART_COLS     8        /* tiles between a spring added for a ledge and any other spring */
+#define SKY_PLATFORM_PERCENT        90       /* of the springs that find room get a ledge over them */
+#define SKY_FILL_GAP_COLS           22       /* where the street is open and no ledge is nearer than this, a spring and a ledge are added */
+#define SKY_FILL_STEP_COLS          3        /* ...looking this far apart */
+#define SKY_PRESENT_PERCENT         70       /* of the ledge's outer tiles carry a present on top (the middle three stay clear to land in) */
+#define SKY_STACK_PERCENT           45       /* of those carry a second one on the first */
+#define SKY_CANNON_AT_COL           1        /* the Pop Cannon's gift box stands this many tiles right of the ledge's middle (he lands in the middle) */
+#define VILLAGE_CRUSHER_START_MARGIN_COLS 6  /* a crusher stands this far into Syrup Falls at the soonest... */
+#define VILLAGE_CRUSHER_END_MARGIN_COLS   8  /* ...and this far from the foundry gate at the latest */
+/* The Sugar Plum Baron's Cannon Tank, the village's boss (npc/tank.h): it waits at the end of the foundry's arena. */
+#define TANK_WIDTH                 56.0f    /* px: a big tank, a head above Bernie... */
+#define TANK_HEIGHT                34.0f
+#define TANK_HP                    9        /* hits to the core: three phases of TANK_HITS_PER_PHASE */
+#define TANK_HITS_PER_PHASE        3
+#define TANK_WAKE_COLS_IN          3        /* it wakes, and the door shuts behind him, this far into the arena */
+#define TANK_MARGIN_COLS           3        /* it keeps this far from the arena's ends */
+#define TANK_WAKE_TIME             1.0f     /* seconds it revs before the first volley */
+#define TANK_WALK_SPEED            22.0f    /* px/s: it shuffles toward him between volleys */
+#define TANK_BACKUP_TIME           0.8f     /* the telegraph of a charge: it backs away, belching, before it comes */
+#define TANK_BACKUP_SPEED          45.0f
+#define TANK_CHARGE_SPEED          140.0f   /* px/s: it comes at him until it meets the end of the arena */
+#define TANK_VOLLEY_BASE           2        /* shells in a volley: this plus the phase (3, 4, 5) */
+#define TANK_LOB_GAP_P1            1.1f     /* seconds between lobbed shells, by phase */
+#define TANK_LOB_GAP_P2            0.9f
+#define TANK_LOB_GAP_P3            0.7f
+#define TANK_LOB_FLIGHT            1.15f    /* seconds a lobbed shell takes to come down on where he stood */
+#define TANK_LOB_SCATTER_PX        28.0f    /* how far a shell may land from where he stood */
+#define TANK_SHELL_GRAVITY         260.0f
+#define TANK_SHELL_SIZE            6.0f
+#define TANK_SHELL_BURST_TIME      0.4f     /* seconds the burst of a landed shell lingers (and shoves) */
+#define TANK_SHELL_BURST_WIDTH     28.0f
+#define TANK_SHELL_BURST_HEIGHT    10.0f
+#define MAX_TANK_SHELLS            14
+#define TANK_SWEEP_TIME            1.7f     /* the spinning cannon: a fan of shells from high to low in front... */
+#define TANK_SWEEP_GAP             0.17f
+#define TANK_SWEEP_SPEED           175.0f   /* px/s of each shell in the fan */
+#define TANK_SWEEP_FROM_DEG        78.0f
+#define TANK_SWEEP_TO_DEG          22.0f
+#define TANK_EXPOSED_TIME          3.2f     /* the core stands open (venting) this long after each attack */
+#define TANK_P3_VENT_LOB_GAP       1.5f     /* in the last phase it lobs even while the core is open */
+#define TANK_RECOVER_TIME          1.3f     /* it closes up and backs off after a hit */
+#define TANK_HIT_FLASH             0.6f
+#define TANK_DEATH_TIME            2.8f     /* it shakes and blows apart */
+#define TANK_CORE_WIDTH            22.0f    /* the core's hatch on its back, where a blow counts */
+#define TANK_CORE_HEIGHT           14.0f
+#define TANK_BOUNCE_SPEED          210.0f   /* px/s: he bounces off it after a somersault onto it */
+#define TANK_FROM_END_COLS         8        /* its middle stands this many columns from the world's end */
+#define TANK_ARENA_DOOR_ROWS       9        /* the iron door that grows behind him is this many tiles tall... */
+#define ARENA_CAMERA_GLIDE_SPEED   150.0f   /* px/s: the camera's floor slides on to the arena's start at this pace once he is in (about 0.7 s for the gap he is in) */
+#define TANK_DOOR_ROW_TIME         0.06f    /* ...and gains a row this often (about half a second to full height), starting from the ground */
+/* The trapped gingerbread folk of the village (npc/villager.h): frozen in icing, freed by the Pop Cannon's swirl. */
+#define MAX_VILLAGERS              8
+#define VILLAGER_COUNT             5        /* a level has this many */
+#define VILLAGER_WIDTH             16.0f    /* px: the block of icing round each */
+#define VILLAGER_HEIGHT            24.0f
+#define VILLAGER_AIR_ROWS          3
+#define VILLAGER_CRACK_TIME        0.5f     /* seconds the icing cracks before it bursts */
+#define VILLAGER_CHEER_GAP         1.4f     /* a freed one hops for joy this often */
+#define VILLAGER_HOP_SPEED         110.0f
+#define VILLAGER_VARIANTS          4        /* scarf colours */
+#define VILLAGER_CLEAR_PX          44.0f    /* no grunt is left standing this close to one */
+#define VILLAGER_FIRST_MARGIN_COLS 30
+#define VILLAGER_END_MARGIN_COLS   14
+#define VILLAGER_REWARD_BURSTS     6        /* freeing all of them rains coins: this many bursts of them */
+#define VILLAGER_REWARD_SPREAD_PX  48.0f
+/* Gumdrop springs (world/spring.h) and rock-candy spikes (world/spikes.h) along the village's streets. */
+#define MAX_SPRINGS                64
+#define SPRING_WIDTH               14.0f    /* px */
+#define SPRING_HEIGHT              12.0f
+#define SPRING_LOW_BOOST_PERCENT   145      /* the green one throws him up this many percent of a jump's take-off speed (~6.5 tiles)... */
+#define SPRING_HIGH_BOOST_PERCENT  175      /* ...the red one this many (~9.5 tiles: the sky platforms' height) */
+#define SPRING_SQUASH_TIME         0.28f    /* seconds it takes to spring back */
+#define SPRING_RED_PERCENT         35       /* of springs are the red, high kind */
+#define SPRING_GAP_MIN_COLS        22
+#define SPRING_GAP_MAX_COLS        40
+#define SPRING_AIR_ROWS            6        /* open air over a spring (a red one throws him this high) */
+#define VILLAGE_SPRING_START_MARGIN_COLS 14
+#define VILLAGE_SPRING_END_MARGIN_COLS   16
+#define MAX_SPIKES                 24
+#define SPIKE_WIDTH_TILES_MAX      2        /* a cluster is one or two tiles wide: a jump clears it */
+#define SPIKE_HEIGHT               10.0f
+#define SPIKE_GAP_MIN_COLS         18
+#define SPIKE_GAP_MAX_COLS         34
+#define SPIKE_AIR_ROWS             3
+#define VILLAGE_SPIKE_START_MARGIN_COLS 24
+#define VILLAGE_SPIKE_END_MARGIN_COLS   14
+#define GRUNT_COLOURS              5        /* red, green, orange, purple, blue */
 
 #endif /* BERNIE_TUNING_H */

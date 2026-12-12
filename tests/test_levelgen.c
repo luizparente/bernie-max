@@ -801,6 +801,10 @@ static BotRun bot_play_theme(uint32_t seed, float difficulty, LevelTheme theme)
     game.lava_spits.percent = 0;            /* ...nor the fire the lakes throw: he does not dodge, he proves the way across */
     gulls_clear(&game.gulls);               /* (nor the lake's gulls and sealions) */
     sealions_clear(&game.sealions);
+    grunts_clear(&game.grunts);             /* (nor the village's folk) */
+    snipers_clear(&game.snipers);
+    crushers_clear(&game.crushers);
+    spikes_clear(&game.spikes);            /* (nor the rock candy: a spike is only ever one or two tiles wide, test_villagers jumps it) */
 
     Input input = { 0, 0, 0 };
     float best_x = 0.0f;
@@ -815,7 +819,9 @@ static BotRun bot_play_theme(uint32_t seed, float difficulty, LevelTheme theme)
             run.why = "fell into a pit";
             break;
         }
-        if (game.levels_completed > 0) {
+        /* The village has no pole: reaching the foundry's arena is the end of the street. */
+        if (game.levels_completed > 0 ||
+            (theme == LEVEL_THEME_VILLAGE && game.player.body.pos.x > (float)(game.village.arena_first * TILE_SIZE))) {
             run.completed = true;
             run.why = "finished";
             break;
@@ -863,6 +869,22 @@ static void test_a_simple_bot_finishes_every_lake_level(void)
             if (!run.completed) {
                 fprintf(stderr, "  lake bot, seed %u, difficulty %.1f: %s after %d ticks\n",
                         (unsigned)i * 7001u, (double)difficulties[d], run.why, run.ticks);
+            }
+            CHECK(run.completed);
+        }
+    }
+}
+
+/* The village: syrup pits and wide fields (crossed on double stones), houses to climb, the underpass, and the way to the foundry's arena. */
+static void test_a_simple_bot_reaches_the_arena_of_every_village_level(void)
+{
+    const float difficulties[] = { 0.0f, 0.5f, 1.0f };
+    for (size_t d = 0; d < sizeof difficulties / sizeof difficulties[0]; d++) {
+        for (int i = 1; i <= 8; i++) {
+            const BotRun run = bot_play_theme((uint32_t)i * 8009u, difficulties[d], LEVEL_THEME_VILLAGE);
+            if (!run.completed) {
+                fprintf(stderr, "  village bot, seed %u, difficulty %.1f: %s after %d ticks\n",
+                        (unsigned)i * 8009u, (double)difficulties[d], run.why, run.ticks);
             }
             CHECK(run.completed);
         }
@@ -938,6 +960,7 @@ void test_levelgen(void)
     test_a_simple_bot_finishes_every_level();
     test_a_simple_bot_finishes_every_cave_level();
     test_a_simple_bot_finishes_every_lake_level();
+    test_a_simple_bot_reaches_the_arena_of_every_village_level();
     test_a_terrace_cannot_be_forced_where_there_is_no_ground_to_build_on();
     test_with_no_hazard_wanted_the_level_is_flat_and_still_ends();
 }

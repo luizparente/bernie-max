@@ -12,6 +12,10 @@ void game_update_icy_sword(Game *game)
     (void)penguins_freeze(&game->penguins, blade);
     (void)bats_freeze(&game->bats, blade);
     (void)gulls_freeze(&game->gulls, blade);
+    (void)grunts_freeze(&game->grunts, blade);
+    (void)snipers_freeze(&game->snipers, blade);
+    (void)crushers_freeze(&game->crushers, blade);
+    (void)tank_freeze(&game->tank, blade);
     (void)sealions_freeze(&game->sealions, blade);
     (void)burrowers_freeze(&game->burrowers, blade);
 }

@@ -74,6 +74,11 @@ typedef enum Tint {
     TINT_MAGIC_GREEN,   /* the witch's sparks */
     TINT_MAGIC_PINK,
     TINT_MAGIC_VIOLET,
+    TINT_SYRUP,         /* the village's caramel and maple syrup */
+    TINT_CREAM,         /* frosting, whipped cream, a villager's thaw */
+    TINT_MINT,          /* a peppermint's green */
+    TINT_CANDY,         /* a peppermint's red, a gumdrop's */
+    TINT_COCOA,         /* a gingerbread brown */
     TINT_COUNT
 } Tint;
 
@@ -176,6 +181,7 @@ typedef struct Fx {
     int fire_ticks;                     /* ticks it has been flying */
     int last_lava_falls;                /* the falls into lava so far: a rise is a splash */
     int last_water_falls;               /* the falls into the lake's water so far: a rise is a splash */
+    int last_syrup_falls;               /* the falls into the village's syrup so far: a rise is a splash */
     int last_lava_spits;                /* the spits thrown so far: a rise is a burst of sparks at the lake */
 
     /* Coins and the money counter. */

@@ -220,6 +220,7 @@ static void put_back_what_he_held(Game *game, float x)
     Vec2 spot;
     const bool found = bank_spot_near(game, x, &spot);
     if (held.has_lantern) {
+        game->lantern_item.cannon = held.lantern_is_cannon;      /* the one he lost is the one that stands again */
         if (found) {
             fire_lantern_pickup_set(&game->lantern_item, spot);
         } else {

@@ -106,6 +106,37 @@ static SpriteId lake_tile_sprite(const TileMap *map, int col, int row)
     }
 }
 
+/*
+ * The village's version of a tile: gingerbread ground under a coat of icing (dough where ground lies above it), the blocks that are its houses (a roof of icing
+ * where they are open above), sugar glass for the presents, a waffle for the one-way ledge (an end, or a middle, by its neighbours), a licorice rope for the
+ * ladder and the foundry's iron for the rock (its lowest row lit by the embers).
+ */
+static SpriteId village_tile_sprite(const TileMap *map, int col, int row)
+{
+    const int edges = (is_open(map, col - 1, row) ? TILE_EDGE_LEFT : 0) + (is_open(map, col + 1, row) ? TILE_EDGE_RIGHT : 0);
+    switch (tilemap_get(map, col, row)) {
+    case TILE_GROUND:
+        return (is_open(map, col, row - 1) ? SPRITE_VILLAGE_GROUND_0 : SPRITE_VILLAGE_DEEP_0) +
+               tile_variant(col, row, VILLAGE_GROUND_LOOKS) * 4 + edges;
+    case TILE_BRICK:
+        return SPRITE_VILLAGE_BLOCK_0 + tile_variant(col, row, VILLAGE_BLOCK_LOOKS) * 2 + (is_open(map, col, row - 1) ? 1 : 0);
+    case TILE_PRESENT:
+        return SPRITE_VILLAGE_GLASS_0 + tile_variant(col, row, VILLAGE_GLASS_LOOKS);
+    case TILE_SHELF: {
+        const bool before = tilemap_get(map, col - 1, row) == TILE_SHELF;
+        const bool after = tilemap_get(map, col + 1, row) == TILE_SHELF;
+        return SPRITE_VILLAGE_WAFFLE_0 + (before && !after ? 2 : (after && !before ? 0 : 1));
+    }
+    case TILE_LADDER:
+        return SPRITE_VILLAGE_ROPE_0 + (tilemap_get(map, col, row - 1) != TILE_LADDER ? 2 : row % 2);
+    case TILE_ROCK:
+        return SPRITE_VILLAGE_IRON_0 + tile_variant(col, row, VILLAGE_IRON_LOOKS) +
+               (tilemap_get(map, col, row + 1) == TILE_ROCK ? 0 : VILLAGE_IRON_LOOKS);
+    default:
+        return SPRITE_COUNT;
+    }
+}
+
 /* One tile in CAVE_CRACK_ONE_IN has a crack in it, glowing; each breathes a faint orange light on a beat of its own. */
 static void draw_crack(SDL_Renderer *renderer, const SpriteSheet *sheet, SpriteId id, int col, int row, int x, int y,
                        float time)
@@ -170,12 +201,18 @@ static bool is_ladder_sprite(SpriteId id)
     return id >= SPRITE_TILE_LADDER_0 && id <= SPRITE_TILE_LADDER_TOP;
 }
 
+static bool is_rope_sprite(SpriteId id)
+{
+    return id >= SPRITE_VILLAGE_ROPE_0 && id < SPRITE_VILLAGE_ROPE_0 + VILLAGE_ROPE_PIECES;
+}
+
 void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
                 const Fx *fx, const TileMap *map, int origin_x,
                 int view_w, float time, LevelTheme theme)
 {
     const bool cave = theme == LEVEL_THEME_CAVE;
     const bool lake = theme == LEVEL_THEME_LAKE;
+    const bool village = theme == LEVEL_THEME_VILLAGE;
     int first = (int)floorf((float)(-origin_x) / (float)TILE_SIZE);
     int last = (int)floorf((float)(view_w - origin_x - 1) / (float)TILE_SIZE);
     first = first < 0 ? 0 : first;
@@ -183,9 +220,10 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
 
     for (int row = 0; row < map->rows; row++) {
         for (int col = first; col <= last; col++) {
-            const SpriteId id = cave ? cave_tile_sprite(map, col, row)
-                                    : (lake ? lake_tile_sprite(map, col, row) : tile_sprite(map, col, row));
-            if (id == SPRITE_COUNT || is_ladder_sprite(id)) {
+            const SpriteId id = village ? village_tile_sprite(map, col, row)
+                              : (cave ? cave_tile_sprite(map, col, row)
+                                      : (lake ? lake_tile_sprite(map, col, row) : tile_sprite(map, col, row)));
+            if (id == SPRITE_COUNT || is_ladder_sprite(id) || is_rope_sprite(id)) {
                 continue;
             }
             const int x = origin_x + col * TILE_SIZE;
@@ -222,10 +260,10 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
      * stones beside them, so a neighbouring tile must not paint over them. */
     for (int row = 0; row < map->rows; row++) {
         for (int col = first - 1; col <= last + 1; col++) {
-            const SpriteId id = tile_sprite(map, col, row);
-            if (is_ladder_sprite(id)) {
+            const SpriteId id = village ? village_tile_sprite(map, col, row) : tile_sprite(map, col, row);
+            if (is_ladder_sprite(id) || is_rope_sprite(id)) {
                 draw_sprite(renderer, sheet, id,
-                            origin_x + col * TILE_SIZE - LADDER_OVERHANG,
+                            origin_x + col * TILE_SIZE - (is_rope_sprite(id) ? 0 : LADDER_OVERHANG),
                             row * TILE_SIZE, false);
             }
         }

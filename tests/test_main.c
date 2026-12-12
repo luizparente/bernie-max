@@ -37,6 +37,14 @@ int main(void)
     RUN_SUITE(test_witch);
     RUN_SUITE(test_takeoff);
     RUN_SUITE(test_gull);
+    RUN_SUITE(test_village);
+    RUN_SUITE(test_village_presentation);
+    RUN_SUITE(test_cannon);
+    RUN_SUITE(test_tank);
+    RUN_SUITE(test_villagers);
+    RUN_SUITE(test_constructs);
+    RUN_SUITE(test_village_snowballs);
+    RUN_SUITE(test_village_sky);
     RUN_SUITE(test_sealion);
     RUN_SUITE(test_icy_sword);
     RUN_SUITE(test_lake_presentation);

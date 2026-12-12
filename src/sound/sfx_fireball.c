@@ -10,10 +10,22 @@
 void sfx_observe_fireball(Sfx *sfx, const Game *game)
 {
     const Fireball *fireball = &game->fireball;
+    static const SoundId k_launch[] = { [FIREBALL_FLAME] = SOUND_FIREBALL_THROW, [FIREBALL_DISC] = SOUND_CANNON_DISC, [FIREBALL_SWIRL] = SOUND_CANNON_SWIRL };
+    static const SoundId k_hit[] = { [FIREBALL_FLAME] = SOUND_FIREBALL_HIT, [FIREBALL_DISC] = SOUND_CANNON_POP, [FIREBALL_SWIRL] = SOUND_CANNON_POP };
+    const Rect box = fireball_rect(fireball);
     if (fireball->events & FIREBALL_EVENT_LAUNCHED) {
-        sfx_emit(sfx, game, SOUND_FIREBALL_THROW, sfx_player_x(game), SFX_FIREBALL_PITCH_SPREAD);
+        sfx_emit(sfx, game, k_launch[fireball->kind], sfx_player_x(game), SFX_FIREBALL_PITCH_SPREAD);
+    }
+    if (fireball->events & FIREBALL_EVENT_BOUNCED) {
+        sfx_emit(sfx, game, SOUND_CANNON_BOUNCE, box.x + box.w / 2.0f, SFX_FIREBALL_PITCH_SPREAD);
     }
     if (fireball->events & (FIREBALL_EVENT_FLARED | FIREBALL_EVENT_STRUCK)) {
-        sfx_emit(sfx, game, SOUND_FIREBALL_HIT, fireball->pos.x + FIREBALL_SIZE / 2.0f, SFX_FIREBALL_PITCH_SPREAD);
+        sfx_emit(sfx, game, k_hit[fireball->kind], box.x + box.w / 2.0f, SFX_FIREBALL_PITCH_SPREAD);
     }
+    /* The cannon's charge: one 'ting' as it comes full. */
+    const bool full = game->player.cannon_charging && game->player.cannon_charge >= CANNON_CHARGE_TIME;
+    if (full && !sfx->cannon_charged) {
+        sfx_emit(sfx, game, SOUND_CANNON_CHARGED, sfx_player_x(game), 0.0f);
+    }
+    sfx->cannon_charged = full;
 }

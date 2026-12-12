@@ -55,4 +55,17 @@ void sfx_observe_ice(Sfx *sfx, const Game *game)
         const Sealion *s = &game->sealions.items[i];
         freeze_cue(sfx, game, s->body.pos.x, s->events & SEALION_EVENT_FROZEN, s->events & SEALION_EVENT_THAWED);
     }
+    for (int i = 0; i < MAX_GRUNTS; i++) {
+        const Grunt *g = &game->grunts.items[i];
+        freeze_cue(sfx, game, g->body.pos.x, g->events & GRUNT_EVENT_FROZEN, g->events & GRUNT_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_SNIPERS; i++) {
+        const Sniper *s = &game->snipers.items[i];
+        freeze_cue(sfx, game, s->feet.x, s->events & SNIPER_EVENT_FROZEN, s->events & SNIPER_EVENT_THAWED);
+    }
+    freeze_cue(sfx, game, game->tank.pos.x, (game->tank.events & TANK_EVENT_FROZEN) != 0, (game->tank.events & TANK_EVENT_THAWED) != 0);
+    for (int i = 0; i < MAX_CRUSHERS; i++) {
+        const Crusher *c = &game->crushers.items[i];
+        freeze_cue(sfx, game, c->body.pos.x, c->events & CRUSHER_EVENT_FROZEN, c->events & CRUSHER_EVENT_THAWED);
+    }
 }

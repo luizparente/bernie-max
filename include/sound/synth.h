@@ -83,6 +83,41 @@ typedef enum SoundId {
     SOUND_PLANE_CRASH,      /* the plane hit by a bird: a thump and crunch, a twanging wing, the engine sputtering out as it tumbles away */
     SOUND_WITCH_WHOOSH,     /* the witch flies by on her broom: a swelling rush of air with a glitter of magic in it */
     SOUND_WITCH_LAUGH,      /* her evil laugh: a rising wail, seven "ha"s and a long wavering screech */
+    SOUND_SYRUP_PLOP,       /* Bernie drops into a syrup pit: a fat rising 'bloop', a thick slow glug and a last sticky 'schlup'. */
+    SOUND_SYRUP_BUBBLE,       /* a bubble bursts in the syrup: a slow, soft, sticky 'blop', now and then. */
+    SOUND_GRUNT_WOBBLE,       /* a Gumdrop Grunt takes a wobbly step: a soft, rubbery 'boip', mild because it is frequent. */
+    SOUND_GRUNT_SQUISH,       /* a Grunt is stomped flat: a wet 'splut' that squeezes down in pitch, then a small springy 'boing' as Bernie bounces off it. */
+    SOUND_GRUNT_POP,       /* a Grunt is knocked away by a blow: a jelly 'pwip' that stretches up and flies off. */
+    SOUND_SNIPER_FIRE,       /* an Icing Sniper lobs a blob: a soft pneumatic 'thwump' as the icing bag is squeezed, with a wet 'pfft' of air. */
+    SOUND_BLOB_SPLAT,       /* a blob of icing bursts on the street or a wall: a soft wet 'splat' with a sticky tail. */
+    SOUND_BLOB_STICK,       /* icing lands on Bernie: a thick 'schlorp' that drags down in pitch, as if he were being glued to the street. */
+    SOUND_SNIPER_CRUMBLE,       /* a gingerbread soldier is struck and falls to crumbs: a brittle 'crack' and a cascade of crunchy bits. */
+    SOUND_CRUSHER_HOP,       /* a Candy Cane Crusher springs off its point: a tight, springy 'boing' with a brittle candy click. */
+    SOUND_CRUSHER_LAND,       /* a Crusher's point comes down: a heavy 'thud' with a ringing crack of candy and a rumble that runs away along the street. */
+    SOUND_CRUSHER_HIT,       /* a blow lands on a Crusher and it does not break: a hard, hollow 'tonk' on a candy cane. */
+    SOUND_CRUSHER_BREAK,       /* a Crusher breaks: a loud glassy shatter of hard candy, a cascade of tinkling bits and a falling 'sproing'. */
+    SOUND_CANNON_PICKUP,       /* the Peppermint Pop Cannon taken from its gift box: a ribbon 'ting', a cheerful rising arpeggio and a little pop of confetti. */
+    SOUND_CANNON_DISC,       /* the cannon fires its disc: a bright 'pop-whirr', a candy cork pop and a short spinning whistle. */
+    SOUND_CANNON_SWIRL,       /* the charged swirl is let go: a big fat 'whoomp' that sweeps up into a swirling sparkle of mint. */
+    SOUND_CANNON_CHARGED,       /* the cannon is fully charged: a clear, bright 'ting-ting' like a spoon on a candy jar. */
+    SOUND_CANNON_BOUNCE,       /* the disc ricochets off a wall: a springy 'bwing' with a glassy ping. */
+    SOUND_CANNON_POP,       /* a disc or swirl meets a foe or the end of its flight: a peppermint 'crackle-pop', like pop rocks. */
+    SOUND_TANK_LOB,       /* the Cannon Tank lobs a shell: a deep 'thoomp' of the barrel with a rising whistle of the shell going up. */
+    SOUND_TANK_BURST,       /* a shell bursts on the street: a thick sugary 'crump' with a scatter of sticky bits. */
+    SOUND_TANK_CHARGE,       /* the tank charges: a revving diesel rumble that climbs, with clanking tracks. */
+    SOUND_TANK_CRASH,       /* the tank crashes into the end of the arena: a huge iron 'KRANG' with a long, ringing rumble. */
+    SOUND_TANK_CLANG,       /* a blow bounces off the tank's armour: a dull, heavy 'dang' of iron that does nothing. */
+    SOUND_TANK_HIT,       /* a blow strikes the open core: a sharp crack of hard candy, a hissing burst of steam and a hurt groan of metal. */
+    SOUND_TANK_VENT,       /* the tank's core opens and it vents: a long 'psssshhh' of steam with a bell-like ping as the hatch swings. */
+    SOUND_TANK_EXPLODE,       /* the tank blows apart: a deafening boom, a cascade of clanking iron and candy bits and a rising chime of relief. */
+    SOUND_VILLAGER_CRACK,       /* the icing round a villager cracks under the swirl: a brittle, glassy 'ksshk-tink' as the sugar splits. */
+    SOUND_VILLAGER_FREED,       /* the icing bursts and the gingerbread villager is free: a shattering pop and a squeaky, delighted 'wheee!' that glides up. */
+    SOUND_VILLAGER_CHEER,       /* a freed villager hops for joy: a tiny, happy squeak. */
+    SOUND_VILLAGERS_FREED,       /* the last villager is free: a bright fanfare of bells, a rising run and a shower of tinkling coins. */
+    SOUND_SPRING_BOING,       /* a gumdrop spring throws him: a springy 'boi-oi-oing' that wobbles up in pitch, with a soft rubbery thump. */
+    SOUND_SPIKE_CLINK,       /* he runs into rock candy: a sharp glassy 'tikk' with a high chime, nasty but not loud. */
+    SOUND_ARENA_DOOR_RISE,       /* the Baron's iron door grows out of the ground behind him: a low grinding rumble that climbs, stone and iron scraping, with a few clanks as each row locks. */
+    SOUND_ARENA_DOOR_SHUT,       /* the door is whole: a heavy iron thud with a short low boom. */
     SOUND_COUNT
 } SoundId;
 

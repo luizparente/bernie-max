@@ -8,6 +8,14 @@
 #include "world/game_coins.h"
 #include "world/game_fall.h"
 #include "world/game_bats.h"
+#include "world/game_grunts.h"
+#include "world/game_crushers.h"
+#include "world/game_spikes.h"
+#include "world/game_springs.h"
+#include "world/game_tank.h"
+#include "world/game_village_snowballs.h"
+#include "world/game_villagers.h"
+#include "world/game_snipers.h"
 #include "world/game_gulls.h"
 #include "world/game_icy_sword.h"
 #include "world/game_sealions.h"
@@ -21,6 +29,7 @@
 #include "world/game_penguins.h"
 #include "world/game_player.h"
 #include "world/game_snowballs.h"
+#include "world/game_syrup.h"
 #include "world/game_stage_clear.h"
 #include "world/game_takeoff.h"
 #include "world/levels.h"
@@ -79,6 +88,18 @@ static bool load_generated_level(Game *game)
     game->bats = level.bats;
     game->burrowers = level.burrowers;
     game->gulls = level.gulls;
+    game->grunts = level.grunts;
+    game->snipers = level.snipers;
+    game->crushers = level.crushers;
+    game->tank = level.tank;
+    game->villagers = level.villagers;
+    game->springs = level.springs;
+    game->spikes = level.spikes;
+    game->arena_locked = false;
+    game->arena_camera_floor = 0.0f;
+    game->arena_door_rows = 0;
+    game->arena_door_timer = 0.0f;
+    game->arena_door_events = 0;
     game->birds = level.birds;
     game->sealions = level.sealions;
     (void)thin_ice_scan(&game->thin_ice, &game->map);
@@ -88,7 +109,8 @@ static bool load_generated_level(Game *game)
     game->spawn = level.spawn;
     game->goal_col = level.goal_col;
     game->goal_row = level.goal_row;
-    game->has_goal = true;
+    game->village = level.village;
+    game->has_goal = level.theme != LEVEL_THEME_VILLAGE;       /* (the village has no pole: its boss ends it) */
     return true;
 }
 
@@ -237,6 +259,7 @@ void game_update(Game *game, const Input *input)
     game_show_screen_to_penguins(game);
     /* No snow in the house or in the cave: nothing to scoop, no snowball to throw. */
     game->player.snowless = game->indoors || game->params.theme == LEVEL_THEME_CAVE;
+    const float fall_before = game->player.body.vel.y;      /* a landing zeroes it: the springs need to know he was falling */
     if (!down) {
         player_update(&game->player, pressed, &game->map, &game->canes,
                       &game->boomerang_item, &game->lantern_item, &game->penguins,
@@ -257,6 +280,15 @@ void game_update(Game *game, const Input *input)
     game_update_bats(game, middle, body->size);
     game_update_burrowers(game, feet);
     game_update_gulls(game, middle);
+    game_update_grunts(game);
+    game_update_snipers(game);
+    game_update_crushers(game);
+    game_update_tank(game);
+    game_update_villagers(game);
+    if (!down) {
+        game_update_springs(game, fall_before);
+    }
+    game_update_spikes(game);
     game_update_sealions(game);
     game_update_lava_spits(game);
     penguins_update(&game->penguins, &game->map, feet);
@@ -273,10 +305,16 @@ void game_update(Game *game, const Input *input)
         game_hit_player_with_snowballs(game);
     }
     game_strike_penguins_with_projectiles(game);
+    game_strike_village_with_projectiles(game);
     if (!down && !cleared) {
         game_shove_player_from_penguins(game);
         game_shove_player_from_bats(game);
         game_shove_player_from_gulls(game);
+        game_shove_player_from_grunts(game);
+        game_shove_player_from_snipers(game);
+        game_shove_player_from_crushers(game);
+        game_shove_player_from_tank(game);
+        game_shove_player_from_spikes(game);
         game_shove_player_from_sealions(game);
         game_shove_player_from_burrowers(game);
         game_shove_player_from_lava_spits(game);
@@ -297,6 +335,7 @@ void game_update(Game *game, const Input *input)
 
     camera_follow(&game->camera, takes_off ? game->plane.pos.x : feet.x, game->view_w,
                   game->map.cols * TILE_SIZE);
+    game_hold_arena_camera(game);
     projectile_pool_cull(&game->projectiles,
                          game->camera.x - PROJECTILE_CULL_MARGIN_PX,
                          game->camera.x + (float)game->view_w +
@@ -310,12 +349,12 @@ void game_update(Game *game, const Input *input)
         game->respawn_ticks--;      /* at zero he is let go, and falls in */
     } else if (cleared) {
         return;                     /* the stage is won: nothing more can happen to him */
-    } else if (game_fall_into_lava(game) || game_fall_into_water(game)) {
-        return;                     /* sunk in the cave's lava or the lake's water: the same as any pit, see game_lava.h */
+    } else if (game_fall_into_lava(game) || game_fall_into_water(game) || game_fall_into_syrup(game)) {
+        return;                     /* sunk in the cave's lava, the lake's water or the village's syrup: the same as any pit, see game_lava.h */
     } else if (game->player.body.pos.y >
                tilemap_pixel_height(&game->map) + DEATH_MARGIN_PX) {
         game_begin_fall(game);
-    } else if (game->has_goal && game_player_center_x(game) >= game_goal_x(game)) {
+    } else if ((game->has_goal && game_player_center_x(game) >= game_goal_x(game)) || game_tank_defeated(game)) {
         if (game->single_stage) {
             game_finish_stage(game);
             game_update_takeoff(game);              /* (the lake's plane: it is at its place for this very tick's observers) */

@@ -87,6 +87,7 @@ typedef struct Player {
     float snow_cooldown;        /* seconds before the next cycle may start */
     float walk_distance;        /* pixels walked on the ground, drives the walk cycle */
     float stagger_timer;        /* seconds he reels from a shove: no steering */
+    float sticky_timer;         /* seconds he is slowed by icing (STICKY_SPEED_PERCENT of his speed) */
     float invulnerable_timer;   /* seconds before another penguin can shove him */
     bool climbing;              /* hanging on a ladder: no gravity, no punching */
     int ladder_col;             /* ...the column of the ladder he is on */
@@ -102,6 +103,10 @@ typedef struct Player {
     bool has_lantern;              /* the Fire Lantern is in his hand (at most one thing is) */
     bool lantern_cast;             /* the punch that is under way is a cast: Shift, not a blow (nothing is struck by the fist) */
     bool lantern_released;         /* ...and the fireball has already left his fist */
+    bool lantern_is_cannon;        /* the thing in his hand (has_lantern) is the Peppermint Pop Cannon: a tap fires a disc, a held and released fire a swirl */
+    bool cannon_charging;          /* the cannon: fire is held and charging... */
+    float cannon_charge;           /* ...seconds so far (CANNON_CHARGE_TIME is a full charge) */
+    bool cannon_swirl;             /* the cast that is under way fires the charged swirl (else the disc) */
 
     bool has_boomerang;         /* the golden boomerang is his: in hand or in the air */
     Boomerang boomerang;        /* ...its flight (flying false when it is in his hand) */

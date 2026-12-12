@@ -1923,10 +1923,9 @@ static bool shoot_cave(const char *dir)
     scene_ticks(&scene, 0, 4);                     /* (a wall of the level may stand close in front of him: this is while it is still in the air) */
     ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "87_cave_fireball_flying");
     /* The flame flickers between round and pointed: a ball sent the other way, which is clear whatever the level has in front of him. */
-    scene.game.fireball = (Fireball){ FIREBALL_FLYING, -1, (Vec2){ scene.game.player.body.pos.x - 14.0f, scene.game.player.body.pos.y + 8.0f },
-                                      0.0f, false, 0 };
+    scene.game.fireball = (Fireball){ .state = FIREBALL_FLYING, .dir = -1, .pos = { scene.game.player.body.pos.x - 14.0f, scene.game.player.body.pos.y + 8.0f } };
     draw_ticks(&canvas, &scene, 6);
-    scene.game.fireball = (Fireball){ FIREBALL_FLARE, 1, scene.game.fireball.pos, 0.07f, false, FIREBALL_EVENT_FLARED };
+    scene.game.fireball = (Fireball){ .state = FIREBALL_FLARE, .dir = 1, .pos = scene.game.fireball.pos, .age = 0.07f, .events = FIREBALL_EVENT_FLARED };
     ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "88_cave_fireball_flare");
     /* The worms of the cave: crawling toward him, thrown, and dazed. */
     int worm = 0;
@@ -2388,6 +2387,7 @@ static bool shoot_maps(const char *dir)
 }
 
 #include "lake_shots.h"
+#include "village_shots.h"
 #include "sky_shots.h"
 
 int main(int argc, char **argv)
@@ -2397,6 +2397,7 @@ int main(int argc, char **argv)
     const bool only_cave = argc > 2 && strcmp(argv[2], "cave") == 0;     /* just the cave: quick */
     const bool only_lake = argc > 2 && strcmp(argv[2], "lake") == 0;     /* just Glimmer Lake: quick */
     const bool only_sky = argc > 2 && strcmp(argv[2], "sky") == 0;       /* just Aurora Ridge: quick */
+    const bool only_village = argc > 2 && strcmp(argv[2], "village") == 0;   /* just Gingerbread Village: quick */
     mkdir("build", 0777);
     mkdir(dir, 0777);
 
@@ -2412,6 +2413,11 @@ int main(int argc, char **argv)
     }
     if (only_lake) {
         const bool done = shoot_lake(dir);
+        SDL_Quit();
+        return done ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    if (only_village) {
+        const bool done = shoot_village(dir);
         SDL_Quit();
         return done ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -2447,6 +2453,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_cave(dir);
     ok = ok && shoot_lake(dir);
     ok = ok && shoot_sky(dir);
+    ok = ok && shoot_village(dir);
     ok = ok && shoot_coins(dir);
     ok = ok && shoot_coin_sheet(dir);
     ok = ok && shoot_terrace_levels(dir);

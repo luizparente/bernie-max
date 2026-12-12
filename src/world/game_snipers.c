@@ -1,0 +1,44 @@
+/*
+ * game_snipers.[ch] - The Icing Snipers and the world (see game_snipers.h).
+ */
+#include "world/game_snipers.h"
+
+#include "world/game_player.h"
+
+void game_update_snipers(Game *game)
+{
+    const Body *body = &game->player.body;
+    const Vec2 feet = { game_player_center_x(game), body->pos.y + body->size.y };
+    const Rect box = body_rect(body);
+    if (snipers_update(&game->snipers, &game->map, feet, box) > 0 || snipers_patch_touching(&game->snipers, box)) {
+        game->player.sticky_timer = STICKY_SECONDS;
+    }
+
+    Rect fist;
+    if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
+        (void)snipers_strike(&game->snipers, fist);
+    }
+    if (game->player.somersaulting) {
+        Rect stomp;
+        (void)snipers_strike(&game->snipers, box);
+        if (player_stomp_rect(&game->player, &stomp)) {
+            (void)snipers_strike(&game->snipers, stomp);
+        }
+    }
+    if (game->player.has_boomerang && game->player.boomerang.flying) {
+        (void)snipers_strike(&game->snipers, boomerang_rect(&game->player.boomerang));
+    }
+    if (fireball_flying(&game->fireball) && snipers_strike(&game->snipers, fireball_rect(&game->fireball)) > 0) {
+        game->fireball.events |= FIREBALL_EVENT_STRUCK;
+    }
+}
+
+void game_shove_player_from_snipers(Game *game)
+{
+    const int hit = snipers_touching(&game->snipers, body_rect(&game->player.body));
+    if (hit < 0) {
+        return;
+    }
+    const float away = game_player_center_x(game) - game->snipers.items[hit].feet.x;
+    (void)player_bump(&game->player, away < 0.0f ? -1 : (away > 0.0f ? 1 : -game->snipers.items[hit].facing));
+}

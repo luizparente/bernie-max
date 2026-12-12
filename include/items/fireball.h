@@ -17,6 +17,13 @@
 #include "world/debris.h"
 #include "world/tilemap.h"
 
+/* What is flying: the Fire Lantern's flame, or the Peppermint Pop Cannon's disc (ricochets once, burns nothing) or charged swirl (shatters candy blocks). */
+typedef enum FireballKind {
+    FIREBALL_FLAME = 0,
+    FIREBALL_DISC,
+    FIREBALL_SWIRL
+} FireballKind;
+
 typedef enum FireballState {
     FIREBALL_NONE = 0,      /* there is none */
     FIREBALL_FLYING,
@@ -29,7 +36,8 @@ enum {
     FIREBALL_EVENT_BURNED = 2,      /* it burned a present open */
     FIREBALL_EVENT_STRUCK = 4,      /* it knocked an enemy out (set by game_fireball.c) */
     FIREBALL_EVENT_FLARED = 8,      /* it met something that cannot be broken */
-    FIREBALL_EVENT_GONE = 16        /* it left the screen */
+    FIREBALL_EVENT_GONE = 16,       /* it left the screen */
+    FIREBALL_EVENT_BOUNCED = 32     /* the disc met a wall and came back */
 };
 
 typedef struct Fireball {
@@ -39,6 +47,8 @@ typedef struct Fireball {
     float age;              /* seconds since it left his fist; while flaring, since the flare began */
     bool fresh;             /* launched this tick: the first update only shows it */
     uint8_t events;         /* FIREBALL_EVENT_* of the last update */
+    FireballKind kind;      /* flame (the lantern's), disc or swirl (the cannon's) */
+    int bounces;            /* walls the disc has bounced off so far */
 } Fireball;
 
 void fireball_clear(Fireball *fireball);
@@ -52,6 +62,9 @@ bool fireball_flying(const Fireball *fireball);
 /* Casts it from `origin` (its top-left corner) toward `dir` (-1 or +1). False, and nothing changes, when one exists. */
 bool fireball_launch(Fireball *fireball, Vec2 origin, int dir);
 
+/* The same for a flame, a disc or a swirl; `origin` is the top-left corner of a fireball-sized box, the swirl grows around its middle. */
+bool fireball_launch_kind(Fireball *fireball, Vec2 origin, int dir, FireballKind kind);
+
 /*
  * Advances it one tick. `screen_left` .. `screen_right` is the stretch of the world on screen: once it is wholly
  * outside it (by FIREBALL_EXIT_MARGIN_PX) it is gone. Presents it overlaps are burned open; an unbreakable solid tile
@@ -59,7 +72,7 @@ bool fireball_launch(Fireball *fireball, Vec2 origin, int dir);
  */
 void fireball_update(Fireball *fireball, TileMap *map, DebrisPool *debris, float screen_left, float screen_right);
 
-/* The box it hits things with. */
+/* The box it hits things with (the swirl's is larger). */
 Rect fireball_rect(const Fireball *fireball);
 
 #endif /* BERNIE_FIREBALL_H */

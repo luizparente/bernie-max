@@ -19,6 +19,7 @@ static const uint32_t k_tint_rgb[TINT_COUNT] = {
     [TINT_DIRT] = 0x7a5a40, [TINT_PLUM] = 0xb078c0,
     [TINT_WATER] = 0x9ad8ff, [TINT_FUR] = 0xb07c50, [TINT_FEATHER] = 0xe6edf8,
     [TINT_SOOT] = 0x3a3548, [TINT_MAGIC_GREEN] = 0x6dffa0, [TINT_MAGIC_PINK] = 0xff6ad5, [TINT_MAGIC_VIOLET] = 0xb98aff,
+    [TINT_SYRUP] = 0xe39a2e, [TINT_CREAM] = 0xfff0d2, [TINT_MINT] = 0x7fe8b8, [TINT_CANDY] = 0xff4466, [TINT_COCOA] = 0x8a5632,
 };
 
 /* A puff that swells through the sizes `first` to `max_sizes - 1` of the dust balls as it ages, thinning to nothing. */

@@ -14,6 +14,13 @@
 #include "sound/sfx_fireball.h"
 #include "sound/sfx_lava.h"
 #include "sound/sfx_ice.h"
+#include "sound/sfx_syrup.h"
+#include "sound/sfx_grunts.h"
+#include "sound/sfx_crushers.h"
+#include "sound/sfx_tank.h"
+#include "sound/sfx_villagers.h"
+#include "sound/sfx_constructs.h"
+#include "sound/sfx_snipers.h"
 #include "sound/sfx_gulls.h"
 #include "sound/sfx_sealions.h"
 #include "sound/sfx_room_shift.h"
@@ -102,7 +109,14 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_burrowers(sfx, game);
     sfx_observe_lava(sfx, game);
     sfx_observe_ice(sfx, game);
+    sfx_observe_syrup(sfx, game);
     sfx_observe_gulls(sfx, game);
+    sfx_observe_grunts(sfx, game);
+    sfx_observe_snipers(sfx, game);
+    sfx_observe_crushers(sfx, game);
+    sfx_observe_tank(sfx, game);
+    sfx_observe_villagers(sfx, game);
+    sfx_observe_constructs(sfx, game);
     sfx_observe_birds(sfx, game);
     sfx_observe_sealions(sfx, game);
     sfx_observe_room_shift(sfx, game);

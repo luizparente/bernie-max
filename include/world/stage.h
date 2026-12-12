@@ -53,6 +53,12 @@ const Stage *stage_at(const StageList *list, int index);
 /* Its index in `list` for a save-file key, or -1. */
 int stage_find(const StageList *list, const char *key);
 
+/*
+ * The stage that is played right after `stage` is cleared (the user, 2026-12-11: "upon finishing one stage, the player should immediately start the next one"):
+ * the next row of the list when its level is built, NULL when `stage` is the last one that is (the map shows then) or is NULL / not in the list.
+ */
+const Stage *stage_next(const StageList *list, const Stage *stage);
+
 /* The generator parameters of a stage. */
 LevelParams stage_params(const Stage *stage);
 

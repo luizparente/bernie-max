@@ -6,6 +6,41 @@
 
 #include "core/mathutil.h"
 #include "core/tuning.h"
+#include "sound/voice_arena_door_shut.h"
+#include "sound/voice_arena_door_rise.h"
+#include "sound/voice_spike_clink.h"
+#include "sound/voice_spring_boing.h"
+#include "sound/voice_villagers_freed.h"
+#include "sound/voice_villager_cheer.h"
+#include "sound/voice_villager_freed.h"
+#include "sound/voice_villager_crack.h"
+#include "sound/voice_tank_explode.h"
+#include "sound/voice_tank_vent.h"
+#include "sound/voice_tank_hit.h"
+#include "sound/voice_tank_clang.h"
+#include "sound/voice_tank_crash.h"
+#include "sound/voice_tank_charge.h"
+#include "sound/voice_tank_burst.h"
+#include "sound/voice_tank_lob.h"
+#include "sound/voice_cannon_pop.h"
+#include "sound/voice_cannon_bounce.h"
+#include "sound/voice_cannon_charged.h"
+#include "sound/voice_cannon_swirl.h"
+#include "sound/voice_cannon_disc.h"
+#include "sound/voice_cannon_pickup.h"
+#include "sound/voice_crusher_break.h"
+#include "sound/voice_crusher_hit.h"
+#include "sound/voice_crusher_land.h"
+#include "sound/voice_crusher_hop.h"
+#include "sound/voice_sniper_crumble.h"
+#include "sound/voice_blob_stick.h"
+#include "sound/voice_blob_splat.h"
+#include "sound/voice_sniper_fire.h"
+#include "sound/voice_grunt_pop.h"
+#include "sound/voice_grunt_squish.h"
+#include "sound/voice_grunt_wobble.h"
+#include "sound/voice_syrup_bubble.h"
+#include "sound/voice_syrup_plop.h"
 #include "sound/voice_boomerang_catch.h"
 #include "sound/voice_boomerang_throw.h"
 #include "sound/voice_boomerang_whirr.h"
@@ -148,7 +183,42 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_BIRD_BUMP] = { 0.32f, 0.62f, 70u, voice_bird_bump, false },
     [SOUND_PLANE_CRASH] = { 1.00f, 0.80f, 71u, voice_plane_crash, false },
     [SOUND_WITCH_WHOOSH] = { 0.90f, 0.55f, 72u, voice_witch_whoosh, false },
-    [SOUND_WITCH_LAUGH] = { WITCH_LAUGH_SECONDS, 0.72f, 73u, voice_witch_laugh, false }
+    [SOUND_WITCH_LAUGH] = { WITCH_LAUGH_SECONDS, 0.72f, 73u, voice_witch_laugh, false },
+    [SOUND_SYRUP_PLOP] = { 0.85f, 0.72f, 74u, voice_syrup_plop, false },
+    [SOUND_SYRUP_BUBBLE] = { 0.20f, 0.30f, 75u, voice_syrup_bubble, false },
+    [SOUND_GRUNT_WOBBLE] = { 0.11f, 0.27f, 76u, voice_grunt_wobble, false },
+    [SOUND_GRUNT_SQUISH] = { 0.42f, 0.62f, 77u, voice_grunt_squish, false },
+    [SOUND_GRUNT_POP] = { 0.30f, 0.5f, 78u, voice_grunt_pop, false },
+    [SOUND_SNIPER_FIRE] = { 0.30f, 0.55f, 79u, voice_sniper_fire, false },
+    [SOUND_BLOB_SPLAT] = { 0.28f, 0.5f, 80u, voice_blob_splat, false },
+    [SOUND_BLOB_STICK] = { 0.40f, 0.6f, 81u, voice_blob_stick, false },
+    [SOUND_SNIPER_CRUMBLE] = { 0.50f, 0.6f, 82u, voice_sniper_crumble, false },
+    [SOUND_CRUSHER_HOP] = { 0.28f, 0.5f, 83u, voice_crusher_hop, false },
+    [SOUND_CRUSHER_LAND] = { 0.65f, 0.8f, 84u, voice_crusher_land, false },
+    [SOUND_CRUSHER_HIT] = { 0.30f, 0.55f, 85u, voice_crusher_hit, false },
+    [SOUND_CRUSHER_BREAK] = { 0.70f, 0.75f, 86u, voice_crusher_break, false },
+    [SOUND_CANNON_PICKUP] = { 0.55f, 0.6f, 87u, voice_cannon_pickup, false },
+    [SOUND_CANNON_DISC] = { 0.30f, 0.5f, 88u, voice_cannon_disc, false },
+    [SOUND_CANNON_SWIRL] = { 0.65f, 0.75f, 89u, voice_cannon_swirl, false },
+    [SOUND_CANNON_CHARGED] = { 0.30f, 0.5f, 90u, voice_cannon_charged, false },
+    [SOUND_CANNON_BOUNCE] = { 0.30f, 0.5f, 91u, voice_cannon_bounce, false },
+    [SOUND_CANNON_POP] = { 0.40f, 0.55f, 92u, voice_cannon_pop, false },
+    [SOUND_TANK_LOB] = { 0.75f, 0.8f, 93u, voice_tank_lob, false },
+    [SOUND_TANK_BURST] = { 0.55f, 0.7f, 94u, voice_tank_burst, false },
+    [SOUND_TANK_CHARGE] = { 0.65f, 0.8f, 95u, voice_tank_charge, false },
+    [SOUND_TANK_CRASH] = { 0.85f, 0.9f, 96u, voice_tank_crash, false },
+    [SOUND_TANK_CLANG] = { 0.35f, 0.6f, 97u, voice_tank_clang, false },
+    [SOUND_TANK_HIT] = { 0.6f, 0.75f, 98u, voice_tank_hit, false },
+    [SOUND_TANK_VENT] = { 0.45f, 0.7f, 99u, voice_tank_vent, false },
+    [SOUND_TANK_EXPLODE] = { 1.2f, 0.9f, 100u, voice_tank_explode, false },
+    [SOUND_VILLAGER_CRACK] = { 0.40f, 0.6f, 101u, voice_villager_crack, false },
+    [SOUND_VILLAGER_FREED] = { 0.55f, 0.65f, 102u, voice_villager_freed, false },
+    [SOUND_VILLAGER_CHEER] = { 0.18f, 0.4f, 103u, voice_villager_cheer, false },
+    [SOUND_VILLAGERS_FREED] = { 1.0f, 0.8f, 104u, voice_villagers_freed, false },
+    [SOUND_SPRING_BOING] = { 0.45f, 0.6f, 105u, voice_spring_boing, false },
+    [SOUND_SPIKE_CLINK] = { 0.28f, 0.5f, 106u, voice_spike_clink, false },
+    [SOUND_ARENA_DOOR_RISE] = { 0.7f, 0.55f, 107u, voice_arena_door_rise, false },
+    [SOUND_ARENA_DOOR_SHUT] = { 0.5f, 0.6f, 108u, voice_arena_door_shut, false }
 };
 
 static bool known(SoundId id)

@@ -14,8 +14,15 @@
 #include "presentation/fx_fireball.h"
 #include "presentation/fx_lava.h"
 #include "presentation/fx_thin_ice.h"
+#include "presentation/fx_syrup.h"
 #include "presentation/fx_water.h"
 #include "presentation/fx_sealions.h"
+#include "presentation/fx_grunts.h"
+#include "presentation/fx_crushers.h"
+#include "presentation/fx_tank.h"
+#include "presentation/fx_villagers.h"
+#include "presentation/fx_constructs.h"
+#include "presentation/fx_snipers.h"
 #include "presentation/fx_gulls.h"
 #include "presentation/fx_frozen.h"
 #include "presentation/fx_canes.h"
@@ -132,8 +139,15 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_lava(fx, game);
     fx_observe_thin_ice(fx, game);
     fx_observe_water(fx, game);
+    fx_observe_syrup(fx, game);
     fx_observe_sealions(fx, game);
     fx_observe_gulls(fx, game);
+    fx_observe_grunts(fx, game);
+    fx_observe_snipers(fx, game);
+    fx_observe_crushers(fx, game);
+    fx_observe_tank(fx, game);
+    fx_observe_villagers(fx, game);
+    fx_observe_constructs(fx, game);
     fx_observe_birds(fx, game);
     fx_observe_frozen(fx, game);
     fx_observe_penguins(fx, game);

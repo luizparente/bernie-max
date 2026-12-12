@@ -210,14 +210,24 @@ bool projectile_strike(ProjectilePool *pool, Rect target, DebrisPool *debris,
             continue;
         }
         *dir = projectile->body.vel.x < 0.0f ? -1 : 1;
-        if (projectile->kind == PROJECTILE_CANE) {
-            shatter_cane(projectile, debris);
-        } else {
-            burst(projectile);
-        }
+        (void)projectile_spend(pool, i, debris);
         return true;
     }
     return false;
+}
+
+bool projectile_spend(ProjectilePool *pool, int index, DebrisPool *debris)
+{
+    if (index < 0 || index >= MAX_PROJECTILES || pool->items[index].state != PROJECTILE_FLYING) {
+        return false;
+    }
+    Projectile *projectile = &pool->items[index];
+    if (projectile->kind == PROJECTILE_CANE) {
+        shatter_cane(projectile, debris);
+    } else {
+        burst(projectile);
+    }
+    return true;
 }
 
 int projectile_clash(ProjectilePool *a, ProjectilePool *b, DebrisPool *debris)

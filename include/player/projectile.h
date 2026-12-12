@@ -96,6 +96,12 @@ bool projectile_strike(ProjectilePool *pool, Rect target, DebrisPool *debris,
                        int *dir);
 
 /*
+ * Spends the flying projectile in slot `index` of `pool` on a hit it has already made (a snowball bursts, a cane shatters into `debris`): for the rules that
+ * test what a projectile reaches themselves (the village's creatures). False when the slot holds no flying projectile.
+ */
+bool projectile_spend(ProjectilePool *pool, int index, DebrisPool *debris);
+
+/*
  * Removes every snowball lying wholly outside the world span [left, right].
  * In a scrolling level a ball can roll on far out of sight; this stops it
  * from holding one of the player's throws for good.

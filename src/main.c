@@ -530,6 +530,35 @@ static RunEnd run_house(Platform *platform, const SpriteSheet *sheet, Audio *aud
 }
 
 /*
+ * One stage from its start, with what he carries. The first stage begins in the house when `via_house` (the map's way in; `--stage` plays the forest itself). `ended`
+ * is the stage he was in when it ended: not `stage` when a plane carried him on (the lake into the sky).
+ */
+static RunEnd play_stage(Platform *platform, const SpriteSheet *sheet, Audio *audio, const Stage *stage, uint32_t house_seed,
+                         Carry *carry, bool via_house, bool fade_in, bool has_map, const Stage **ended)
+{
+    *ended = stage;
+    Game game;
+    if (via_house && strcmp(stage->key, HOUSE_FIRST_STAGE_KEY) == 0) {
+        /* The first stage always begins in the house, in the playroom (cleared or not); its kitchen door leads out to the forest. */
+        const Stage *won = NULL;
+        return run_house(platform, sheet, audio, house_seed, carry, &won, has_map);
+    }
+    if (!game_init_stage(&game, platform->view.width, stage, fresh_seed())) {
+        fprintf(stderr, "failed to build the level\n");
+        return RUN_FAILED;
+    }
+    carry_apply(&game, carry);
+    printf("stage: %s\n", stage->name);
+    HouseWalk walk;
+    housewalk_init(&walk, fresh_seed());            /* (the lake's plane flies on into the sky: housewalk.h) */
+    const RunEnd result = run(platform, sheet, &game, audio, fade_in, has_map, &walk);
+    *carry = carry_of(&game);
+    *ended = game.stage;
+    game_free(&game);
+    return result;
+}
+
+/*
  * The map and the stages chosen on it, until the player goes back to the menu
  * (true) or quits (false). Clearing a stage is saved at once. `carry` is what he
  * brings to it (his money and what is in his hand), and keeps from stage to stage.
@@ -559,44 +588,37 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
         } else if (end == MAP_END_MENU) {
             to_menu = true;
         } else {
-            const int index = worldmap_stage(&map);
-            const Stage *stage = stage_at(&stages, index);
-            const Stage *ended = stage;         /* the stage he leaves from: not the one he entered when a plane carried him on */
-            Game game;
+            /* The stage he chose, and then the next one each time he clears one (the user, 2026-12-11: "upon finishing one stage, the player should
+             * immediately start the next one"): the map comes back only from the pause menu, or after the last stage that is built. */
+            const Stage *stage = stage_at(&stages, worldmap_stage(&map));
             RunEnd result = RUN_FAILED;
-            if (stage != NULL && strcmp(stage->key, HOUSE_FIRST_STAGE_KEY) == 0) {
-                /* The first stage always begins in the house, in the playroom (cleared or not); its kitchen door leads out
-                 * to the forest. */
-                const Stage *won = NULL;
-                result = run_house(platform, sheet, audio, seed, &carry, &won, true);
-            } else if (stage != NULL && game_init_stage(&game, platform->view.width, stage, fresh_seed())) {
-                carry_apply(&game, &carry);
-                printf("stage: %s\n", stage->name);
-                HouseWalk walk;
-                housewalk_init(&walk, fresh_seed());            /* (the lake's plane flies on into the sky: housewalk.h) */
-                result = run(platform, sheet, &game, audio, true, true, &walk);
-                carry = carry_of(&game);
-                ended = game.stage;
-                game_free(&game);
+            while (stage != NULL) {
+                const int index = stage_find(&stages, stage->key);
+                const Stage *ended;         /* the stage he leaves from: not the one he entered when a plane carried him on */
+                result = play_stage(platform, sheet, audio, stage, seed, &carry, true, true, true, &ended);
+                if (result == RUN_FAILED) {
+                    break;
+                }
+                keep_money(save, carry.money);
+                if (ended != stage) {
+                    /* A plane carried him on into the next stage: the one he took off from is won, whatever comes of the flight. */
+                    worldmap_stage_cleared(&map, index);
+                    keep_progress(save, worldmap_progress(&map));
+                    worldmap_stage_reached(&map, stage_find(&stages, ended->key));     /* and he comes back to the map on the node of the one he flew into */
+                }
+                stage = NULL;
+                if (result == RUN_CLEARED) {
+                    worldmap_stage_cleared(&map, stage_find(&stages, ended->key));
+                    keep_progress(save, worldmap_progress(&map));
+                    stage = stage_next(&stages, ended);
+                    if (stage != NULL) {
+                        worldmap_stage_reached(&map, stage_find(&stages, stage->key));  /* the map, if he asks for it, shows him at the stage he is in */
+                    }
+                }
             }
-            if (result == RUN_FAILED) {
-                fprintf(stderr, "failed to build the level\n");
+            if (result == RUN_FAILED || result == RUN_MAP) {
                 worldmap_resume(&map);
-                continue;
-            }
-            keep_money(save, carry.money);
-            if (ended != stage) {
-                /* A plane carried him on into the next stage: the one he took off from is won, whatever comes of the flight. */
-                worldmap_stage_cleared(&map, index);
-                keep_progress(save, worldmap_progress(&map));
-                worldmap_stage_reached(&map, stage_find(&stages, ended->key));     /* and he comes back to the map on the node of the one he flew into */
-            }
-            if (result == RUN_CLEARED) {
-                worldmap_stage_cleared(&map, stage_find(&stages, ended->key));
-                keep_progress(save, worldmap_progress(&map));
-            } else if (result == RUN_MAP) {
-                worldmap_resume(&map);
-            } else {
+            } else if (result != RUN_CLEARED) {         /* (a stage cleared with no other after it: the map, with the arrival of what it opened) */
                 to_menu = result == RUN_MAIN_MENU;
                 quit = result == RUN_QUIT;
             }
@@ -690,15 +712,17 @@ int main(int argc, char **argv)
                 if (options.in_house) {
                     const Stage *cleared;
                     end = run_house(&platform, &sheet, &audio, options.seed, &carry, &cleared, false);
-                } else if (game_init_stage(&game, platform.view.width, options.stage, fresh_seed())) {
-                    carry_apply(&game, &carry);
-                    HouseWalk walk;
-                    housewalk_init(&walk, fresh_seed());
-                    end = run(&platform, &sheet, &game, &audio, false, false, &walk);
-                    carry = carry_of(&game);
-                    game_free(&game);
                 } else {
-                    fprintf(stderr, "failed to build the level\n");
+                    /* The stage asked for, and the next one each time he clears one, as on the map. */
+                    const StageList stages = stage_list();
+                    const Stage *stage = options.stage;
+                    bool fade_in = false;
+                    while (stage != NULL) {
+                        const Stage *ended;
+                        end = play_stage(&platform, &sheet, &audio, stage, options.seed, &carry, false, fade_in, false, &ended);
+                        stage = end == RUN_CLEARED ? stage_next(&stages, ended) : NULL;
+                        fade_in = true;
+                    }
                 }
                 if (end == RUN_FAILED) {
                     status = EXIT_FAILURE;

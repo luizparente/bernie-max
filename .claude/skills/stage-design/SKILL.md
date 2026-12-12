@@ -1,6 +1,6 @@
 ---
 name: stage-design
-description: Build a whole new playable stage of Bernie Max (the fifth stage onward; Ember Caverns, Glimmer Lake and the flying Aurora Ridge are built) end to end - the stage row and key, the theme, the generator part, hazards, enemies, weapon or item, look, music, the way in from the stage before and the map node, testing flags, saves and carry, and the checks that make it fair. Use when the user says "let's do the next stage/level", names a planned stage, or asks for a new theme.
+description: Build a whole new playable stage of Bernie Max (the sixth stage onward; Ember Caverns, Glimmer Lake and the flying Aurora Ridge are built) end to end - the stage row and key, the theme, the generator part, hazards, enemies, weapon or item, look, music, the way in from the stage before and the map node, testing flags, saves and carry, and the checks that make it fair. Use when the user says "let's do the next stage/level", names a planned stage, or asks for a new theme.
 ---
 
 **Art consistency is a hard rule (2026-12-10):** a new stage reuses the Frozen Forest's painters and sprites (backdrop parts, `tree_paint`, the same cloud/mountain functions, the same creature style), changing only palette and content; see `art-style-consistency` "One art style across every stage, no exceptions". **Items he loses always go back to the nearest free floor to where he fell** (`game_fall.c`); a new carried item joins that rule and `Carry`. A stage's ground may be a single flat material (the lake is 100% ice): floating things provide the vertical play, **each height reachable from a lower one**.
@@ -76,7 +76,7 @@ A stage is judged on whether it plays and looks like a different place.
    and the house stays in a major key.
 8. **The way in, on both sides**: the stage before **shows** where this one begins (the forest has a scary cave mouth after its pole: `draw_cave_mouth.c`, scenery,
    forest theme only), and the **map** gets the node and its landmark (`worlds.c`, `render/map_scenery.c`); the stage is **locked until the one before is cleared**.
-   Clearing it saves by key and returns to the map.
+   Clearing it saves by key and **starts the next built stage at once** (`stage_next`; the map only from the pause menu or after the last built stage).
 9. **What he carries**: money is **always kept** (across stages, the map and sessions: `Carry`, the save file's `"money"`), his hand's item rides in `Carry`; a fall
    puts back what he lost (a Lantern lost in lava goes on the bank beside the pit; the forest's pit puts things back where found). Add a new held item to `Carry`.
 10. **Docs and skills in the same change**: README (mechanics + layout + planned table), CLAUDE.md (module tables, stage notes), the skills this touched,

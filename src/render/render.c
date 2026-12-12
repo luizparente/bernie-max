@@ -1,6 +1,10 @@
 #include "render/render.h"
 
+#include "core/config.h"
+#include "core/mathutil.h"
+
 #include "render/draw_boomerang.h"
+#include "render/draw_cannon.h"
 #include "render/draw_fire_lantern.h"
 #include "render/draw_fireball.h"
 #include "render/draw_canes.h"
@@ -23,8 +27,15 @@
 #include "render/draw_bats.h"
 #include "render/draw_cave_exit.h"
 #include "render/draw_cave_mouth.h"
+#include "render/draw_grunts.h"
+#include "render/draw_crushers.h"
+#include "render/draw_tank.h"
+#include "render/draw_villagers.h"
+#include "render/draw_constructs.h"
+#include "render/draw_snipers.h"
 #include "render/draw_gulls.h"
 #include "render/draw_sealions.h"
+#include "render/draw_syrup.h"
 #include "render/draw_water.h"
 #include "render/draw_burrowers.h"
 #include "render/draw_worms.h"
@@ -102,6 +113,19 @@ static void render_flight(SDL_Renderer *renderer, const SpriteSheet *sheet, cons
     draw_witch(renderer, &game->witch);                                              /* and she passes over all of it, clouds too: she is nearest */
 }
 
+/* The village's golden hour, going down toward the foundry: how far along the level the camera is sets the dusk, and the foundry rises over the horizon at the end. */
+static void render_village_day(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx, const Game *game, int camera_px)
+{
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+    const int last = game->map.cols * TILE_SIZE - sheet->view_w;                 /* the camera's furthest */
+    const int along = last > 0 ? clampi(camera_px, 0, last) * 100 / last : 0;     /* 0..100 */
+    const int dusk = clampi((along - VILLAGE_DUSK_FROM_PERCENT) * 100 / (100 - VILLAGE_DUSK_FROM_PERCENT), 0, 100);
+    backdrop_village_draw(renderer, &sheet->village_backdrop, &sheet->lighting, camera_px, fx->time, dusk,
+                          (last - camera_px) * VILLAGE_FOUNDRY_PARALLAX_PERCENT / 100);
+    lighting_vignette(renderer, &sheet->lighting);
+}
+
 void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
                   const Game *game, const Fx *fx)
 {
@@ -131,6 +155,8 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         }
     } else if (game->params.theme == LEVEL_THEME_LAKE) {
         render_lake_day(renderer, sheet, fx, camera_px);
+    } else if (game->params.theme == LEVEL_THEME_VILLAGE) {
+        render_village_day(renderer, sheet, fx, game, camera_px);
     } else {
         render_sky(renderer, sheet, fx, camera_px);
     }
@@ -162,6 +188,12 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_penguins(renderer, sheet, game, fx, origin_x, view_w);
     draw_worms(renderer, sheet, game, fx, origin_x, view_w);
     draw_burrowers(renderer, sheet, game, origin_x, view_w);
+    draw_grunts(renderer, sheet, game, origin_x, view_w);
+    draw_snipers(renderer, sheet, game, origin_x, view_w);
+    draw_constructs(renderer, sheet, game, origin_x, view_w);
+    draw_villagers(renderer, sheet, game, origin_x, view_w, time);
+    draw_crushers(renderer, sheet, game, origin_x, view_w);
+    draw_tank(renderer, sheet, game, origin_x, view_w, time);
     draw_bats(renderer, sheet, game, origin_x, view_w);
     draw_sealions(renderer, sheet, game, origin_x, view_w, time);
     draw_projectiles(renderer, sheet, &game->projectiles, origin_x);
@@ -191,6 +223,9 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         /* In front of him, so he is seen to go under it (and what falls in with him). */
         draw_water(renderer, sheet, &game->map, origin_x, view_w, time);
     }
+    if (game->params.theme == LEVEL_THEME_VILLAGE && !game->indoors) {
+        draw_syrup(renderer, sheet, &game->map, origin_x, view_w, time);     /* in front of him, so he is seen to go under it */
+    }
     draw_debris(renderer, sheet, &game->debris, fx, origin_x);
     draw_coins(renderer, sheet, game, fx, origin_x, view_w);
     /* The blade in his hand cuts through the pieces it has just made. */
@@ -201,6 +236,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_held_boomerang(renderer, sheet, &game->player, &fx->bernie, origin_x,
                             time);
         draw_held_fire_lantern(renderer, sheet, &game->player, origin_x, time);
+        draw_held_cannon(renderer, sheet, &game->player, origin_x, time);
         lift_end(renderer, ride);
     }
     /* In the air it is in front of him, and of the pieces it has made. */
@@ -210,6 +246,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_canes(renderer, sheet, &game->canes, origin_x, view_w, time);
     draw_boomerang_item(renderer, sheet, &game->boomerang_item, origin_x, view_w, time);
     draw_fire_lantern_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
+    draw_cannon_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     /*
      * Trees in front go over everything of his, the cane in his hand and the
      * pieces his blows make included: all of it is behind the tree with him.

@@ -16,9 +16,12 @@ bool fx_fireball_trail(const Fx *fx, int age, Vec2 *at)
 
 void fx_observe_fireball(Fx *fx, const Game *game)
 {
-    static const Tint fire[3] = { TINT_FLAME, TINT_GOLD, TINT_EMBER };
+    static const Tint flame[3] = { TINT_FLAME, TINT_GOLD, TINT_EMBER };
+    static const Tint sugar[3] = { TINT_MINT, TINT_CREAM, TINT_CANDY };      /* the Pop Cannon's disc and swirl */
     const Fireball *ball = &game->fireball;
-    const Vec2 middle = fx_vec2(ball->pos.x + FIREBALL_SIZE / 2.0f, ball->pos.y + FIREBALL_SIZE / 2.0f);
+    const Tint *fire = ball->kind == FIREBALL_FLAME ? flame : sugar;
+    const Rect box = fireball_rect(ball);
+    const Vec2 middle = fx_vec2(box.x + box.w / 2.0f, box.y + box.h / 2.0f);
 
     if (ball->events & FIREBALL_EVENT_LAUNCHED) {
         fx_emit_burst(fx, PARTICLE_EMBER, fire, 3, middle, 9, 70.0f, 0.5f);
@@ -47,6 +50,9 @@ void fx_observe_fireball(Fx *fx, const Game *game)
         fx->fire_trail_len = 0;
     }
 
+    if (ball->events & FIREBALL_EVENT_BOUNCED) {
+        fx_emit_burst(fx, PARTICLE_SPARKLE, fire, 3, middle, 8, 90.0f, 0.4f);
+    }
     if (ball->events & FIREBALL_EVENT_BURNED) {
         fx_emit_burst(fx, PARTICLE_EMBER, fire, 3, middle, 8, 80.0f, 0.5f);
     }

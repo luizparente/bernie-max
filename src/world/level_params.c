@@ -99,6 +99,21 @@ LevelParams level_params_for_theme(LevelTheme theme, float difficulty)
         params.overhead_percent = 0;                /* ...its stones and presents float in clusters of their own (level_floaters.c) */
         params.terrace_percent = 0;
     }
+    if (theme == LEVEL_THEME_VILLAGE) {
+        const float t = clampf(difficulty, 0.0f, 1.0f);
+        params.pit_weight = lerp_int(5, 7, t);          /* the pits are syrup (the same pit, a sticky one to fall into) */
+        params.lava_field_weight = lerp_int(4, 6, t);   /* Syrup Falls: wide syrup fields, crossed on candy stones (the cave's lava fields, sweeter) */
+        params.lava_field_min_cols = lerp_int(9, 12, t);
+        params.lava_field_max_cols = lerp_int(16, 24, t);
+        params.lava_gap_min_cols = 2;
+        params.lava_gap_max_cols = lerp_int(3, 4, t);
+        params.flat_min_cols = lerp_int(7, 5, t);
+        params.flat_max_cols = lerp_int(13, 10, t);
+        params.max_elevation_rows = 3;                  /* the rooftops climb as high as a level may */
+        params.step_max_rows = 2;
+        params.terrace_percent = 0;                     /* no snowy terraces: the rooftops are its own */
+        params.finish_cols = VILLAGE_FOUNDRY_COLS;      /* the generator stops here; the gate and the arena are built (level_village.c) */
+    }
     if (theme == LEVEL_THEME_SKY) {
         params.length_cols = SKY_LENGTH_COLS;       /* no ground, so none of the ground's numbers matter: only how long the sky is */
         params.pit_weight = 0;
@@ -139,7 +154,7 @@ void level_params_sanitize(LevelParams *p)
                                   level_limit_climb_rows());
     p->block_max_cols = clampi(p->block_max_cols, 1, MAX_BLOCK_COLS);
     p->block_present_percent = clampi(p->block_present_percent, 0, 100);
-    p->lava_field_weight = p->theme == LEVEL_THEME_CAVE ? clampi(p->lava_field_weight, 0, MAX_WEIGHT) : 0;   /* a cave thing */
+    p->lava_field_weight = (p->theme == LEVEL_THEME_CAVE || p->theme == LEVEL_THEME_VILLAGE) ? clampi(p->lava_field_weight, 0, MAX_WEIGHT) : 0;   /* a cave thing, and the village's syrup falls */
     p->lava_gap_max_cols = clampi(p->lava_gap_max_cols, LAVA_GAP_FLOOR_COLS + 1, level_limit_pit_cols());   /* room to vary, and never a jump he cannot make */
     p->lava_gap_min_cols = clampi(p->lava_gap_min_cols, LAVA_GAP_FLOOR_COLS, p->lava_gap_max_cols - 1);   /* a double at the least */
     p->thin_ice_weight = p->theme == LEVEL_THEME_LAKE ? clampi(p->thin_ice_weight, 0, MAX_WEIGHT) : 0;   /* a lake thing */

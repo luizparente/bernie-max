@@ -6,10 +6,13 @@
 #include <stddef.h>
 
 #include "sound/music_cave.h"
+#include "sound/music_foundry.h"
 #include "sound/music_house.h"
 #include "sound/music_lake.h"
 #include "sound/music_map.h"
 #include "sound/music_sky.h"
+#include "sound/music_village.h"
+#include "world/game_foundry.h"
 
 typedef struct TrackRow {
     const char *name;
@@ -23,6 +26,8 @@ static const TrackRow k_tracks[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_CAVE] = { "Beneath the Embers", music_cave_render },
     [MUSIC_TRACK_LAKE] = { "Glimmer", music_lake_render },
     [MUSIC_TRACK_SKY] = { "Afterburner", music_sky_render },
+    [MUSIC_TRACK_VILLAGE] = { "Sugar Plum Sleigh", music_village_render },
+    [MUSIC_TRACK_FOUNDRY] = { "Caramel Foundry", music_foundry_render },
 };
 
 bool music_track_render(MusicTrack track, Music *out)
@@ -56,6 +61,9 @@ MusicTrack music_track_for_game(const Game *game)
     }
     if (game->params.theme == LEVEL_THEME_SKY) {
         return MUSIC_TRACK_SKY;
+    }
+    if (game->params.theme == LEVEL_THEME_VILLAGE) {       /* the tune goes dark as he nears the foundry */
+        return game_in_foundry(game) ? MUSIC_TRACK_FOUNDRY : MUSIC_TRACK_VILLAGE;
     }
     return game->params.theme == LEVEL_THEME_LAKE ? MUSIC_TRACK_LAKE : MUSIC_TRACK_WINTER;
 }

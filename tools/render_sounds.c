@@ -74,7 +74,42 @@ static const char *const names[SOUND_COUNT] = {
     [SOUND_BIRD_BUMP] = "bird_bump",
     [SOUND_PLANE_CRASH] = "plane_crash",
     [SOUND_WITCH_WHOOSH] = "witch_whoosh",
-    [SOUND_WITCH_LAUGH] = "witch_laugh"
+    [SOUND_WITCH_LAUGH] = "witch_laugh",
+    [SOUND_SYRUP_PLOP] = "syrup_plop",
+    [SOUND_SYRUP_BUBBLE] = "syrup_bubble",
+    [SOUND_GRUNT_WOBBLE] = "grunt_wobble",
+    [SOUND_GRUNT_SQUISH] = "grunt_squish",
+    [SOUND_GRUNT_POP] = "grunt_pop",
+    [SOUND_SNIPER_FIRE] = "sniper_fire",
+    [SOUND_BLOB_SPLAT] = "blob_splat",
+    [SOUND_BLOB_STICK] = "blob_stick",
+    [SOUND_SNIPER_CRUMBLE] = "sniper_crumble",
+    [SOUND_CRUSHER_HOP] = "crusher_hop",
+    [SOUND_CRUSHER_LAND] = "crusher_land",
+    [SOUND_CRUSHER_HIT] = "crusher_hit",
+    [SOUND_CRUSHER_BREAK] = "crusher_break",
+    [SOUND_CANNON_PICKUP] = "cannon_pickup",
+    [SOUND_CANNON_DISC] = "cannon_disc",
+    [SOUND_CANNON_SWIRL] = "cannon_swirl",
+    [SOUND_CANNON_CHARGED] = "cannon_charged",
+    [SOUND_CANNON_BOUNCE] = "cannon_bounce",
+    [SOUND_CANNON_POP] = "cannon_pop",
+    [SOUND_TANK_LOB] = "tank_lob",
+    [SOUND_TANK_BURST] = "tank_burst",
+    [SOUND_TANK_CHARGE] = "tank_charge",
+    [SOUND_TANK_CRASH] = "tank_crash",
+    [SOUND_TANK_CLANG] = "tank_clang",
+    [SOUND_TANK_HIT] = "tank_hit",
+    [SOUND_TANK_VENT] = "tank_vent",
+    [SOUND_TANK_EXPLODE] = "tank_explode",
+    [SOUND_VILLAGER_CRACK] = "villager_crack",
+    [SOUND_VILLAGER_FREED] = "villager_freed",
+    [SOUND_VILLAGER_CHEER] = "villager_cheer",
+    [SOUND_VILLAGERS_FREED] = "villagers_freed",
+    [SOUND_SPRING_BOING] = "spring_boing",
+    [SOUND_SPIKE_CLINK] = "spike_clink",
+    [SOUND_ARENA_DOOR_RISE] = "arena_door_rise",
+    [SOUND_ARENA_DOOR_SHUT] = "arena_door_shut"
 };
 
 static void put_u16(FILE *file, unsigned value)
@@ -170,7 +205,9 @@ int main(int argc, char **argv)
         [MUSIC_TRACK_HOUSE] = "soundtrack_house",
         [MUSIC_TRACK_CAVE] = "soundtrack_cave",
         [MUSIC_TRACK_LAKE] = "soundtrack_lake",
-        [MUSIC_TRACK_SKY] = "soundtrack_sky"
+        [MUSIC_TRACK_SKY] = "soundtrack_sky",
+        [MUSIC_TRACK_VILLAGE] = "soundtrack_village",
+        [MUSIC_TRACK_FOUNDRY] = "soundtrack_foundry"
     };
     for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
         if (!write_soundtrack(dir, (MusicTrack)t, stems[t])) {

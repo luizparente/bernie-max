@@ -14,7 +14,7 @@ static const Stage k_stages[] = {
     { "ember-caverns",       "EMBER CAVERNS",       0.50f, false, LEVEL_THEME_CAVE },
     { "glimmer-lake",        "GLIMMER LAKE",        0.50f, false, LEVEL_THEME_LAKE },
     { "aurora-ridge",        "AURORA RIDGE",        0.50f, false, LEVEL_THEME_SKY },
-    { "gingerbread-village", "GINGERBREAD VILLAGE", 0.50f, true, LEVEL_THEME_FOREST },
+    { "gingerbread-village", "GINGERBREAD VILLAGE", 0.50f, false, LEVEL_THEME_VILLAGE },
     { "elf-workshop",        "ELF WORKSHOP",        0.50f, true, LEVEL_THEME_FOREST },
     { "blizzard-pass",       "BLIZZARD PASS",       0.50f, true, LEVEL_THEME_FOREST },
     { "icebound-wreck",      "ICEBOUND WRECK",      0.50f, true, LEVEL_THEME_FOREST },
@@ -50,6 +50,13 @@ int stage_find(const StageList *list, const char *key)
         }
     }
     return -1;
+}
+
+const Stage *stage_next(const StageList *list, const Stage *stage)
+{
+    const int at = stage == NULL ? -1 : stage_find(list, stage->key);
+    const Stage *next = at < 0 ? NULL : stage_at(list, at + 1);
+    return next != NULL && !next->coming_soon ? next : NULL;
 }
 
 LevelParams stage_params(const Stage *stage)

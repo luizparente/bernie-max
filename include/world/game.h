@@ -29,6 +29,13 @@
 #include "npc/witch.h"
 #include "npc/burrower.h"
 #include "npc/gull.h"
+#include "npc/grunt.h"
+#include "npc/sniper.h"
+#include "npc/crusher.h"
+#include "npc/tank.h"
+#include "npc/villager.h"
+#include "world/spikes.h"
+#include "world/spring.h"
 #include "npc/sealion.h"
 #include "world/lava_spit.h"
 #include "world/thin_ice.h"
@@ -54,6 +61,18 @@ typedef struct Game {
     LavaSpitField lava_spits;   /* the fire the cave's lakes throw up (lava_spit.h) */
     ThinIceField thin_ice;      /* the lake's thin ice patches and their clocks (thin_ice.h) */
     BurrowerField burrowers;    /* the cave's worms in the floor (burrower.h) */
+    VillagerField villagers;    /* the village's trapped gingerbread folk (villager.h) */
+    SpringField springs;        /* the village's gumdrop springs (spring.h) */
+    SpikeField spikes;          /* ...and its rock-candy spikes (spikes.h) */
+    Tank tank;                  /* the village's boss, in the arena (tank.h) */
+    bool arena_locked;          /* he has gone into the arena: the iron door grows behind him and the camera holds it */
+    float arena_camera_floor;   /* the least the camera may show once he is in: where it was when he crossed the line, gliding on to the arena's start (no jump) */
+    int arena_door_rows;        /* rows of the door grown so far (0 .. TANK_ARENA_DOOR_ROWS) */
+    float arena_door_timer;     /* seconds towards the next row */
+    uint8_t arena_door_events;  /* what the door did this tick (ARENA_DOOR_EVENT_*), for the effects and the sounds */
+    CrusherField crushers;      /* the village's Candy Cane Crushers and their shockwaves (crusher.h) */
+    SniperField snipers;        /* the village's Icing Snipers, their blobs and the icing patches (sniper.h) */
+    GruntField grunts;          /* Gingerbread Village's Gumdrop Grunts (grunt.h) */
     GullField gulls;            /* the lake's seagulls (gull.h) */
     BirdField birds;            /* Aurora Ridge's evil birds (bird.h, game_birds.h) */
     Witch witch;                /* ...and the witch who flies by at its end (witch.h, game_witch.h) */
@@ -89,6 +108,9 @@ typedef struct Game {
     float lava_x;               /* where he went in (world x of his middle) */
     int water_falls;            /* ...and into the lake's water (game_water.h) */
     float water_x;
+    int syrup_falls;            /* ...and into the village's syrup (game_syrup.h) */
+    float syrup_x;
+    VillageLayout village;      /* Gingerbread Village: where its tunnel, gate and arena stand (levelgen.h) */
     int levels_completed;
     bool single_stage;          /* one stage of the map: the goal ends the game */
     const struct Stage *stage;  /* which one (NULL when it is not a stage: the endless run, the test room, a room of the house) */

@@ -7,11 +7,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "core/config.h"
+#include "core/tuning.h"
 #include "sound/music_cave.h"
 #include "sound/music_house.h"
 #include "sound/music_map.h"
 #include "sound/music_lake.h"
 #include "sound/music_sky.h"
+#include "sound/music_village.h"
+#include "sound/music_foundry.h"
 #include "sound/music_tracks.h"
 #include "world/game.h"
 #include "world/house.h"
@@ -43,6 +47,8 @@ static const int k_frames[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_CAVE] = MUSIC_CAVE_FRAMES,
     [MUSIC_TRACK_LAKE] = MUSIC_LAKE_FRAMES,
     [MUSIC_TRACK_SKY] = MUSIC_SKY_FRAMES,
+    [MUSIC_TRACK_VILLAGE] = MUSIC_VILLAGE_FRAMES,
+    [MUSIC_TRACK_FOUNDRY] = MUSIC_FOUNDRY_FRAMES,
 };
 
 static void test_every_loop_is_a_whole_number_of_bars(void)
@@ -53,6 +59,8 @@ static void test_every_loop_is_a_whole_number_of_bars(void)
     CHECK(MUSIC_CAVE_FRAMES == 2540160);                    /* 12 bars at 50 BPM: 57.6 s */
     CHECK(MUSIC_LAKE_FRAMES == 1512000);                    /* 16 bars at 112 BPM: 34.3 s */
     CHECK(MUSIC_SKY_FRAMES == 1209600);                     /* 16 bars at 140 BPM: 27.4 s */
+    CHECK(MUSIC_VILLAGE_FRAMES == 1411200);                 /* 16 bars at 120 BPM: 32 s */
+    CHECK(MUSIC_FOUNDRY_FRAMES == 1881600);                 /* 16 bars at 90 BPM: 42.7 s */
     for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
         const Music *music = soundtrack((MusicTrack)t);
         CHECK(music->data != NULL);
@@ -210,6 +218,33 @@ static void test_the_lake_is_bright_and_in_d_major(void)
     CHECK(MUSIC_LAKE_BPM > MUSIC_MAP_BPM);                  /* the liveliest of the loops */
 }
 
+static void test_the_village_is_jaunty_in_g_major_and_the_foundry_dark_in_f_sharp_minor(void)
+{
+    const Music *village = soundtrack(MUSIC_TRACK_VILLAGE);
+    CHECK(pitch_share(village, G) > 0.02);                  /* G major: the tonic... */
+    CHECK(pitch_share(village, B) > 0.02);                  /* ...its major third (never the minor one)... */
+    CHECK(pitch_share(village, D) > 0.02);                  /* ...the fifth... */
+    CHECK(pitch_share(village, FS) > 0.03);                 /* ...and the leading note of the D chords */
+    CHECK(pitch_share(village, F) < 0.01);                  /* nothing outside the scale */
+    CHECK(pitch_share(village, CS) < 0.01);
+    CHECK(pitch_share(village, EB) < 0.01);
+    CHECK(pitch_share(village, BB) < 0.01);
+    CHECK(MUSIC_VILLAGE_BPM > MUSIC_MAP_BPM);               /* brisk: a sleigh ride */
+    const Music *foundry = soundtrack(MUSIC_TRACK_FOUNDRY);
+    /* F# natural minor (F# G# A B C# D E): the minor third A is the song, and nothing outside the scale. */
+    CHECK(pitch_share(foundry, FS) > 0.3);                  /* the tonic: the heavy bass leans on it... */
+    CHECK(pitch_share(foundry, A) > 0.02);                  /* ...the minor third (never the major one)... */
+    CHECK(pitch_share(foundry, CS) > 0.03);                 /* ...the fifth... */
+    CHECK(pitch_share(foundry, D) > 0.05);                  /* ...and the flat six and seven: the D and E chords */
+    CHECK(pitch_share(foundry, E) > 0.05);
+    CHECK(pitch_share(foundry, F) < 0.01);                  /* never out of the scale... */
+    CHECK(pitch_share(foundry, G) < 0.01);
+    CHECK(pitch_share(foundry, C) < 0.01);
+    CHECK(pitch_share(foundry, EB) < 0.01);
+    CHECK(pitch_share(foundry, BB) < 0.01);
+    CHECK(MUSIC_FOUNDRY_BPM < MUSIC_VILLAGE_BPM);           /* heavier, slower than the street */
+}
+
 static void test_the_sky_is_rock_in_e_minor(void)
 {
     const Music *sky = soundtrack(MUSIC_TRACK_SKY);
@@ -286,6 +321,8 @@ static void test_the_registry_names_and_refuses(void)
     CHECK(strcmp(music_track_name(MUSIC_TRACK_CAVE), "Beneath the Embers") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_LAKE), "Glimmer") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_SKY), "Afterburner") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_VILLAGE), "Sugar Plum Sleigh") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_FOUNDRY), "Caramel Foundry") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_COUNT), "") == 0);
     CHECK(strcmp(music_track_name((MusicTrack)-1), "") == 0);
     Music music;
@@ -302,6 +339,7 @@ static void test_the_music_follows_the_place(void)
     const Stage *forest = stage_at(&list, stage_find(&list, "frozen-forest"));
     const Stage *lake = stage_at(&list, stage_find(&list, "glimmer-lake"));
     const Stage *sky = stage_at(&list, stage_find(&list, "aurora-ridge"));
+    const Stage *village = stage_at(&list, stage_find(&list, "gingerbread-village"));
     Game game;
     CHECK(game_init_room(&game, 480, HOUSE_PLAYROOM));
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_HOUSE);
@@ -314,6 +352,13 @@ static void test_the_music_follows_the_place(void)
     game_free(&game);
     CHECK(game_init_stage(&game, 480, sky, 7u));
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_SKY);
+    game_free(&game);
+    CHECK(game_init_stage(&game, 480, village, 7u));
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_VILLAGE);                  /* the street's sleigh ride... */
+    game.player.body.pos.x = (float)((game.village.gate_first - VILLAGE_FOUNDRY_MUSIC_LEAD_COLS - 2) * TILE_SIZE);
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_VILLAGE);
+    game.player.body.pos.x = (float)((game.village.gate_first - VILLAGE_FOUNDRY_MUSIC_LEAD_COLS + 1) * TILE_SIZE);
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_FOUNDRY);                  /* ...goes dark at the foundry */
     game_free(&game);
     CHECK(game_init_stage(&game, 480, forest, 7u));
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_WINTER);
@@ -332,6 +377,7 @@ void test_music_tracks(void)
     test_every_loop_starts_at_once();
     test_the_cave_is_dark();
     test_the_lake_is_bright_and_in_d_major();
+    test_the_village_is_jaunty_in_g_major_and_the_foundry_dark_in_f_sharp_minor();
     test_the_sky_is_rock_in_e_minor();
     test_the_sky_hits_a_backbeat_on_every_beat();
     test_the_house_is_calmer_than_the_map();

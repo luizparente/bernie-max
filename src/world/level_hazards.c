@@ -7,6 +7,7 @@
 
 #include "core/config.h"
 #include "core/mathutil.h"
+#include "world/level_village.h"
 
 /* Floating bricks sit 3 tiles above the ground: a standing Bernie walks under
  * them and a jump reaches them. They stay this many tiles clear of both ends
@@ -84,7 +85,8 @@ static int hazard_weight(const Builder *b, HazardKind kind)
         [HAZARD_LAVA_FIELD] = b->elevation == 0 ? p->lava_field_weight : 0,
         [HAZARD_THIN_ICE] = b->elevation == 0 ? p->thin_ice_weight : 0,
     };
-    return kind >= 0 && kind < HAZARD_KIND_COUNT ? weights[kind] : 0;
+    return kind >= 0 && kind < HAZARD_KIND_COUNT
+        ? (p->theme == LEVEL_THEME_VILLAGE ? village_scale_weight(b, kind, weights[kind]) : weights[kind]) : 0;
 }
 
 static HazardKind pick_hazard_kind(Builder *b)

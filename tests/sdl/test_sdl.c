@@ -171,11 +171,12 @@ static void test_a_stage_is_played_alone_to_test_it(void)
     const Step won[] = {
         { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
         { 60, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
-        { 100, STEP_TELEPORT, 0 },                  /* the goal: the stage is won, and the menu follows */
+        { 100, STEP_TELEPORT, 0 },                  /* the goal: the stage is won, and the next stage (the cave) starts at once: no map, no menu */
         { 900, STEP_QUIT, 0 },
     };
     CHECK(play(won, COUNT(won), 2500, 2, forest) == EXIT_SUCCESS);
     CHECK(!script_overran());
+    CHECK(fault_calls(FAULT_GAME_INIT_STAGE) >= 2);               /* the forest, and the cave built right after it (2026-12-11, the user) */
     const Step menu[] = {
         { 40, STEP_ESCAPE, 0 },
         { 60, STEP_TAP, SDL_SCANCODE_DOWN },
@@ -197,6 +198,18 @@ static void test_a_stage_is_played_alone_to_test_it(void)
     CHECK(play(lake_run, COUNT(lake_run), 2500, 2, lake) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
+    /* Gingerbread Village: the candy street, its backdrop, tiles and music, played for a while (runs, jumps, punches, casts) */
+    const char *const village[] = { "--stage", "gingerbread-village" };
+    const Step village_run[] = {
+        { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 100, STEP_TAP, SDL_SCANCODE_Z },
+        { 200, STEP_TAP, SDL_SCANCODE_X },
+        { 400, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 600, STEP_QUIT, 0 },
+    };
+    CHECK(play(village_run, COUNT(village_run), 1500, 2, village) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
     /* a stage that cannot be built: a failure */
     fault_reset();
     fault_arm_always(FAULT_GAME_INIT_STAGE, 0);
@@ -205,7 +218,7 @@ static void test_a_stage_is_played_alone_to_test_it(void)
 
     /* no such stage, one not built yet, no stage at all */
     CHECK(play_for(10, 2, (const char *const[]){ "--stage", "the-garage" }) == EXIT_FAILURE);
-    CHECK(play_for(10, 2, (const char *const[]){ "--stage", "gingerbread-village" }) == EXIT_FAILURE);
+    CHECK(play_for(10, 2, (const char *const[]){ "--stage", "elf-workshop" }) == EXIT_FAILURE);
     CHECK(play_for(10, 1, (const char *const[]){ "--stage" }) == EXIT_FAILURE);
     CHECK(play_for(10, 2, (const char *const[]){ "--room", "kitchen" }) == EXIT_FAILURE);    /* (the rooms are no longer started alone) */
     silence_audio(0);
@@ -229,13 +242,14 @@ static void test_the_first_stage_from_the_map_starts_in_the_house_and_its_kitche
         { 360, STEP_KEY_DOWN, SDL_SCANCODE_LEFT },  /* to the far left of the forest: back in the kitchen */
         { 410, STEP_KEY_UP, SDL_SCANCODE_LEFT },     /* (let go while the screen is dark: he comes out standing at the door) */
         { 500, STEP_TAP, SDL_SCANCODE_UP },         /* the forest once more */
-        { 580, STEP_TELEPORT, 0 },                  /* its goal: cleared, and the map after it */
-        { 1660, STEP_ESCAPE, 0 },                   /* the map: back to the menu */
+        { 580, STEP_TELEPORT, 0 },                  /* its goal: cleared, and the cave starts at once (no map between stages) */
+        { 1660, STEP_ESCAPE, 0 },                   /* the cave: pause */
         { 1760, STEP_QUIT, 0 },
     };
     CHECK(play(steps, COUNT(steps), 3700, 1, map) == EXIT_SUCCESS);
     CHECK(!script_overran());
     CHECK(save_says_cleared("frozen-forest"));                  /* kept at once */
+    CHECK(fault_calls(FAULT_GAME_INIT_STAGE) >= 1);             /* and the cave was built straight after it */
 
     /* a house that cannot be built from the map: the game says so and stays on the map */
     remove_save_file();
@@ -371,14 +385,15 @@ static void test_the_cave_stage_is_played_from_the_map(void)
         { 100, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },  /* east along the road to Ember Caverns (open: the forest is cleared) */
         { 330, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
         { 350, STEP_TAP, SDL_SCANCODE_RETURN },      /* the stage: no house, the cave itself */
-        { 500, STEP_TELEPORT, 0 },                   /* its goal: cleared, and the map after it */
-        { 1500, STEP_ESCAPE, 0 },                    /* the map: back to the menu */
+        { 500, STEP_TELEPORT, 0 },                   /* its goal: cleared, and the next stage (the lake) starts at once */
+        { 1500, STEP_ESCAPE, 0 },                    /* the lake: pause */
         { 1600, STEP_QUIT, 0 },
     };
     const char *const args[] = { "--map" };
     CHECK(play(steps, COUNT(steps), 3200, 1, args) == EXIT_SUCCESS);
     CHECK(!script_overran());
     CHECK(save_says_cleared("ember-caverns"));
+    CHECK(fault_calls(FAULT_GAME_INIT_STAGE) >= 2);              /* the cave, and the lake after it */
     silence_audio(0);
 }
 
@@ -866,6 +881,7 @@ int main(void)
     RUN(test_the_whole_game_with_sound);
     RUN(test_draw_states);
     RUN(test_the_creatures_drawn_from_shapes);
+    RUN(test_the_village_drawn);
     RUN(test_bernie_as_the_icon);
     RUN(test_the_icons_head_is_scaled_in_whole_pixels);
     RUN(test_the_art_that_is_wrong);

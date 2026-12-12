@@ -502,7 +502,7 @@ static void test_the_lantern_he_brings_is_his_in_the_next_level_and_its_place_st
 {
     Rig rig;
     rig_init(&rig);
-    Carry carry = { 12, 0, false, true };
+    Carry carry = { 12, 0, false, true, false };
     fire_lantern_pickup_set(&rig.game.lantern_item, (Vec2){ 200.0f, rig_floor(&rig) });
     carry_apply(&rig.game, &carry);
     CHECK(rig.game.player.has_lantern && !rig.game.lantern_item.active && rig.game.money == 12);
@@ -542,7 +542,7 @@ static void test_a_present_burned_open_throws_up_embers(void)
 {
     Rig rig;
     rig_init(&rig);
-    rig.game.fireball = (Fireball){ FIREBALL_FLYING, 1, { 100.0f, 100.0f }, 0.0f, false, FIREBALL_EVENT_BURNED };
+    rig.game.fireball = (Fireball){ .state = FIREBALL_FLYING, .dir = 1, .pos = { 100.0f, 100.0f }, .events = FIREBALL_EVENT_BURNED };
     fx_update(&rig.fx, &rig.game);
     int embers = 0;
     for (int i = 0; i < FX_MAX_PARTICLES; i++) {

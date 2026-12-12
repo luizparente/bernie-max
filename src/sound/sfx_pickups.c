@@ -25,7 +25,7 @@ void sfx_observe_pickups(Sfx *sfx, const Game *game)
     sfx->boom_standing = item->active;
     const FireLanternPickup *lantern = &game->lantern_item;
     if (sfx->lantern_standing && !lantern->active) {
-        sfx_emit(sfx, game, SOUND_LANTERN_PICKUP, lantern->base.x, SFX_PICKUP_PITCH_SPREAD);
+        sfx_emit(sfx, game, game->player.lantern_is_cannon ? SOUND_CANNON_PICKUP : SOUND_LANTERN_PICKUP, lantern->base.x, SFX_PICKUP_PITCH_SPREAD);
     }
     sfx->lantern_standing = lantern->active;
 }

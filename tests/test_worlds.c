@@ -320,8 +320,25 @@ static void test_asking_about_nodes_that_are_not_there_is_safe(void)
     }
 }
 
+/* The user, 2026-12-11: finishing a stage starts the next one at once; only the last built stage has none (the map shows then). */
+static void test_the_stage_after_a_cleared_one_is_the_next_built_stage(void)
+{
+    const StageList list = stage_list();
+    const char *const order[] = { "frozen-forest", "ember-caverns", "glimmer-lake", "aurora-ridge", "gingerbread-village" };
+    for (int i = 0; i + 1 < (int)(sizeof order / sizeof order[0]); i++) {
+        const Stage *next = stage_next(&list, stage_at(&list, stage_find(&list, order[i])));
+        CHECK(next != NULL && strcmp(next->key, order[i + 1]) == 0 && !next->coming_soon);
+    }
+    CHECK(stage_next(&list, stage_at(&list, stage_find(&list, "gingerbread-village"))) == NULL);   /* the one after it is not built */
+    CHECK(stage_next(&list, stage_at(&list, list.count - 1)) == NULL);                              /* the last row has no next */
+    CHECK(stage_next(&list, NULL) == NULL);
+    const Stage stranger = { .key = "no-such-stage", .name = "X" };
+    CHECK(stage_next(&list, &stranger) == NULL);
+}
+
 void test_worlds(void)
 {
+    test_the_stage_after_a_cleared_one_is_the_next_built_stage();
     test_the_stage_table_is_well_formed();
     test_every_real_world_is_valid_and_carries_every_stage_once();
     test_directions_follow_the_longer_way();
