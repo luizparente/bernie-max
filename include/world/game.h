@@ -40,6 +40,7 @@
 #include "world/lava_spit.h"
 #include "world/thin_ice.h"
 #include "items/fireball.h"
+#include "items/yoyo.h"
 #include "world/debris.h"
 #include "npc/penguin.h"
 #include "core/geometry.h"
@@ -50,6 +51,7 @@
 #include "world/house.h"
 #include "world/plane.h"
 #include "world/tilemap.h"
+#include "world/workshop.h"
 
 struct Stage;
 
@@ -79,6 +81,7 @@ typedef struct Game {
     SealionField sealions;      /* the lake's sealions (sealion.h) */
     FireLanternPickup lantern_item;   /* the Fire Lantern (a cave), until he takes it */
     Fireball fireball;          /* the one fireball he may have on screen (fireball.h) */
+    Yoyo yoyo;                  /* the Clockwork Yo-Yo, while it is in his hand: held, out on its tether or spinning (yoyo.h, game_yoyo.h) */
     PenguinField penguins;         /* the evil penguins, walking or thrown */
     TreeField trees;            /* scenery: pines Bernie walks past, never into */
     SnowmanField snowmen;       /* scenery: one on top of every terrace platform */
@@ -111,6 +114,10 @@ typedef struct Game {
     int syrup_falls;            /* ...and into the village's syrup (game_syrup.h) */
     float syrup_x;
     VillageLayout village;      /* Gingerbread Village: where its tunnel, gate and arena stand (levelgen.h) */
+    Workshop workshop;          /* the Elf Workshop's layout, belts, machines and creatures (workshop.h) */
+    bool warp_requested;        /* he has dropped into a toy-chute pipe (game_warps.h): the fade takes him to its exit... */
+    int warp_index;             /* ...of this pair... */
+    bool warp_landed;           /* ...and he has just come out of it (the effects and the sound of it listen) */
     int levels_completed;
     bool single_stage;          /* one stage of the map: the goal ends the game */
     const struct Stage *stage;  /* which one (NULL when it is not a stage: the endless run, the test room, a room of the house) */

@@ -146,6 +146,14 @@
 #define PENGUIN_MIN_RANGE          160.0f /* ...but at least this far */
 #define PENGUIN_DEFAULT_RANGE      300.0f /* how far it flies when no screen is set */
 #define PENGUIN_MAX_FLIGHT           3.0f /* seconds, then it is put back down */
+/* A struck creature that is not a penguin leaves the screen the way a banished penguin does (npc/fling.h): the same arc, so none of them vanishes in the middle of it. */
+#define FLING_SPEED_Y              PENGUIN_THROW_SPEED_Y
+#define FLING_GRAVITY              PENGUIN_THROW_GRAVITY
+#define FLING_MARGIN_PX            PENGUIN_THROW_MARGIN
+#define FLING_MIN_RANGE_PX         PENGUIN_MIN_RANGE
+#define FLING_DEFAULT_RANGE_PX     PENGUIN_DEFAULT_RANGE
+#define FLING_MAX_TIME             PENGUIN_MAX_FLIGHT
+#define FLING_TUMBLE_RATE          13.0f  /* quarter turns a second a flung creature tumbles end over end at: a thrown penguin's (render/draw_penguins.c), so every enemy that is struck away spins the same way */
 #define PENGUIN_DAZE_TIME            1.8f /* shaking its head after landing: time to run up and finish it */
 /* The crowd thickens as the stage goes on (npc/enemy_ramp.h): at the end of the stretch enemies are placed this much closer, i.e. this
  * share more of them to the tile (0.5 = 50% more), growing linearly from none at the start (2026-12-09; not the snowmen). */
@@ -819,11 +827,7 @@
 #define GRUNT_GAP_MIN_COLS         9        /* tiles between two grunts... */
 #define GRUNT_GAP_MAX_COLS         16
 #define GRUNT_AIR_ROWS             2        /* rows of open air it needs above its floor */
-#define GRUNT_SQUASH_TIME          0.45f    /* seconds it lies flat before it is gone */
 #define GRUNT_STOMP_BOUNCE         190.0f   /* px/s up: the small bounce off a stomped grunt */
-#define GRUNT_FLING_SPEED_X        130.0f   /* a blow flings it off sideways... */
-#define GRUNT_FLING_SPEED_Y        (-170.0f)/* ...and up */
-#define GRUNT_FLING_TIME           1.1f     /* seconds until a flung grunt is gone */
 #define VILLAGE_GRUNT_START_MARGIN_COLS 10  /* no grunt this close to the start... */
 #define VILLAGE_GRUNT_END_MARGIN_COLS   4   /* ...or to the foundry gate */
 /* The Icing Snipers of Gingerbread Village (npc/sniper.h). */
@@ -839,7 +843,6 @@
 #define SNIPER_FIRE_GAP            2.6f     /* seconds between shots, plus or minus SNIPER_GAP_SPREAD_PERCENT, rolled once for each sniper */
 #define SNIPER_GAP_SPREAD_PERCENT  20
 #define SNIPER_RECOIL_TIME         0.35f    /* seconds its pose kicks back after a shot */
-#define SNIPER_CRUMBLE_TIME        0.6f     /* seconds a struck sniper takes to crumble, then it is gone */
 #define SNIPER_GAP_MIN_COLS        26       /* tiles between two perches... */
 #define SNIPER_GAP_MAX_COLS        44
 #define SNIPER_AIR_ROWS            3        /* rows of open air it needs above its perch */
@@ -877,9 +880,6 @@
 #define CRUSHER_GAP_MAX_COLS       50
 #define CRUSHER_AIR_ROWS           4
 #define CRUSHER_BANK_COLS          9        /* a crusher stands guard within this many tiles of a syrup pit */
-#define CRUSHER_FLING_SPEED_X      110.0f
-#define CRUSHER_FLING_SPEED_Y      (-200.0f)
-#define CRUSHER_FLING_TIME         1.3f
 /* The village's sky platforms (world/level_village_sky.h): waffle ledges up in the sky over a spring, with presents on them, and the Pop Cannon on one. Nearly every spring that has
  * room has one over it, made red so that it throws him up to it (the user, 2026-12-11: "I was expecting to see more platforms at the top"). */
 #define SKY_PLATFORM_ROWS_UP        8        /* a ledge's height above the street, in tiles (a red spring throws him a little higher) */
@@ -973,5 +973,203 @@
 #define VILLAGE_SPIKE_START_MARGIN_COLS 24
 #define VILLAGE_SPIKE_END_MARGIN_COLS   14
 #define GRUNT_COLOURS              5        /* red, green, orange, purple, blue */
+
+/* ---- THE ELF WORKSHOP (stage 6, the user's brief of 2026-12-11) ------------------------------------------------------------------------------------------ */
+#define WORKSHOP_ALLEY_FROM_SHARE   0.12f   /* the Loading Dock is the first 12% of the level; Assembly Line Alley follows... */
+#define WORKSHOP_LOFT_FROM_SHARE    0.38f   /* ...to 38%, then the Pipe Loft (a climb)... */
+#define WORKSHOP_HALL_FROM_SHARE    0.52f   /* ...to 52%, where the Paint and Packing Hall (a gallery over a flat stretch) is laid, then the Boiler Hall Gantry (the rest), */
+#define WORKSHOP_HALL_COLS          38      /* the hall's flat floor, with its gallery over it: this long */
+#define WORKSHOP_GAUNTLET_SOLDIERS  25      /* the tin soldiers (in every coat) on the final belt, at random places, each marching left or right at random (the user, 2026-12-12: "500 was a typo. I only wanted 50, but now I think I only really want 25") */
+#define WORKSHOP_GAUNTLET_FROM_COLS 3       /* they stand from this many columns in from the start of the final belt... */
+#define WORKSHOP_GAUNTLET_POLE_COLS 3       /* ...to this many columns short of the pole */
+#define WORKSHOP_GAUNTLET_TRAIN_COLS 6      /* and the train's rail begins this many columns in from the start of the final belt */
+#define WORKSHOP_EXIT_COLS          46      /* and the final belt out of the boiler hall: the last stretch of the level */
+#define WORKSHOP_BOILER_MUSIC_LEAD_COLS 12  /* the music turns industrial this many tiles before the boiler hall */
+#define WORKSHOP_HALL_GALLERY_ROWS  6       /* the gallery over the hall hangs this many tiles over its floor (two ladders reach it) */
+#define WORKSHOP_HALL_EDGE_COLS     4       /* the gallery stops this far in from each end of the hall's floor */
+#define WORKSHOP_GALLERY_PRESENTS   3       /* gift boxes of coins standing on it */
+#define WORKSHOP_ATTIC_HATCH_COLS   10      /* the hidden loft's hatch (and the ladder under it) is this far in from the gallery's left end: clear of every gift box and cage */
+#define WORKSHOP_FLOOR_ELVES        3       /* the five caged elves: three on the hall's floor... */
+#define WORKSHOP_GALLERY_ELVES      2       /* ...and two on the gallery */
+#define WORKSHOP_CLEAR_PX           44.0f   /* no creature, machine or chute stands this close to a cage or to each other */
+#define WORKSHOP_BOILER_STEAM_PERCENT 55    /* the boiler hall's vents stand this share (percent) of the usual gap apart: dense */
+#define WORKSHOP_ALLEY_STEAM_PERCENT  180   /* the alley has a few */
+#define WORKSHOP_CATWALK_BOILER_PERCENT 80  /* of the boiler hall's pits wide enough have a catwalk shuttling over them... */
+#define WORKSHOP_CATWALK_ALLEY_PERCENT  35  /* ...and the alley's */
+#define MAX_BELTS                   48
+#define BELT_SPEED_SLOW             22.0f   /* px/s: a conveyor belt's three paces (he runs at PLAYER_MAX_SPEED, so a belt never stops him)... */
+#define BELT_SPEED_MEDIUM           38.0f
+#define BELT_SPEED_FAST             56.0f
+#define BELT_FINAL_SPEED            85.0f   /* ...and the final belt's (the user, 2026-12-12: "going backwards, really, really fast"): it runs AGAINST him, at 85% of his own pace, so running on it gains only about 15 px/s, and a jump gains the full pace while it lasts */
+#define BELT_MIN_COLS               7       /* a belt is laid on a flat run this long at the least... */
+#define BELT_END_MARGIN_COLS        1       /* ...leaving this many plain tiles at each end of it */
+#define BELT_SWITCH_PERIOD          5.0f    /* a switching belt reverses this often... */
+#define BELT_SWITCH_WARN            0.8f    /* ...after standing still (shuddering) for this long before it does */
+#define BELT_SWITCH_PERCENT         35      /* of the belts switch */
+
+/* Moving movers (world/mover.h): catwalks on rails, lift crates on pulleys, pistons. */
+#define MAX_MOVERS               40
+#define MOVER_THICK              6.0f    /* px: the one-way top he lands on */
+#define MOVER_CATWALK_COLS       3       /* a catwalk is this wide (tiles) and shuttles over the gap and a little more */
+#define MOVER_LIFT_COLS          2
+#define MOVER_CATWALK_PERIOD     7.0f    /* seconds for a there-and-back */
+#define MOVER_LIFT_PERIOD        6.0f
+#define MOVER_PISTON_PERIOD      3.4f
+#define MOVER_LIFT_ROWS          4       /* a lift crate rises this many rows */
+#define MOVER_PISTON_ROWS        2
+#define MOVER_CARRY_SLACK        2.0f    /* px under a mover's top he is still standing on it */
+#define MOVER_STEP_OFF_SNAP_PX   5.0f    /* walking off a slab onto a one-way shelf up to this many px above his feet he stands on it (a lift hovers a pixel or two under the shelf it serves: it is never exactly level, and he used to fall through) */
+#define MOVER_LIFT_GAP_MIN_COLS  26      /* the loft puts a lift (and the shelf over it) about this often */
+#define MOVER_LIFT_GAP_MAX_COLS  44
+#define MOVER_SHELF_COLS         4       /* the shelf at the top of a lift's travel */
+/* Steam vents (world/steam.h). */
+#define MAX_STEAMS                  48
+#define STEAM_PERIOD                3.6f    /* seconds from one burst to the next */
+#define STEAM_HISS_TIME             0.8f    /* the warning: a hiss and little white puffs */
+#define STEAM_BURST_TIME            0.9f    /* the jet */
+#define STEAM_JET_ROWS              3       /* a jet is this tall (tiles) and */
+#define STEAM_JET_WIDTH             14.0f   /* this wide (px) */
+#define STEAM_GAP_MIN_COLS          9
+#define STEAM_GAP_MAX_COLS          16
+#define STEAM_AIR_ROWS             4
+#define STEAM_CLOCK_PERCENT         40      /* of vents have a cuckoo clock on the wall beside them that pops out as the hiss begins */
+/* Stamping presses (world/press.h). */
+#define MAX_PRESSES                 24
+#define PRESS_WIDTH                 28.0f
+#define PRESS_PLATE_HEIGHT          12.0f
+#define PRESS_WAIT_TIME             1.5f    /* up and waiting */
+#define PRESS_WARN_TIME             0.6f    /* shuddering: the plate dips a little */
+#define PRESS_SLAM_HOLD             0.35f   /* down on the floor */
+#define PRESS_RISE_TIME             0.8f
+#define PRESS_PERIOD                (PRESS_WAIT_TIME + PRESS_WARN_TIME + PRESS_SLAM_HOLD + PRESS_RISE_TIME)
+#define PRESS_RAISED_ROWS           3       /* the plate waits this high over the floor */
+#define PRESS_STAGGER               0.7f    /* seconds between neighbours in a line of three: they slam in sequence */
+#define PRESS_LINE_SPACING_COLS     4
+#define PRESS_GAP_MIN_COLS          22
+#define PRESS_GAP_MAX_COLS          34
+/* Valve wheels and levers (world/valve.h). */
+#define MAX_VALVES                  12
+#define VALVE_SHUT_TIME             8.0f    /* a turned valve shuts the vents of its group this long */
+#define VALVE_SIZE                  14.0f
+/* Rolling toys and the chutes that drop them (world/roller.h). */
+#define MAX_ROLLERS                 24
+#define MAX_CHUTES                  16
+#define ROLLER_SPEED                46.0f
+#define ROLLER_PERIOD               4.8f    /* a chute lets one go this often while the screen is near */
+#define ROLLER_SCREEN_MARGIN_PX     48.0f
+#define CHUTE_GAP_MIN_COLS          22
+#define CHUTE_GAP_MAX_COLS          38
+#define ROLLER_KINDS                3       /* marble, ball, wheel */
+/* Tin Soldier Trundlers (npc/trundler.h). */
+#define MAX_TRUNDLERS               160     /* (the final stretch's parade is WORKSHOP_GAUNTLET_SOLDIERS of them; it was 96 before the parade) */
+#define TRUNDLER_WIDTH              12.0f
+#define TRUNDLER_HEIGHT             17.0f
+#define TRUNDLER_SPEED              22.0f
+#define TRUNDLER_ACCEL              200.0f
+#define TRUNDLER_STEP_PX            7.0f
+#define TRUNDLER_PATROL_RADIUS_PX   56.0f   /* it turns round this far from where it began */
+#define TRUNDLER_GAP_MIN_COLS       10
+#define TRUNDLER_GAP_MAX_COLS       17
+#define TRUNDLER_AIR_ROWS           2
+#define TRUNDLER_STOMP_BOUNCE       190.0f
+#define TRUNDLER_COATS              6       /* red, blue, green, gold, violet, orange: the coats the final stretch's soldiers are dressed in... */
+#define TRUNDLER_STREET_COATS       2       /* ...while the soldiers along the level keep to the first two: red and blue (rolled once, at spawn) */
+#define TRUNDLER_START_MARGIN_COLS  8
+#define TRUNDLER_END_MARGIN_COLS    4
+/* Jack-in-the-Box Jumpers (npc/jumper.h). */
+#define MAX_JUMPERS                 48
+#define JUMPER_BOX_WIDTH            16.0f
+#define JUMPER_BOX_HEIGHT           12.0f
+#define JUMPER_REACH_PX             56.0f   /* the spring's full length over the box */
+#define JUMPER_HEAD_SIZE            14.0f
+#define JUMPER_REST_TIME            1.5f
+#define JUMPER_RATTLE_TIME          0.5f
+#define JUMPER_RISE_TIME            0.28f
+#define JUMPER_HOLD_TIME            0.55f
+#define JUMPER_FALL_TIME            0.4f
+#define JUMPER_GAP_MIN_COLS         16
+#define JUMPER_GAP_MAX_COLS         26
+#define JUMPER_AIR_ROWS             5
+#define JUMPER_STOMP_BOUNCE         200.0f
+#define JUMPER_COLOURS              4
+#define JUMPER_NEAR_PX              120.0f  /* the rhythm begins when he is this near: it sleeps (and does not rattle) when far, as the snowmen do */
+/* Choo-Choo Chuggers (npc/chugger.h). */
+#define MAX_CHUGGERS                24
+#define CHUGGER_WIDTH               30.0f
+#define CHUGGER_HEIGHT              20.0f
+#define CHUGGER_ROOF_PX             9.0f    /* the weak part: the roof and the smokestack, the top of the box */
+#define CHUGGER_CATCHER_PX          9.0f    /* the cowcatcher's spikes: the front, harmful head-on */
+#define CHUGGER_RAIL_COLS           12
+#define CHUGGER_IDLE_MIN            1.4f
+#define CHUGGER_IDLE_MAX            2.6f
+#define CHUGGER_WHISTLE_TIME        0.7f
+#define CHUGGER_SPEED               115.0f
+#define CHUGGER_HITS                2
+#define CHUGGER_STUN_TIME           1.3f
+#define CHUGGER_GAP_MIN_COLS        34
+#define CHUGGER_GAP_MAX_COLS        52
+#define CHUGGER_BOUNCE              210.0f
+#define CHUGGER_SPARK_EVERY_PX      10.0f
+#define CHUGGER_AIR_ROWS            3
+/* The Clockwork Yo-Yo (items/yoyo.h). */
+#define YOYO_SIZE                   10.0f
+#define YOYO_RANGE_PX               64.0f   /* about 4 tiles out on its tether, then it snaps back */
+#define YOYO_OUT_SPEED              280.0f
+#define YOYO_BACK_SPEED             340.0f
+#define YOYO_SPIN_HOLD              0.30f   /* fire held this long after the throw: it spins round him instead */
+#define YOYO_SPIN_MAX_TIME          3.0f
+#define YOYO_SPIN_RADIUS_PX         26.0f
+#define YOYO_SPIN_SPEED             11.0f   /* rad/s */
+#define YOYO_COOLDOWN               0.30f
+#define YOYO_PICKUP_FROM_END_COLS   (WORKSHOP_EXIT_COLS + 20)
+/* Toy-chute warps (world/warp.h): a pipe he stands on and presses Down at; it drops him out of another pipe farther along (a skip), in a spray of coins. */
+#define MAX_WARPS                   8
+#define WARP_PIPE_COLS              2
+#define WARP_PIPE_ROWS              2
+#define WARP_AIR_ROWS               5       /* open air over a pipe's spot (and the tile each side of it) */
+#define WARP_SKIP_MIN_COLS          28      /* the exit pipe stands this many columns on from the entry... */
+#define WARP_SKIP_MAX_COLS          52
+#define WARP_GAP_MIN_COLS           34      /* ...and the next entry no sooner than this after an exit */
+#define WARP_FIRST_MARGIN_COLS      12      /* the first entry is this far past the start of the alley... */
+#define WARP_BEFORE_HALL_COLS       16      /* ...and no exit is closer than this to the hall */
+#define WARP_COINS                  6       /* coins that spray out of the exit pipe */
+#define WARP_GLOW_TIME              0.7f    /* seconds a pipe's mouth glows after it was used */
+#define WARP_MOUTH_SLACK_PX         3.0f    /* he must stand this far in from each end of the pipe's top to drop in */
+/* Rotating gear platforms (world/mover.h, MOVER_GEAR): a big brass gear turns on the wall and a plank hangs off its rim, circling. */
+#define MOVER_GEAR_COLS             3       /* the plank is this wide (tiles) */
+#define MOVER_GEAR_PERIOD           11.0f   /* seconds for a turn */
+#define MOVER_GEAR_RADIUS_PX        40.0f   /* the plank circles this far from the gear's middle: its top at the top of the turn is one hop under the shelf beside it */
+#define MOVER_GEAR_FLAT_COLS        14      /* a gear station needs a floor this wide (and open air over it) */
+#define MOVER_GEAR_AIR_ROWS         9
+#define MOVER_GEAR_PERCENT          60      /* of the flat runs of the loft and the boiler hall wide enough, with the loft's lifts away, that get one */
+#define MOVER_GEAR_GAP_MIN_COLS     30
+#define MOVER_GEAR_GAP_MAX_COLS     52
+#define MOVER_GEAR_TICKS_PER_TURN   8       /* the gear clicks this many times a turn */
+/* Wall gear teeth (world/cog.h): a toothed gear on the face of a wall, its teeth sweeping the foot of it. */
+#define MAX_COGS                    24
+#define COG_RADIUS_PX               14.0f
+#define COG_TEETH                   6
+#define COG_SPIN                    2.6f    /* radians a second */
+#define COG_TOOTH_SIZE              5.0f    /* px: a tooth's box */
+#define COG_STEP_MIN_ROWS           2       /* a wall at least this tall (a step up in the floor) carries one */
+#define COG_FLAT_BEFORE_COLS        3       /* with this much flat floor before it, so that nothing else is in the way */
+#define COG_PERCENT                 65      /* of the walls tall enough */
+/* Tangled tinsel hanging from the ceiling (world/tinsel.h): a curtain he gets tangled in when he jumps high; it slows him like icing does. */
+#define MAX_TINSELS                 24
+#define TINSEL_ROWS                 9       /* it hangs this many tiles from the top: only a high jump reaches it */
+#define TINSEL_COLS_MIN             3
+#define TINSEL_COLS_MAX             6
+#define TINSEL_TANGLE_TIME          1.5f    /* seconds he stays slowed (Player.sticky_timer) after touching it */
+#define TINSEL_GAP_MIN_COLS         20
+#define TINSEL_GAP_MAX_COLS         36
+/* The hidden loft (world/attic.h): over the Packing Hall's gallery, closed by a hatch until all five elves are free. */
+#define ATTIC_FLOOR_ROWS_UP         3       /* the loft's floor is the tile row this many from the top: its floor is 48 px under the roof of the level */
+#define ATTIC_COLS                  14
+#define ATTIC_OPEN_TIME             0.9f    /* the hatch takes this long to swing open */
+#define ATTIC_PRESENTS              3
+#define WORKSHOP_YOYO_ATTIC_COLS    2       /* the Clockwork Yo-Yo's gift box stands this many columns in from the loft's hatch: clear of the ladder, the stash of presents and the chute */
+#define ATTIC_EXIT_FROM_HALL_COLS   26      /* the loft's chute comes out this far past the hall */
+/* The machinery winding down at the end of the stage (presentation/wind_down.h). */
+#define WORKSHOP_WIND_DOWN_SECONDS  2.4f
 
 #endif /* BERNIE_TUNING_H */

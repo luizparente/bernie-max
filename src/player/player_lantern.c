@@ -79,7 +79,9 @@ void player_lantern_advance(Player *player, Fireball *fireball)
     }
     if (!player->lantern_released && PLAYER_PUNCH_DURATION - player->punch_timer >= PLAYER_LANTERN_RELEASE) {
         player->lantern_released = true;
-        if (fireball != NULL) {
+        if (player->lantern_is_yoyo) {
+            player->yoyo_throw = true;             /* the yo-yo leaves his fist (game_yoyo.h) */
+        } else if (fireball != NULL) {
             const FireballKind kind = !player->lantern_is_cannon ? FIREBALL_FLAME : (player->cannon_swirl ? FIREBALL_SWIRL : FIREBALL_DISC);
             (void)fireball_launch_kind(fireball, player_lantern_origin(player), (int)player->facing, kind);
         }

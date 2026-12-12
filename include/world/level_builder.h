@@ -28,6 +28,7 @@ typedef struct Builder {
     Rng rng;
     int col;            /* next column to fill */
     int elevation;      /* ground height above the base floor, in tiles */
+    WorkshopLayout layout;      /* the workshop's: where its hall has been laid (the zones read it while the floor is built) */
 } Builder;
 
 int surface_row(const Builder *b);

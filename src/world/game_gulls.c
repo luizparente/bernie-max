@@ -2,6 +2,7 @@
  * game_gulls.[ch] - The seagulls and the world (see game_gulls.h).
  */
 #include "world/game_gulls.h"
+#include "world/game_yoyo.h"
 
 #include "world/game_player.h"
 
@@ -29,6 +30,12 @@ void game_update_gulls(Game *game, Vec2 middle)
     if (fireball_flying(&game->fireball) &&
         gulls_strike(&game->gulls, fireball_rect(&game->fireball), game->fireball.dir) > 0) {
         game->fireball.events |= FIREBALL_EVENT_STRUCK;
+    }
+
+    Rect blow;
+    int blow_dir;
+    if (game_yoyo_blow(game, &blow, &blow_dir) && gulls_strike(&game->gulls, blow, blow_dir) > 0) {
+        game_yoyo_landed(game);
     }
 }
 

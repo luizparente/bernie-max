@@ -18,4 +18,7 @@ void game_update_icy_sword(Game *game)
     (void)tank_freeze(&game->tank, blade);
     (void)sealions_freeze(&game->sealions, blade);
     (void)burrowers_freeze(&game->burrowers, blade);
+    (void)trundlers_freeze(&game->workshop.trundlers, blade);
+    (void)jumpers_freeze(&game->workshop.jumpers, blade);
+    (void)chuggers_freeze(&game->workshop.chuggers, blade);
 }

@@ -97,6 +97,7 @@ typedef struct HouseWalk {
     Vec2 feet;                  /* where his feet will be there */
     Facing facing;
     bool by_door;               /* the way out being taken is a door */
+    bool by_warp;               /* ...or a toy-chute pipe in the Elf Workshop (game_warps.h): the same fade, the same stage, his feet at the pipe's other end */
     bool by_air;                /* ...or the lake's plane (game_takeoff.h): the game does not stand still while the screen goes dark, the plane flies on */
     int disarm;                 /* the side he arrives at when it is the side he left by: it waits for its key to be let go (-1: none) */
     bool armed_left;            /* the left wall leads out (not the side he came in by while its key is still held) */

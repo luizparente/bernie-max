@@ -2,6 +2,7 @@
  * game_sealions.[ch] - The sealions and the world (see game_sealions.h).
  */
 #include "world/game_sealions.h"
+#include "world/game_yoyo.h"
 
 #include <math.h>
 
@@ -40,6 +41,12 @@ void game_update_sealions(Game *game)
     if (fireball_flying(&game->fireball) &&
         sealions_strike(&game->sealions, fireball_rect(&game->fireball), game->fireball.dir) > 0) {
         game->fireball.events |= FIREBALL_EVENT_STRUCK;
+    }
+
+    Rect blow;
+    int blow_dir;
+    if (game_yoyo_blow(game, &blow, &blow_dir) && sealions_strike(&game->sealions, blow, blow_dir) > 0) {
+        game_yoyo_landed(game);
     }
 }
 

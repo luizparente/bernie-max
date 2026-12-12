@@ -10,6 +10,7 @@
 #include "core/rng.h"
 #include "render/draw_frozen.h"
 #include "render/draw_util.h"
+#include "render/tumble.h"
 
 #define COOKIE        0xb9762f
 #define COOKIE_LIGHT  0xdc9d4c
@@ -107,17 +108,7 @@ void draw_sniper_at(SDL_Renderer *renderer, const Sniper *sniper, int sx, int sy
             if (colour == NONE) {
                 continue;
             }
-            int px = sx + dx;
-            int py = sy + dy;
-            if (pose.crumble > 0.0f) {                     /* it falls to bits: pixels drop away and scatter */
-                const uint32_t grain = rng_hash((uint32_t)(dx * 73856093) ^ (uint32_t)(dy * 19349663));
-                if ((float)(grain % 100u) < pose.crumble * 92.0f || colour == OUTLINE) {
-                    continue;
-                }
-                px += (int)((grain >> 8) % 3u) - 1;
-                py = mini(py + (int)(pose.crumble * (float)((grain >> 16) % 14u)), sy - 1);
-            }
-            fill_square(renderer, (uint32_t)colour, px, py, 1);
+            fill_square(renderer, (uint32_t)colour, sx + dx, sy + dy, 1);
         }
     }
     frost_end();
@@ -175,7 +166,11 @@ void draw_snipers(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *
         const Sniper *sniper = &field->items[i];
         const int sx = origin_x + to_pixel(sniper->feet.x);
         if (sniper->active && sx > -SNIPER_REACH_X - 2 && sx < view_w + SNIPER_REACH_X + 2) {
+            if (sniper->state == SNIPER_FLUNG) {                   /* thrown away: spinning end over end about its middle, like a penguin */
+                tumble_begin(sx, to_pixel(sniper->fly.pos.y + SNIPER_HEIGHT / 2.0f), tumble_quarters(sniper->timer, sniper->fly.vel.x));
+            }
             draw_sniper_at(renderer, sniper, sx, to_pixel(sniper->feet.y));
+            tumble_end();
         }
     }
     for (int i = 0; i < MAX_ICING_BLOBS; i++) {

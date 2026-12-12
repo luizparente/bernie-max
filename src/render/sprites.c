@@ -8,6 +8,7 @@
 #include "render/sprite_icy_sword.h"
 #include "render/sprite_cave_tiles.h"
 #include "render/sprite_village_tiles.h"
+#include "render/sprite_workshop_tiles.h"
 #include "render/sprite_lake_tiles.h"
 #include "render/sprite_coin.h"
 #include "render/sprite_goal.h"
@@ -38,6 +39,7 @@ static void define_sprites(void)
     cave_tiles_sprites_define(g_defs);
     lake_tiles_sprites_define(g_defs);
     village_tiles_sprites_define(g_defs);
+    workshop_tiles_sprites_define(g_defs);
     present_sprites_define(g_defs);
     ladder_sprites_define(g_defs);
     coin_sprites_define(g_defs);
@@ -285,6 +287,7 @@ bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
         !backdrop_cave_create(&sheet->cave_backdrop, renderer, view_w) ||
         !backdrop_lake_create(&sheet->lake_backdrop, renderer, view_w) ||
         !backdrop_village_create(&sheet->village_backdrop, renderer, view_w) ||
+        !backdrop_workshop_create(&sheet->workshop_backdrop, renderer, view_w) ||
         !backdrop_sky_create(&sheet->sky_backdrop, renderer, view_w)) {
         sprites_destroy(sheet);
         return false;
@@ -310,6 +313,7 @@ void sprites_destroy(SpriteSheet *sheet)
     backdrop_cave_destroy(&sheet->cave_backdrop);
     backdrop_lake_destroy(&sheet->lake_backdrop);
     backdrop_village_destroy(&sheet->village_backdrop);
+    backdrop_workshop_destroy(&sheet->workshop_backdrop);
     backdrop_sky_destroy(&sheet->sky_backdrop);
     lighting_destroy(&sheet->lighting);
     memset(sheet, 0, sizeof *sheet);

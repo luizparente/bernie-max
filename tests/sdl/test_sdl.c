@@ -210,6 +210,26 @@ static void test_a_stage_is_played_alone_to_test_it(void)
     CHECK(play(village_run, COUNT(village_run), 1500, 2, village) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
+    /* The Elf Workshop: the toy factory, its belts, backdrop, tiles and music, played for a while */
+    const char *const workshop[] = { "--stage", "elf-workshop" };
+    const Step workshop_run[] = {
+        { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 100, STEP_TAP, SDL_SCANCODE_Z },
+        { 200, STEP_TAP, SDL_SCANCODE_X },
+        { 400, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 600, STEP_QUIT, 0 },
+    };
+    CHECK(play(workshop_run, COUNT(workshop_run), 1500, 2, workshop) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
+    /* ...and its last belt carries him out: the machinery winds down, the stage is cleared (nothing is built after it: the run ends) */
+    const Step workshop_exit[] = {
+        { 30, STEP_TELEPORT, 0 },
+        { 1200, STEP_QUIT, 0 },
+    };
+    CHECK(play(workshop_exit, COUNT(workshop_exit), 2500, 2, workshop) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
     /* a stage that cannot be built: a failure */
     fault_reset();
     fault_arm_always(FAULT_GAME_INIT_STAGE, 0);
@@ -218,7 +238,7 @@ static void test_a_stage_is_played_alone_to_test_it(void)
 
     /* no such stage, one not built yet, no stage at all */
     CHECK(play_for(10, 2, (const char *const[]){ "--stage", "the-garage" }) == EXIT_FAILURE);
-    CHECK(play_for(10, 2, (const char *const[]){ "--stage", "elf-workshop" }) == EXIT_FAILURE);
+    CHECK(play_for(10, 2, (const char *const[]){ "--stage", "blizzard-pass" }) == EXIT_FAILURE);
     CHECK(play_for(10, 1, (const char *const[]){ "--stage" }) == EXIT_FAILURE);
     CHECK(play_for(10, 2, (const char *const[]){ "--room", "kitchen" }) == EXIT_FAILURE);    /* (the rooms are no longer started alone) */
     silence_audio(0);
@@ -882,6 +902,8 @@ int main(void)
     RUN(test_draw_states);
     RUN(test_the_creatures_drawn_from_shapes);
     RUN(test_the_village_drawn);
+    RUN(test_the_workshop_drawn);
+    RUN(test_the_tumble_drawn);
     RUN(test_bernie_as_the_icon);
     RUN(test_the_icons_head_is_scaled_in_whole_pixels);
     RUN(test_the_art_that_is_wrong);

@@ -16,6 +16,7 @@ Carry carry_of(const Game *game)
     carry.has_boomerang = player->has_boomerang;
     carry.has_lantern = player->has_lantern;
     carry.lantern_is_cannon = player->has_lantern && player->lantern_is_cannon;
+    carry.lantern_is_yoyo = player->has_lantern && player->lantern_is_yoyo;
     if (player_has_sword(player)) {
         carry.sword_hits = player->sword_hits;
     } else if (player->snow_active && player->cane_throw && player->cane_grabbed &&
@@ -38,7 +39,8 @@ void carry_apply(Game *game, const Carry *carry)
     } else if (carry->has_lantern) {
         game->player.has_lantern = true;
         game->player.lantern_is_cannon = carry->lantern_is_cannon;
-        if (game->lantern_item.cannon == carry->lantern_is_cannon) {
+        game->player.lantern_is_yoyo = carry->lantern_is_yoyo;
+        if (game->lantern_item.cannon == carry->lantern_is_cannon && game->lantern_item.yoyo == carry->lantern_is_yoyo) {
             game->lantern_item.active = false;         /* his one: its base stays, for a fall (the other kind lies on: he can swap) */
         }
     } else {

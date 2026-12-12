@@ -6,6 +6,9 @@
 #include "core/config.h"
 #include "world/carry.h"
 #include "world/game_coins.h"
+#include "world/game_movers.h"
+#include "world/game_workshop.h"
+#include "world/game_yoyo.h"
 #include "world/game_fall.h"
 #include "world/game_bats.h"
 #include "world/game_grunts.h"
@@ -110,7 +113,8 @@ static bool load_generated_level(Game *game)
     game->goal_col = level.goal_col;
     game->goal_row = level.goal_row;
     game->village = level.village;
-    game->has_goal = level.theme != LEVEL_THEME_VILLAGE;       /* (the village has no pole: its boss ends it) */
+    game->workshop = level.workshop;
+    game->has_goal = level.theme != LEVEL_THEME_VILLAGE;       /* (the village has no pole: its boss ends it; every other stage ends at one, the workshop's standing on its last belt) */
     return true;
 }
 
@@ -257,8 +261,8 @@ void game_update(Game *game, const Input *input)
     const Input finish = game_clear_input(game);
     const Input *pressed = cleared ? &finish : input;
     game_show_screen_to_penguins(game);
-    /* No snow in the house or in the cave: nothing to scoop, no snowball to throw. */
-    game->player.snowless = game->indoors || game->params.theme == LEVEL_THEME_CAVE;
+    /* No snow in the house, the cave or the toy factory: nothing to scoop, no snowball to throw. */
+    game->player.snowless = game->indoors || game->params.theme == LEVEL_THEME_CAVE || game->params.theme == LEVEL_THEME_WORKSHOP;
     const float fall_before = game->player.body.vel.y;      /* a landing zeroes it: the springs need to know he was falling */
     if (!down) {
         player_update(&game->player, pressed, &game->map, &game->canes,
@@ -267,6 +271,8 @@ void game_update(Game *game, const Input *input)
         player_update_boomerang(&game->player, &game->map, &game->penguins,
                                 &game->debris);
         game_note_safe_ground(game);
+        game_update_movers(game);            /* the workshop's moving platforms take him (the map does not know them): after the safe ground is noted, so one is never where he respawns */
+        game_update_yoyo(game, pressed);
     }
     const Body *body = &game->player.body;
     /* While he is down the others look at the place where he will land. */
@@ -276,6 +282,7 @@ void game_update(Game *game, const Input *input)
                              : (Vec2){ feet.x, body->pos.y + body->size.y / 2.0f };
     game_update_fireball(game);
     game_strike_penguins_with_fireball(game);
+    game_strike_penguins_with_yoyo(game);
     game_update_thin_ice(game);                 /* before the sealions: one that bursts through breaks its patch after the clocks ran */
     game_update_bats(game, middle, body->size);
     game_update_burrowers(game, feet);
@@ -285,6 +292,7 @@ void game_update(Game *game, const Input *input)
     game_update_crushers(game);
     game_update_tank(game);
     game_update_villagers(game);
+    game_update_workshop(game);                 /* the Elf Workshop: belts, machines, rolling toys, tin soldiers, jack-in-the-boxes, chuggers (nothing elsewhere) */
     if (!down) {
         game_update_springs(game, fall_before);
     }
@@ -300,6 +308,7 @@ void game_update(Game *game, const Input *input)
     (void)projectile_clash(&game->projectiles, &game->foe_balls, &game->debris);
     if (!down) {
         game_burst_snowballs_with_boomerang(game);
+        game_burst_snowballs_with_yoyo(game);
     }
     if (!down && !cleared) {
         game_hit_player_with_snowballs(game);
@@ -318,6 +327,7 @@ void game_update(Game *game, const Input *input)
         game_shove_player_from_sealions(game);
         game_shove_player_from_burrowers(game);
         game_shove_player_from_lava_spits(game);
+        game_shove_player_from_workshop(game);
     }
     debris_pool_update(&game->debris);
     game_drop_coins_from_presents(game);

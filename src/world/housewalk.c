@@ -1,5 +1,7 @@
 #include "world/housewalk.h"
 
+#include "world/game_warps.h"
+
 #include <math.h>
 #include <stddef.h>
 #include <string.h>
@@ -74,6 +76,7 @@ typedef struct Way {
     Facing facing;
     bool by_door;           /* it is a door he takes */
     bool by_air;            /* it is the lake's plane */
+    bool by_warp;           /* it is a toy-chute pipe: he stays in the stage */
     int disarm;             /* the side to hold back on arrival (-1: none) */
 } Way;
 
@@ -82,6 +85,7 @@ static void leave(HouseWalk *walk, const Way *way)
 {
     walk->by_door = way->by_door;
     walk->by_air = way->by_air;
+    walk->by_warp = way->by_warp;
     walk->disarm = way->disarm;
     walk->phase = HOUSEWALK_PHASE_OUT;
     walk->timer = 0.0f;
@@ -226,6 +230,10 @@ static const HouseDoor *door_to_stage_of(const Game *game)
 /* In a stage he came out to: its far left leads back to the house, in front of the door he went out by, looking into the room. */
 static void walk_in_a_stage(HouseWalk *walk, const Game *game, const Input *input)
 {
+    if (game->warp_requested) {
+        leave(walk, &(Way){ .by_warp = true, .disarm = -1 });
+        return;
+    }
     const Stage *flown_to = flight_from(game);
     if (flown_to != NULL && game_takeoff_ready(game)) {
         leave(walk, &(Way){ .stage = flown_to, .by_air = true, .disarm = -1 });
@@ -285,7 +293,8 @@ bool housewalk_update(HouseWalk *walk, Game *game, const Input *input)
         walk->timer += TICK_DT;
         if (walk->timer >= HOUSEWALK_FADE_SECONDS) {
             /* If the room cannot be built he stays where he is: back to playing. */
-            swapped = walk->to_stage != NULL
+            swapped = walk->by_warp ? game_warp_arrive(game)
+                      : walk->to_stage != NULL
                           ? game_enter_stage(game, walk->to_stage, rng_hash(walk->seed + (uint32_t)game->room_entries * 0x9e3779b9u))
                           : game_enter_room(game, walk->to, walk->feet, walk->facing);
             walk->phase = swapped ? HOUSEWALK_PHASE_IN : HOUSEWALK_PHASE_WALK;

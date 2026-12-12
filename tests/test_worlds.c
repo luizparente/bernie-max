@@ -324,12 +324,12 @@ static void test_asking_about_nodes_that_are_not_there_is_safe(void)
 static void test_the_stage_after_a_cleared_one_is_the_next_built_stage(void)
 {
     const StageList list = stage_list();
-    const char *const order[] = { "frozen-forest", "ember-caverns", "glimmer-lake", "aurora-ridge", "gingerbread-village" };
+    const char *const order[] = { "frozen-forest", "ember-caverns", "glimmer-lake", "aurora-ridge", "gingerbread-village", "elf-workshop" };
     for (int i = 0; i + 1 < (int)(sizeof order / sizeof order[0]); i++) {
         const Stage *next = stage_next(&list, stage_at(&list, stage_find(&list, order[i])));
         CHECK(next != NULL && strcmp(next->key, order[i + 1]) == 0 && !next->coming_soon);
     }
-    CHECK(stage_next(&list, stage_at(&list, stage_find(&list, "gingerbread-village"))) == NULL);   /* the one after it is not built */
+    CHECK(stage_next(&list, stage_at(&list, stage_find(&list, "elf-workshop"))) == NULL);   /* the one after it is not built */
     CHECK(stage_next(&list, stage_at(&list, list.count - 1)) == NULL);                              /* the last row has no next */
     CHECK(stage_next(&list, NULL) == NULL);
     const Stage stranger = { .key = "no-such-stage", .name = "X" };

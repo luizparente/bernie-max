@@ -104,6 +104,8 @@ typedef struct Player {
     bool lantern_cast;             /* the punch that is under way is a cast: Shift, not a blow (nothing is struck by the fist) */
     bool lantern_released;         /* ...and the fireball has already left his fist */
     bool lantern_is_cannon;        /* the thing in his hand (has_lantern) is the Peppermint Pop Cannon: a tap fires a disc, a held and released fire a swirl */
+    bool lantern_is_yoyo;          /* ...or it is the Clockwork Yo-Yo (the Elf Workshop's): a cast throws it (yoyo.h) instead of a fireball */
+    bool yoyo_throw;               /* the arm has come forward on a yo-yo cast: the game throws it (game_yoyo.h) and clears this */
     bool cannon_charging;          /* the cannon: fire is held and charging... */
     float cannon_charge;           /* ...seconds so far (CANNON_CHARGE_TIME is a full charge) */
     bool cannon_swirl;             /* the cast that is under way fires the charged swirl (else the disc) */

@@ -12,6 +12,7 @@
 #include "world/level_sky.h"
 #include "world/level_terraces.h"
 #include "world/level_village.h"
+#include "world/level_workshop.h"
 
 #define GOAL_FROM_END_COLS  6       /* the pole stands this far from the end */
 
@@ -46,6 +47,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
         if (p.theme == LEVEL_THEME_VILLAGE && village_falls_due(&b, &level->village)) {
             village_emit_falls(&b, &level->village);            /* Syrup Falls: back down to the base, where the syrup lies */
         }
+        if (p.theme == LEVEL_THEME_WORKSHOP && workshop_hall_due(&b, &b.layout, limit)) {
+            workshop_emit_hall(&b, &b.layout);                  /* the Paint and Packing Hall: a flat floor at the base, once, then a landing */
+            emit_flat(&b, p.flat_min_cols, false);
+        }
         const Hazard h = plan_hazard(&b);
         if (h.kind == HAZARD_NONE ||
             b.col + h.cols + p.flat_min_cols > limit) {
@@ -57,6 +62,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     }
     if (p.theme == LEVEL_THEME_VILLAGE) {
         village_emit_foundry(&b, &level->village);              /* the gate and the arena: the floor drops to the base and runs flat to the end */
+    }
+    if (p.theme == LEVEL_THEME_WORKSHOP) {
+        workshop_emit_exit(&b, &b.layout);                      /* the final belt: the floor drops to the base and runs flat to the end */
+        level->workshop.layout = b.layout;
     }
     emit_flat(&b, p.length_cols - b.col, false);
 
@@ -75,6 +84,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     }
     if (p.theme == LEVEL_THEME_VILLAGE) {
         carve_village(level, &p, seed);     /* sugar and icing: no pines, no canes, no snowmen; its own creatures */
+        return true;
+    }
+    if (p.theme == LEVEL_THEME_WORKSHOP) {
+        carve_workshop(level, &p, seed);    /* belts, machines and tin soldiers: no pines, no canes, no snowmen */
         return true;
     }
     carve_terraces(level, &p, seed);

@@ -5,9 +5,9 @@
  * (GRUNT_PATROL_RADIUS_PX) and turns round at a ledge or a wall: it never walks off an edge. Touching it as it walks shoves him like a
  * penguin (game_grunts.h). A somersault that lands on it (player_stomp_rect) FLATTENS it and gives him a small bounce
  * (GRUNT_STOMP_BOUNCE); the fist, the boomerang, the fireball and every other blow FLING it off, jelly and all. The Icy Sword freezes it where
- * it stands for FREEZE_SECONDS (freeze.h): then it shoves no one. A flat or flung grunt is gone for good.
+ * it stands for FREEZE_SECONDS (freeze.h): then it shoves no one. A stomped grunt is flung off at the same instant (nothing waits before the throw); every flung grunt flies the penguin's arc (fling.h) and is gone for good only once it is out of the screen.
  *
- * `grunt_pose` says how it looks now (the squash and stretch of the wobble, how flat, the ice): the painter and the effects both draw from that
+ * `grunt_pose` says how it looks now (the squash and stretch of the wobble, the ice): the painter and the effects both draw from that
  * one answer. No SDL.
  */
 #ifndef BERNIE_GRUNT_H
@@ -18,13 +18,13 @@
 
 #include "core/geometry.h"
 #include "core/tuning.h"
+#include "npc/fling.h"
 #include "world/physics.h"
 #include "world/tilemap.h"
 
 typedef enum GruntState {
     GRUNT_WALKING,      /* the amble: harmful to touch */
-    GRUNT_SQUASHED,     /* stomped flat: lies a moment, harmless, then gone */
-    GRUNT_FLUNG         /* knocked away: flies off through everything */
+    GRUNT_FLUNG         /* struck or stomped: thrown at once, through everything and out of the screen  */
 } GruntState;
 
 /* What happened in the last tick (bits of Grunt.events), for the effects and the sounds. */
@@ -51,12 +51,12 @@ typedef struct Grunt {
 } Grunt;
 
 typedef struct GruntField {
+    FlingScreen screen;     /* what is on screen, so that a flung grunt is not gone until it is out of it (set every tick) */
     Grunt items[MAX_GRUNTS];
 } GruntField;
 
 typedef struct GruntPose {
     float stretch;          /* -1 squashed wide and low .. +1 stretched tall and thin: the wobble of the walk */
-    float flat;             /* 0 upright .. 1 flattened */
     float frozen;           /* 0 not frozen .. 1 just frozen */
 } GruntPose;
 

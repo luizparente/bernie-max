@@ -33,6 +33,21 @@
 #include "sound/sfx_snowmen.h"
 #include "sound/sfx_stage_clear.h"
 #include "sound/sfx_witch.h"
+#include "sound/sfx_belts.h"
+#include "sound/sfx_steam.h"
+#include "sound/sfx_presses.h"
+#include "sound/sfx_valves.h"
+#include "sound/sfx_warps.h"
+#include "sound/sfx_cogs.h"
+#include "sound/sfx_tinsel.h"
+#include "sound/sfx_attic.h"
+#include "sound/sfx_movers.h"
+#include "sound/sfx_rollers.h"
+#include "sound/sfx_trundlers.h"
+#include "sound/sfx_jumpers.h"
+#include "sound/sfx_chuggers.h"
+#include "sound/sfx_yoyo.h"
+#include "sound/sfx_workshop.h"
 
 /* Sounds panned hard to a side still keep a little of the other speaker. */
 #define SFX_PAN_WIDTH 0.7f
@@ -120,6 +135,21 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_birds(sfx, game);
     sfx_observe_sealions(sfx, game);
     sfx_observe_room_shift(sfx, game);
+    sfx_observe_belts(sfx, game);
+    sfx_observe_steam(sfx, game);
+    sfx_observe_presses(sfx, game);
+    sfx_observe_valves(sfx, game);
+    sfx_observe_warps(sfx, game);
+    sfx_observe_cogs(sfx, game);
+    sfx_observe_tinsel(sfx, game);
+    sfx_observe_attic(sfx, game);
+    sfx_observe_movers(sfx, game);
+    sfx_observe_rollers(sfx, game);
+    sfx_observe_trundlers(sfx, game);
+    sfx_observe_jumpers(sfx, game);
+    sfx_observe_chuggers(sfx, game);
+    sfx_observe_yoyo(sfx, game);
+    sfx_observe_workshop(sfx, game);
     sfx_observe_plane(sfx, game);
     sfx_observe_witch(sfx, game);
 }

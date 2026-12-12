@@ -20,7 +20,7 @@ void fx_observe_snipers(Fx *fx, const Game *game)
             const Vec2 muzzle = { sniper->feet.x + (float)sniper->facing * 10.0f, sniper->feet.y - 15.0f };
             fx_emit_burst(fx, PARTICLE_PUFF, sugar, 3, muzzle, 3, 30.0f, 0.3f);
         }
-        if (sniper->events & SNIPER_EVENT_CRUMBLED) {
+        if (sniper->events & SNIPER_EVENT_STRUCK) {
             fx_emit_burst(fx, PARTICLE_FLECK, crumbs, 3, middle, 14, 90.0f, 0.8f);
             fx_emit_burst(fx, PARTICLE_PUFF, sugar, 3, middle, 3, 30.0f, 0.5f);
         }

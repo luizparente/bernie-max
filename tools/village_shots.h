@@ -124,7 +124,7 @@ static bool shoot_village(const char *dir)
     struct { GruntState state; float walk; float timer; float frozen; } k_g[] = {
         { GRUNT_WALKING, 0.0f, 0.0f, 0.0f }, { GRUNT_WALKING, 4.5f, 0.0f, 0.0f }, { GRUNT_WALKING, 9.0f, 0.0f, 0.0f },
         { GRUNT_WALKING, 13.5f, 0.0f, 0.0f }, { GRUNT_WALKING, 2.0f, 0.0f, 0.0f },
-        { GRUNT_SQUASHED, 0.0f, 0.02f, 0.0f }, { GRUNT_SQUASHED, 0.0f, 0.2f, 0.0f },
+        { GRUNT_FLUNG, 0.0f, 0.02f, 0.0f }, { GRUNT_FLUNG, 0.0f, 0.2f, 0.0f },
         { GRUNT_FLUNG, 0.0f, 0.2f, 0.0f }, { GRUNT_WALKING, 0.0f, 0.0f, FREEZE_SECONDS } };
     const int gn = (int)(sizeof k_g / sizeof k_g[0]);
     for (int i = 0; i < gn; i++) {
@@ -138,14 +138,14 @@ static bool shoot_village(const char *dir)
     }
     (void)penguins_add(&scene.game.penguins, (Vec2){ scene.game.camera.x + 40.0f + (float)gn * 34.0f, floor_y }, 1, FACING_LEFT);
     ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "147_village_grunts");
-    /* The Icing Snipers: watching, left and right, at the instant of a shot, recovering, crumbling (two stages), frozen; a blob in the air and a patch. */
+    /* The Icing Snipers: watching, left and right, at the instant of a shot, recovering, flung (two stages), frozen; a blob in the air and a patch. */
     grunts_clear(&scene.game.grunts);
     penguins_clear(&scene.game.penguins);
     snipers_clear(&scene.game.snipers);
     struct { Facing facing; float recoil; SniperState state; float timer; float frozen; } k_s[] = {
         { FACING_RIGHT, SNIPER_RECOIL_TIME, SNIPER_WATCHING, 0.0f, 0.0f }, { FACING_LEFT, SNIPER_RECOIL_TIME, SNIPER_WATCHING, 0.0f, 0.0f },
         { FACING_RIGHT, 0.0f, SNIPER_WATCHING, 0.0f, 0.0f }, { FACING_RIGHT, 0.12f, SNIPER_WATCHING, 0.0f, 0.0f },
-        { FACING_RIGHT, SNIPER_RECOIL_TIME, SNIPER_CRUMBLING, 0.15f, 0.0f }, { FACING_RIGHT, SNIPER_RECOIL_TIME, SNIPER_CRUMBLING, 0.4f, 0.0f },
+        { FACING_RIGHT, SNIPER_RECOIL_TIME, SNIPER_FLUNG, 0.15f, 0.0f }, { FACING_RIGHT, SNIPER_RECOIL_TIME, SNIPER_FLUNG, 0.4f, 0.0f },
         { FACING_LEFT, SNIPER_RECOIL_TIME, SNIPER_WATCHING, 0.0f, FREEZE_SECONDS } };
     const int sn = (int)(sizeof k_s / sizeof k_s[0]);
     for (int i = 0; i < sn; i++) {

@@ -5,6 +5,7 @@
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=cave   (the Ember Caverns: roof of rock ':')
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=lake   (Glimmer Lake: ice '~', thin ice 'o', crystal rocks 'B')
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=village   (Gingerbread Village: waffle ledges '=', iron ':')
+ *   make dump SEED=7 DIFFICULTY=0.5 THEME=workshop  (the Elf Workshop: conveyor belts '>')
  *
  * Legend: '.' empty  '#' ground  'B' brick  'X' present  'P' start  'F' goal.
  * The level is cut into chunks of --width columns so it fits a terminal.
@@ -38,6 +39,8 @@ static char glyph(TileType type)
         return 'o';
     case TILE_SHELF:
         return '=';
+    case TILE_BELT:
+        return '>';
     default:
         return '.';
     }
@@ -74,7 +77,8 @@ int main(int argc, char **argv)
     const bool cave = argc > 4 && strcmp(argv[4], "cave") == 0;
     const bool lake = argc > 4 && strcmp(argv[4], "lake") == 0;
     const bool village = argc > 4 && strcmp(argv[4], "village") == 0;
-    const LevelParams params = level_params_for_theme(village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
+    const bool workshop = argc > 4 && strcmp(argv[4], "workshop") == 0;
+    const LevelParams params = level_params_for_theme(workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
                                                       difficulty);
     Level level;
     if (width <= 0 || !level_generate(&level, &params, (uint32_t)seed)) {
@@ -88,6 +92,13 @@ int main(int argc, char **argv)
         const int last = first + width < level.map.cols ? first + width
                                                         : level.map.cols;
         print_chunk(&level, first, last);
+    }
+    if (workshop) {
+        const Workshop *w = &level.workshop;
+        printf("workshop: hall %d-%d, boiler %d, exit %d | belts %d movers %d steams %d presses %d valves %d chutes %d | trundlers %d jumpers %d chuggers %d | elves %d yoyo %d\n",
+               w->layout.hall_first, w->layout.hall_last, w->layout.boiler_first, w->layout.exit_first, belts_count(&w->belts), movers_count(&w->movers),
+               steams_count(&w->steams), presses_count(&w->presses), valves_count(&w->valves), rollers_chutes(&w->rollers), trundlers_count(&w->trundlers),
+               jumpers_count(&w->jumpers), chuggers_count(&w->chuggers), villagers_count(&level.villagers), level.lantern.yoyo && level.lantern.active ? 1 : 0);
     }
     level_free(&level);
     return EXIT_SUCCESS;

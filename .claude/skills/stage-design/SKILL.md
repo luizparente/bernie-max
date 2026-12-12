@@ -19,7 +19,7 @@ redrawn, sprites cut off, ground read wrongly, stones unreachable, items not gen
 | **Every item** he holds is put back on the nearest free floor to where he fell or died (2026-12-10) | cane, boomerang, Fire Lantern, Icy Sword, any future item; add it to `Carry` and `game_fall.c` |
 | Net new music, net new sounds per enemy verb, net new sounds for the item (2026-12-09) | every stage |
 | No snow thrown in the house or the cave: `Player.snowless` (2026-12-09) | every indoor or non-snow place |
-| Every striker handles every creature: fist, boomerang, fireball, sword, airborne somersault (2026-12-09) | every creature, every weapon |
+| Every striker handles every creature: fist, boomerang, fireball, sword, Yo-Yo, airborne somersault (2026-12-09; the Yo-Yo joined 2026-12-11: `game_yoyo_blow` + `game_yoyo_landed` in every `game_<creature>` rule) | every creature, every weapon |
 | A struck creature stays gone until its own comeback rule; none placed on another (2026-12-09) | every placer |
 | A fixed random roll at spawn (colour, size, wake delay) is rolled in the `*_add` function (2026-12-07) | every creature |
 | 100% the forest's art style (painters, outline, tones, eye language); only palette, weather and content change (2026-12-10) | every backdrop, tile, creature, effect |
@@ -130,6 +130,19 @@ A stage is judged on whether it plays and looks like a different place.
 - **A rock track needs the kit, not a copy**: the guitar went into `music_kit` (`kit_guitar_tone`, with its DC blocker) and the drum DC offset into `mix_remove_dc`; both tested in `test_music_kit.c`.
 - **Moving a painter between files is a pure move**: the forest's aurora went to `backdrop_aurora.c` with a byte-identical `make shots` before/after; the sky then calls it with a lower alpha.
 - **Order changes touch the map**: inserting a stage moves the later ones (`stage.c` rows, `worlds.c` comments, `map_scenery.c` props); grep the keys in `tests/` too.
+
+## 2d. What the Elf Workshop (stage 6, 2026-12-11) added
+
+- **Machines are fields with a clock and `events`** like thin ice: `belt`, `mover`, `steam`, `press`, `valve`, `roller`, each a `world/` pair, each stepped by its own `game_<rule>.c`, each with an `fx_`/`sfx_` observer reading its per-tick `events`.
+- **Never name a type after an SDL one** (`Platform` clashes): moving platforms are `Mover`.
+- **A brief's "must" items come back**: the Elf Workshop first shipped without chute warps, lives, gear platforms, the tinsel ceiling and the hidden route, and the user answered "you must build these concepts from the brief" (2026-12-12). Build every named construct, or ask once (the lives question) and record the answer; never ship a stage with named constructs "not built" without the user having said so. Things placed last (warps) take the free spots with a callback so the earlier densities do not move (measure before/after).
+- **A brief's warp = the one fade**: an in-stage teleport is a `Way.by_warp` of the house walk, never a new transition.
+- **A stage with no boss ends at the standard pole** (the user, 2026-12-12: the workshop first ended at a belt and the pole was "nowhere to be seen"): `has_goal` is false only where a boss replaces it (the village). The ending (windows, runner, wind-down) is part of the stage but never replaces the pole.
+- **A struck creature never vanishes where it can be seen** (2026-12-12, "enemies disappear suddenly once hit... all of them"): a class rule. It is thrown **at the instant of the blow** (no lying down first: that was rejected too) on the penguin's arc (`npc/fling.[ch]`) and switched off only once off screen; new creatures use `fling_launch`/`fling_step` and a test like `tests/test_fling.c`'s.
+- **Every way onto and off something is walked by a bot** (2026-12-12): the workshop's gallery ladders could be climbed but not left (one-way shelf vs `tilemap_is_solid`), and a lift's shelf dropped him through (a mover is never exactly level with it). New climbs, lifts and ledges get a real-physics test that climbs or walks off at several heights.
+- **A weapon in the Fire Lantern slot** (cannon, Yo-Yo) means: a flag on the pickup and the player, a `Carry` field, a respawn path in `game_fall.c`, a branch in the pickup sound, and a hit hook in *every* creature rule.
+- **A stage following another is one `stage.c` row**: `stage_next` chains it; add a test in `test_worlds.c` (the previous stage's next is this one) and a `--stage` run in `tests/sdl/test_sdl.c`.
+- **Brief-vs-project conflicts** (the art pack's light from the upper left) are reported, the project rule wins.
 
 ## 3. Fairness and playability checks (do them, then report the numbers)
 

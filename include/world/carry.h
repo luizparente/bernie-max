@@ -33,6 +33,7 @@ typedef struct Carry {
     bool has_boomerang;     /* the golden boomerang is in his hand (at most one thing in the hand) */
     bool has_lantern;          /* ...or the Fire Lantern */
     bool lantern_is_cannon;    /* ...which is the Peppermint Pop Cannon */
+    bool lantern_is_yoyo;      /* ...or the Clockwork Yo-Yo */
 } Carry;
 
 /* What he carries now (nothing, for a NULL game). */

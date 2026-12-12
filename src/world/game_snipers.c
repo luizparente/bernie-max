@@ -2,6 +2,8 @@
  * game_snipers.[ch] - The Icing Snipers and the world (see game_snipers.h).
  */
 #include "world/game_snipers.h"
+#include "world/game_fling.h"
+#include "world/game_yoyo.h"
 
 #include "world/game_player.h"
 
@@ -10,6 +12,7 @@ void game_update_snipers(Game *game)
     const Body *body = &game->player.body;
     const Vec2 feet = { game_player_center_x(game), body->pos.y + body->size.y };
     const Rect box = body_rect(body);
+    game->snipers.screen = game_fling_screen(game);
     if (snipers_update(&game->snipers, &game->map, feet, box) > 0 || snipers_patch_touching(&game->snipers, box)) {
         game->player.sticky_timer = STICKY_SECONDS;
     }
@@ -30,6 +33,12 @@ void game_update_snipers(Game *game)
     }
     if (fireball_flying(&game->fireball) && snipers_strike(&game->snipers, fireball_rect(&game->fireball)) > 0) {
         game->fireball.events |= FIREBALL_EVENT_STRUCK;
+    }
+
+    Rect blow;
+    int blow_dir;
+    if (game_yoyo_blow(game, &blow, &blow_dir) && snipers_strike(&game->snipers, blow) > 0) {
+        game_yoyo_landed(game);
     }
 }
 

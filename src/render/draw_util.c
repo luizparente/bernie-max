@@ -8,6 +8,7 @@
 #include "core/config.h"
 #include "render/frost.h"
 #include "render/paint.h"
+#include "render/tumble.h"
 
 int to_pixel(float value)
 {
@@ -49,7 +50,7 @@ void lift_end(SDL_Renderer *renderer, int dy)
 static void put_pixel(SDL_Renderer *renderer, int x, int y, uint32_t rgb)
 {
     SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb), 255);
-    const SDL_Rect dot = { x, y, 1, 1 };
+    const SDL_Rect dot = tumble_rect((SDL_Rect){ x, y, 1, 1 });
     SDL_RenderFillRect(renderer, &dot);
 }
 
@@ -57,7 +58,7 @@ void fill_row(SDL_Renderer *renderer, int x, int y, int w, uint32_t rgb)
 {
     SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb),
                            (Uint8)rgb_b(rgb), 255);
-    const SDL_Rect run = { x, y, w, 1 };
+    const SDL_Rect run = tumble_rect((SDL_Rect){ x, y, w, 1 });
     SDL_RenderFillRect(renderer, &run);
 }
 
@@ -74,7 +75,7 @@ void fill_square(SDL_Renderer *renderer, uint32_t colour, int x, int y,
     }
     SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(colour), (Uint8)rgb_g(colour),
                            (Uint8)rgb_b(colour), 255);
-    const SDL_Rect box = { x, y, size, size };
+    const SDL_Rect box = tumble_rect((SDL_Rect){ x, y, size, size });
     SDL_RenderFillRect(renderer, &box);
 }
 

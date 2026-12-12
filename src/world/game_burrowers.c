@@ -2,6 +2,7 @@
  * game_burrowers.[ch] - The worms in the floor and the world.
  */
 #include "world/game_burrowers.h"
+#include "world/game_yoyo.h"
 
 #include "world/game_player.h"
 
@@ -19,6 +20,12 @@ void game_update_burrowers(Game *game, Vec2 feet)
     if (fireball_flying(&game->fireball) &&
         burrowers_strike(&game->burrowers, fireball_rect(&game->fireball)) > 0) {
         game->fireball.events |= FIREBALL_EVENT_STRUCK;
+    }
+
+    Rect blow;
+    int blow_dir;
+    if (game_yoyo_blow(game, &blow, &blow_dir) && burrowers_strike(&game->burrowers, blow) > 0) {
+        game_yoyo_landed(game);
     }
 }
 

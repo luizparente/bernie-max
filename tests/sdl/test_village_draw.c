@@ -96,15 +96,15 @@ static void test_no_grunt_sniper_or_crusher_in_any_state_is_cut_off(void)
                 for (int colour = 0; colour < GRUNT_COLOURS; colour++) {
                     for (int state = GRUNT_WALKING; state <= GRUNT_FLUNG; state++) {
                         Grunt grunt = { .active = true, .state = (GruntState)state, .facing = facing, .colour = colour, .walk_distance = f * 40.0f,
-                                        .timer = f * GRUNT_SQUASH_TIME, .frozen = (float)frozen * FREEZE_SECONDS };
+                                        .timer = f * 0.5f, .frozen = (float)frozen * FREEZE_SECONDS };
                         surf_clear(&s);
                         draw_grunt_at(s.renderer, &grunt, FEET_X, FEET_Y);
                         const Fit fit = measure(&s, GRUNT_REACH_X, GRUNT_REACH_X, GRUNT_REACH_UP, 3);
                         if (frozen) { EXPECT_INSIDE(fit); } else { EXPECT_WHOLE(fit); };
                     }
                 }
-                for (int state = SNIPER_WATCHING; state <= SNIPER_CRUMBLING; state++) {
-                    Sniper sniper = { .active = true, .state = (SniperState)state, .facing = facing, .recoil = f * SNIPER_RECOIL_TIME, .timer = f * SNIPER_CRUMBLE_TIME,
+                for (int state = SNIPER_WATCHING; state <= SNIPER_FLUNG; state++) {
+                    Sniper sniper = { .active = true, .state = (SniperState)state, .facing = facing, .recoil = f * SNIPER_RECOIL_TIME, .timer = f * 0.5f,
                                       .frozen = (float)frozen * FREEZE_SECONDS };
                     surf_clear(&s);
                     draw_sniper_at(s.renderer, &sniper, FEET_X, FEET_Y);

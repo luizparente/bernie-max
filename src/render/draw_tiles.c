@@ -137,6 +137,33 @@ static SpriteId village_tile_sprite(const TileMap *map, int col, int row)
     }
 }
 
+/*
+ * The workshop's version of a tile: planks under an iron strip (planks where ground lies above), toy-block crates (a lit lid where they are open above), gift
+ * boxes for the presents, an iron grating for the one-way catwalk, a brass pipe ladder. The belts are drawn by draw_belts.c.
+ */
+static SpriteId workshop_tile_sprite(const TileMap *map, int col, int row)
+{
+    const int edges = (is_open(map, col - 1, row) ? TILE_EDGE_LEFT : 0) + (is_open(map, col + 1, row) ? TILE_EDGE_RIGHT : 0);
+    switch (tilemap_get(map, col, row)) {
+    case TILE_GROUND:
+        return (is_open(map, col, row - 1) ? SPRITE_WORKSHOP_FLOOR_0 : SPRITE_WORKSHOP_DEEP_0) +
+               tile_variant(col, row, WORKSHOP_FLOOR_LOOKS) * 4 + edges;
+    case TILE_BRICK:
+        return SPRITE_WORKSHOP_BLOCK_0 + tile_variant(col, row, WORKSHOP_BLOCK_LOOKS) * 2 + (is_open(map, col, row - 1) ? 1 : 0);
+    case TILE_PRESENT:
+        return SPRITE_WORKSHOP_GIFT_0 + tile_variant(col, row, WORKSHOP_GIFT_LOOKS);
+    case TILE_SHELF: {
+        const bool before = tilemap_get(map, col - 1, row) == TILE_SHELF;
+        const bool after = tilemap_get(map, col + 1, row) == TILE_SHELF;
+        return SPRITE_WORKSHOP_GRATE_0 + (before && !after ? 2 : (after && !before ? 0 : 1));
+    }
+    case TILE_LADDER:
+        return SPRITE_WORKSHOP_PIPE_0 + (tilemap_get(map, col, row - 1) != TILE_LADDER ? 2 : row % 2);
+    default:
+        return SPRITE_COUNT;                /* a belt is drawn by draw_belts.c */
+    }
+}
+
 /* One tile in CAVE_CRACK_ONE_IN has a crack in it, glowing; each breathes a faint orange light on a beat of its own. */
 static void draw_crack(SDL_Renderer *renderer, const SpriteSheet *sheet, SpriteId id, int col, int row, int x, int y,
                        float time)
@@ -198,12 +225,13 @@ static void draw_glint(SDL_Renderer *renderer, int col, int row, int x, int y,
 
 static bool is_ladder_sprite(SpriteId id)
 {
-    return id >= SPRITE_TILE_LADDER_0 && id <= SPRITE_TILE_LADDER_TOP;
+    return (id >= SPRITE_TILE_LADDER_0 && id <= SPRITE_TILE_LADDER_TOP) ||
+           (id >= SPRITE_WORKSHOP_PIPE_0 && id < SPRITE_WORKSHOP_PIPE_0 + WORKSHOP_PIPE_PIECES);      /* the workshop's pipe ladder is as wide as the forest's */
 }
 
 static bool is_rope_sprite(SpriteId id)
 {
-    return id >= SPRITE_VILLAGE_ROPE_0 && id < SPRITE_VILLAGE_ROPE_0 + VILLAGE_ROPE_PIECES;
+    return id >= SPRITE_VILLAGE_ROPE_0 && id < SPRITE_VILLAGE_ROPE_0 + VILLAGE_ROPE_PIECES;      /* a rope is as wide as its tile: no overhang */
 }
 
 void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
@@ -213,6 +241,7 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
     const bool cave = theme == LEVEL_THEME_CAVE;
     const bool lake = theme == LEVEL_THEME_LAKE;
     const bool village = theme == LEVEL_THEME_VILLAGE;
+    const bool workshop = theme == LEVEL_THEME_WORKSHOP;
     int first = (int)floorf((float)(-origin_x) / (float)TILE_SIZE);
     int last = (int)floorf((float)(view_w - origin_x - 1) / (float)TILE_SIZE);
     first = first < 0 ? 0 : first;
@@ -220,7 +249,8 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
 
     for (int row = 0; row < map->rows; row++) {
         for (int col = first; col <= last; col++) {
-            const SpriteId id = village ? village_tile_sprite(map, col, row)
+            const SpriteId id = workshop ? workshop_tile_sprite(map, col, row)
+                              : village ? village_tile_sprite(map, col, row)
                               : (cave ? cave_tile_sprite(map, col, row)
                                       : (lake ? lake_tile_sprite(map, col, row) : tile_sprite(map, col, row)));
             if (id == SPRITE_COUNT || is_ladder_sprite(id) || is_rope_sprite(id)) {
@@ -249,8 +279,9 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
             }
             if (cave) {
                 draw_crack(renderer, sheet, id, col, row, x, y, time);
-            } else if (lake ? id >= SPRITE_LAKE_ICE_0 && id < SPRITE_LAKE_DEEP_0
-                            : id < SPRITE_TILE_EARTH_0 || id >= SPRITE_TILE_BRICK_0) {
+            } else if (!workshop &&                     /* (no snow-glints on wood and iron) */
+                       (lake ? id >= SPRITE_LAKE_ICE_0 && id < SPRITE_LAKE_DEEP_0
+                             : id < SPRITE_TILE_EARTH_0 || id >= SPRITE_TILE_BRICK_0)) {
                 draw_glint(renderer, col, row, x, y, time);
             }
         }
@@ -260,7 +291,7 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
      * stones beside them, so a neighbouring tile must not paint over them. */
     for (int row = 0; row < map->rows; row++) {
         for (int col = first - 1; col <= last + 1; col++) {
-            const SpriteId id = village ? village_tile_sprite(map, col, row) : tile_sprite(map, col, row);
+            const SpriteId id = workshop ? workshop_tile_sprite(map, col, row) : (village ? village_tile_sprite(map, col, row) : tile_sprite(map, col, row));
             if (is_ladder_sprite(id) || is_rope_sprite(id)) {
                 draw_sprite(renderer, sheet, id,
                             origin_x + col * TILE_SIZE - (is_rope_sprite(id) ? 0 : LADDER_OVERHANG),

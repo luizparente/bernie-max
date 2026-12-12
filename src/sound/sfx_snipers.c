@@ -14,7 +14,7 @@ void sfx_observe_snipers(Sfx *sfx, const Game *game)
         if (sniper->events & SNIPER_EVENT_FIRE) {
             sfx_emit(sfx, game, SOUND_SNIPER_FIRE, sniper->feet.x, SFX_SNIPER_PITCH_SPREAD);
         }
-        if (sniper->events & SNIPER_EVENT_CRUMBLED) {
+        if (sniper->events & SNIPER_EVENT_STRUCK) {
             sfx_emit(sfx, game, SOUND_SNIPER_CRUMBLE, sniper->feet.x, SFX_SNIPER_PITCH_SPREAD);
         }
     }

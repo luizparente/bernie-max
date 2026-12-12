@@ -1,6 +1,6 @@
 /*
  * draw_snipers.[ch] - Gingerbread Village's Icing Snipers: a gingerbread soldier in a red shako with white-icing piping, raisin eyes and an icing
- * bag for a gun, which kicks back at every shot; a struck one crumbles to cookie bits; a frozen one is encased in crystal (draw_frozen.h). Also the
+ * bag for a gun, which kicks back at every shot; a struck one is thrown away spinning (tumble.h); a frozen one is encased in crystal (draw_frozen.h). Also the
  * blobs of icing in the air (a glossy white glob with a trail) and the sticky patches they leave (a puddle with a rim and a few bubbles). Painted per
  * pixel from sniper_pose, with an outline round every part, in the forest's own palette of warm browns and cream.
  */

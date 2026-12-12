@@ -805,6 +805,13 @@ static BotRun bot_play_theme(uint32_t seed, float difficulty, LevelTheme theme)
     snipers_clear(&game.snipers);
     crushers_clear(&game.crushers);
     spikes_clear(&game.spikes);            /* (nor the rock candy: a spike is only ever one or two tiles wide, test_villagers jumps it) */
+    trundlers_clear(&game.workshop.trundlers);      /* (nor the workshop's soldiers, jack-in-the-boxes, locomotives, toys, jets and plates: they shove him, and he does not dodge) */
+    jumpers_clear(&game.workshop.jumpers);
+    chuggers_clear(&game.workshop.chuggers);
+    rollers_clear(&game.workshop.rollers);
+    steams_clear(&game.workshop.steams);
+    presses_clear(&game.workshop.presses);
+    cogs_clear(&game.workshop.cogs);                /* (nor the wall gears teeth that shove him; the tinsel only slows him, so it stays: the bot must still get through it) */
 
     Input input = { 0, 0, 0 };
     float best_x = 0.0f;
@@ -891,6 +898,22 @@ static void test_a_simple_bot_reaches_the_arena_of_every_village_level(void)
     }
 }
 
+/* The workshop: the same bot, with the belts running under it (they are slower than he runs), the catwalks over some of the pits and the exit belt out. */
+static void test_a_simple_bot_finishes_every_workshop_level(void)
+{
+    const float difficulties[] = { 0.0f, 0.5f, 1.0f };
+    for (size_t d = 0; d < sizeof difficulties / sizeof difficulties[0]; d++) {
+        for (int i = 1; i <= 10; i++) {
+            const BotRun run = bot_play_theme((uint32_t)i * 9001u, difficulties[d], LEVEL_THEME_WORKSHOP);
+            if (!run.completed) {
+                fprintf(stderr, "  workshop bot, seed %u, difficulty %.1f: %s after %d ticks\n",
+                        (unsigned)i * 9001u, (double)difficulties[d], run.why, run.ticks);
+            }
+            CHECK(run.completed);
+        }
+    }
+}
+
 static void test_a_simple_bot_finishes_every_level(void)
 {
     const float difficulties[] = { 0.0f, 0.5f, 1.0f };
@@ -959,6 +982,7 @@ void test_levelgen(void)
     test_scenery_stays_on_the_path_and_off_the_ladders();
     test_a_simple_bot_finishes_every_level();
     test_a_simple_bot_finishes_every_cave_level();
+    test_a_simple_bot_finishes_every_workshop_level();
     test_a_simple_bot_finishes_every_lake_level();
     test_a_simple_bot_reaches_the_arena_of_every_village_level();
     test_a_terrace_cannot_be_forced_where_there_is_no_ground_to_build_on();

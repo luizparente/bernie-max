@@ -21,6 +21,7 @@ typedef enum TileType {
     TILE_ROCK,      /* solid, cannot be destroyed, never has snow: the roof of the cave (level_cave.h) */
     TILE_ICE,       /* solid and slippery: the lake's floor (level_lake.h); never has snow on it */
     TILE_THIN_ICE,  /* ice that breaks 5 s after the first step on it (world/thin_ice.h): solid until then, then a hole */
+    TILE_BELT,      /* solid floor that carries whatever stands on it along (world/belt.h): the Elf Workshop's conveyor belts */
     TILE_TYPE_COUNT
 } TileType;
 

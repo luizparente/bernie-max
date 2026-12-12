@@ -10,6 +10,7 @@
 #include "core/rng.h"
 #include "render/draw_frozen.h"
 #include "render/draw_util.h"
+#include "render/tumble.h"
 
 #define CANE_RED       0xe0303a
 #define CANE_RED_LIGHT 0xff6b6e
@@ -155,7 +156,11 @@ void draw_crushers(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game 
         const Crusher *crusher = &game->crushers.items[i];
         const int sx = origin_x + to_pixel(crusher->body.pos.x + crusher->body.size.x / 2.0f);
         if (crusher->active && sx > -CRUSHER_REACH_X - 2 && sx < view_w + CRUSHER_REACH_X + 2) {
+            if (crusher->state == CRUSHER_FLUNG) {                   /* thrown away: spinning end over end about its middle, like a penguin */
+                tumble_begin(sx, to_pixel(crusher->body.pos.y + crusher->body.size.y / 2.0f), tumble_quarters(crusher->timer, crusher->body.vel.x));
+            }
             draw_crusher_at(renderer, crusher, sx, to_pixel(crusher->body.pos.y + crusher->body.size.y));
+            tumble_end();
         }
     }
     for (int i = 0; i < MAX_SHOCKWAVES; i++) {

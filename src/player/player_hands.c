@@ -81,10 +81,13 @@ static bool put_down(Player *player, ItemKind kind, Spot spot, int avoid,
             return false;
         }
         fire_lantern_pickup_set(lantern, spot.base);
-        lantern->cannon = player->lantern_is_cannon;       /* which of the two lies there now */
+        lantern->cannon = player->lantern_is_cannon;       /* which of the three lies there now */
+        lantern->yoyo = player->lantern_is_yoyo;
         player->has_lantern = false;
         player->lantern_cast = false;
         player->lantern_is_cannon = false;
+        player->lantern_is_yoyo = false;
+        player->yoyo_throw = false;
         player->cannon_charging = false;
         player->cannon_charge = 0.0f;
         return true;
@@ -95,7 +98,7 @@ static bool put_down(Player *player, ItemKind kind, Spot spot, int avoid,
 }
 
 /* Makes `kind` (a cane with `hits_left` hits, the boomerang or the lantern) the thing in his hand (it is empty). */
-static void take_up(Player *player, ItemKind kind, int hits_left, bool cannon)
+static void take_up(Player *player, ItemKind kind, int hits_left, bool cannon, bool yoyo)
 {
     switch (kind) {
     case ITEM_BOOMERANG:
@@ -105,6 +108,7 @@ static void take_up(Player *player, ItemKind kind, int hits_left, bool cannon)
     case ITEM_LANTERN:
         player->has_lantern = true;
         player->lantern_is_cannon = cannon;
+        player->lantern_is_yoyo = yoyo;
         break;
     case ITEM_CANE:
     case ITEM_NONE:
@@ -148,7 +152,8 @@ void player_try_pick_up(Player *player, const Input *input, CaneField *canes,
         return;
     }
 
-    const bool lantern_is_cannon = lantern != NULL && lantern->cannon;      /* (put_down changes it: read it first) */
+    const bool lantern_is_cannon = lantern != NULL && lantern->cannon;      /* (put_down changes them: read them first) */
+    const bool lantern_is_yoyo = lantern != NULL && lantern->yoyo;
 
     /* Lift it out of the ground, remembering how it stood... */
     const Cane planted = target == ITEM_CANE ? canes->items[cane] : (Cane){ 0 };
@@ -189,6 +194,6 @@ void player_try_pick_up(Player *player, const Input *input, CaneField *canes,
     }
 
     /* ...and the other is his. */
-    take_up(player, target, spot.hits_left, lantern_is_cannon);
+    take_up(player, target, spot.hits_left, lantern_is_cannon, lantern_is_yoyo);
     player->pickup_lock = true;
 }

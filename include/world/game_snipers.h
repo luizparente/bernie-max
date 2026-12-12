@@ -1,5 +1,5 @@
 /*
- * game_snipers.[ch] - The Icing Snipers and the world: they watch him and lob icing, a blow crumbles one, icing that lands on him (or a patch he steps in)
+ * game_snipers.[ch] - The Icing Snipers and the world: they watch him and lob icing, a blow throws one away spinning, icing that lands on him (or a patch he steps in)
  * halves his pace for STICKY_SECONDS, and walking into a soldier shoves him like a penguin does.
  */
 #ifndef BERNIE_GAME_SNIPERS_H

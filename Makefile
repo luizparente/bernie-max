@@ -54,22 +54,22 @@ CORE_SRC   := src/core/rng.c src/core/input.c src/core/camera.c src/core/view.c 
 GAME_SRC   := $(wildcard src/world/game_*.c)               # the rules between things
 LEVEL_SRC  := $(wildcard src/world/level_*.c)              # the parts of the level generator
 ROOMDATA_SRC := $(wildcard src/world/room_*.c)             # the rooms of the house, one file each
-WORLD_SRC  := src/world/tilemap.c src/world/plane.c src/world/lava_spit.c src/world/thin_ice.c src/world/spring.c src/world/spikes.c src/world/physics.c src/world/levels.c \
+WORLD_SRC  := src/world/tilemap.c src/world/plane.c src/world/lava_spit.c src/world/thin_ice.c src/world/spring.c src/world/spikes.c src/world/belt.c src/world/warp.c src/world/cog.c src/world/tinsel.c src/world/attic.c src/world/mover.c src/world/steam.c src/world/press.c src/world/valve.c src/world/roller.c src/world/physics.c src/world/levels.c \
               src/world/levelgen.c src/world/game.c src/world/tree.c src/world/debris.c \
               src/world/house.c src/world/housewalk.c src/world/livingroom.c src/world/carry.c $(ROOMDATA_SRC) src/world/stage.c src/world/worlds.c src/world/progress.c src/world/savefile.c \
               $(LEVEL_SRC) $(GAME_SRC)
 ABILITY_SRC := $(wildcard src/player/player_*.c)            # one file per thing Bernie does
 PLAYER_SRC := src/player/player.c src/player/projectile.c $(ABILITY_SRC)
-NPC_SRC    := src/npc/penguin.c src/npc/snowman.c src/npc/wake.c src/npc/bat.c src/npc/gull.c src/npc/grunt.c src/npc/sniper.c src/npc/crusher.c src/npc/tank.c src/npc/villager.c src/npc/bird.c src/npc/witch.c src/npc/sealion.c src/npc/freeze.c src/npc/burrower.c src/npc/worm_colour.c src/npc/enemy_ramp.c
-ITEMS_SRC  := src/items/candycane.c src/items/icy_sword.c src/items/boomerang.c src/items/coins.c src/items/fire_lantern.c src/items/fireball.c
+NPC_SRC    := src/npc/penguin.c src/npc/snowman.c src/npc/wake.c src/npc/bat.c src/npc/gull.c src/npc/grunt.c src/npc/sniper.c src/npc/crusher.c src/npc/tank.c src/npc/villager.c src/npc/bird.c src/npc/witch.c src/npc/sealion.c src/npc/freeze.c src/npc/burrower.c src/npc/worm_colour.c src/npc/enemy_ramp.c src/npc/trundler.c src/npc/jumper.c src/npc/chugger.c src/npc/fling.c
+ITEMS_SRC  := src/items/candycane.c src/items/icy_sword.c src/items/boomerang.c src/items/coins.c src/items/fire_lantern.c src/items/fireball.c src/items/yoyo.c
 UI_SRC     := src/ui/font.c src/ui/hud.c src/ui/menu.c src/ui/pause.c src/ui/title.c src/ui/worldmap.c
 VOICE_SRC  := src/sound/chip.c $(wildcard src/sound/voice_*.c)   # one file per sound
 SFX_SRC    := $(wildcard src/sound/sfx_*.c)                 # one file per thing that is heard
 MUSIC_SRC  := src/sound/music.c src/sound/music_kit.c src/sound/music_tracks.c \
-              src/sound/music_house.c src/sound/music_map.c src/sound/music_cave.c src/sound/music_lake.c src/sound/music_sky.c src/sound/music_village.c src/sound/music_foundry.c   # the six soundtracks + their kit
+              src/sound/music_house.c src/sound/music_map.c src/sound/music_cave.c src/sound/music_lake.c src/sound/music_sky.c src/sound/music_village.c src/sound/music_foundry.c src/sound/music_workshop.c src/sound/music_boiler.c   # the six soundtracks + their kit
 SOUND_SRC  := src/sound/synth.c $(MUSIC_SRC) src/sound/sfx.c $(VOICE_SRC) $(SFX_SRC)
 FX_SRC     := $(wildcard src/presentation/fx_*.c)          # one file per thing that has effects
-PRESENTATION_SRC := src/presentation/fx.c src/presentation/bernie_anim.c \
+PRESENTATION_SRC := src/presentation/fx.c src/presentation/bernie_anim.c src/presentation/wind_down.c \
                     src/presentation/scarf.c $(FX_SRC)
 ENGINE_SRC := $(CORE_SRC) $(WORLD_SRC) $(PLAYER_SRC) $(NPC_SRC) $(ITEMS_SRC) \
               $(UI_SRC) $(SOUND_SRC) $(PRESENTATION_SRC)
@@ -83,7 +83,7 @@ PLATFORM_SRC := src/platform/platform.c src/platform/audio.c src/platform/basepa
                 src/render/menu_style.c src/render/render_worldmap.c \
                 src/render/map_bernie.c src/render/map_props.c src/render/map_land.c \
                 src/render/map_scenery.c src/render/map_aurora.c \
-                src/render/backdrop.c src/render/backdrop_aurora.c src/render/backdrop_parts.c src/render/frost.c src/render/backdrop_cave.c src/render/backdrop_lake.c src/render/backdrop_village.c src/render/backdrop_sky.c src/render/lighting.c src/render/paint.c src/render/shape_canvas.c src/render/shape_tone.c \
+                src/render/backdrop.c src/render/backdrop_aurora.c src/render/backdrop_parts.c src/render/frost.c src/render/backdrop_cave.c src/render/backdrop_lake.c src/render/backdrop_village.c src/render/backdrop_workshop.c src/render/backdrop_sky.c src/render/lighting.c src/render/paint.c src/render/shape_canvas.c src/render/tumble.c src/render/shape_tone.c src/render/part_shapes.c \
                 src/render/text.c $(DRAW_SRC) $(SPRITE_SRC) $(ROOM_SRC)
 
 # The key bindings are data that needs only SDL's scancode header, so the tests
@@ -103,8 +103,8 @@ SDLTEST_WRAPS := SDL_Init SDL_InitSubSystem SDL_CreateWindow SDL_CreateRenderer 
     mini_bernie_paint menu_init menu_art_create worldmap_art_create worldmap_init game_init game_init_stage game_init_room \
     sprites_create audio_init save_store world_get stage_at SDL_GetPerformanceCounter SDL_Delay \
     SDL_GetKeyboardState SDL_RenderPresent game_update carry_apply SDL_GetRendererOutputSize
-SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_creature_draw.c tests/sdl/test_village_draw.c tests/sdl/test_icon.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
-SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c $(MUSIC_SRC) $(VOICE_SRC) src/core/rng.c src/world/game_foundry.c src/world/game_player.c
+SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_creature_draw.c tests/sdl/test_village_draw.c tests/sdl/test_workshop_draw.c tests/sdl/test_tumble_draw.c tests/sdl/test_icon.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
+SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c $(MUSIC_SRC) $(VOICE_SRC) src/core/rng.c src/world/game_foundry.c src/world/game_boiler.c src/world/game_player.c
 
 comma := ,
 obj = $(patsubst %.c,$(BUILD)/obj/%.o,$(1))

@@ -2,11 +2,14 @@
  * game_crushers.[ch] - The Candy Cane Crushers and the world (see game_crushers.h).
  */
 #include "world/game_crushers.h"
+#include "world/game_yoyo.h"
 
+#include "world/game_fling.h"
 #include "world/game_player.h"
 
 void game_update_crushers(Game *game)
 {
+    game->crushers.screen = game_fling_screen(game);
     crushers_update(&game->crushers, &game->map, game_player_center_x(game));
 
     const int dir = (int)game->player.facing;
@@ -27,6 +30,12 @@ void game_update_crushers(Game *game)
     }
     if (fireball_flying(&game->fireball) && crushers_hit(&game->crushers, fireball_rect(&game->fireball), game->fireball.dir) > 0) {
         game->fireball.events |= FIREBALL_EVENT_STRUCK;
+    }
+
+    Rect blow;
+    int blow_dir;
+    if (game_yoyo_blow(game, &blow, &blow_dir) && crushers_hit(&game->crushers, blow, blow_dir) > 0) {
+        game_yoyo_landed(game);
     }
 }
 

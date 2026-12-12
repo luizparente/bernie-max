@@ -164,13 +164,12 @@ static void update_one(CrusherField *crushers, Crusher *crusher, const TileMap *
         crusher->events |= CRUSHER_EVENT_THAWED;
     }
     Body *body = &crusher->body;
-    crusher->timer += TICK_DT;
     if (crusher->state == CRUSHER_FLUNG) {
-        body->vel.y = minf(body->vel.y + GRAVITY * TICK_DT, PLAYER_MAX_FALL_SPEED);
-        body->pos.x += body->vel.x * TICK_DT;
-        body->pos.y += body->vel.y * TICK_DT;
-        crusher->active = crusher->timer < CRUSHER_FLING_TIME;
-    } else if (crusher->state == CRUSHER_CROUCHING) {
+        crusher->active = fling_step(body, &crusher->timer, crushers->screen);       /* (it counts the seconds itself) */
+        return;
+    }
+    crusher->timer += TICK_DT;
+    if (crusher->state == CRUSHER_CROUCHING) {
         body->vel.x = 0.0f;
         if (crusher->timer >= CRUSHER_CROUCH_TIME) {
             hop(crusher, map, target_x);
@@ -236,7 +235,7 @@ int crushers_hit(CrusherField *crushers, Rect area, int dir)
             crusher->state = CRUSHER_FLUNG;
             crusher->timer = 0.0f;
             crusher->facing = dir < 0 ? -1 : 1;
-            crusher->body.vel = (Vec2){ (float)crusher->facing * CRUSHER_FLING_SPEED_X, CRUSHER_FLING_SPEED_Y };
+            crusher->body.vel = fling_launch(centre_x(crusher), crusher->facing, crushers->screen);
             crusher->events |= CRUSHER_EVENT_BROKEN;
         } else {
             crusher->events |= CRUSHER_EVENT_HIT;

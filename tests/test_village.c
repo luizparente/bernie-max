@@ -237,7 +237,7 @@ static void test_a_grunt_ambles_about_its_start_and_turns_round(void)
         CHECK(grunt->body.pos.y + grunt->body.size.y == 12.0f * (float)TILE_SIZE);
     }
     CHECK(left && right && steps > 20);
-    CHECK(fabsf(grunt_pose(grunt).stretch) <= 1.0f && grunt_pose(grunt).flat == 0.0f);
+    CHECK(fabsf(grunt_pose(grunt).stretch) <= 1.0f);
     tilemap_free(&map);
 }
 
@@ -280,16 +280,12 @@ static void test_a_stomp_flattens_a_grunt_and_a_blow_flings_it(void)
     Grunt *grunt = one_grunt(&grunts, &map, 40);
     const Rect box = grunt_rect(grunt);
     CHECK(grunts_stomp(&grunts, (Rect){ 0.0f, 0.0f, 4.0f, 4.0f }) == 0);                     /* nowhere near */
-    CHECK(grunts_stomp(&grunts, box) == 1 && grunt->state == GRUNT_SQUASHED && (grunt->events & GRUNT_EVENT_STOMPED));
+    CHECK(grunts_stomp(&grunts, box) == 1 && grunt->state == GRUNT_FLUNG && grunt->body.vel.y < 0.0f && (grunt->events & GRUNT_EVENT_STOMPED));
     CHECK(grunts_stomp(&grunts, box) == 0 && grunts_strike(&grunts, box, 1) == 0 && grunts_freeze(&grunts, box) == 0);   /* once is enough */
     CHECK(grunts_touching(&grunts, box) < 0);                                                  /* harmless, flat */
     grunts_update(&grunts, &map);
-    CHECK(grunt_pose(grunt).flat > 0.0f && grunt_pose(grunt).flat < 1.0f);
-    for (int i = 0; i < 10; i++) {
-        grunts_update(&grunts, &map);
-    }
-    CHECK(grunt_pose(grunt).flat == 1.0f && grunt->active);
-    for (int i = 0; i < (int)(GRUNT_SQUASH_TIME * (float)TICKS_PER_SECOND); i++) {
+    CHECK(grunt->active && grunt->state == GRUNT_FLUNG && grunt_pose(grunt).stretch == 1.0f);   /* thrown at once, as a struck penguin is: it never lies there first */
+    for (int i = 0; i < 400 && grunt->active; i++) {
         grunts_update(&grunts, &map);
     }
     CHECK(!grunt->active && grunts_count(&grunts) == 0);
@@ -298,7 +294,7 @@ static void test_a_stomp_flattens_a_grunt_and_a_blow_flings_it(void)
     CHECK(grunts_strike(&grunts, grunt_rect(grunt), -1) == 1 && grunt->state == GRUNT_FLUNG && grunt->body.vel.x < 0.0f);
     CHECK((grunt->events & GRUNT_EVENT_STRUCK) && grunt_pose(grunt).stretch == 1.0f);
     CHECK(grunts_touching(&grunts, grunt_rect(grunt)) < 0 && grunts_stomp(&grunts, grunt_rect(grunt)) == 0);
-    for (int i = 0; i < (int)(GRUNT_FLING_TIME * (float)TICKS_PER_SECOND) + 2; i++) {
+    for (int i = 0; i < 400 && grunt->active; i++) {
         grunts_update(&grunts, &map);
     }
     CHECK(!grunt->active);
@@ -582,7 +578,7 @@ static void test_the_oldest_patch_makes_room_for_a_new_one(void)
     tilemap_free(&map);
 }
 
-static void test_a_blow_crumbles_a_sniper_and_the_ice_stops_it_firing(void)
+static void test_a_blow_throws_a_sniper_away_and_the_ice_stops_it_firing(void)
 {
     TileMap map = { 0 };
     SniperField snipers;
@@ -604,16 +600,18 @@ static void test_a_blow_crumbles_a_sniper_and_the_ice_stops_it_firing(void)
         thawed = (sniper->events & SNIPER_EVENT_THAWED) != 0;
     }
     CHECK(thawed && snipers_touching(&snipers, box) == 0);
-    /* A blow: it crumbles (harmless, once), then it is gone. */
-    CHECK(snipers_strike(&snipers, box) == 1 && sniper->state == SNIPER_CRUMBLING && (sniper->events & SNIPER_EVENT_CRUMBLED));
+    /* A blow: it is thrown away from it at that instant (harmless, once), and gone once it is out of sight. */
+    CHECK(snipers_strike(&snipers, box) == 1 && sniper->state == SNIPER_FLUNG && (sniper->events & SNIPER_EVENT_STRUCK));
+    CHECK(sniper->fly.vel.y < 0.0f && sniper->fly.vel.x != 0.0f);                       /* in flight from the instant of the blow: no lying about */
     CHECK(snipers_strike(&snipers, box) == 0 && snipers_freeze(&snipers, box) == 0 && snipers_touching(&snipers, box) < 0);
+    const float fly_from = sniper->feet.y;
     (void)snipers_update(&snipers, &map, (Vec2){ POST_X - 64.0f, STREET_Y }, NO_BODY);
-    CHECK(sniper_pose(sniper).crumble > 0.0f && sniper_pose(sniper).crumble < 1.0f && snipers_blobs_flying(&snipers) == 0);
-    for (int i = 0; i < (int)(SNIPER_CRUMBLE_TIME * (float)TICKS_PER_SECOND); i++) {
+    CHECK(sniper->active && sniper->feet.y < fly_from - 2.0f && snipers_blobs_flying(&snipers) == 0);
+    for (int i = 0; i < 400 && sniper->active; i++) {
         (void)snipers_update(&snipers, &map, OUT_OF_RANGE, NO_BODY);
     }
     CHECK(!sniper->active && snipers_count(&snipers) == 0);
-    /* A frozen one that is struck crumbles at once. */
+    /* A frozen one that is struck is thrown at once. */
     sniper = one_sniper(&snipers, &map);
     CHECK(snipers_freeze(&snipers, sniper_rect(sniper)) == 1);
     sniper->frozen = 0.0f;
@@ -840,7 +838,7 @@ static void test_a_crusher_is_tough_two_hits_break_it_one_at_a_time(void)
     CHECK(crushers_hit(&crushers, crusher_rect(crusher), -1) == 1 && crusher->state == CRUSHER_FLUNG && (crusher->events & CRUSHER_EVENT_BROKEN));
     CHECK(crusher->body.vel.x < 0.0f && crusher_pose(crusher).stretch == 1.0f);
     CHECK(crushers_touching(&crushers, crusher_rect(crusher)) < 0 && crushers_hit(&crushers, crusher_rect(crusher), 1) == 0 && crushers_freeze(&crushers, crusher_rect(crusher)) == 0);
-    for (int i = 0; i < (int)(CRUSHER_FLING_TIME * (float)TICKS_PER_SECOND) + 2; i++) {
+    for (int i = 0; i < 400 && crusher->active; i++) {
         crushers_update(&crushers, &map, 0.0f);
     }
     CHECK(!crusher->active && crushers_count(&crushers) == 0);
@@ -1026,7 +1024,7 @@ static void test_a_somersault_stomp_flattens_a_grunt_and_he_bounces(void)
     CHECK(player_stomp_rect(player, &stomp));
     (void)put_grunt(&game, (Vec2){ stomp.x + stomp.w / 2.0f, stomp.y + stomp.h + 4.0f });      /* its top just inside the box */
     game_update_grunts(&game);
-    CHECK(game.grunts.items[0].state == GRUNT_SQUASHED && player->body.vel.y == -GRUNT_STOMP_BOUNCE);
+    CHECK(game.grunts.items[0].state == GRUNT_FLUNG && player->body.vel.y == -GRUNT_STOMP_BOUNCE);
     /* The spinning body alone (not on the way down) flings it, toward where he goes, or where he faces when still. */
     player->body.vel = (Vec2){ -30.0f, -50.0f };
     (void)put_grunt(&game, (Vec2){ player->body.pos.x + 6.0f, player->body.pos.y + 12.0f });
@@ -1128,7 +1126,7 @@ static Sniper *put_sniper(Game *game, Vec2 feet)
     return &game->snipers.items[0];
 }
 
-static void test_every_blow_crumbles_a_sniper_and_walking_into_one_shoves_him(void)
+static void test_every_blow_throws_a_sniper_away_and_walking_into_one_shoves_him(void)
 {
     Game game;
     village_game(&game);
@@ -1139,21 +1137,21 @@ static void test_every_blow_crumbles_a_sniper_and_walking_into_one_shoves_him(vo
     game.player.punch_timer = PLAYER_PUNCH_DURATION - (PLAYER_PUNCH_ACTIVE_START + PLAYER_PUNCH_ACTIVE_END) / 2.0f;
     game.player.facing = FACING_RIGHT;
     game_update_snipers(&game);
-    CHECK(game.snipers.items[0].state == SNIPER_CRUMBLING);
+    CHECK(game.snipers.items[0].state == SNIPER_FLUNG);
     /* The somersault: the body, and the box it falls with. */
     game.player.punch_timer = 0.0f;
     (void)put_sniper(&game, (Vec2){ now.x + 6.0f, now.y + now.h });
     game.player.somersaulting = true;
     game.player.body.vel.y = -40.0f;
     game_update_snipers(&game);
-    CHECK(game.snipers.items[0].state == SNIPER_CRUMBLING);
+    CHECK(game.snipers.items[0].state == SNIPER_FLUNG);
     game.player.body.pos.y -= 60.0f;
     game.player.body.vel.y = 200.0f;
     Rect stomp;
     CHECK(player_stomp_rect(&game.player, &stomp));
     (void)put_sniper(&game, (Vec2){ stomp.x + stomp.w / 2.0f, stomp.y + stomp.h + 4.0f });
     game_update_snipers(&game);
-    CHECK(game.snipers.items[0].state == SNIPER_CRUMBLING);
+    CHECK(game.snipers.items[0].state == SNIPER_FLUNG);
     game.player.somersaulting = false;
     game.player.body.pos.y += 60.0f;
     /* The boomerang and a fireball. */
@@ -1161,12 +1159,12 @@ static void test_every_blow_crumbles_a_sniper_and_walking_into_one_shoves_him(vo
     game.player.has_boomerang = true;
     game.player.boomerang = (Boomerang){ .flying = true, .dir = 1, .pos = { 200.0f, STREET_Y - 10.0f } };
     game_update_snipers(&game);
-    CHECK(game.snipers.items[0].state == SNIPER_CRUMBLING);
+    CHECK(game.snipers.items[0].state == SNIPER_FLUNG);
     game.player.boomerang.flying = false;
     (void)put_sniper(&game, (Vec2){ 300.0f, STREET_Y });
     CHECK(fireball_launch(&game.fireball, (Vec2){ 296.0f, STREET_Y - 10.0f }, 1));
     game_update_snipers(&game);
-    CHECK(game.snipers.items[0].state == SNIPER_CRUMBLING && (game.fireball.events & FIREBALL_EVENT_STRUCK));
+    CHECK(game.snipers.items[0].state == SNIPER_FLUNG && (game.fireball.events & FIREBALL_EVENT_STRUCK));
     /* The Icy Sword freezes it instead of crumbling it. */
     (void)put_sniper(&game, (Vec2){ now.x + now.w + 8.0f, now.y + now.h });
     game.player.punch_timer = PLAYER_PUNCH_DURATION - (PLAYER_PUNCH_ACTIVE_START + PLAYER_PUNCH_ACTIVE_END) / 2.0f;
@@ -1313,10 +1311,10 @@ void test_village(void)
     test_a_blob_is_a_slow_arc_that_lands_where_he_stood_and_leaves_a_patch();
     test_a_blob_that_lands_on_him_sticks_and_one_that_hits_a_wall_or_a_roof_only_splats();
     test_the_oldest_patch_makes_room_for_a_new_one();
-    test_a_blow_crumbles_a_sniper_and_the_ice_stops_it_firing();
+    test_a_blow_throws_a_sniper_away_and_the_ice_stops_it_firing();
     test_icing_on_him_halves_his_pace_for_two_seconds();
     test_standing_in_a_patch_keeps_him_stuck();
-    test_every_blow_crumbles_a_sniper_and_walking_into_one_shoves_him();
+    test_every_blow_throws_a_sniper_away_and_walking_into_one_shoves_him();
     test_a_sniper_in_the_game_fires_at_him_and_the_icing_finds_him();
     test_crushers_guard_the_banks_of_the_syrup();
     test_a_full_field_takes_no_more_crushers();

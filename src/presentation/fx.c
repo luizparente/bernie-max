@@ -42,6 +42,18 @@
 #include "presentation/fx_shooting_star.h"
 #include "presentation/fx_snowmen.h"
 #include "presentation/fx_stage_clear.h"
+#include "presentation/fx_steam.h"
+#include "presentation/fx_presses.h"
+#include "presentation/fx_chuggers.h"
+#include "presentation/fx_trundlers.h"
+#include "presentation/fx_jumpers.h"
+#include "presentation/fx_rollers.h"
+#include "presentation/fx_valves.h"
+#include "presentation/fx_warps.h"
+#include "presentation/fx_cogs.h"
+#include "presentation/fx_tinsel.h"
+#include "presentation/fx_attic.h"
+#include "presentation/fx_yoyo.h"
 
 void fx_init(Fx *fx, int view_w, uint32_t seed)
 {
@@ -148,6 +160,18 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_tank(fx, game);
     fx_observe_villagers(fx, game);
     fx_observe_constructs(fx, game);
+    fx_observe_steam(fx, game);
+    fx_observe_presses(fx, game);
+    fx_observe_chuggers(fx, game);
+    fx_observe_trundlers(fx, game);
+    fx_observe_jumpers(fx, game);
+    fx_observe_rollers(fx, game);
+    fx_observe_valves(fx, game);
+    fx_observe_warps(fx, game);
+    fx_observe_cogs(fx, game);
+    fx_observe_tinsel(fx, game);
+    fx_observe_attic(fx, game);
+    fx_observe_yoyo(fx, game);
     fx_observe_birds(fx, game);
     fx_observe_frozen(fx, game);
     fx_observe_penguins(fx, game);

@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "test.h"
 
@@ -8,7 +10,10 @@ int g_test_failures;
 #define RUN_SUITE(suite)                                                     \
     do {                                                                     \
         const int before_ = g_test_failures;                                 \
-        suite();                                                             \
+        const char *only_ = getenv("TESTS");   /* TESTS=name runs only the suites whose name contains it */ \
+        if (only_ == NULL || strstr(#suite, only_) != NULL) {                \
+            suite();                                                         \
+        }                                                                    \
         printf("%-18s %s\n", #suite,                                         \
                g_test_failures == before_ ? "ok" : "FAILED");                \
     } while (0)
@@ -45,6 +50,13 @@ int main(void)
     RUN_SUITE(test_constructs);
     RUN_SUITE(test_village_snowballs);
     RUN_SUITE(test_village_sky);
+    RUN_SUITE(test_workshop_machines);
+    RUN_SUITE(test_workshop_creatures);
+    RUN_SUITE(test_fling);
+    RUN_SUITE(test_workshop_level);
+    RUN_SUITE(test_workshop_presentation);
+    RUN_SUITE(test_workshop_strikers);
+    RUN_SUITE(test_workshop_new);
     RUN_SUITE(test_sealion);
     RUN_SUITE(test_icy_sword);
     RUN_SUITE(test_lake_presentation);

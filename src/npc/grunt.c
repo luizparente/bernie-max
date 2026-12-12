@@ -143,16 +143,7 @@ static void walk(Grunt *grunt, const TileMap *map)
     }
 }
 
-static void fling(Grunt *grunt)
-{
-    grunt->timer += TICK_DT;
-    grunt->body.vel.y = minf(grunt->body.vel.y + GRAVITY * TICK_DT, PLAYER_MAX_FALL_SPEED);
-    grunt->body.pos.x += grunt->body.vel.x * TICK_DT;
-    grunt->body.pos.y += grunt->body.vel.y * TICK_DT;
-    grunt->active = grunt->timer < GRUNT_FLING_TIME;
-}
-
-static void update_one(Grunt *grunt, const TileMap *map)
+static void update_one(Grunt *grunt, const TileMap *map, FlingScreen screen)
 {
     grunt->events = 0;
     bool thawed = false;
@@ -164,11 +155,8 @@ static void update_one(Grunt *grunt, const TileMap *map)
     }
     if (grunt->state == GRUNT_WALKING) {
         walk(grunt, map);
-    } else if (grunt->state == GRUNT_FLUNG) {
-        fling(grunt);
     } else {
-        grunt->timer += TICK_DT;
-        grunt->active = grunt->timer < GRUNT_SQUASH_TIME;
+        grunt->active = fling_step(&grunt->body, &grunt->timer, screen);
     }
 }
 
@@ -176,7 +164,7 @@ void grunts_update(GruntField *grunts, const TileMap *map)
 {
     for (int i = 0; i < MAX_GRUNTS; i++) {
         if (grunts->items[i].active) {
-            update_one(&grunts->items[i], map);
+            update_one(&grunts->items[i], map, grunts->screen);
         }
     }
 }
@@ -198,7 +186,7 @@ int grunts_strike(GruntField *grunts, Rect area, int dir)
         grunt->timer = 0.0f;
         grunt->frozen = 0.0f;
         grunt->facing = dir < 0 ? -1 : 1;
-        grunt->body.vel = (Vec2){ (float)grunt->facing * GRUNT_FLING_SPEED_X, GRUNT_FLING_SPEED_Y };
+        grunt->body.vel = fling_launch(centre_x(grunt), grunt->facing, grunts->screen);
         grunt->events |= GRUNT_EVENT_STRUCK;
         count++;
     }
@@ -213,10 +201,10 @@ int grunts_stomp(GruntField *grunts, Rect area)
         if (!can_be_hit(grunt, area)) {
             continue;
         }
-        grunt->state = GRUNT_SQUASHED;
+        grunt->state = GRUNT_FLUNG;                                        /* thrown at once, as a struck penguin is */
         grunt->timer = 0.0f;
         grunt->frozen = 0.0f;
-        grunt->body.vel = (Vec2){ 0.0f, 0.0f };
+        grunt->body.vel = fling_launch(centre_x(grunt), grunt->facing, grunts->screen);
         grunt->events |= GRUNT_EVENT_STOMPED;
         count++;
     }
@@ -258,10 +246,8 @@ int grunts_count(const GruntField *grunts)
 
 GruntPose grunt_pose(const Grunt *grunt)
 {
-    GruntPose pose = { 0.0f, 0.0f, freeze_amount(grunt->frozen) };
-    if (grunt->state == GRUNT_SQUASHED) {
-        pose.flat = clampf(grunt->timer / 0.08f, 0.0f, 1.0f);       /* it flattens in a few frames and lies there */
-    } else if (grunt->state == GRUNT_FLUNG) {
+    GruntPose pose = { 0.0f, freeze_amount(grunt->frozen) };
+    if (grunt->state == GRUNT_FLUNG) {
         pose.stretch = 1.0f;                                         /* stretched out as it flies */
     } else if (grunt->frozen <= 0.0f) {
         pose.stretch = sinf(grunt->walk_distance * TAU_F / (2.0f * GRUNT_STEP_PX));   /* one bounce a step */

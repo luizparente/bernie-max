@@ -2,6 +2,7 @@
  * game_bats.[ch] - The bats and the world.
  */
 #include "world/game_bats.h"
+#include "world/game_yoyo.h"
 
 #include "world/game_player.h"
 
@@ -31,6 +32,12 @@ void game_update_bats(Game *game, Vec2 middle, Vec2 size)
     if (fireball_flying(&game->fireball) &&
         bats_strike(&game->bats, fireball_rect(&game->fireball), game->fireball.dir) > 0) {
         game->fireball.events |= FIREBALL_EVENT_STRUCK;
+    }
+
+    Rect blow;
+    int blow_dir;
+    if (game_yoyo_blow(game, &blow, &blow_dir) && bats_strike(&game->bats, blow, blow_dir) > 0) {
+        game_yoyo_landed(game);
     }
 }
 

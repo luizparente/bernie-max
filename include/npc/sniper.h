@@ -6,10 +6,10 @@
  * slow blob of icing at where he stands: an arc (ICING_BLOB_SPEED_X) that he can see coming and walk out of. There is no warning flash: the slowness
  * of the lob is the dodge. A blob that lands on him sticks: for STICKY_SECONDS he runs at STICKY_SPEED_PERCENT of his pace (Player.sticky_timer); a blob
  * that lands on the ground leaves a patch of icing (STICKY_PATCH_SECONDS) that does the same to whoever crosses it; a blob that hits a wall or a roof
- * only splats. Touching a soldier shoves him like a penguin does. Every blow (fist, somersault, boomerang, fireball) crumbles it, for good; the Icy
- * Sword freezes it (freeze.h), and a frozen soldier does not fire.
+ * only splats. Touching a soldier shoves him like a penguin does. Every blow (fist, somersault, boomerang, fireball, Yo-Yo) throws it away at that instant, spinning, on the penguin's arc (fling.h: out past the edge of the
+ * screen, then gone for good); the Icy Sword freezes it (freeze.h), and a frozen soldier does not fire.
  *
- * `sniper_pose` says how it looks now (which way it faces, the recoil of a shot, how far it has crumbled, the ice); the painter and the effects both
+ * `sniper_pose` says how it looks now (which way it faces, the recoil of a shot, the ice); the painter and the effects both
  * draw from that one answer. No SDL.
  */
 #ifndef BERNIE_SNIPER_H
@@ -21,17 +21,19 @@
 #include "core/geometry.h"
 #include "core/rng.h"
 #include "core/tuning.h"
+#include "npc/fling.h"
+#include "world/physics.h"
 #include "world/tilemap.h"
 
 typedef enum SniperState {
     SNIPER_WATCHING,        /* standing its post: aims and fires when he is in range */
-    SNIPER_CRUMBLING        /* struck: falls to crumbs, harmless, then gone */
+    SNIPER_FLUNG            /* struck: thrown at once, harmless, out of the screen (fling.h) */
 } SniperState;
 
 /* What happened in the last tick (bits of Sniper.events), for the effects and the sounds. */
 enum {
     SNIPER_EVENT_FIRE = 1,      /* it has just lobbed a blob */
-    SNIPER_EVENT_CRUMBLED = 2,  /* it has just been struck */
+    SNIPER_EVENT_STRUCK = 2,    /* it has just been struck (a crack of cookie and a puff of crumbs) */
     SNIPER_EVENT_FROZEN = 4,    /* the Icy Sword has just frozen it */
     SNIPER_EVENT_THAWED = 8     /* it is let go */
 };
@@ -44,7 +46,8 @@ typedef struct Sniper {
     float countdown;        /* seconds to the next shot (runs only while he is in range) */
     float gap;              /* seconds between its shots: its own, fixed at spawn */
     float recoil;           /* seconds since the last shot (the pose kicks back), SNIPER_RECOIL_TIME at rest */
-    float timer;            /* crumbling: seconds so far */
+    Body fly;               /* flung: the soldier as it flies (feet follow it) */
+    float timer;            /* flung: seconds it has flown */
     float frozen;           /* seconds of ice left (freeze.h); 0 = not frozen */
     uint8_t events;
 } Sniper;
@@ -72,6 +75,7 @@ typedef struct StickyPatch {
 } StickyPatch;
 
 typedef struct SniperField {
+    FlingScreen screen;     /* what is on screen, so that a flung soldier is not gone until it is out of it (set every tick) */
     Sniper items[MAX_SNIPERS];
     IcingBlob blobs[MAX_ICING_BLOBS];
     StickyPatch patches[MAX_STICKY_PATCHES];
@@ -80,7 +84,6 @@ typedef struct SniperField {
 typedef struct SniperPose {
     int facing;
     float kick;             /* 0 at rest .. 1 the instant of a shot: the recoil */
-    float crumble;          /* 0 whole .. 1 fallen to crumbs */
     float frozen;           /* 0 not frozen .. 1 just frozen */
 } SniperPose;
 
@@ -103,10 +106,10 @@ int snipers_update(SniperField *snipers, const TileMap *map, Vec2 target_feet, R
 
 Rect sniper_rect(const Sniper *sniper);
 
-/* Crumbles every soldier (not already crumbling) whose box overlaps `area`; how many. */
+/* Throws every soldier (not already flung) whose box overlaps `area` away from the blow, spinning; how many. */
 int snipers_strike(SniperField *snipers, Rect area);
 
-/* Freezes every soldier (not crumbling or frozen) whose box overlaps `area`; how many. */
+/* Freezes every soldier (not flung or frozen) whose box overlaps `area`; how many. */
 int snipers_freeze(SniperField *snipers, Rect area);
 
 /* The standing, unfrozen soldier touching `body` (the first), or -1. */

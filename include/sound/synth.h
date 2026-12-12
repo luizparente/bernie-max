@@ -118,6 +118,47 @@ typedef enum SoundId {
     SOUND_SPIKE_CLINK,       /* he runs into rock candy: a sharp glassy 'tikk' with a high chime, nasty but not loud. */
     SOUND_ARENA_DOOR_RISE,       /* the Baron's iron door grows out of the ground behind him: a low grinding rumble that climbs, stone and iron scraping, with a few clanks as each row locks. */
     SOUND_ARENA_DOOR_SHUT,       /* the door is whole: a heavy iron thud with a short low boom. */
+    SOUND_BELT_HALT,       /* a switching conveyor belt shudders to a stop before it reverses: a grinding, slowing rumble with a dying rattle. */
+    SOUND_BELT_FLIP,       /* a belt takes up the other way: a gear 'clunk' and a rising whir. */
+    SOUND_STEAM_HISS,       /* a steam vent's warning: a rising 'pssssss' with a thin whistle on it. */
+    SOUND_STEAM_BURST,       /* the jet: a loud rushing 'PSHHH' with a low thump of the valve. */
+    SOUND_CUCKOO,       /* a cuckoo clock beside a vent pops its bird as the hiss begins: a wooden tick, then a two-note 'cu-ckoo'. */
+    SOUND_PRESS_WARN,       /* a stamping press shudders before it slams: a low rattling buzz with metallic clinks. */
+    SOUND_PRESS_SLAM,       /* the plate hits the floor: a huge iron 'KRONK' with a bell-ring of metal. */
+    SOUND_PRESS_RISE,       /* the plate rises: a hydraulic hiss and a rattle of chain. */
+    SOUND_VALVE_TURN,       /* a valve wheel is spun: squeaks that wind round, a clank of its chain and a closing hiss. */
+    SOUND_MOVER_CLUNK,       /* a catwalk, lift or piston reaches the end of its travel: a soft wooden 'clunk'. */
+    SOUND_ROLLER_DROP,       /* a toy falls out of a chute: a rattle down the pipe and a small thud on the floor. */
+    SOUND_ROLLER_POP,       /* a rolling toy is popped by a blow: a plastic 'pok'. */
+    SOUND_TRUNDLER_STEP,       /* a tin soldier's clockwork step: two tiny ticks, mild because it is frequent. */
+    SOUND_TRUNDLER_TOPPLE,       /* a tin soldier is tipped over: a clatter of tin and a wind-up key running down in ratchets. */
+    SOUND_TRUNDLER_CLANG,       /* a tin soldier is flung away: a bright 'tink' over a hollow 'tonk'. */
+    SOUND_JUMPER_RATTLE,       /* a jack-in-the-box shakes before it bursts: a wooden rattle that quickens. */
+    SOUND_JUMPER_BURST,       /* the lid flies open and the clown shoots up on its spring: a pop and a wobbling 'boi-oi-oing'. */
+    SOUND_JUMPER_HIT,       /* the clown's head is knocked: a squeaky honk with a boing. */
+    SOUND_JUMPER_CLOSE,       /* the spring folds back into its crate: a falling 'doing'. */
+    SOUND_CHUGGER_WHISTLE,       /* a toy locomotive whistles before it charges: a two-tone 'toot-toooot' with steam. */
+    SOUND_CHUGGER_CHARGE,       /* the locomotive sets off: chuffs that run faster and a rising engine rumble. */
+    SOUND_CHUGGER_ARRIVE,       /* the locomotive stops hard at the end of its track: a squeal of brakes and a hiss. */
+    SOUND_CHUGGER_HIT,       /* a blow lands on the locomotive's roof: a tin 'clank' and a burst of steam. */
+    SOUND_CHUGGER_CLANK,       /* a blow bounces off the locomotive's body: a dull 'doink' that does nothing. */
+    SOUND_CHUGGER_DOWN,       /* the locomotive is tipped off its rails: a crash, falling clanks and a long hiss. */
+    SOUND_YOYO_PICKUP,       /* the Clockwork Yo-Yo comes out of its gift box: a ribbon 'ting', a winding ratchet and a rising run. */
+    SOUND_YOYO_THROW,       /* the yo-yo is thrown: a clockwork whirr that zips outward. */
+    SOUND_YOYO_SPIN,       /* the yo-yo begins to spin round him: a rising whirring that wobbles. */
+    SOUND_YOYO_CATCH,       /* the yo-yo snaps back into his hand: a short 'tshk'. */
+    SOUND_YOYO_HIT,       /* the yo-yo meets a foe: a brassy 'tonk'. */
+    SOUND_CAGE_CRACK,       /* a toy-crate cage is struck: wood splinters and a latch gives with a 'krk'. */
+    SOUND_ELF_FREED,       /* a locked elf is free: the crate bursts and a squeaky 'yay!' glides up. */
+    SOUND_ELF_CHEER,       /* a freed elf hops for joy: a tiny squeak. */
+    SOUND_ELVES_FREED,       /* the last elf is free: jingle bells and a toy xylophone run. */
+    SOUND_WORKSHOP_WIND_DOWN,       /* the machinery winds down as the last belt carries him out: a falling whine, slowing clunks and a long sigh of steam. */
+    SOUND_WARP_ENTER,       /* a toy chute swallows him: a hollow falling 'whoomp' down a pipe and a soft thunk. */
+    SOUND_WARP_EXIT,       /* he pops out of the other pipe: a cork 'pop' and a bright rising run with a bell tick. */
+    SOUND_COG_CLACK,       /* a wall gear's tooth strikes: a bright metallic 'clack' with a ring. */
+    SOUND_TINSEL_JINGLE,       /* he brushes the tangled tinsel: a shimmering shiver of tiny high bells. */
+    SOUND_GEAR_TICK,       /* a gear platform clicks on one notch: a tiny wooden ratchet 'tck' (mild: it repeats). */
+    SOUND_ATTIC_OPEN,       /* the hidden loft's hatch swings open: a wooden creak, a rumble of dust and a hollow thud. */
     SOUND_COUNT
 } SoundId;
 

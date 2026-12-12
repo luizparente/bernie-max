@@ -121,10 +121,11 @@ bool player_update_climb(Player *player, const Input *input,
         player->coyote_timer = 0.0f;
         return false;
     }
-    /* At the top, a press toward a ledge steps off onto it, with a hop. */
+    /* At the top, a press toward a ledge steps off onto it, with a hop. A ledge is anything he can stand on: a solid tile or a one-way shelf (the
+     * workshop's gallery is one: he could climb to it and not get off). */
     const int ledge_row = (int)floorf(limit / (float)TILE_SIZE);
     if (dir != 0 && !just_grabbed && feet <= limit + PLAYER_CLIMB_MOUNT_REACH &&
-        tilemap_is_solid(map, col + dir, ledge_row)) {
+        tilemap_is_support(map, col + dir, ledge_row)) {
         /* Lifted the last few pixels to the platform's height first: stepping off
          * from below it would run him into its side and stop him dead. */
         body->pos.y -= fmaxf(feet - limit, 0.0f);

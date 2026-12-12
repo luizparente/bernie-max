@@ -19,6 +19,7 @@
 typedef struct FireLanternPickup {
     bool active;        /* false once taken (or when a level has none) */
     Vec2 base;          /* where it meets the floor: x is its middle */
+    bool yoyo;          /* it is the Clockwork Yo-Yo (a brass gift box), the Elf Workshop's: the same hand, the same rules (yoyo.h) */
     bool cannon;        /* it is the Peppermint Pop Cannon (a gift box), the village's, not the cave's lantern: the same hand, the same rules (player_lantern.h) */
 } FireLanternPickup;
 

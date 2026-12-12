@@ -114,6 +114,19 @@ LevelParams level_params_for_theme(LevelTheme theme, float difficulty)
         params.terrace_percent = 0;                     /* no snowy terraces: the rooftops are its own */
         params.finish_cols = VILLAGE_FOUNDRY_COLS;      /* the generator stops here; the gate and the arena are built (level_village.c) */
     }
+    if (theme == LEVEL_THEME_WORKSHOP) {
+        const float t = clampf(difficulty, 0.0f, 1.0f);
+        params.pit_weight = lerp_int(5, 7, t);          /* gaps in the line, and the furnace's pits in the boiler hall (the zones shift them: level_workshop.c) */
+        params.step_weight = 4;
+        params.block_weight = lerp_int(4, 5, t);        /* crates and presses' plinths as blocks */
+        params.flat_min_cols = lerp_int(9, 7, t);       /* long flat runs for belts and the chuggers' tracks */
+        params.flat_max_cols = lerp_int(24, 18, t);
+        params.max_elevation_rows = 3;                  /* the loft climbs as high as a level may */
+        params.step_max_rows = 2;
+        params.terrace_percent = 0;                     /* no snowy terraces: its catwalks are its own */
+        params.overhead_percent = lerp_int(35, 25, t);
+        params.finish_cols = WORKSHOP_EXIT_COLS;        /* the generator stops here; the final belt is laid in level_workshop.c */
+    }
     if (theme == LEVEL_THEME_SKY) {
         params.length_cols = SKY_LENGTH_COLS;       /* no ground, so none of the ground's numbers matter: only how long the sky is */
         params.pit_weight = 0;

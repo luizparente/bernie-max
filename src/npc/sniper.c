@@ -147,9 +147,9 @@ static void update_sniper(SniperField *snipers, Sniper *sniper, Vec2 target_feet
     if (thawed) {
         sniper->events |= SNIPER_EVENT_THAWED;
     }
-    if (sniper->state == SNIPER_CRUMBLING) {
-        sniper->timer += TICK_DT;
-        sniper->active = sniper->timer < SNIPER_CRUMBLE_TIME;
+    if (sniper->state == SNIPER_FLUNG) {
+        sniper->active = fling_step(&sniper->fly, &sniper->timer, snipers->screen);
+        sniper->feet = (Vec2){ sniper->fly.pos.x + SNIPER_WIDTH / 2.0f, sniper->fly.pos.y + SNIPER_HEIGHT };
         return;
     }
     sniper->recoil = minf(sniper->recoil + TICK_DT, SNIPER_RECOIL_TIME);
@@ -249,10 +249,13 @@ int snipers_strike(SniperField *snipers, Rect area)
         if (!can_be_hit(sniper, area)) {
             continue;
         }
-        sniper->state = SNIPER_CRUMBLING;
+        const int dir = sniper->feet.x < area.x + area.w / 2.0f ? -1 : 1;          /* away from the blow */
+        sniper->state = SNIPER_FLUNG;
         sniper->timer = 0.0f;
         sniper->frozen = 0.0f;
-        sniper->events |= SNIPER_EVENT_CRUMBLED;
+        sniper->fly = (Body){ .pos = { sniper->feet.x - SNIPER_WIDTH / 2.0f, sniper->feet.y - SNIPER_HEIGHT }, .size = { SNIPER_WIDTH, SNIPER_HEIGHT },
+                              .vel = fling_launch(sniper->feet.x, dir, snipers->screen) };
+        sniper->events |= SNIPER_EVENT_STRUCK;
         count++;
     }
     return count;
@@ -316,6 +319,5 @@ SniperPose sniper_pose(const Sniper *sniper)
 {
     return (SniperPose){ sniper->facing,
                          1.0f - clampf(sniper->recoil / SNIPER_RECOIL_TIME, 0.0f, 1.0f),
-                         sniper->state == SNIPER_CRUMBLING ? clampf(sniper->timer / SNIPER_CRUMBLE_TIME, 0.0f, 1.0f) : 0.0f,
                          freeze_amount(sniper->frozen) };
 }

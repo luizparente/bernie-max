@@ -4,6 +4,30 @@
 #include "world/game_villagers.h"
 
 #include "world/game_player.h"
+#include "world/game_yoyo.h"
+
+/* The workshop's elves are in toy-crate cages that any blow opens: the fist, the boomerang, the fireball, the Yo-Yo (only the Pop Cannon's swirl frees the village's). */
+static void open_cages(Game *game)
+{
+    VillagerField *villagers = &game->villagers;
+    Rect fist;
+    if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
+        (void)villagers_swirl(villagers, fist);
+    }
+    if (game->player.has_boomerang && game->player.boomerang.flying) {
+        (void)villagers_swirl(villagers, boomerang_rect(&game->player.boomerang));
+    }
+    if (fireball_flying(&game->fireball) && villagers_swirl(villagers, fireball_rect(&game->fireball)) > 0) {
+        game->fireball.events |= FIREBALL_EVENT_STRUCK;
+    }
+    Rect blow;
+    int blow_dir;
+    if (game_yoyo_blow(game, &blow, &blow_dir)) {
+        if (villagers_swirl(villagers, blow) > 0) {
+            game_yoyo_landed(game);
+        }
+    }
+}
 
 void game_update_villagers(Game *game)
 {
@@ -11,6 +35,9 @@ void game_update_villagers(Game *game)
     villagers_update(villagers);
     if (fireball_flying(&game->fireball) && game->fireball.kind == FIREBALL_SWIRL && villagers_swirl(villagers, fireball_rect(&game->fireball)) > 0) {
         game->fireball.events |= FIREBALL_EVENT_STRUCK;
+    }
+    if (game->params.theme == LEVEL_THEME_WORKSHOP) {
+        open_cages(game);
     }
     if (villagers_all_freed(villagers) && !villagers->rewarded) {
         villagers->rewarded = true;

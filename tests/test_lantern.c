@@ -502,7 +502,7 @@ static void test_the_lantern_he_brings_is_his_in_the_next_level_and_its_place_st
 {
     Rig rig;
     rig_init(&rig);
-    Carry carry = { 12, 0, false, true, false };
+    Carry carry = { 12, 0, false, true, false, false };
     fire_lantern_pickup_set(&rig.game.lantern_item, (Vec2){ 200.0f, rig_floor(&rig) });
     carry_apply(&rig.game, &carry);
     CHECK(rig.game.player.has_lantern && !rig.game.lantern_item.active && rig.game.money == 12);

@@ -10,6 +10,7 @@
 #include "core/rng.h"
 #include "render/draw_frozen.h"
 #include "render/draw_util.h"
+#include "render/tumble.h"
 
 #define GRUNT_OUTLINE_K 0.28f       /* the rim is the body colour this dark */
 #define GRUNT_HALF_W    7.0f        /* px: half the body's width at rest */
@@ -37,7 +38,6 @@ static uint32_t mix_white(uint32_t rgb, float t)
 typedef struct Shape {
     float half_w, height;       /* the body now, squashed or stretched */
     int dir;                    /* +1 faces right */
-    float flat;
     float step;                 /* -1..1: which foot is up */
 } Shape;
 
@@ -80,18 +80,11 @@ static void paint_eyes(SDL_Renderer *renderer, const Shape *s, int sx, int sy, b
     const int top = sy - (int)(eye_up + 1.5f);
     for (int e = 0; e < 2; e++) {
         const int ex = sx + s->dir * (e == 0 ? 1 : 5) - 1;
-        if (s->flat > 0.5f) {
-            fill_square(renderer, 0x241018, ex, sy - (int)(s->height * 0.5f), 1);         /* squeezed shut */
-            fill_square(renderer, 0x241018, ex + 1, sy - (int)(s->height * 0.5f), 1);
-            continue;
-        }
         fill_square(renderer, 0xfff8f0, ex, top, 2);                                       /* the white */
         fill_square(renderer, 0x241018, ex + (s->dir > 0 ? 1 : 0), top + (wide ? 0 : 1), 1);       /* the pupil, looking the way it goes */
         fill_square(renderer, 0x241018, ex + (s->dir > 0 ? 0 : 1), top - 1, 1);           /* a cross brow, slanting down to the middle */
     }
-    if (s->flat <= 0.5f) {
-        fill_square(renderer, 0x241018, sx + s->dir * 2, top + 4, 2);                      /* a frown */
-    }
+    fill_square(renderer, 0x241018, sx + s->dir * 2, top + 4, 2);                          /* a frown */
 }
 
 void draw_grunt_at(SDL_Renderer *renderer, const Grunt *grunt, int sx, int sy)
@@ -99,9 +92,8 @@ void draw_grunt_at(SDL_Renderer *renderer, const Grunt *grunt, int sx, int sy)
     const GruntPose pose = grunt_pose(grunt);
     Shape s;
     s.dir = grunt->facing;
-    s.flat = pose.flat;
-    s.half_w = GRUNT_HALF_W * (1.0f - 0.1f * pose.stretch) * (1.0f + 0.4f * pose.flat);
-    s.height = GRUNT_BODY_H * (1.0f + 0.13f * pose.stretch) * (1.0f - 0.72f * pose.flat);
+    s.half_w = GRUNT_HALF_W * (1.0f - 0.1f * pose.stretch);
+    s.height = GRUNT_BODY_H * (1.0f + 0.13f * pose.stretch);
     s.step = sinf(grunt->walk_distance * 3.14159265f / GRUNT_STEP_PX);
     const uint32_t base = k_gumdrop[(unsigned)grunt->colour % (unsigned)GRUNT_COLOURS];
     const uint32_t rim = tone(base, GRUNT_OUTLINE_K);
@@ -144,6 +136,10 @@ void draw_grunts(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *g
         if (sx < -GRUNT_REACH_X - 2 || sx > view_w + GRUNT_REACH_X + 2) {
             continue;
         }
+        if (grunt->state == GRUNT_FLUNG) {                       /* thrown away: spinning end over end about its middle, like a penguin */
+            tumble_begin(sx, to_pixel(grunt->body.pos.y + grunt->body.size.y / 2.0f), tumble_quarters(grunt->timer, grunt->body.vel.x));
+        }
         draw_grunt_at(renderer, grunt, sx, to_pixel(grunt->body.pos.y + grunt->body.size.y));
+        tumble_end();
     }
 }

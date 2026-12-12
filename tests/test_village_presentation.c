@@ -142,7 +142,7 @@ static void test_a_grunt_answers_each_of_its_events_with_a_look_and_a_sound(void
 static void test_a_sniper_and_its_blobs_answer_each_event_with_a_look_and_a_sound(void)
 {
     static const struct { unsigned event; SoundId sound; bool looks; } k_events[] = {
-        { SNIPER_EVENT_FIRE, SOUND_SNIPER_FIRE, true },     { SNIPER_EVENT_CRUMBLED, SOUND_SNIPER_CRUMBLE, true },
+        { SNIPER_EVENT_FIRE, SOUND_SNIPER_FIRE, true },     { SNIPER_EVENT_STRUCK, SOUND_SNIPER_CRUMBLE, true },
         { SNIPER_EVENT_FROZEN, SOUND_ICE_FREEZE, true },    { SNIPER_EVENT_THAWED, SOUND_ICE_THAW, true },
     };
     Game game;

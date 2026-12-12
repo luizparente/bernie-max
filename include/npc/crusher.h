@@ -6,7 +6,7 @@
  * along the street each way (CRUSHER_SHOCK_SPEED, CRUSHER_SHOCK_RANGE_PX, a low ripple: he jumps it). Its landing is timed at the pace of its crouch, never
  * quicker, but it is out of step with the street's other creatures: awkward, not unfair. Touching it, or its shockwave, shoves him like a penguin does.
  * It is tough: CRUSHER_HP hits break it (any blow, the fist, the somersault, the boomerang, a fireball; one hit at a time, it flashes for
- * CRUSHER_HIT_FLASH after each), and a broken one is flung away in candy bits. The Icy Sword freezes it (freeze.h) where it stands.
+ * CRUSHER_HIT_FLASH after each), and a broken one is flung away in candy bits, along the penguin's arc (fling.h) and out of the screen. The Icy Sword freezes it (freeze.h) where it stands.
  *
  * `crusher_pose` says how it looks now (the squash and stretch of the hop, the flash of a hit, how it leans, the ice): the painter and the effects
  * draw from that one answer. No SDL.
@@ -19,6 +19,7 @@
 
 #include "core/geometry.h"
 #include "core/tuning.h"
+#include "npc/fling.h"
 #include "world/physics.h"
 #include "world/tilemap.h"
 
@@ -60,6 +61,7 @@ typedef struct Shockwave {
 } Shockwave;
 
 typedef struct CrusherField {
+    FlingScreen screen;     /* what is on screen, so that a broken crusher is not gone until it is out of it (set every tick) */
     Crusher items[MAX_CRUSHERS];
     Shockwave shocks[MAX_SHOCKWAVES];
 } CrusherField;

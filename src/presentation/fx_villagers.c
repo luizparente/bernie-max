@@ -7,8 +7,9 @@
 
 void fx_observe_villagers(Fx *fx, const Game *game)
 {
-    static const Tint icing[3] = { TINT_SNOW, TINT_ICE, TINT_SNOW };
+    static const Tint icing[2][3] = { { TINT_SNOW, TINT_ICE, TINT_SNOW }, { TINT_COCOA, TINT_DIRT, TINT_GOLD } };     /* the village's icing; the workshop's toy-crate wood */
     static const Tint joy[3] = { TINT_CANDY, TINT_GOLD, TINT_MINT };
+    const Tint *wrap = icing[game->params.theme == LEVEL_THEME_WORKSHOP ? 1 : 0];
     for (int i = 0; i < MAX_VILLAGERS; i++) {
         const Villager *villager = &game->villagers.items[i];
         if (!villager->active || villager->events == 0) {
@@ -16,10 +17,10 @@ void fx_observe_villagers(Fx *fx, const Game *game)
         }
         const Vec2 middle = fx_vec2(villager->feet.x, villager->feet.y - VILLAGER_HEIGHT / 2.0f);
         if (villager->events & VILLAGER_EVENT_CRACK) {
-            fx_emit_burst(fx, PARTICLE_FLECK, icing, 3, middle, 10, 70.0f, 0.5f);
+            fx_emit_burst(fx, PARTICLE_FLECK, wrap, 3, middle, 10, 70.0f, 0.5f);
         }
         if (villager->events & VILLAGER_EVENT_FREED) {
-            fx_emit_burst(fx, PARTICLE_FLECK, icing, 3, middle, 20, 120.0f, 0.8f);
+            fx_emit_burst(fx, PARTICLE_FLECK, wrap, 3, middle, 20, 120.0f, 0.8f);
             fx_emit_burst(fx, PARTICLE_SPARKLE, joy, 3, middle, 12, 90.0f, 0.9f);
         }
         if (villager->events & VILLAGER_EVENT_CHEER) {

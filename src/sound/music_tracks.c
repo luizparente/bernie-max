@@ -1,17 +1,20 @@
 /*
- * music_tracks.[ch] - The five soundtracks: which renderer makes which.
+ * music_tracks.[ch] - The soundtracks: which renderer makes which.
  */
 #include "sound/music_tracks.h"
 
 #include <stddef.h>
 
 #include "sound/music_cave.h"
+#include "sound/music_boiler.h"
 #include "sound/music_foundry.h"
 #include "sound/music_house.h"
 #include "sound/music_lake.h"
 #include "sound/music_map.h"
 #include "sound/music_sky.h"
 #include "sound/music_village.h"
+#include "sound/music_workshop.h"
+#include "world/game_boiler.h"
 #include "world/game_foundry.h"
 
 typedef struct TrackRow {
@@ -28,6 +31,8 @@ static const TrackRow k_tracks[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_SKY] = { "Afterburner", music_sky_render },
     [MUSIC_TRACK_VILLAGE] = { "Sugar Plum Sleigh", music_village_render },
     [MUSIC_TRACK_FOUNDRY] = { "Caramel Foundry", music_foundry_render },
+    [MUSIC_TRACK_WORKSHOP] = { "Clockwork Carol", music_workshop_render },
+    [MUSIC_TRACK_BOILER] = { "Boiler Room", music_boiler_render },
 };
 
 bool music_track_render(MusicTrack track, Music *out)
@@ -64,6 +69,9 @@ MusicTrack music_track_for_game(const Game *game)
     }
     if (game->params.theme == LEVEL_THEME_VILLAGE) {       /* the tune goes dark as he nears the foundry */
         return game_in_foundry(game) ? MUSIC_TRACK_FOUNDRY : MUSIC_TRACK_VILLAGE;
+    }
+    if (game->params.theme == LEVEL_THEME_WORKSHOP) {      /* the carol goes industrial as he nears the boiler hall */
+        return game_in_boiler(game) ? MUSIC_TRACK_BOILER : MUSIC_TRACK_WORKSHOP;
     }
     return game->params.theme == LEVEL_THEME_LAKE ? MUSIC_TRACK_LAKE : MUSIC_TRACK_WINTER;
 }

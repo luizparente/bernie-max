@@ -50,7 +50,7 @@ static bool throw_at(Game *game, bool cane, Rect target, int ticks)
     return false;
 }
 
-static void test_a_snowball_or_a_cane_flings_a_grunt_and_crumbles_a_sniper(void)
+static void test_a_snowball_or_a_cane_flings_a_grunt_and_a_sniper(void)
 {
     for (int cane = 0; cane < 2; cane++) {
         Game game;
@@ -64,7 +64,7 @@ static void test_a_snowball_or_a_cane_flings_a_grunt_and_crumbles_a_sniper(void)
         village(&game);
         CHECK(snipers_add(&game.snipers, (Vec2){ 400.0f, GROUND }, FACING_LEFT, 3u));
         CHECK(throw_at(&game, cane != 0, sniper_rect(&game.snipers.items[0]), 60));
-        CHECK(game.snipers.items[0].state == SNIPER_CRUMBLING || !game.snipers.items[0].active);
+        CHECK(game.snipers.items[0].state == SNIPER_FLUNG || !game.snipers.items[0].active);
         game_free(&game);
     }
 }
@@ -152,7 +152,7 @@ static void test_spending_a_projectile_needs_a_flying_one_in_range(void)
 void test_village_snowballs(void)
 {
     test_spending_a_projectile_needs_a_flying_one_in_range();
-    test_a_snowball_or_a_cane_flings_a_grunt_and_crumbles_a_sniper();
+    test_a_snowball_or_a_cane_flings_a_grunt_and_a_sniper();
     test_a_crusher_takes_one_hit_from_each_snowball_and_breaks_on_the_second();
     test_the_tank_clangs_off_a_snowball_unless_its_core_is_open();
 }

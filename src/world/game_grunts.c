@@ -2,11 +2,14 @@
  * game_grunts.[ch] - The Gumdrop Grunts and the world (see game_grunts.h).
  */
 #include "world/game_grunts.h"
+#include "world/game_yoyo.h"
 
+#include "world/game_fling.h"
 #include "world/game_player.h"
 
 void game_update_grunts(Game *game)
 {
+    game->grunts.screen = game_fling_screen(game);
     grunts_update(&game->grunts, &game->map);
 
     const int dir = (int)game->player.facing;
@@ -29,6 +32,12 @@ void game_update_grunts(Game *game)
     if (fireball_flying(&game->fireball) &&
         grunts_strike(&game->grunts, fireball_rect(&game->fireball), game->fireball.dir) > 0) {
         game->fireball.events |= FIREBALL_EVENT_STRUCK;
+    }
+
+    Rect blow;
+    int blow_dir;
+    if (game_yoyo_blow(game, &blow, &blow_dir) && grunts_strike(&game->grunts, blow, blow_dir) > 0) {
+        game_yoyo_landed(game);
     }
 }
 

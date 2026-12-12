@@ -7,6 +7,47 @@
 #include "core/mathutil.h"
 #include "core/tuning.h"
 #include "sound/voice_arena_door_shut.h"
+#include "sound/voice_belt_halt.h"
+#include "sound/voice_belt_flip.h"
+#include "sound/voice_steam_hiss.h"
+#include "sound/voice_steam_burst.h"
+#include "sound/voice_cuckoo.h"
+#include "sound/voice_press_warn.h"
+#include "sound/voice_press_slam.h"
+#include "sound/voice_press_rise.h"
+#include "sound/voice_valve_turn.h"
+#include "sound/voice_warp_enter.h"
+#include "sound/voice_warp_exit.h"
+#include "sound/voice_cog_clack.h"
+#include "sound/voice_tinsel_jingle.h"
+#include "sound/voice_gear_tick.h"
+#include "sound/voice_attic_open.h"
+#include "sound/voice_mover_clunk.h"
+#include "sound/voice_roller_drop.h"
+#include "sound/voice_roller_pop.h"
+#include "sound/voice_trundler_step.h"
+#include "sound/voice_trundler_topple.h"
+#include "sound/voice_trundler_clang.h"
+#include "sound/voice_jumper_rattle.h"
+#include "sound/voice_jumper_burst.h"
+#include "sound/voice_jumper_hit.h"
+#include "sound/voice_jumper_close.h"
+#include "sound/voice_chugger_whistle.h"
+#include "sound/voice_chugger_charge.h"
+#include "sound/voice_chugger_arrive.h"
+#include "sound/voice_chugger_hit.h"
+#include "sound/voice_chugger_clank.h"
+#include "sound/voice_chugger_down.h"
+#include "sound/voice_yoyo_pickup.h"
+#include "sound/voice_yoyo_throw.h"
+#include "sound/voice_yoyo_spin.h"
+#include "sound/voice_yoyo_catch.h"
+#include "sound/voice_yoyo_hit.h"
+#include "sound/voice_cage_crack.h"
+#include "sound/voice_elf_freed.h"
+#include "sound/voice_elf_cheer.h"
+#include "sound/voice_elves_freed.h"
+#include "sound/voice_workshop_wind_down.h"
 #include "sound/voice_arena_door_rise.h"
 #include "sound/voice_spike_clink.h"
 #include "sound/voice_spring_boing.h"
@@ -218,7 +259,48 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_SPRING_BOING] = { 0.45f, 0.6f, 105u, voice_spring_boing, false },
     [SOUND_SPIKE_CLINK] = { 0.28f, 0.5f, 106u, voice_spike_clink, false },
     [SOUND_ARENA_DOOR_RISE] = { 0.7f, 0.55f, 107u, voice_arena_door_rise, false },
-    [SOUND_ARENA_DOOR_SHUT] = { 0.5f, 0.6f, 108u, voice_arena_door_shut, false }
+    [SOUND_ARENA_DOOR_SHUT] = { 0.5f, 0.6f, 108u, voice_arena_door_shut, false },
+    [SOUND_BELT_HALT] = { 0.7f, 0.55f, 109u, voice_belt_halt, false },
+    [SOUND_BELT_FLIP] = { 0.32f, 0.55f, 110u, voice_belt_flip, false },
+    [SOUND_STEAM_HISS] = { 0.8f, 0.5f, 111u, voice_steam_hiss, false },
+    [SOUND_STEAM_BURST] = { 0.6f, 0.7f, 112u, voice_steam_burst, false },
+    [SOUND_CUCKOO] = { 0.5f, 0.55f, 113u, voice_cuckoo, false },
+    [SOUND_PRESS_WARN] = { 0.5f, 0.5f, 114u, voice_press_warn, false },
+    [SOUND_PRESS_SLAM] = { 0.6f, 0.85f, 115u, voice_press_slam, false },
+    [SOUND_PRESS_RISE] = { 0.55f, 0.45f, 116u, voice_press_rise, false },
+    [SOUND_VALVE_TURN] = { 0.7f, 0.5f, 117u, voice_valve_turn, false },
+    [SOUND_MOVER_CLUNK] = { 0.18f, 0.5f, 118u, voice_mover_clunk, false },
+    [SOUND_ROLLER_DROP] = { 0.4f, 0.5f, 119u, voice_roller_drop, false },
+    [SOUND_ROLLER_POP] = { 0.2f, 0.5f, 120u, voice_roller_pop, false },
+    [SOUND_TRUNDLER_STEP] = { 0.09f, 0.3f, 121u, voice_trundler_step, false },
+    [SOUND_TRUNDLER_TOPPLE] = { 0.5f, 0.6f, 122u, voice_trundler_topple, false },
+    [SOUND_TRUNDLER_CLANG] = { 0.3f, 0.55f, 123u, voice_trundler_clang, false },
+    [SOUND_JUMPER_RATTLE] = { 0.5f, 0.45f, 124u, voice_jumper_rattle, false },
+    [SOUND_JUMPER_BURST] = { 0.5f, 0.6f, 125u, voice_jumper_burst, false },
+    [SOUND_JUMPER_HIT] = { 0.35f, 0.6f, 126u, voice_jumper_hit, false },
+    [SOUND_JUMPER_CLOSE] = { 0.25f, 0.45f, 127u, voice_jumper_close, false },
+    [SOUND_CHUGGER_WHISTLE] = { 0.7f, 0.55f, 128u, voice_chugger_whistle, false },
+    [SOUND_CHUGGER_CHARGE] = { 0.6f, 0.6f, 129u, voice_chugger_charge, false },
+    [SOUND_CHUGGER_ARRIVE] = { 0.5f, 0.55f, 130u, voice_chugger_arrive, false },
+    [SOUND_CHUGGER_HIT] = { 0.4f, 0.65f, 131u, voice_chugger_hit, false },
+    [SOUND_CHUGGER_CLANK] = { 0.25f, 0.55f, 132u, voice_chugger_clank, false },
+    [SOUND_CHUGGER_DOWN] = { 0.8f, 0.7f, 133u, voice_chugger_down, false },
+    [SOUND_YOYO_PICKUP] = { 0.6f, 0.6f, 134u, voice_yoyo_pickup, false },
+    [SOUND_YOYO_THROW] = { 0.28f, 0.5f, 135u, voice_yoyo_throw, false },
+    [SOUND_YOYO_SPIN] = { 0.35f, 0.5f, 136u, voice_yoyo_spin, false },
+    [SOUND_YOYO_CATCH] = { 0.15f, 0.45f, 137u, voice_yoyo_catch, false },
+    [SOUND_YOYO_HIT] = { 0.2f, 0.55f, 138u, voice_yoyo_hit, false },
+    [SOUND_CAGE_CRACK] = { 0.4f, 0.6f, 139u, voice_cage_crack, false },
+    [SOUND_ELF_FREED] = { 0.5f, 0.55f, 140u, voice_elf_freed, false },
+    [SOUND_ELF_CHEER] = { 0.18f, 0.4f, 141u, voice_elf_cheer, false },
+    [SOUND_ELVES_FREED] = { 1.0f, 0.7f, 142u, voice_elves_freed, false },
+    [SOUND_WORKSHOP_WIND_DOWN] = { 1.2f, 0.6f, 143u, voice_workshop_wind_down, false },
+    [SOUND_WARP_ENTER] = { 0.55f, 0.6f, 144u, voice_warp_enter, false },
+    [SOUND_WARP_EXIT] = { 0.6f, 0.6f, 145u, voice_warp_exit, false },
+    [SOUND_COG_CLACK] = { 0.18f, 0.5f, 146u, voice_cog_clack, false },
+    [SOUND_TINSEL_JINGLE] = { 0.5f, 0.4f, 147u, voice_tinsel_jingle, false },
+    [SOUND_GEAR_TICK] = { 0.07f, 0.3f, 148u, voice_gear_tick, false },
+    [SOUND_ATTIC_OPEN] = { 1.0f, 0.6f, 149u, voice_attic_open, false }
 };
 
 static bool known(SoundId id)

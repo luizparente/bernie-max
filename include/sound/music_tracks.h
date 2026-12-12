@@ -1,7 +1,7 @@
 /*
  * music_tracks.h - The game's soundtracks and which one plays where.
  *
- * Eight loops, each composed and mixed in code (nothing is a file) and each its own file:
+ * Ten loops, each composed and mixed in code (nothing is a file) and each its own file:
  *   WINTER  "Winter Magic" (music.h): the title, the menus, the frozen forest and the endless run;
  *   MAP     "Over the Snowfields" (music_map.h): the world map, a bright and bouncy overworld theme;
  *   HOUSE   "Sunday Morning" (music_house.h): the house, calm and warm, in a major key, never sad;
@@ -10,8 +10,10 @@
  *   SKY     "Afterburner" (music_sky.h): Aurora Ridge, upbeat rock, a Top Gun feel, overdriven guitars and a soaring lead;
  *   VILLAGE "Sugar Plum Sleigh" (music_village.h): Gingerbread Village, a jaunty sleigh-bell tune in G major;
  *   FOUNDRY "Caramel Foundry" (music_foundry.h): the village's tune gone dark (F sharp minor, a heavy bass) from VILLAGE_FOUNDRY_MUSIC_LEAD_COLS before the foundry's gate to the boss.
+ *   WORKSHOP "Clockwork Carol" (music_workshop.h): the Elf Workshop, a music-box tune over a ticking clockwork beat in C major;
+ *   BOILER  "Boiler Room" (music_boiler.h): the carol gone industrial (C minor, a driving riff) from WORKSHOP_BOILER_MUSIC_LEAD_COLS before the boiler hall to the end.
  * Every loop is a whole number of bars of a whole number of samples and seamless, as music.h explains. The mixer
- * (platform/audio.c) renders all eight away from the game (the one asked for first), plays the one asked for and moves over to another.
+ * (platform/audio.c) renders all ten away from the game (the one asked for first), plays the one asked for and moves over to another.
  * No SDL.
  */
 #ifndef BERNIE_MUSIC_TRACKS_H
@@ -31,6 +33,8 @@ typedef enum MusicTrack {
     MUSIC_TRACK_SKY,
     MUSIC_TRACK_VILLAGE,
     MUSIC_TRACK_FOUNDRY,
+    MUSIC_TRACK_WORKSHOP,
+    MUSIC_TRACK_BOILER,
     MUSIC_TRACK_COUNT
 } MusicTrack;
 
