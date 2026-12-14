@@ -505,7 +505,7 @@ static void test_money_and_what_he_holds_go_with_him_through_the_map(void)
         { 1200, STEP_ESCAPE, 0 },
         { 1230, STEP_TAP, SDL_SCANCODE_DOWN },
         { 1240, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAP: the pause menu's way back */
-        { 1400, STEP_TAP, SDL_SCANCODE_RETURN },     /* the stage once more: money and the boomerang */
+        { 1400, STEP_TAP, SDL_SCANCODE_RETURN },     /* the stage he is in, once more: the same game back, with all he had (no new game) */
         { 1500, STEP_ESCAPE, 0 },
         { 1530, STEP_TAP, SDL_SCANCODE_UP },
         { 1540, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAIN MENU: the next game keeps his money, not what he held */
@@ -519,18 +519,18 @@ static void test_money_and_what_he_holds_go_with_him_through_the_map(void)
     /* Every way into a place applies what he carries (the house, and the door out of its kitchen into the forest): so the
      * log is read from its ends, and for the one in the middle by what it holds. */
     const int entries = carry_log_count();
-    CHECK(entries >= 4);
-    if (entries >= 4) {
+    CHECK(entries >= 3);
+    if (entries >= 3) {
         const Carry first = carry_log_at(0);
         CHECK(first.money == 0 && first.sword_hits == 0 && !first.has_boomerang);
         bool again = false;
-        for (int i = 1; i < entries - 2; i++) {
+        for (int i = 1; i < entries - 1; i++) {
             const Carry c = carry_log_at(i);
             again = again || (c.money == 8 && c.sword_hits == 3 && !c.has_boomerang);      /* money and the cane come along */
         }
         CHECK(again);
-        const Carry back = carry_log_at(entries - 2);
-        CHECK(back.money == 12 && back.sword_hits == 0 && back.has_boomerang);
+        /* The stage chosen again from the map (1400) is the game he left, so it has no entry of its own; the last one is the
+         * new game after the main menu. */
         const Carry fresh = carry_log_at(entries - 1);
         CHECK(fresh.money == 12 && fresh.sword_hits == 0 && !fresh.has_boomerang);    /* money is always kept (the save file) */
     }
@@ -907,6 +907,8 @@ static void test_a_usb_controller_plays_the_game(void)
     const char *const level[] = { "--no-menu", "--seed", "3", "--difficulty", "0.8" };
     const Step walk[] = {
         { 5, STEP_PAD_PLUG, 12 },                   /* a pad with the buttons of the real one */
+        { 12, STEP_PAD_DOWN, PAD_A },               /* standing at the start, on snow: a snowball, for as long as it is held */
+        { 18, STEP_PAD_UP, PAD_A },
         { 20, STEP_PAD_AXIS, AXIS_X + POS },
         { 50, STEP_PAD_AXIS, AXIS_X + MID },
         { 55, STEP_PAD_AXIS, AXIS_X + NEG },
@@ -915,8 +917,6 @@ static void test_a_usb_controller_plays_the_game(void)
         { 100, STEP_PAD_AXIS, AXIS_Y + NEG },       /* up */
         { 110, STEP_PAD_AXIS, AXIS_Y + MID },
         { 115, STEP_PAD_TAP, PAD_B },               /* jump */
-        { 150, STEP_PAD_DOWN, PAD_A },              /* on snow: a snowball, for as long as it is held */
-        { 230, STEP_PAD_UP, PAD_A },
         { 235, STEP_PAD_HAT, PAD_HAT_LEFT },        /* a pad whose direction pad is a hat */
         { 250, STEP_PAD_HAT, 0 },
         { 255, STEP_PAD_TAP, PAD_SELECT },          /* Select does nothing in the game: it neither pauses nor anything else */
@@ -931,6 +931,7 @@ static void test_a_usb_controller_plays_the_game(void)
     CHECK((seen & BUTTON_DOWN) != 0u && (seen & BUTTON_UP) != 0u);
     CHECK((seen & BUTTON_JUMP) != 0u);
     CHECK((seen & BUTTON_SNOW) != 0u);              /* A, on snow */
+    CHECK((seen & BUTTON_UP) != 0u);                /* (Up also jumps: BUTTON_JUMP came with it, as the keyboard's Up does) */
     CHECK((seen & BUTTON_PUNCH) == 0u && (seen & BUTTON_ATTACK) == 0u);    /* (the game never sees A itself) */
     CHECK(script_pads_open() == 0);                 /* all let go when the game ends */
 

@@ -11,6 +11,7 @@
 #include "core/tuning.h"
 #include "world/game.h"
 #include "world/level_builder.h"
+#include "world/level_gauntlet.h"
 #include "world/level_workshop.h"
 #include "world/mover.h"
 #include "world/levelgen.h"
@@ -388,6 +389,39 @@ static void test_the_last_belt_carries_him_out_to_the_end(void)
     }
 }
 
+/* The gauntlet is only laid where the last belt really is: with no exit zone, or no belt where the stretch begins, it places nobody. */
+static int soldiers_standing(const Level *level)
+{
+    int count = 0;
+    for (int i = 0; i < MAX_TRUNDLERS; i++) {
+        count += level->workshop.trundlers.items[i].active ? 1 : 0;
+    }
+    return count;
+}
+
+static void test_the_gauntlet_is_not_laid_without_a_final_belt(void)
+{
+    const LevelParams params = level_params_for_theme(LEVEL_THEME_WORKSHOP, 0.5f);
+    Level level;
+    CHECK(level_generate(&level, &params, 131u));
+    const int before = soldiers_standing(&level);
+    CHECK(before > 0);                                          /* (the real level has them, the parade included) */
+
+    const int exit_first = level.workshop.layout.exit_first;
+    level.workshop.layout.exit_first = 0;                       /* no exit zone was laid out */
+    CHECK(level_gauntlet(&level, 1u) == 0);
+    CHECK(soldiers_standing(&level) == before);
+
+    level.workshop.layout.exit_first = level.map.cols;          /* ...or the stretch would begin past the map: no belt in that column */
+    CHECK(level_gauntlet(&level, 1u) == 0);
+    CHECK(soldiers_standing(&level) == before);
+
+    level.workshop.layout.exit_first = exit_first;              /* and as it was, it lays them (a second time over, on the same seed) */
+    CHECK(level_gauntlet(&level, 1u) > 0);
+    CHECK(soldiers_standing(&level) > before);
+    level_free(&level);
+}
+
 /* The last stretch is a gauntlet: WORKSHOP_GAUNTLET_SOLDIERS soldiers in every coat at random places on the belt that runs against him, each marching either way, and a train on its rail; it can
  * still be crossed (the belt is slower than he runs). */
 static void test_the_final_belt_is_crowded_with_soldiers_in_every_coat_and_a_train(void)
@@ -693,6 +727,7 @@ void test_workshop_level(void)
     test_the_hall_has_its_gallery_ladders_elves_presents_and_the_yoyo();
     test_the_last_belt_carries_him_out_to_the_end();
     test_the_final_belt_is_crowded_with_soldiers_in_every_coat_and_a_train();
+    test_the_gauntlet_is_not_laid_without_a_final_belt();
     test_the_parade_is_not_dragged_by_the_running_belt();
     test_what_stands_in_a_workshop_level_is_counted_and_nothing_stands_on_a_cage();
     test_a_lift_carries_him_to_a_shelf_of_presents_at_the_top_of_its_travel();

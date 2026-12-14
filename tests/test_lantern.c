@@ -60,7 +60,7 @@ static void test_a_lantern_cannot_be_placed_where_there_is_no_ground(void)
 
 static void test_the_lantern_is_taken_by_standing_in_front_of_it(void)
 {
-    FireLanternPickup item;
+    FireLanternPickup item = { 0 };     /* (set() keeps which kind it is: that must be something) */
     fire_lantern_pickup_set(&item, (Vec2){ 100.0f, 192.0f });
     CHECK(item.active);
     CHECK(fire_lantern_pickup_touching(&item, (Rect){ 94.0f, 170.0f, 12.0f, 22.0f }));
