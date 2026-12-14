@@ -19,7 +19,9 @@ typedef enum Button {
     BUTTON_SNOW  = 1u << 5,     /* hold: scoop up snow and throw it, repeatedly */
     BUTTON_UP    = 1u << 6,     /* climbs a ladder (the same keys also jump) */
     BUTTON_CONFIRM = 1u << 7,   /* Enter: chooses in the menu (jump and punch do too); the game ignores it */
-    BUTTON_FIRE  = 1u << 8      /* Shift, Ctrl, Alt (also snow / punch): with the Fire Lantern in his hand, casts a fireball, and Ctrl/Alt then do not punch */
+    BUTTON_FIRE  = 1u << 8,     /* Shift, Ctrl, Alt (also snow / punch): with the Fire Lantern in his hand, casts a fireball, and Ctrl/Alt then do not punch */
+    BUTTON_ATTACK = 1u << 9     /* a controller's one attack button (core/padmap.h): never seen by the game, player/player_attack.h turns it into
+                                 * the item's button, snow or a punch, so the controller needs only two action buttons */
 } Button;
 
 typedef struct Input {

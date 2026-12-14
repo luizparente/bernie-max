@@ -9,6 +9,7 @@
  * takes. `make coverage` runs it; it is part of the 100% rule (CLAUDE.md).
  */
 #include <errno.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,6 +18,9 @@
 #include "core/config.h"
 #include "platform/audio.h"
 #include "platform/basepath.h"
+#include "platform/gamepad.h"
+#include "core/input.h"
+#include "core/padmap.h"
 #include "platform/keymap.h"
 #include "platform/platform.h"
 #include "sdl_check.h"
@@ -28,6 +32,8 @@
 
 int g_checks;
 int g_failures;
+
+#define CHECK_NEAR_F(actual, expected) CHECK(fabsf((actual) - (expected)) < 0.01f)
 
 /* Runs the game with these arguments and this script; returns its exit status. */
 static int play(const Step *steps, int count, int limit, int argc, const char *const *args)
@@ -296,6 +302,39 @@ static void test_the_first_stage_from_the_map_starts_in_the_house_and_its_kitche
     CHECK(play(pause, COUNT(pause), 1100, 1, map) == EXIT_SUCCESS);
     CHECK(!script_overran());
     CHECK(!save_says_cleared("frozen-forest"));                 /* nothing was won */
+
+    /* the stage he is in, chosen again from the map: the same game, exactly where he left it, not a new one */
+    const Step back[] = {
+        { 30, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 200, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 250, STEP_PLACE, 300 },                   /* somewhere of his own in the playroom */
+        { 262, STEP_ESCAPE, 0 },
+        { 280, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 290, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAP */
+        { 450, STEP_TAP, SDL_SCANCODE_RETURN },     /* the stage he stands on: back into the game */
+        { 520, STEP_QUIT, 0 },
+    };
+    CHECK(play(back, COUNT(back), 1100, 1, map) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    CHECK(carry_log_count() == 1);                  /* one game was built in all */
+    CHECK_NEAR_F(script_player_x(), 300.0f - 6.0f); /* and he is still where he was put (his left edge: his feet at 300, 12 wide) */
+
+    /* ...but another stage chosen is a new game (the old one let go) */
+    give_progress();                                /* (the next stage is open) */
+    const Step elsewhere[] = {
+        { 30, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 200, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 250, STEP_PLACE, 300 },
+        { 262, STEP_ESCAPE, 0 },
+        { 280, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 290, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAP */
+        { 350, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT }, /* along the path to the next stage */
+        { 460, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 480, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 700, STEP_QUIT, 0 },
+    };
+    CHECK(play(elsewhere, COUNT(elsewhere), 1400, 1, map) == EXIT_SUCCESS);
+    CHECK(carry_log_count() == 2);                  /* the house, and the stage he went to */
 
     /* the window closed in the house */
     const Step close_in_house[] = {
@@ -855,6 +894,218 @@ static void test_the_whole_game_with_sound(void)
     CHECK(play(steps, COUNT(steps), 1000, 1, args) == EXIT_SUCCESS);
 }
 
+/* ---- A USB controller ------------------------------------------------------------------------------ */
+
+/* The controller's numbers (core/padmap.h), as a script writes them. */
+enum { PAD_B = 0, PAD_A = 1, PAD_SELECT = 8, PAD_START = 9, AXIS_X = 0, AXIS_Y = 4, NEG = 0, MID = 1, POS = 2 };
+
+/* Plugged in during play, it drives him: the stick walks, B jumps, A attacks as the place allows. */
+static void test_a_usb_controller_plays_the_game(void)
+{
+    fault_reset();
+    silence_audio(1);
+    const char *const level[] = { "--no-menu", "--seed", "3", "--difficulty", "0.8" };
+    const Step walk[] = {
+        { 5, STEP_PAD_PLUG, 12 },                   /* a pad with the buttons of the real one */
+        { 20, STEP_PAD_AXIS, AXIS_X + POS },
+        { 50, STEP_PAD_AXIS, AXIS_X + MID },
+        { 55, STEP_PAD_AXIS, AXIS_X + NEG },
+        { 80, STEP_PAD_AXIS, AXIS_X + MID },
+        { 85, STEP_PAD_AXIS, AXIS_Y + POS },        /* down */
+        { 100, STEP_PAD_AXIS, AXIS_Y + NEG },       /* up */
+        { 110, STEP_PAD_AXIS, AXIS_Y + MID },
+        { 115, STEP_PAD_TAP, PAD_B },               /* jump */
+        { 150, STEP_PAD_DOWN, PAD_A },              /* on snow: a snowball, for as long as it is held */
+        { 230, STEP_PAD_UP, PAD_A },
+        { 235, STEP_PAD_HAT, PAD_HAT_LEFT },        /* a pad whose direction pad is a hat */
+        { 250, STEP_PAD_HAT, 0 },
+        { 255, STEP_PAD_TAP, PAD_SELECT },          /* Select does nothing in the game: it neither pauses nor anything else */
+        { 260, STEP_PAD_UNPLUG, 0 },
+        { 300, STEP_QUIT, 0 },
+    };
+    CHECK(play(walk, COUNT(walk), 1000, 5, level) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    CHECK(script_game_ticks() > 280);               /* all 300 frames were the game's: nothing paused it */
+    const unsigned seen = script_buttons_seen();
+    CHECK((seen & BUTTON_RIGHT) != 0u && (seen & BUTTON_LEFT) != 0u);
+    CHECK((seen & BUTTON_DOWN) != 0u && (seen & BUTTON_UP) != 0u);
+    CHECK((seen & BUTTON_JUMP) != 0u);
+    CHECK((seen & BUTTON_SNOW) != 0u);              /* A, on snow */
+    CHECK((seen & BUTTON_PUNCH) == 0u && (seen & BUTTON_ATTACK) == 0u);    /* (the game never sees A itself) */
+    CHECK(script_pads_open() == 0);                 /* all let go when the game ends */
+
+    /* Start pauses (the game stands still), Select chooses CONTINUE, Start again pauses and Start closes it, and A and B choose too */
+    const Step pausing[] = {
+        { 5, STEP_PAD_PLUG, 12 },
+        { 60, STEP_PAD_TAP, PAD_START },            /* paused */
+        { 200, STEP_PAD_TAP, PAD_SELECT },          /* CONTINUE */
+        { 220, STEP_PAD_TAP, PAD_START },           /* paused again */
+        { 250, STEP_PAD_TAP, PAD_START },           /* ...and Start closes it, as Esc does, with no change */
+        { 270, STEP_PAD_TAP, PAD_START },           /* once more */
+        { 290, STEP_PAD_TAP, PAD_A },               /* A chooses CONTINUE (nothing is thrown) */
+        { 310, STEP_PAD_TAP, PAD_START },
+        { 330, STEP_PAD_TAP, PAD_B },               /* B chooses CONTINUE */
+        { 400, STEP_QUIT, 0 },
+    };
+    CHECK(play(pausing, COUNT(pausing), 1000, 5, level) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    /* 400 frames, of which 60..200, 220..250, 270..290, 310..330 were spent in the pause menu: 210 */
+    CHECK(script_game_ticks() > 160 && script_game_ticks() < 240);
+    CHECK((script_buttons_seen() & BUTTON_SNOW) == 0u);
+
+    /* A pad only paused for good: Start and then nothing but waiting */
+    const Step frozen[] = {
+        { 5, STEP_PAD_PLUG, 12 },
+        { 50, STEP_PAD_TAP, PAD_START },
+        { 300, STEP_QUIT, 0 },
+    };
+    CHECK(play(frozen, COUNT(frozen), 600, 5, level) == EXIT_SUCCESS);
+    CHECK(script_game_ticks() < 100);
+    silence_audio(0);
+}
+
+/* A is a punch where there is no snow (the house) and a swing with a cane in his hand, a snowball on snow with a boomerang that is away. */
+static void test_the_attack_button_picks_the_attack(void)
+{
+    fault_reset();
+    silence_audio(1);
+    const char *const house[] = { "--stage", "house" };
+    const Step in_the_house[] = {
+        { 5, STEP_PAD_PLUG, 12 },
+        { 60, STEP_PAD_TAP, PAD_A },
+        { 120, STEP_QUIT, 0 },
+    };
+    CHECK(play(in_the_house, COUNT(in_the_house), 400, 2, house) == EXIT_SUCCESS);
+    CHECK((script_buttons_seen() & BUTTON_PUNCH) != 0u);
+    CHECK((script_buttons_seen() & BUTTON_SNOW) == 0u);          /* no snow indoors */
+
+    const char *const forest[] = { "--stage", "frozen-forest" };
+    const Step with_a_cane[] = {
+        { 5, STEP_PAD_PLUG, 12 },
+        { 30, STEP_GIVE_CANE, 0 },
+        { 60, STEP_PAD_TAP, PAD_A },
+        { 120, STEP_QUIT, 0 },
+    };
+    CHECK(play(with_a_cane, COUNT(with_a_cane), 400, 2, forest) == EXIT_SUCCESS);
+    CHECK((script_buttons_seen() & BUTTON_PUNCH) != 0u);         /* swung, not thrown */
+    CHECK((script_buttons_seen() & BUTTON_SNOW) == 0u);
+
+    const Step boomerang_away[] = {
+        { 5, STEP_PAD_PLUG, 12 },
+        { 30, STEP_GIVE_BOOMERANG, 0 },
+        { 60, STEP_PAD_TAP, PAD_A },
+        { 120, STEP_QUIT, 0 },
+    };
+    CHECK(play(boomerang_away, COUNT(boomerang_away), 400, 2, forest) == EXIT_SUCCESS);
+    silence_audio(0);
+}
+
+/* Select, Start, A and B all choose in the main menu; the map takes Select, A and B. */
+static void test_a_usb_controller_drives_the_menu_and_the_map(void)
+{
+    fault_reset();
+    silence_audio(1);
+    give_progress();
+    const char *const menu[] = { "--no-map" };
+    const Step start[] = {
+        { 5, STEP_PAD_PLUG, 12 },
+        { 40, STEP_PAD_AXIS, AXIS_Y + POS },        /* down: HOW TO PLAY */
+        { 45, STEP_PAD_AXIS, AXIS_Y + MID },
+        { 50, STEP_PAD_AXIS, AXIS_Y + NEG },        /* and up again */
+        { 55, STEP_PAD_AXIS, AXIS_Y + MID },
+        { 80, STEP_PAD_TAP, PAD_SELECT },           /* START GAME */
+        { 200, STEP_QUIT, 0 },
+    };
+    CHECK(play(start, COUNT(start), 600, 1, menu) == EXIT_SUCCESS);
+    CHECK(script_game_ticks() > 50);
+
+    const Step with_start[] = {
+        { 5, STEP_PAD_PLUG, 12 },
+        { 30, STEP_PAD_TAP, PAD_START },            /* Start chooses in the main menu: START GAME */
+        { 200, STEP_QUIT, 0 },
+    };
+    CHECK(play(with_start, COUNT(with_start), 600, 1, menu) == EXIT_SUCCESS);
+    CHECK(script_game_ticks() > 50);
+
+    const Step with_a[] = {
+        { 5, STEP_PAD_PLUG, 12 },
+        { 30, STEP_PAD_TAP, PAD_A },
+        { 200, STEP_QUIT, 0 },
+    };
+    CHECK(play(with_a, COUNT(with_a), 600, 1, menu) == EXIT_SUCCESS);
+    CHECK(script_game_ticks() > 50);
+
+    const Step with_b[] = {
+        { 5, STEP_PAD_PLUG, 12 },
+        { 30, STEP_PAD_TAP, PAD_B },
+        { 200, STEP_QUIT, 0 },
+    };
+    CHECK(play(with_b, COUNT(with_b), 600, 1, menu) == EXIT_SUCCESS);
+    CHECK(script_game_ticks() > 50);
+
+    /* the map: Select begins the game, which opens the map; a walk along a path with the stick; Select enters the stage */
+    const char *const mapped[] = { "--map" };
+    const Step map[] = {
+        { 5, STEP_PAD_PLUG, 12 },
+        { 30, STEP_PAD_TAP, PAD_SELECT },           /* START GAME -> the map */
+        { 160, STEP_PAD_AXIS, AXIS_X + POS },
+        { 260, STEP_PAD_AXIS, AXIS_X + MID },
+        { 270, STEP_PAD_TAP, PAD_A },               /* a stage */
+        { 700, STEP_QUIT, 0 },
+    };
+    CHECK(play(map, COUNT(map), 1500, 1, mapped) == EXIT_SUCCESS);
+    remove_save_file();
+    silence_audio(0);
+}
+
+/* Any number of controllers, plugged and unplugged at any moment: the ones past the limit are not kept, and every one that is plugged in later still works. */
+static void test_controllers_come_and_go(void)
+{
+    fault_reset();
+    silence_audio(1);
+    const char *const level[] = { "--no-menu", "--seed", "3", "--difficulty", "0.8" };
+    enum { PLUGS = 20 };                            /* more than the game keeps, whatever real controllers are plugged in too */
+    Step steps[PLUGS * 2 + 8];
+    int count = 0;
+    for (int pad = 0; pad < PLUGS; pad++) {
+        steps[count++] = (Step){ 5 + pad, STEP_PAD_PLUG, pad == PLUGS - 1 ? 40 : 12 };   /* the last has more buttons than a mask holds */
+    }
+    steps[count++] = (Step){ 40, STEP_PAD_DOWN, PAD_B };
+    steps[count++] = (Step){ 60, STEP_PAD_UP, PAD_B };
+    for (int pad = 0; pad < PLUGS; pad++) {
+        steps[count++] = (Step){ 100 + pad, STEP_PAD_UNPLUG, 0 };      /* every one of them, the ones that were never kept too */
+    }
+    steps[count++] = (Step){ 140, STEP_PAD_PLUG, 12 };                 /* and a new one, in another port */
+    steps[count++] = (Step){ 150, STEP_PAD_TAP, PAD_B };
+    steps[count++] = (Step){ 200, STEP_QUIT, 0 };
+    CHECK(play(steps, count, 600, 5, level) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    CHECK((script_buttons_seen() & BUTTON_JUMP) != 0u);        /* the plug that came last works */
+    silence_audio(0);
+}
+
+/* The Start button, with no game, no problem. */
+static void test_the_pad_buttons_with_nothing_plugged_in(void)
+{
+    fault_reset();
+    CHECK(gamepad_count() == 0);
+    CHECK(gamepad_read() == 0u);
+    SDL_Event down;
+    memset(&down, 0, sizeof down);
+    down.type = SDL_JOYBUTTONDOWN;
+    down.jbutton.button = PAD_START;
+    CHECK(gamepad_event(&down));
+    down.jbutton.button = PAD_A;
+    CHECK(!gamepad_event(&down));
+    down.type = SDL_JOYBUTTONUP;
+    down.jbutton.button = PAD_START;
+    CHECK(!gamepad_event(&down));
+    down.type = SDL_JOYDEVICEREMOVED;                          /* one that was never there */
+    down.jdevice.which = 77;
+    CHECK(!gamepad_event(&down));
+    CHECK(gamepad_count() == 0);
+}
+
 /* ---- The key map ---------------------------------------------------------------------------- */
 
 static void test_the_keyboard_is_sampled(void)
@@ -915,6 +1166,11 @@ int main(void)
     RUN(test_room_kitchen_drawn);
     RUN(test_the_map_drawn_in_every_state);
     RUN(test_the_room_drawn);
+    RUN(test_a_usb_controller_plays_the_game);
+    RUN(test_the_attack_button_picks_the_attack);
+    RUN(test_a_usb_controller_drives_the_menu_and_the_map);
+    RUN(test_controllers_come_and_go);
+    RUN(test_the_pad_buttons_with_nothing_plugged_in);
     RUN(test_the_keyboard_is_sampled);
     remove_save_file();
     printf("sdl tests: %d checks, %d failed\n", g_checks, g_failures);

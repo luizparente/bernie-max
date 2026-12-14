@@ -14,6 +14,7 @@
 #include "ui/worldmap.h"
 #include "ui/menu.h"
 #include "platform/audio.h"
+#include "platform/gamepad.h"
 #include "platform/platform.h"
 #include "world/carry.h"
 #include "world/game.h"
@@ -25,6 +26,7 @@
 
 int __real_SDL_Init(Uint32 flags);
 int __real_SDL_InitSubSystem(Uint32 flags);
+SDL_Joystick *__real_SDL_JoystickOpen(int device_index);
 SDL_Window *__real_SDL_CreateWindow(const char *title, int x, int y, int w, int h, Uint32 flags);
 SDL_Renderer *__real_SDL_CreateRenderer(SDL_Window *window, int index, Uint32 flags);
 SDL_Surface *__real_SDL_CreateRGBSurfaceWithFormat(Uint32 flags, int w, int h, int depth, Uint32 format);
@@ -307,6 +309,19 @@ const Stage *__wrap_stage_at(const StageList *list, int index)
     return hit(FAULT_STAGE_AT) ? NULL : __real_stage_at(list, index);
 }
 
+/* ---- The controllers --------------------------------------------------------------------------- */
+
+SDL_Joystick *__wrap_SDL_JoystickOpen(int device_index);
+
+/*
+ * Only the controllers the script plugs in (virtual ones) can be opened: a real controller on the machine that runs the
+ * tests (the player's own, say) is never read, so that its buttons cannot press anything in a test.
+ */
+SDL_Joystick *__wrap_SDL_JoystickOpen(int device_index)
+{
+    return SDL_JoystickIsVirtual(device_index) ? __real_SDL_JoystickOpen(device_index) : NULL;
+}
+
 /* ---- The clock and the keyboard ------------------------------------------------------------ */
 
 Uint64 __wrap_SDL_GetPerformanceCounter(void);
@@ -370,6 +385,16 @@ static int g_give_cane;
 static int g_give_boomerang;
 static int g_enter_room;            /* a room to be taken into, plus one (0: none) */
 static int g_place_x = -1;          /* where his feet are to be put (-1: nowhere) */
+static unsigned g_buttons_seen;
+static long g_game_ticks;
+static float g_player_x;
+
+#define PADS_MAX 24
+static SDL_Joystick *g_pads[PADS_MAX];      /* the controllers the script has plugged in (virtual ones), our own handles */
+static int g_pad_devices[PADS_MAX];
+static int g_pad_count;
+static int g_tap_pad_button = -1;
+static int g_tap_pad_release_at = -1;
 
 #define CARRY_LOG_MAX 16
 static Carry g_carry_log[CARRY_LOG_MAX];
@@ -388,9 +413,63 @@ void script_set(const Step *steps, int count, int limit)
     g_give_money = g_give_cane = g_give_boomerang = 0;
     g_enter_room = 0;
     g_place_x = -1;
+    g_buttons_seen = 0u;
+    g_game_ticks = 0;
+    g_tap_pad_button = g_tap_pad_release_at = -1;
+    g_pad_count = 0;                        /* (the last game's controllers went with SDL_Quit) */
     g_carry_count = 0;
     g_size_calls = 0;
     memset(g_keys, 0, sizeof g_keys);
+}
+
+unsigned script_buttons_seen(void)
+{
+    return g_buttons_seen;
+}
+
+long script_game_ticks(void)
+{
+    return g_game_ticks;
+}
+
+float script_player_x(void)
+{
+    return g_player_x;
+}
+
+int script_pads_open(void)
+{
+    return gamepad_count();
+}
+
+static void pad_plug(int buttons)
+{
+    if (g_pad_count < PADS_MAX) {
+        const int device = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER, 4, buttons, 1);
+        g_pad_devices[g_pad_count] = device;
+        g_pads[g_pad_count++] = SDL_JoystickOpen(device);
+    }
+}
+
+static void pad_unplug(void)
+{
+    if (g_pad_count > 0) {
+        g_pad_count--;
+        SDL_JoystickClose(g_pads[g_pad_count]);
+        (void)SDL_JoystickDetachVirtual(g_pad_devices[g_pad_count]);
+    }
+}
+
+/* The controller plugged in last (the script never presses one that is not there). */
+static SDL_Joystick *last_pad(void)
+{
+    return g_pads[g_pad_count - 1];
+}
+
+static void pad_axis(int code)
+{
+    const int values[] = { -32768, 0, 32767 };
+    (void)SDL_JoystickSetVirtualAxis(last_pad(), code / 4, (Sint16)values[code % 4]);
 }
 
 int script_frame(void)
@@ -428,6 +507,10 @@ void __wrap_SDL_RenderPresent(SDL_Renderer *renderer)
     if (g_release_at >= 0 && g_frame >= g_release_at) {
         g_keys[g_release_key] = 0;
         g_release_at = -1;
+    }
+    if (g_tap_pad_release_at >= 0 && g_frame >= g_tap_pad_release_at && g_pad_count > 0) {
+        (void)SDL_JoystickSetVirtualButton(last_pad(), g_tap_pad_button, 0);
+        g_tap_pad_release_at = -1;
     }
     while (g_next_step < g_step_count && g_steps[g_next_step].frame <= g_frame) {
         const Step *step = &g_steps[g_next_step++];
@@ -476,6 +559,29 @@ void __wrap_SDL_RenderPresent(SDL_Renderer *renderer)
         case STEP_PLACE:
             g_place_x = step->arg;
             break;
+        case STEP_PAD_PLUG:
+            pad_plug(step->arg);
+            break;
+        case STEP_PAD_UNPLUG:
+            pad_unplug();
+            break;
+        case STEP_PAD_DOWN:
+            (void)SDL_JoystickSetVirtualButton(last_pad(), step->arg, 1);
+            break;
+        case STEP_PAD_UP:
+            (void)SDL_JoystickSetVirtualButton(last_pad(), step->arg, 0);
+            break;
+        case STEP_PAD_TAP:
+            (void)SDL_JoystickSetVirtualButton(last_pad(), step->arg, 1);
+            g_tap_pad_button = step->arg;
+            g_tap_pad_release_at = g_frame + 2;
+            break;
+        case STEP_PAD_AXIS:
+            pad_axis(step->arg);
+            break;
+        case STEP_PAD_HAT:
+            (void)SDL_JoystickSetVirtualHat(last_pad(), 0, (Uint8)step->arg);
+            break;
         }
     }
     if (g_limit > 0 && g_frame >= g_limit) {
@@ -502,6 +608,8 @@ void __wrap_game_update(Game *game, const Input *input)
         game_place_player(game, (Vec2){ (float)g_place_x, 192.0f }, FACING_RIGHT);
         g_place_x = -1;
     }
+    g_buttons_seen |= input->held;
+    g_game_ticks++;
     game->money += g_give_money;
     g_give_money = 0;
     if (g_give_cane) {
@@ -517,6 +625,7 @@ void __wrap_game_update(Game *game, const Input *input)
         game->player.boomerang.pos = game->player.body.pos;
     }
     __real_game_update(game, input);
+    g_player_x = game->player.body.pos.x;
 }
 
 /* ---- What was carried over ----------------------------------------------------------------------- */

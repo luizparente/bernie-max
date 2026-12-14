@@ -9,6 +9,7 @@
 #include <time.h>
 
 #include "platform/audio.h"
+#include "player/player_attack.h"
 #include "platform/basepath.h"
 #include "core/config.h"
 #include "presentation/fx.h"
@@ -222,6 +223,16 @@ static bool clock_tick(Clock *clock)
 }
 
 /*
+ * What is held now: the keyboard and any USB controller, with the controller's single attack
+ * button A turned into the attack he can do (player/player_attack.h). With no player (the menus
+ * and the map, and the pause menu) A is a punch, which chooses.
+ */
+static uint32_t read_buttons(AttackPad *attack, const Player *player)
+{
+    return attack_resolve(attack, player, platform_read_buttons());
+}
+
+/*
  * The start menu. Returns true to go on to the game, false to quit (the window
  * closed, QUIT chosen, or Esc on the first page).
  */
@@ -245,8 +256,10 @@ static bool run_menu(Platform *platform, const SpriteSheet *sheet, Audio *audio,
     Clock clock;
     clock_start(&clock);
     /* A key still held from before (Enter, in the pause menu) is not a new press. */
-    Input input = { platform_read_buttons(), 0, 0 };
+    AttackPad attack = { 0u, 0 };
+    Input input = { read_buttons(&attack, NULL), 0, 0 };
     bool escape = false;
+    bool start = false;             /* the controller's Start went down: here it chooses, as Select does */
     bool window_closed = false;
 
     while (menu.outcome == MENU_OUTCOME_NONE && !window_closed) {
@@ -254,9 +267,11 @@ static bool run_menu(Platform *platform, const SpriteSheet *sheet, Audio *audio,
         const PlatformEvents events = platform_poll_events();
         window_closed = events.quit;
         escape = escape || events.escape;
+        start = start || events.pad_start;
 
         while (clock_tick(&clock)) {
-            input_update(&input, platform_read_buttons());
+            input_update(&input, read_buttons(&attack, NULL) | (start ? (uint32_t)BUTTON_CONFIRM : 0u));
+            start = false;
             menu_update(&menu, &input, escape);
             escape = false;
             fx_update(&fx, &menu.world);
@@ -306,7 +321,8 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
     Clock clock;
     clock_start(&clock);
     /* What is held when it starts (the key that chose START) is not a new press. */
-    Input input = { platform_read_buttons(), 0, 0 };
+    AttackPad attack = { 0u, 0 };
+    Input input = { read_buttons(&attack, &game->player), 0, 0 };
     bool debug_overlay = false;
     bool running = true;
     RunEnd end = RUN_QUIT;
@@ -324,7 +340,8 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
         const PlatformEvents events = platform_poll_events();
         running = !events.quit;
         debug_overlay ^= events.toggle_debug;
-        if (events.escape && !paused) {
+        const bool toggle_pause = events.escape || events.pad_start;     /* Esc, or the controller's Start */
+        if (toggle_pause && !paused) {
             paused = true;
             if (has_map) {
                 pause_open_with_map(&pause);
@@ -332,13 +349,13 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
                 pause_open(&pause);
             }
             audio_silence_loops(audio);             /* the boomerang stops whirring, the engine idles out */
-        } else if (events.escape) {
+        } else if (toggle_pause) {
             escape = true;
         }
 
         /* Fixed-step simulation, decoupled from the display refresh rate. */
         while (running && clock_tick(&clock)) {
-            input_update(&input, platform_read_buttons());
+            input_update(&input, read_buttons(&attack, paused ? NULL : &game->player));
             if (paused) {
                 /* The game stands still: only the pause menu runs. */
                 pause_update(&pause, &input, escape);
@@ -425,7 +442,8 @@ static MapEnd run_map(Platform *platform, const SpriteSheet *sheet, Audio *audio
     Clock clock;
     clock_start(&clock);
     /* A key still held from before (the one that chose START, or the stage) is not a press. */
-    Input input = { platform_read_buttons(), 0, 0 };
+    AttackPad attack = { 0u, 0 };
+    Input input = { read_buttons(&attack, NULL), 0, 0 };
     bool escape = false;
     bool window_closed = false;
     double since_start = 0.0;
@@ -438,7 +456,7 @@ static MapEnd run_map(Platform *platform, const SpriteSheet *sheet, Audio *audio
 
         while (clock_tick(&clock)) {
             since_start += (double)TICK_DT;
-            input_update(&input, platform_read_buttons());
+            input_update(&input, read_buttons(&attack, NULL));
             worldmap_update(map, &input, escape);
             escape = false;
             fx_update(&fx, &map->world);
@@ -507,26 +525,60 @@ static Carry carry_from_save(const SaveFile *save)
 /* ---- The house ---------------------------------------------------------------------- */
 
 /*
+ * A game that was left for the map (the pause menu's MAP) and is kept, as it was, until he chooses the stage he is in again
+ * (the user, 2026-12-13: "take them back to the game exactly where they are; DO NOT start a new game at that stage"). Choosing
+ * any other stage, the menu, or quitting, lets it go.
+ */
+typedef struct Session {
+    Game game;
+    HouseWalk walk;
+    const Stage *stage;     /* the stage the map shows him in (the one he entered, or the one a plane carried him on into) */
+    bool live;              /* `game` is kept */
+} Session;
+
+static void session_drop(Session *session)
+{
+    if (session->live) {
+        game_free(&session->game);
+        session->live = false;
+    }
+}
+
+/*
+ * Plays the session's game until it ends, from where it stands. Leaves `carry` with what he has and `ended` with the stage he leaves
+ * from. A game left for the map (RUN_MAP) is kept in the session; any other end frees it.
+ */
+static RunEnd session_run(Platform *platform, const SpriteSheet *sheet, Audio *audio, Session *session, Carry *carry,
+                          bool fade_in, bool has_map, const Stage **ended)
+{
+    const RunEnd end = run(platform, sheet, &session->game, audio, fade_in, has_map, &session->walk);
+    *carry = carry_of(&session->game);
+    if (session->game.stage != NULL) {
+        *ended = session->game.stage;
+    }
+    session->stage = *ended;
+    session->live = end == RUN_MAP;
+    if (!session->live) {
+        game_free(&session->game);
+    }
+    return end;
+}
+
+/*
  * The house, from the playroom (the first stage on the map, `--stage house`): he walks about its rooms, and out of the
- * kitchen's door into the first stage (housewalk.h); `has_map`: the pause menu offers the map. Ends as `run` does; a stage cleared from here ends it too (RUN_CLEARED) with
- * `cleared` the stage and `carry` what he has (and what he brings in), or RUN_FAILED when the house cannot be built.
+ * kitchen's door into the first stage (housewalk.h); `has_map`: the pause menu offers the map. Ends as `run` does, or RUN_FAILED when
+ * the house cannot be built; `carry` is what he has (and what he brings in).
  */
 static RunEnd run_house(Platform *platform, const SpriteSheet *sheet, Audio *audio, uint32_t seed,
-                        Carry *carry, const Stage **cleared, bool has_map)
+                        Carry *carry, Session *session, bool has_map, const Stage **ended)
 {
-    Game game;
-    if (!game_init_room(&game, platform->view.width, HOUSE_PLAYROOM)) {
+    if (!game_init_room(&session->game, platform->view.width, HOUSE_PLAYROOM)) {
         fprintf(stderr, "failed to build the house\n");
         return RUN_FAILED;
     }
-    carry_apply(&game, carry);
-    HouseWalk walk;
-    housewalk_init(&walk, seed);
-    const RunEnd end = run(platform, sheet, &game, audio, true, has_map, &walk);
-    *carry = carry_of(&game);
-    *cleared = game.stage;
-    game_free(&game);
-    return end;
+    carry_apply(&session->game, carry);
+    housewalk_init(&session->walk, seed);
+    return session_run(platform, sheet, audio, session, carry, true, has_map, ended);
 }
 
 /*
@@ -534,28 +586,23 @@ static RunEnd run_house(Platform *platform, const SpriteSheet *sheet, Audio *aud
  * is the stage he was in when it ended: not `stage` when a plane carried him on (the lake into the sky).
  */
 static RunEnd play_stage(Platform *platform, const SpriteSheet *sheet, Audio *audio, const Stage *stage, uint32_t house_seed,
-                         Carry *carry, bool via_house, bool fade_in, bool has_map, const Stage **ended)
+                         Session *session, Carry *carry, bool via_house, bool fade_in, bool has_map, const Stage **ended)
 {
     *ended = stage;
-    Game game;
+    session_drop(session);                  /* (a game left for the map, and not chosen again) */
     if (via_house && strcmp(stage->key, HOUSE_FIRST_STAGE_KEY) == 0) {
         /* The first stage always begins in the house, in the playroom (cleared or not); its kitchen door leads out to the forest. */
-        const Stage *won = NULL;
-        return run_house(platform, sheet, audio, house_seed, carry, &won, has_map);
+        *ended = stage;
+        return run_house(platform, sheet, audio, house_seed, carry, session, has_map, ended);
     }
-    if (!game_init_stage(&game, platform->view.width, stage, fresh_seed())) {
+    if (!game_init_stage(&session->game, platform->view.width, stage, fresh_seed())) {
         fprintf(stderr, "failed to build the level\n");
         return RUN_FAILED;
     }
-    carry_apply(&game, carry);
+    carry_apply(&session->game, carry);
     printf("stage: %s\n", stage->name);
-    HouseWalk walk;
-    housewalk_init(&walk, fresh_seed());            /* (the lake's plane flies on into the sky: housewalk.h) */
-    const RunEnd result = run(platform, sheet, &game, audio, fade_in, has_map, &walk);
-    *carry = carry_of(&game);
-    *ended = game.stage;
-    game_free(&game);
-    return result;
+    housewalk_init(&session->walk, fresh_seed());            /* (the lake's plane flies on into the sky: housewalk.h) */
+    return session_run(platform, sheet, audio, session, carry, fade_in, has_map, ended);
 }
 
 /*
@@ -580,6 +627,7 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
     }
     bool to_menu = false;
     bool quit = false;
+    Session session = { .live = false };       /* the game he left for the map, if he did */
     while (!to_menu && !quit) {
         worldmap_set_money(&map, carry.money);
         const MapEnd end = run_map(platform, sheet, audio, &map, &art, seed);
@@ -592,10 +640,17 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
              * immediately start the next one"): the map comes back only from the pause menu, or after the last stage that is built. */
             const Stage *stage = stage_at(&stages, worldmap_stage(&map));
             RunEnd result = RUN_FAILED;
+            /* The stage he is already playing, chosen again: back into that game, exactly where he left it, not a new one. */
+            bool resume = session.live && strcmp(session.stage->key, stage->key) == 0;
             while (stage != NULL) {
                 const int index = stage_find(&stages, stage->key);
-                const Stage *ended;         /* the stage he leaves from: not the one he entered when a plane carried him on */
-                result = play_stage(platform, sheet, audio, stage, seed, &carry, true, true, true, &ended);
+                const Stage *ended = stage;         /* the stage he leaves from: not the one he entered when a plane carried him on */
+                if (resume) {
+                    resume = false;
+                    result = session_run(platform, sheet, audio, &session, &carry, false, true, &ended);
+                } else {
+                    result = play_stage(platform, sheet, audio, stage, seed, &session, &carry, true, true, true, &ended);
+                }
                 if (result == RUN_FAILED) {
                     break;
                 }
@@ -624,6 +679,7 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
             }
         }
     }
+    session_drop(&session);
     worldmap_free(&map);
     worldmap_art_destroy(&art);
     return !quit;
@@ -709,9 +765,10 @@ int main(int argc, char **argv)
             if (stage_first) {
                 stage_first = false;
                 RunEnd end = RUN_FAILED;
+                Session session = { .live = false };      /* (a test run has no map to leave for: never kept) */
                 if (options.in_house) {
-                    const Stage *cleared;
-                    end = run_house(&platform, &sheet, &audio, options.seed, &carry, &cleared, false);
+                    const Stage *entered = NULL;
+                    end = run_house(&platform, &sheet, &audio, options.seed, &carry, &session, false, &entered);
                 } else {
                     /* The stage asked for, and the next one each time he clears one, as on the map. */
                     const StageList stages = stage_list();
@@ -719,7 +776,7 @@ int main(int argc, char **argv)
                     bool fade_in = false;
                     while (stage != NULL) {
                         const Stage *ended;
-                        end = play_stage(&platform, &sheet, &audio, stage, options.seed, &carry, false, fade_in, false, &ended);
+                        end = play_stage(&platform, &sheet, &audio, stage, options.seed, &session, &carry, false, fade_in, false, &ended);
                         stage = end == RUN_CLEARED ? stage_next(&stages, ended) : NULL;
                         fade_in = true;
                     }

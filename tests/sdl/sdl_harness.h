@@ -81,7 +81,14 @@ typedef enum StepKind {
     STEP_GIVE_CANE,     /* a worn cane (3 hits left) is put in his hand */
     STEP_GIVE_BOOMERANG,/* the golden boomerang is put in his hand, in the air */
     STEP_ENTER_ROOM,    /* arg: a HouseRoom: he is taken into that room of the house (the fade is skipped), at its left */
-    STEP_PLACE          /* arg: x: his feet are put on the floor of the room he is in, at that x */
+    STEP_PLACE,         /* arg: x: his feet are put on the floor of the room he is in, at that x */
+    STEP_PAD_PLUG,      /* arg: how many buttons: a USB controller (4 axes, 1 hat) is plugged in, in whatever port */
+    STEP_PAD_UNPLUG,    /* the controller plugged in last is unplugged */
+    STEP_PAD_DOWN,      /* arg: a button number on the controller plugged in last, held until STEP_PAD_UP */
+    STEP_PAD_UP,
+    STEP_PAD_TAP,       /* arg: a button number: down for two frames */
+    STEP_PAD_AXIS,      /* arg: axis * 4 + 0 (full negative), 1 (centre) or 2 (full positive) */
+    STEP_PAD_HAT        /* arg: PAD_HAT_* bits held on its hat (0: centred) */
 } StepKind;
 
 typedef struct Step {
@@ -106,6 +113,19 @@ int script_overran(void);
  */
 int carry_log_count(void);
 Carry carry_log_at(int index);
+
+/*
+ * What the game has been given since script_set(): every button (core/input.h) that was ever held in a
+ * tick the game ran, and how many ticks it ran (it stands still while the pause menu is open).
+ */
+unsigned script_buttons_seen(void);
+long script_game_ticks(void);
+
+/* Where Bernie's left edge was after the last tick the game ran. */
+float script_player_x(void);
+
+/* How many controllers the game has open now. */
+int script_pads_open(void);
 
 /* A real wait (the game's own SDL_Delay is a no-op here): for the audio thread to run. */
 void real_delay(unsigned ms);

@@ -79,6 +79,12 @@ irm https://raw.githubusercontent.com/luizparente/bernie-max/master/scripts/inst
 - Settings (environment variables): `BERNIE_MAX_OUT`, `BERNIE_MAX_REPO`, `BERNIE_MAX_REF`, `BERNIE_MAX_SRC` (build a local folder instead of downloading it).
 - **Run for real: only the Linux scripts** (the build from GitHub and from a local tree, the bar on a terminal and in a pipe, a missing SDL2 installed through a stand-in package manager, a failed download leaving nothing behind, both uninstalls, the `.ico` written and decoded). **The macOS and Windows scripts and the Windows icon link were written but never run.** The Windows build also meets the `rename` caveat in `world/savefile.c` (on Windows `rename` does not replace an existing file, so the save would not update after the first write).
 
+## Running it without the tests
+
+`make run` builds, passes the whole gate (unit tests and 100% coverage, minutes), then plays. **`make run NO_TESTS=1`** builds
+and plays the current code at once. (It cannot be spelled `--no-tests`: make reads every word that starts with `--` as one of
+its own options.)
+
 ## Controls
 
 | Action | Keys |
@@ -94,6 +100,31 @@ irm https://raw.githubusercontent.com/luizparente/bernie-max/master/scripts/inst
 | Pause (the pause menu: Continue / Stage map / Main menu; Esc again continues; "Stage map" only in a stage chosen from the map) | Esc |
 | In the menu: choose an entry / confirm / back or quit | Up, Down (W, S) / Enter, Space, Z, X, J, Ctrl, Alt / Esc |
 | On the world map: walk along a path / play the stage he stands on / back to the menu | arrows or WASD / Enter, Space, Z, X, J, Ctrl, Alt / Esc |
+
+### A USB controller (2026-12-13, the user)
+
+Plug a USB game controller into **any** USB port, before the game starts or while it runs, and it plays: nothing to
+configure, no key to press. Every controller that appears is opened from SDL's own arrival event (`platform/gamepad.c`), so
+the port, the device path and the order of plugging mean nothing; unplugging and plugging it somewhere else carries on. Up to
+sixteen at once, any of them works, and the keyboard keeps working beside it. The bindings are the ones measured on the user's pad
+(a "Microntek USB Joystick", USB 0079:0006, sold as a generic NES-style pad; `core/padmap.h`):
+
+| On the controller | Does |
+| --- | --- |
+| Direction pad (the first two axes; a hat works too) | Left / Right, Down, and **Up: climbs a ladder and jumps**, exactly as the keyboard's Up does (B jumps too) |
+| **B** (button 0) | Jump (hold = higher; again in the air = somersault) |
+| **A** (button 1) | **Attack**: see below |
+| **Start** (button 9) | In a stage: opens the pause menu; pressed again it closes it with no change (the same as Esc). In the **main menu** it chooses, like Select. On the map it does nothing |
+| **Select** (button 8) | Chooses in the main menu, the pause menu and the map (A and B choose there as well, as X and Z do). **In the game it does nothing** |
+
+The pad has one attack button, so **A picks the attack when it goes down** (`player/player_attack.c`), in this order:
+1. **An item in his hand**: the boomerang (not while it is away), the Fire Lantern, the Pop Cannon or the Yo-Yo: what **Shift** does (press, or hold for the cannon's charge and the yo-yo's spin).
+2. **Snow** where he stands on snow: a snowball, and holding A throws one after another, like holding Shift.
+3. **A punch** otherwise (the house, the cave, bare ice).
+
+The choice is kept until A is let go. A **cane or the Icy Sword in his hand is swung** (a punch), never thrown, even on snow: Shift
+would throw the cane away, and the pad has no other button to swing it with. Consequences of the order, worth knowing: with the lantern
+or the boomerang in his hand he cannot punch (use the keyboard's X for that), and on snow he cannot punch (he throws snow).
 
 The game always runs fullscreen. The picture is scaled by a whole number (every
 game pixel is an exact square, nothing is stretched or blurred) and the logical
@@ -291,6 +322,7 @@ core/          constants, maths, input, random numbers, camera, view fitting
   rng.[ch]       seeded random numbers (levels, particles); rng_hash for per-feature streams
   json.[ch]      a small JSON reader (cursor; objects, arrays, strings, numbers, bools, skipping what it does not know) and string writer
   input.[ch]     button bitmask + pressed/released edges
+  padmap.[ch]    which controller input is which button (data; tested without SDL)
   camera.[ch]    scrolling camera with a dead zone
   view.[ch]      fits the logical screen to the display (whole-number scale)
 world/         the level and the simulation that runs it
@@ -330,6 +362,7 @@ player/        Bernie
   player_run.[ch]  player_jump.[ch]  player_duck.[ch]  player_climb.[ch]  player_punch.[ch]
   player_hands.[ch]    item pickup and swap
   player_snow.[ch]     scoop and throw a snowball or a cane
+  player_attack.[ch]   the controller's one attack button A: item, else snow, else a punch
   player_boomerang.[ch] the golden boomerang throw and catch
   player_lantern.[ch]     the Fire Lantern in his hand: casting a fireball
   player_pose.c        which pose and gait frame to show (declared in player.h)
@@ -398,7 +431,8 @@ render/        drawing (SDL2)
   draw_room.[ch] draws that picture for the camera's view, and blinks the window's string of lights and the tree's
   text.[ch]      draws the bitmap font: outline, shaded face, extrusion
 platform/      the machine (SDL2)
-  platform.[ch]  window, event loop, keyboard -> buttons
+  platform.[ch]  window, event loop, keyboard and controllers -> buttons
+  gamepad.[ch]   USB controllers: opened as they are plugged in (any port), read each tick
   keymap.[ch]    which key is which button (data; tested without SDL)
   audio.[ch]     sound output: a small voice mixer (pan, pitch) over the synth samples, plus loops that follow something
   basepath.[ch]  where the executable lives (the save file sits beside it)
@@ -796,7 +830,7 @@ markers and Bernie by their feet and draws them with the snowfall, banner and ca
   (`SOUND_STAGE_CLEAR`) plays, fireworks go off, he hops for joy while penguins and
   snowmen can no longer hurt him (`STAGE_CLEAR_SECONDS`), the screen fades out and
   the map comes back: the new path draws itself in and a coin "bling" marks it.
-  In a stage the pause menu has MAP to leave for the map.
+  In a stage the pause menu has MAP to leave for the map. **Choosing the stage he is already in goes back into that game exactly where he left it** (the user, 2026-12-13: "DO NOT start a new game at that stage"): the game is kept while the map is open (`Session` in `main.c`) and run on, no fade, no new level; choosing any other stage, the main menu, or quitting lets it go.
 - **Worlds:** `worlds.c` holds the table of worlds (one, NORTH POLE, so far: one
   screen, 256 px wide, centred on wider displays with the scenery around it);
   adding a world is a new entry, adding a stage to it is a node and a path.

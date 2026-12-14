@@ -12,7 +12,7 @@ mechanic; this file is the working agreement. Skills for each repeatable task ar
 ```
 make                      build (build/bernie-max) then THE GATE: fails unless all unit tests pass and `make coverage`
                           is at 100% (~5 min)                make build/bernie-max   build only (inner loop, no gate)
-make run                  the same build + gate, then play
+make run                  the same build + gate, then play      make run NO_TESTS=1   build and play at once, no gate (`--no-tests` cannot work: make eats `--` words)
 make stage STAGE=<key>      build (no gate) and start in ONE stage, to test it: `house` (default: the whole house stitched together, from the playroom, world/housewalk.c) or a stage key from world/stage.c (`frozen-forest`, `ember-caverns`, `glimmer-lake`); i.e. --stage KEY. Every stage built from now on is tested like this
 make test                 unit tests, no display needed     make shots   headless screenshots -> build/shots/*.bmp
 make coverage             THE GATE: 100% of lines/functions (see "Code coverage"); instrumented build in build-cov/
@@ -38,16 +38,16 @@ Tests are flat in `tests/test_<name>.c` (plus `alloc_fault.*`, the allocation-fa
 
 | Module | Holds | SDL? |
 | --- | --- | --- |
-| `core` | `config.h`, `tuning.h`, `geometry.h`, `mathutil.h`, `rng`, `input`, `camera`, `view`, `json` | no |
+| `core` | `config.h`, `tuning.h`, `geometry.h`, `mathutil.h`, `rng`, `input`, `padmap` (what a USB controller's inputs mean), `camera`, `view`, `json` | no |
 | `world` | `tilemap`, `physics`, `levels`, `tree`, `debris`; the generator `levelgen` + `level_*`; the rules between things `game` + `game_*`; stages and the world map as data: `stage`, `worlds`, `progress`, `savefile`; the house as data: `house` (the list of rooms) + `roompiece.h` + `livingroom` and `room_<name>` (one file each); what he takes to the next level: `carry`; the Elf Workshop's machines `belt`, `mover` (also the gear platforms), `warp` + `cog` + `tinsel` + `attic` (toy-chute warps, wall gear teeth, tangled tinsel, the hidden loft) (not `Platform`: SDL owns it), `steam`, `press`, `valve`, `roller`, its layout struct `workshop.h`, `level_workshop` and `game_belts/movers/machines/valves/rollers/workshop/boiler/yoyo`; the sky stage's flight: `plane` (the biplane's physics) + `game_flight` (the rule) + `level_sky` | no |
-| `player` | `player` + one `player_<ability>` per thing he does, `player_frames.h`, `projectile` | no |
+| `player` | `player` + one `player_<ability>` per thing he does (`player_attack`: the controller's one A button picks item, snow or punch), `player_frames.h`, `projectile` | no |
 | `npc` | `fling` (the arc every struck creature leaves the screen on), `penguin` (also the cave's worms: `species`), `snowman`, `bat`, `burrower`, `gull`, `bird` (Aurora Ridge's evil birds), `witch` (her cameo), `sealion` (the lake's), `trundler`, `jumper`, `chugger` (the Elf Workshop's), `freeze` (the Icy Sword's ice clock every creature carries), `enemy_ramp` (the crowd thickening along a stage), `wake` (the snowmen's wake rules, shared by the bats) — anything that acts on its own | no |
 | `items` | `candycane`, `boomerang`, `coins`, `fire_lantern` + `fireball` (the Fire Lantern: the pickup and its one fireball), `icy_sword` (the lake's sword, a cane that never wears), `yoyo` (the workshop's Clockwork Yo-Yo, a Fire Lantern-slot item) — anything picked up or collected | no |
 | `sound` | `synth` + `chip` + one `voice_<sound>` each; `sfx` + one `sfx_<thing>` each; the soundtracks: `music` (Winter Magic), `music_kit` (the shared bus/tones/pad/reverb/master), `music_tracks` (registry + which plays where), one `music_<place>` per further track (map, house, cave, lake, sky); `dsp.h` — samples and decisions, no output | no |
 | `ui` | `font`, `hud`, `menu`, `pause`, `title`, `worldmap` — menu/HUD/logo/map *logic and pixels*, no SDL calls | no |
 | `presentation` | `fx` + one `fx_<thing>` each, `wind_down` (the workshop's machinery winding down), `bernie_anim`, `scarf`, `tilestyle.h` — read-only observers of the game | no |
 | `render` | `sprites` + one `sprite_<thing>` each; `render` + one `draw_<thing>` each; `render_menu` (+ shared `menu_style`), `render_worldmap` (+ `map_land`, `map_props`, `map_scenery`, `map_bernie`, `map_aurora`: the map's island, prop atlas, placements, mini Bernie and northern lights; the map's animated things are `draw_map_aurora/waves/marker/banner/caption/birds/sea_life/skaters/walkers/glints/comet/cloud_shadows/beacon/dust/tally`), `room_art` + `room_pen` + `room_colors.h` + one `room_<thing>` painter each (the living room) and `room_<name>_<thing>` each (the other rooms, table in `room_<name>_art.c`) + `draw_room` (the rooms), `backdrop`, `lighting`, `paint`, `text` | **yes** |
-| `platform` | `platform`, `audio`, `keymap` (keymap needs only SDL's scancode header), `basepath` (where the executable is; the save file sits there) | **yes** |
+| `platform` | `platform`, `audio`, `keymap` (keymap needs only SDL's scancode header), `gamepad` (USB controllers: opened from SDL's arrival events, any port), `basepath` (where the executable is; the save file sits there) | **yes** |
 
 ## One thing, one file (never break this)
 
@@ -365,6 +365,11 @@ has not confirmed. No recap of the request, no marketing language.
   and `main.c` (`play_stage`, in `run_world_map` and in the `--stage` path alike) builds `stage_next` (the next row of `stage.c` that is not `coming_soon`) and fades it in, carrying
   what he holds. The map appears only from the pause menu (MAP, which shows him on the stage he is in) and after the last stage that is built. A stage inside a stage (the lake's plane into
   Aurora Ridge, `housewalk.c` `k_flights`) is the same idea. Inside a stage, `game_update` itself never builds a next level.
+- **The map never throws a running game away** (2026-12-13, the user: "DO NOT start a new game at that stage"): the pause menu's MAP keeps the game (`Session` in `main.c`); choosing the stage he is in
+  again resumes it exactly where he left it (no fade, no new level, no `carry_apply`); choosing another stage, the menu or quitting drops it.
+- **A USB controller works in any port with no setup** (2026-12-13, the user's pad: "Microntek USB Joystick" 0079:0006, B = button 0, A = 1, Select = 8, Start = 9, direction = axes 0/1): `platform/gamepad.c` opens
+  every controller from SDL's arrival events; `core/padmap.c` is the binding table; one attack button A = `BUTTON_ATTACK`, resolved by `player/player_attack.c` in `main.c` (`read_buttons`): an item in his hand
+  (what Shift does; a cane or the Icy Sword is swung, a punch), else snow on snow, else a punch, chosen when A goes down and kept until it is let go. Start pauses/unpauses in a stage and chooses in the main menu; Select chooses in menus and does nothing in the game.
 - Demo worlds exist only in `tests/`; the map shots use the real world.
 - Keep to the map's rules: no unrequested keys (the map uses arrows, Enter/Space/Z/X/J/Ctrl/Alt, Esc only).
 - **The map was revamped as a showpiece** (2026-12-09, "AAA elite designer ... a design award"): northern lights, rolling wave crests,

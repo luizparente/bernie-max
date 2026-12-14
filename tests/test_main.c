@@ -30,6 +30,7 @@ int main(void)
     RUN_SUITE(test_debris);
     RUN_SUITE(test_view);
     RUN_SUITE(test_keymap);
+    RUN_SUITE(test_pad);
     RUN_SUITE(test_levels);
     RUN_SUITE(test_livingroom);
     RUN_SUITE(test_house);

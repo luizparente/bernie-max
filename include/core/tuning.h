@@ -1172,4 +1172,10 @@
 /* The machinery winding down at the end of the stage (presentation/wind_down.h). */
 #define WORKSHOP_WIND_DOWN_SECONDS  2.4f
 
+/* ---- The USB controller (core/padmap.h) -------------------------------- */
+/* How far a stick axis (-32768..32767) must be pushed to count as a direction. The cheap pads that are all
+ * digital rest at a few hundred off centre (this one: about 130), a real stick drifts; half travel is firm
+ * enough for both and still reached by a thumb on a stiff spring. */
+#define PAD_AXIS_THRESHOLD          16000
+
 #endif /* BERNIE_TUNING_H */

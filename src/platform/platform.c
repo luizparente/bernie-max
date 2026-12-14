@@ -4,6 +4,7 @@
 
 #include "core/config.h"
 #include "core/input.h"
+#include "platform/gamepad.h"
 #include "platform/keymap.h"
 
 static SDL_Renderer *create_renderer(SDL_Window *window)
@@ -72,6 +73,7 @@ bool platform_init(Platform *platform)
     }
 
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
+    gamepad_init();
 
     platform->window = SDL_CreateWindow(
         GAME_TITLE, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
@@ -107,6 +109,7 @@ bool platform_init(Platform *platform)
 
 void platform_shutdown(Platform *platform)
 {
+    gamepad_shutdown();
     if (platform->renderer != NULL) {
         SDL_DestroyRenderer(platform->renderer);
         platform->renderer = NULL;
@@ -120,11 +123,13 @@ void platform_shutdown(Platform *platform)
 
 PlatformEvents platform_poll_events(void)
 {
-    PlatformEvents result = { false, false, false };
+    PlatformEvents result = { false, false, false, false };
     SDL_Event event;
 
     while (SDL_PollEvent(&event)) {
-        if (event.type == SDL_QUIT) {
+        if (gamepad_event(&event)) {
+            result.pad_start = true;
+        } else if (event.type == SDL_QUIT) {
             result.quit = true;
         } else if (event.type == SDL_KEYDOWN && event.key.repeat == 0) {
             switch (event.key.keysym.scancode) {
@@ -144,5 +149,5 @@ PlatformEvents platform_poll_events(void)
 
 uint32_t platform_read_buttons(void)
 {
-    return keymap_buttons(SDL_GetKeyboardState(NULL));
+    return keymap_buttons(SDL_GetKeyboardState(NULL)) | gamepad_read();
 }

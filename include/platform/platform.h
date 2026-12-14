@@ -25,6 +25,7 @@ typedef struct PlatformEvents {
     bool quit;          /* the window was closed */
     bool escape;        /* Esc went down: what it means is up to the screen */
     bool toggle_debug;
+    bool pad_start;     /* the controller's Start went down: the game's pause, as Esc is (menus and the map ignore it) */
 } PlatformEvents;
 
 /*
@@ -38,7 +39,7 @@ void platform_shutdown(Platform *platform);
 
 PlatformEvents platform_poll_events(void);
 
-/* Samples the keyboard into a Button bitmask (see input.h). */
+/* Samples the keyboard and every USB controller into a Button bitmask (see input.h); a controller's A is BUTTON_ATTACK (player/player_attack.h). */
 uint32_t platform_read_buttons(void);
 
 #endif /* BERNIE_PLATFORM_H */

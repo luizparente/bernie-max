@@ -50,7 +50,7 @@ SDL_LIBS   := $(shell $(PKG_CONFIG) --libs sdl2)
 # level_* files are picked up by wildcard, so a new thing needs no Makefile edit.
 
 # Engine: pure C, no SDL. Everything the unit tests link against.
-CORE_SRC   := src/core/rng.c src/core/input.c src/core/camera.c src/core/view.c src/core/json.c
+CORE_SRC   := src/core/rng.c src/core/input.c src/core/padmap.c src/core/camera.c src/core/view.c src/core/json.c
 GAME_SRC   := $(wildcard src/world/game_*.c)               # the rules between things
 LEVEL_SRC  := $(wildcard src/world/level_*.c)              # the parts of the level generator
 ROOMDATA_SRC := $(wildcard src/world/room_*.c)             # the rooms of the house, one file each
@@ -78,7 +78,7 @@ ENGINE_SRC := $(CORE_SRC) $(WORLD_SRC) $(PLAYER_SRC) $(NPC_SRC) $(ITEMS_SRC) \
 SPRITE_SRC := $(wildcard src/render/sprite_*.c)             # one file per painted thing
 DRAW_SRC   := $(wildcard src/render/draw_*.c)    # one file per thing that is drawn
 ROOM_SRC   := $(wildcard src/render/room_*.c)    # the rooms: one painter per piece, the pen, the art
-PLATFORM_SRC := src/platform/platform.c src/platform/audio.c src/platform/basepath.c \
+PLATFORM_SRC := src/platform/platform.c src/platform/gamepad.c src/platform/audio.c src/platform/basepath.c \
                 src/render/sprites.c src/render/render.c src/render/render_menu.c \
                 src/render/menu_style.c src/render/render_worldmap.c \
                 src/render/map_bernie.c src/render/map_props.c src/render/map_land.c \
@@ -102,7 +102,7 @@ SDLTEST_WRAPS := SDL_Init SDL_InitSubSystem SDL_CreateWindow SDL_CreateRenderer 
     SDL_calloc malloc calloc SDL_OpenAudioDevice SDL_CreateThread SDL_GetBasePath \
     mini_bernie_paint menu_init menu_art_create worldmap_art_create worldmap_init game_init game_init_stage game_init_room \
     sprites_create audio_init save_store world_get stage_at SDL_GetPerformanceCounter SDL_Delay \
-    SDL_GetKeyboardState SDL_RenderPresent game_update carry_apply SDL_GetRendererOutputSize
+    SDL_GetKeyboardState SDL_RenderPresent game_update carry_apply SDL_GetRendererOutputSize SDL_JoystickOpen
 SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_creature_draw.c tests/sdl/test_village_draw.c tests/sdl/test_workshop_draw.c tests/sdl/test_tumble_draw.c tests/sdl/test_icon.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c $(MUSIC_SRC) $(VOICE_SRC) src/core/rng.c src/world/game_foundry.c src/world/game_boiler.c src/world/game_player.c
 
@@ -129,7 +129,9 @@ gate: $(APP_BIN)
 	$(MAKE) --no-print-directory test
 	$(MAKE) --no-print-directory coverage
 
-run: all
+# `make run` builds, passes THE GATE, then plays. `make run NO_TESTS=1` skips the gate and plays the current code at once
+# (make itself reads anything that starts with `--` as one of its own options, so `--no-tests` cannot be a make argument).
+run: $(if $(NO_TESTS),$(APP_BIN),all)
 	./$(APP_BIN)
 
 # One stage, for testing it as stages are added: the plain build (no gate), straight into the stage, no menu, no map.
