@@ -57,6 +57,8 @@ int main(void)
     RUN_SUITE(test_workshop_level);
     RUN_SUITE(test_workshop_presentation);
     RUN_SUITE(test_workshop_strikers);
+    RUN_SUITE(test_claire);
+    RUN_SUITE(test_dialog);
     RUN_SUITE(test_workshop_new);
     RUN_SUITE(test_sealion);
     RUN_SUITE(test_icy_sword);

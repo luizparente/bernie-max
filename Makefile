@@ -54,13 +54,13 @@ CORE_SRC   := src/core/rng.c src/core/input.c src/core/padmap.c src/core/camera.
 GAME_SRC   := $(wildcard src/world/game_*.c)               # the rules between things
 LEVEL_SRC  := $(wildcard src/world/level_*.c)              # the parts of the level generator
 ROOMDATA_SRC := $(wildcard src/world/room_*.c)             # the rooms of the house, one file each
-WORLD_SRC  := src/world/tilemap.c src/world/plane.c src/world/lava_spit.c src/world/thin_ice.c src/world/spring.c src/world/spikes.c src/world/belt.c src/world/warp.c src/world/cog.c src/world/tinsel.c src/world/attic.c src/world/mover.c src/world/steam.c src/world/press.c src/world/valve.c src/world/roller.c src/world/physics.c src/world/levels.c \
+WORLD_SRC  := src/world/tilemap.c src/world/dialog.c src/world/plane.c src/world/lava_spit.c src/world/thin_ice.c src/world/spring.c src/world/spikes.c src/world/belt.c src/world/warp.c src/world/cog.c src/world/tinsel.c src/world/attic.c src/world/mover.c src/world/steam.c src/world/press.c src/world/valve.c src/world/roller.c src/world/physics.c src/world/levels.c \
               src/world/levelgen.c src/world/game.c src/world/tree.c src/world/debris.c \
               src/world/house.c src/world/housewalk.c src/world/livingroom.c src/world/carry.c $(ROOMDATA_SRC) src/world/stage.c src/world/worlds.c src/world/progress.c src/world/savefile.c \
               $(LEVEL_SRC) $(GAME_SRC)
 ABILITY_SRC := $(wildcard src/player/player_*.c)            # one file per thing Bernie does
 PLAYER_SRC := src/player/player.c src/player/projectile.c $(ABILITY_SRC)
-NPC_SRC    := src/npc/penguin.c src/npc/snowman.c src/npc/wake.c src/npc/bat.c src/npc/gull.c src/npc/grunt.c src/npc/sniper.c src/npc/crusher.c src/npc/tank.c src/npc/villager.c src/npc/bird.c src/npc/witch.c src/npc/sealion.c src/npc/freeze.c src/npc/burrower.c src/npc/worm_colour.c src/npc/enemy_ramp.c src/npc/trundler.c src/npc/jumper.c src/npc/chugger.c src/npc/fling.c
+NPC_SRC    := src/npc/penguin.c src/npc/snowman.c src/npc/wake.c src/npc/bat.c src/npc/gull.c src/npc/grunt.c src/npc/sniper.c src/npc/crusher.c src/npc/tank.c src/npc/villager.c src/npc/bird.c src/npc/witch.c src/npc/sealion.c src/npc/freeze.c src/npc/burrower.c src/npc/worm_colour.c src/npc/enemy_ramp.c src/npc/trundler.c src/npc/jumper.c src/npc/chugger.c src/npc/fling.c src/npc/claire.c
 ITEMS_SRC  := src/items/candycane.c src/items/icy_sword.c src/items/boomerang.c src/items/coins.c src/items/fire_lantern.c src/items/fireball.c src/items/yoyo.c
 UI_SRC     := src/ui/font.c src/ui/hud.c src/ui/menu.c src/ui/pause.c src/ui/title.c src/ui/worldmap.c
 VOICE_SRC  := src/sound/chip.c $(wildcard src/sound/voice_*.c)   # one file per sound
@@ -103,7 +103,7 @@ SDLTEST_WRAPS := SDL_Init SDL_InitSubSystem SDL_CreateWindow SDL_CreateRenderer 
     mini_bernie_paint menu_init menu_art_create worldmap_art_create worldmap_init game_init game_init_stage game_init_room \
     sprites_create audio_init save_store world_get stage_at SDL_GetPerformanceCounter SDL_Delay \
     SDL_GetKeyboardState SDL_RenderPresent game_update carry_apply SDL_GetRendererOutputSize SDL_JoystickOpen
-SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_creature_draw.c tests/sdl/test_village_draw.c tests/sdl/test_workshop_draw.c tests/sdl/test_tumble_draw.c tests/sdl/test_icon.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
+SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_creature_draw.c tests/sdl/test_village_draw.c tests/sdl/test_workshop_draw.c tests/sdl/test_tumble_draw.c tests/sdl/test_claire_draw.c tests/sdl/test_icon.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c $(MUSIC_SRC) $(VOICE_SRC) src/core/rng.c src/world/game_foundry.c src/world/game_boiler.c src/world/game_player.c
 
 comma := ,

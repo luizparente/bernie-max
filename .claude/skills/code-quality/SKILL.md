@@ -43,7 +43,7 @@ and the best possible C code quality". That bar never lapsed.
   `player_*`, `game_*`, `level_*`; (`CORE_SRC`, `WORLD_SRC`, `PLAYER_SRC`, `NPC_SRC`,
   `ITEMS_SRC`, `UI_SRC`, `SOUND_SRC`, `PRESENTATION_SRC`, or `PLATFORM_SRC` for any other name). Tests: `tests/test_<name>.c`
   (flat; one suite may cover a family such as every `fx_*`). Quick tools: `tools/`.
-- Moving files: use `git mv` (history), update every include, the Makefile, README Layout,
+- Moving files: use `git mv` (history), update every include, the Makefile,
   `CLAUDE.md`, and skills in the same change.
 
 ## Style

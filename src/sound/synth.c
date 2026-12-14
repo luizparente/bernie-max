@@ -22,6 +22,9 @@
 #include "sound/voice_tinsel_jingle.h"
 #include "sound/voice_gear_tick.h"
 #include "sound/voice_attic_open.h"
+#include "sound/voice_claire_hop.h"
+#include "sound/voice_dialog_blip.h"
+#include "sound/voice_dialog_next.h"
 #include "sound/voice_mover_clunk.h"
 #include "sound/voice_roller_drop.h"
 #include "sound/voice_roller_pop.h"
@@ -300,7 +303,10 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_COG_CLACK] = { 0.18f, 0.5f, 146u, voice_cog_clack, false },
     [SOUND_TINSEL_JINGLE] = { 0.5f, 0.4f, 147u, voice_tinsel_jingle, false },
     [SOUND_GEAR_TICK] = { 0.07f, 0.3f, 148u, voice_gear_tick, false },
-    [SOUND_ATTIC_OPEN] = { 1.0f, 0.6f, 149u, voice_attic_open, false }
+    [SOUND_ATTIC_OPEN] = { 1.0f, 0.6f, 149u, voice_attic_open, false },
+    [SOUND_CLAIRE_HOP] = { 0.36f, 0.5f, 150u, voice_claire_hop, false },
+    [SOUND_DIALOG_BLIP] = { 0.035f, 0.27f, 151u, voice_dialog_blip, false },
+    [SOUND_DIALOG_NEXT] = { 0.11f, 0.3f, 152u, voice_dialog_next, false }
 };
 
 static bool known(SoundId id)

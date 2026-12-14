@@ -159,6 +159,9 @@ typedef enum SoundId {
     SOUND_TINSEL_JINGLE,       /* he brushes the tangled tinsel: a shimmering shiver of tiny high bells. */
     SOUND_GEAR_TICK,       /* a gear platform clicks on one notch: a tiny wooden ratchet 'tck' (mild: it repeats). */
     SOUND_ATTIC_OPEN,       /* the hidden loft's hatch swings open: a wooden creak, a rumble of dust and a hollow thud. */
+    SOUND_CLAIRE_HOP,       /* Claire hops back in beside Bernie: three quick music-box pips climbing E-G-C and a glassy tail. */
+    SOUND_DIALOG_BLIP,      /* a letter comes up in a talk: a tiny soft square 'bip' (the speaker's pitch is the observer's); quiet, it plays dozens of times. */
+    SOUND_DIALOG_NEXT,      /* the next message of a talk begins: two soft quick pips, a page turning. */
     SOUND_COUNT
 } SoundId;
 

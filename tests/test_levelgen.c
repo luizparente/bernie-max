@@ -5,6 +5,7 @@
 
 #include "core/config.h"
 #include "world/game.h"
+#include "world/game_player.h"
 #include "core/input.h"
 #include "core/mathutil.h"
 #include "world/physics.h"
@@ -701,6 +702,8 @@ typedef struct BotRun {
     int ticks;
     int deaths;
     const char *why;
+    int claire_rejoins;         /* the workshop: how often his sister had to hop back in beside him or run in from the screen's edge... */
+    int claire_far_ticks;       /* ...and for how many ticks she was farther than CLAIRE_LEASH_PX from him (not counting the runs in) */
 } BotRun;
 
 static bool solid_at(const TileMap *map, float x, int row)
@@ -785,7 +788,7 @@ static uint32_t bot_buttons(const Game *game)
 static BotRun bot_play_theme(uint32_t seed, float difficulty, LevelTheme theme)
 {
     const LevelParams params = level_params_for_theme(theme, difficulty);
-    BotRun run = { false, 0, 0, "ran out of time" };
+    BotRun run = { false, 0, 0, "ran out of time", 0, 0 };
     Game game;
 
     if (!game_init(&game, 480, seed, &params)) {
@@ -816,10 +819,16 @@ static BotRun bot_play_theme(uint32_t seed, float difficulty, LevelTheme theme)
     Input input = { 0, 0, 0 };
     float best_x = 0.0f;
     int best_tick = 0;
+    bool was_dashing = false;
     while (run.ticks < BOT_MAX_TICKS) {
         input_update(&input, bot_buttons(&game));
         game_update(&game, &input);
         run.ticks++;
+        if (game.claire.present) {
+            run.claire_rejoins += (game.claire.events & CLAIRE_EVENT_REJOIN) || (game.claire.dashing && !was_dashing) ? 1 : 0;
+            was_dashing = game.claire.dashing;
+            run.claire_far_ticks += !game.claire.dashing && fabsf(claire_center_x(&game.claire) - game_player_center_x(&game)) > CLAIRE_LEASH_PX ? 1 : 0;
+        }
 
         if (game.deaths > 0) {
             run.deaths = game.deaths;
@@ -910,6 +919,7 @@ static void test_a_simple_bot_finishes_every_workshop_level(void)
                         (unsigned)i * 9001u, (double)difficulties[d], run.why, run.ticks);
             }
             CHECK(run.completed);
+            CHECK(run.claire_rejoins <= 20 && run.claire_far_ticks <= 5 * TICKS_PER_SECOND);      /* his sister keeps up with a bot that never waits: she hops in now and then, never lost for long */
         }
     }
 }

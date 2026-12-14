@@ -25,7 +25,7 @@ small, complete, tested steps. Follow this loop every time.
 ## 2. Check what already exists
 
 `grep -r` the module that owns the concept before inventing one (see Source layout in `CLAUDE.md` and
-Layout in the README). Reuse: `rng_hash` streams (`core/rng`), `presentation/scarf`, `world/debris`
+Layout in CLAUDE.md). Reuse: `rng_hash` streams (`core/rng`), `presentation/scarf`, `world/debris`
 and fx particles, `draw_*` helpers (`render/draw_util.c`, one `draw_<thing>.c` each), `paint_*` (`render/paint.c`), `render/text`,
 the pickup/swap machinery in `player/player_hands.c`, `fx_observe_*` in `presentation/fx_<thing>.c` and `sfx_observe_*` in `sound/sfx_<thing>.c`. Do not recreate a prop,
 sprite or system that exists.
@@ -59,7 +59,7 @@ sprite or system that exists.
   that module's list in the `Makefile` (`WORLD_SRC`, `NPC_SRC`, `ITEMS_SRC`, ... for engine code;
   `PLATFORM_SRC` for `render/` and `platform/` code), declare the suite in `tests/test.h` and run it
   from `tests/test_main.c`.
-- Update the README Layout block and the `CLAUDE.md` module table if a file or module was added.
+- Update the `CLAUDE.md` module table if a file or module was added.
 
 ## 5. Verify (all of it, every time)
 
@@ -81,7 +81,7 @@ pair). Levels/placement changes: `make dump SEED=.. DIFFICULTY=..` before/after.
 
 ## 6. Document
 
-README (mechanics text, controls table, sound table, layout list), memory (`docs-and-memory`),
+memory (README only if install, build, controls or the stage list changed) (`docs-and-memory`),
 Makefile help text if a target changed.
 
 ## 7. Report
@@ -104,7 +104,7 @@ commit unless asked.
       no new `cov-exempt` (if unavoidable, say so in the report)
 - [ ] **install/uninstall scripts still work** (CLAUDE.md "The install/uninstall scripts are checked on every update"): the Linux flow run for real from this tree, the `.ps1`/macOS paths re-read against any Makefile or dependency change and reported as not run
 - [ ] files are in the right module directory, headers in `include/`, Makefile lists updated, the new thing has its own file (not appended to another)
-- [ ] README + memory updated
+- [ ] memory updated (README only if a player-visible line there changed)
 
 ## Lessons from the Ember Caverns session (2026-12-09)
 

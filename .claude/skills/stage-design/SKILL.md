@@ -15,6 +15,8 @@ redrawn, sprites cut off, ground read wrongly, stones unreachable, items not gen
 | Rule (date) | Applies to |
 | --- | --- |
 | A creature drawn per pixel from shapes is judged at game scale beside the thing it meets (the plane, Bernie) for **size** and for **form**: warm lit side, indigo shadow side, a rim light, contrasting parts, details (the birds were "unfinished", "flat", "way too big", 2026-12-11) | every flying creature, the witch, anything painted through `render/shape_canvas` |
+| **Claire joins every fight** (2026-12-13): a new creature gets her fist wired in its `game_<creature>.c` (`game_claire_fist`, one block after Bernie's) and its touching probe added to `game_claire_foe_in`, plus a row in `test_claire.c`'s creature table; a new stage works with her present (`carry_apply` brings her; she is hidden and not updated while the plane flies) | every creature, every stage |
+| **A boss never vanishes** (2026-12-13, "nothing ever just vanishes here"): when it dies it stays where it died, painted behind Bernie, scorched and still, with no hit box, no shove and nothing to stop him: he walks past it, in front of it. Its last mode is `WRECKED`, never `GONE` | every boss (the Cannon Tank now; the Baron's wreck, any boss to come) |
 | Money is always kept: across stages, the map, sessions, falls (2026-12-09) | every stage, every hazard, every transition; the map shows the counter |
 | **Every item** he holds is put back on the nearest free floor to where he fell or died (2026-12-10) | cane, boomerang, Fire Lantern, Icy Sword, any future item; add it to `Carry` and `game_fall.c` |
 | Net new music, net new sounds per enemy verb, net new sounds for the item (2026-12-09) | every stage |
@@ -79,7 +81,7 @@ A stage is judged on whether it plays and looks like a different place.
    Clearing it saves by key and **starts the next built stage at once** (`stage_next`; the map only from the pause menu or after the last built stage).
 9. **What he carries**: money is **always kept** (across stages, the map and sessions: `Carry`, the save file's `"money"`), his hand's item rides in `Carry`; a fall
    puts back what he lost (a Lantern lost in lava goes on the bank beside the pit; the forest's pit puts things back where found). Add a new held item to `Carry`.
-10. **Docs and skills in the same change**: README (mechanics + layout + planned table), CLAUDE.md (module tables, stage notes), the skills this touched,
+10. **Docs and skills in the same change**: README (only the stage list), memory note (mechanics), CLAUDE.md (module tables, stage notes), the skills this touched,
    memory (decisions with dates and the judgement calls). Superseded rules are replaced, not kept beside the new ones.
 
 ## 2. What the user rejected (each is now a rule)

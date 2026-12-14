@@ -1156,6 +1156,7 @@ int main(void)
     RUN(test_the_village_drawn);
     RUN(test_the_workshop_drawn);
     RUN(test_the_tumble_drawn);
+    RUN(test_claire_drawn);
     RUN(test_bernie_as_the_icon);
     RUN(test_the_icons_head_is_scaled_in_whole_pixels);
     RUN(test_the_art_that_is_wrong);

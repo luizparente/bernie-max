@@ -26,6 +26,8 @@
 #include "items/fire_lantern.h"
 #include "npc/bat.h"
 #include "npc/bird.h"
+#include "npc/claire.h"
+#include "world/dialog.h"
 #include "npc/witch.h"
 #include "npc/burrower.h"
 #include "npc/gull.h"
@@ -52,6 +54,13 @@
 #include "world/plane.h"
 #include "world/tilemap.h"
 #include "world/workshop.h"
+
+/* Whether he has still to meet Claire (game_meeting.h). */
+enum {
+    MEETING_NONE = 0,       /* nothing to meet, or they have met */
+    MEETING_PENDING,        /* he meets her as soon as the level has begun */
+    MEETING_TALKING         /* the talk is open */
+};
 
 struct Stage;
 
@@ -90,6 +99,9 @@ typedef struct Game {
     int goal_col;
     int goal_row;
     Player player;
+    Dialog dialog;              /* the talk open now, if any (dialog.h, game_meeting.h): the world stands still while it is */
+    int meeting;                /* MEETING_*: whether he has yet to meet his sister (carry_apply arms it in the Elf Workshop) */
+    Claire claire;              /* his sister, who goes along in the Elf Workshop (claire.h, game_claire.h) */
     Plane plane;                /* the red biplane he flies in a level of the sky (plane.h, game_flight.h): his body sits in its cockpit */
     ProjectilePool projectiles;
     ProjectilePool foe_balls;   /* snowballs the snowmen have thrown at him */

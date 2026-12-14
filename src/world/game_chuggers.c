@@ -3,6 +3,9 @@
  */
 #include "world/game_chuggers.h"
 
+#include <stddef.h>
+
+#include "world/game_claire.h"
 #include "world/game_fling.h"
 #include "world/game_player.h"
 #include "world/game_yoyo.h"
@@ -16,6 +19,10 @@ void game_update_chuggers(Game *game)
     Rect fist;
     if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
         (void)chuggers_strike(chuggers, fist);
+    }
+    Rect her_fist;
+    if (game_claire_fist(game, &her_fist, NULL)) {                  /* his sister's fist, the same blow */
+        (void)chuggers_strike(chuggers, her_fist);
     }
     if (game->player.somersaulting) {
         Rect stomp;

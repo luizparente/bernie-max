@@ -5,6 +5,7 @@
 #include "world/game_yoyo.h"
 
 #include "world/game_fling.h"
+#include "world/game_claire.h"
 #include "world/game_player.h"
 
 void game_update_crushers(Game *game)
@@ -16,6 +17,11 @@ void game_update_crushers(Game *game)
     Rect fist;
     if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
         (void)crushers_hit(&game->crushers, fist, dir);
+    }
+    Rect her_fist;
+    int her_dir;
+    if (game_claire_fist(game, &her_fist, &her_dir)) {                  /* his sister's fist, the same blow */
+        (void)crushers_hit(&game->crushers, her_fist, her_dir);
     }
     if (game->player.somersaulting) {
         const int toward = game->player.body.vel.x < 0.0f ? -1 : (game->player.body.vel.x > 0.0f ? 1 : dir);

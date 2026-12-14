@@ -2,9 +2,12 @@
  * game_snipers.[ch] - The Icing Snipers and the world (see game_snipers.h).
  */
 #include "world/game_snipers.h"
+
+#include <stddef.h>
 #include "world/game_fling.h"
 #include "world/game_yoyo.h"
 
+#include "world/game_claire.h"
 #include "world/game_player.h"
 
 void game_update_snipers(Game *game)
@@ -20,6 +23,10 @@ void game_update_snipers(Game *game)
     Rect fist;
     if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
         (void)snipers_strike(&game->snipers, fist);
+    }
+    Rect her_fist;
+    if (game_claire_fist(game, &her_fist, NULL)) {                  /* his sister's fist, the same blow */
+        (void)snipers_strike(&game->snipers, her_fist);
     }
     if (game->player.somersaulting) {
         Rect stomp;

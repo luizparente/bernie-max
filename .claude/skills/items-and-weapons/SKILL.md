@@ -46,7 +46,7 @@ The user said the item logic "applies to all future items" and "think deeply and
    stays in the air (`sound-fx`). Do not forget any verb (the user had to ask twice).
 6. **FX**: pickup sparkle, trail, impact sparks, break debris (its own `presentation/fx_<item>.c`).
 7. **Interaction with hits**: which `strike_*` hooks (`projectile_strike`, `game_strike_penguins_with_projectiles` in `game_penguins.c`...) apply; debris source.
-8. README (Controls table + item section), memory.
+8. Memory (README Controls table only if the keys change).
 
 ## Where it goes
 

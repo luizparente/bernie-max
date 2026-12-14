@@ -36,7 +36,7 @@ description: Design or redesign a character: Bernie Max (the player), evil pengu
   same Verlet physics and gusty wind. Size
   `SNOWMAN_SCALE` 1.35 x the biggest penguin (~39 px). Friendly face by default; **evil face with glowing red flickering eyes**
   when awake; throws snowballs at Bernie with an aimed arc; stands on terrace platforms; ball flies through its own platform.
-- Moon-lit balls with bounce light and a chin shadow (README Art section has the finished description).
+- Moon-lit balls with bounce light and a chin shadow.
 
 ## New character procedure
 

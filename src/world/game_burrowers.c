@@ -2,8 +2,11 @@
  * game_burrowers.[ch] - The worms in the floor and the world.
  */
 #include "world/game_burrowers.h"
+
+#include <stddef.h>
 #include "world/game_yoyo.h"
 
+#include "world/game_claire.h"
 #include "world/game_player.h"
 
 void game_update_burrowers(Game *game, Vec2 feet)
@@ -13,6 +16,10 @@ void game_update_burrowers(Game *game, Vec2 feet)
     Rect fist;
     if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
         (void)burrowers_strike(&game->burrowers, fist);
+    }
+    Rect her_fist;
+    if (game_claire_fist(game, &her_fist, NULL)) {                  /* his sister's fist, the same blow */
+        (void)burrowers_strike(&game->burrowers, her_fist);
     }
     if (game->player.has_boomerang && game->player.boomerang.flying) {
         (void)burrowers_strike(&game->burrowers, boomerang_rect(&game->player.boomerang));

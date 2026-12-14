@@ -16,20 +16,37 @@
 #include "player/player_run.h"
 #include "player/player_snow.h"
 
-void player_init(Player *player, Vec2 feet)
+float player_stand_height(const Player *player)
+{
+    return PLAYER_HEIGHT * (player->stature > 0.0f ? player->stature : 1.0f);
+}
+
+float player_duck_height(const Player *player)
+{
+    return PLAYER_DUCK_HEIGHT * (player->stature > 0.0f ? player->stature : 1.0f);
+}
+
+void player_init_sized(Player *player, Vec2 feet, float stature)
 {
     memset(player, 0, sizeof *player);
-    player->body.size = (Vec2){ PLAYER_WIDTH, PLAYER_HEIGHT };
-    player->body.pos = (Vec2){ feet.x - PLAYER_WIDTH / 2.0f,
-                               feet.y - PLAYER_HEIGHT };
+    player->stature = stature;
+    const float height = player_stand_height(player);
+    player->body.size = (Vec2){ PLAYER_WIDTH, height };
+    player->body.pos = (Vec2){ feet.x - PLAYER_WIDTH / 2.0f, feet.y - height };
     player->facing = FACING_RIGHT;
+}
+
+void player_init(Player *player, Vec2 feet)
+{
+    player_init_sized(player, feet, 1.0f);
 }
 
 void player_respawn(Player *player, Vec2 feet)
 {
     const Facing facing = player->facing;
+    const float stature = player->stature;
 
-    player_init(player, feet);
+    player_init_sized(player, feet, stature > 0.0f ? stature : 1.0f);
     player->facing = facing;
     player->invulnerable_timer = RESPAWN_INVULNERABLE_TIME;
     player->dropping_in = true;

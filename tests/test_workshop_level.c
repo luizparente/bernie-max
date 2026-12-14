@@ -358,6 +358,10 @@ static void test_the_hall_has_its_gallery_ladders_elves_presents_and_the_yoyo(vo
                 if (level.villagers.items[i].active) {
                     const Vec2 f = level.villagers.items[i].feet;
                     CHECK(f.x > (float)(lay->hall_first * TILE_SIZE) && f.x < (float)((lay->hall_last + 1) * TILE_SIZE));
+                    /* None of the five blocks him: nothing solid (a gift box, a block, the shelf's own tile) stands where a cage does, on the floor or the gallery. */
+                    const Rect cage = villager_rect(&level.villagers.items[i]);
+                    CHECK(!tilemap_rect_is_blocked(map, (Rect){ cage.x, cage.y, cage.w, cage.h - 1.0f }));
+                    CHECK(!tilemap_rect_is_blocked(map, (Rect){ cage.x - 2.0f, cage.y, cage.w + 4.0f, cage.h - 1.0f }));
                     floor_elves += f.y == (float)(floor * TILE_SIZE) ? 1 : 0;
                     gallery_elves += f.y == (float)(top * TILE_SIZE) ? 1 : 0;
                 }

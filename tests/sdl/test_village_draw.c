@@ -133,7 +133,7 @@ static void test_the_cannon_tank_in_every_mode_phase_and_turn_is_cut_off_nowhere
     Surf s;
     CHECK(surf_open(&s));
     for (int facing = -1; facing <= 1; facing += 2) {
-        for (int mode = TANK_ASLEEP; mode <= TANK_DYING; mode++) {
+        for (int mode = TANK_ASLEEP; mode <= TANK_WRECKED; mode++) {
             for (int hp = TANK_HP; hp >= 1; hp -= 3) {
                 for (int frozen = 0; frozen < 2; frozen++) {
                     for (int step = 0; step < 6; step++) {
@@ -328,6 +328,47 @@ static void test_the_village_backdrop_refuses_a_view_narrower_than_the_smallest_
     surf_close(&s);
 }
 
+/* "Nothing ever just vanishes here" (the user, 2026-12-13): a dead tank is still painted, wherever it is on the screen, scorched and still, and the same from tick to tick. */
+static void test_a_wrecked_tank_stays_painted_scorched_and_still(void)
+{
+    static Game game;
+    game.tank = (Tank){ .present = true, .mode = TANK_WRECKED, .facing = 1, .hp = 0, .pos = { 0.0f, (float)(FEET_Y - TANK_HEIGHT) } };
+    Surf wreck, alive, later, cleared;
+    CHECK(surf_open(&wreck) && surf_open(&alive) && surf_open(&later) && surf_open(&cleared));
+    const int origin_x = FEET_X - (int)(TANK_WIDTH / 2.0f);
+    surf_clear(&cleared);
+    surf_clear(&wreck);
+    draw_tank(wreck.renderer, NULL, &game, origin_x, SIDE, 0.0f);
+    CHECK(differing(&wreck, &cleared) > 400);                                           /* it is there */
+    surf_clear(&later);
+    draw_tank(later.renderer, NULL, &game, origin_x, SIDE, 7.3f);
+    CHECK(differing(&wreck, &later) == 0);                                              /* ...and nothing about it moves, glows or blinks */
+    paint_tank(&alive, TANK_RECOVERING, 1, 1, 0.0f, 0.0f);
+    int darker = 0;
+    int lighter = 0;
+    for (int up = 1; up <= 24; up++) {                                                  /* the hull: the same pixels, only darker */
+        for (int x = -24; x <= 24; x++) {
+            const uint32_t w = pixel_of(&wreck, x, up);
+            const uint32_t a = pixel_of(&alive, x, up);
+            if (w != a && a != (SENTINEL & 0xffffffu) && w != (SENTINEL & 0xffffffu)) {
+                const int lw = (int)((w >> 16) & 0xff) + (int)((w >> 8) & 0xff) + (int)(w & 0xff);
+                const int la = (int)((a >> 16) & 0xff) + (int)((a >> 8) & 0xff) + (int)(a & 0xff);
+                darker += lw < la ? 1 : 0;
+                lighter += lw > la ? 1 : 0;
+            }
+        }
+    }
+    CHECK(darker > 150 && lighter == 0);
+    game.tank.pos.x = -400.0f;                                                          /* a wreck far off the screen costs nothing (and is not painted) */
+    surf_clear(&later);
+    draw_tank(later.renderer, NULL, &game, origin_x, SIDE, 0.0f);
+    CHECK(differing(&later, &cleared) == 0);
+    surf_close(&wreck);
+    surf_close(&alive);
+    surf_close(&later);
+    surf_close(&cleared);
+}
+
 void test_the_village_drawn(void)
 {
     test_the_village_backdrop_refuses_a_view_narrower_than_the_smallest_screen();
@@ -337,5 +378,6 @@ void test_the_village_drawn(void)
     test_the_core_glows_only_while_the_tank_vents_and_the_dome_shuts_otherwise();
     test_each_phase_of_damage_changes_the_tank_and_the_baron();
     test_the_tank_faces_both_ways_as_exact_mirrors_and_its_tracks_and_turret_move();
+    test_a_wrecked_tank_stays_painted_scorched_and_still();
     test_no_villager_spring_or_spike_in_any_state_is_cut_off();
 }

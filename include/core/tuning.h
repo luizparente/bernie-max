@@ -65,6 +65,49 @@
 #define PLAYER_FIST_TOP_STAND    13.0f  /* top of fist above the feet */
 #define PLAYER_FIST_TOP_DUCK      9.0f
 
+/* ---- Claire, Bernie's sister (npc/claire.h) -------------------------------- */
+#define CLAIRE_STATURE            0.8f  /* her height as a share of his: 20% shorter (Player.stature); his width, jump and speed are hers too */
+#define CLAIRE_FOLLOW_START_PX    38.0f /* the CPU walks after him once she is this far from him (px between their middles)... */
+#define CLAIRE_FOLLOW_STOP_PX     22.0f /* ...and stops when she is this close: she stays beside him, not on top of him */
+#define CLAIRE_LEASH_PX           230.0f /* farther than this (or CLAIRE_LEASH_HEIGHT_PX above or below him) for CLAIRE_LEASH_TIME, she hops back in beside him */
+#define CLAIRE_LEASH_HEIGHT_PX    120.0f
+#define CLAIRE_LEASH_TIME         1.0f
+#define CLAIRE_STUCK_TIME         1.4f  /* wanting to walk and not moving for this long: she hops in beside him too */
+#define CLAIRE_SIDE_PX            20.0f /* how far from his middle she lands when she hops in */
+#define CLAIRE_LOOK_PX            9.0f  /* how far ahead of her middle she looks for a wall or a gap */
+#define CLAIRE_JUMP_HOLD_TIME     0.30f /* the CPU keeps the jump button down this long (a full jump, not a hop) */
+#define CLAIRE_LEDGE_PX           22.0f /* he is this much higher than she is, and close: she jumps up after him */
+#define CLAIRE_FOE_REACH_PX       24.0f /* a creature this close (beyond her body's edge) is in her reach: she turns and punches */
+#define CLAIRE_PUNCH_GAP          0.50f /* the CPU's rest between two punches */
+/* The talk (world/dialog.h): white capitals typed one by one into a black box at the top, like the old RPGs and Alex Kidd's shops. */
+#define DIALOG_LETTERS_PER_SECOND 48.0f /* letters shown a second: quicker than anyone types */
+#define DIALOG_ROWS               3     /* lines of text the box shows at once; a longer message is scrolled with the directionals */
+#define DIALOG_SCALE              1     /* a font pixel is this many logical pixels (it was 2: "way too big", the user, 2026-12-14: half) */
+#define DIALOG_ADVANCE_PX         6     /* the font's advance (ui/font.h FONT_ADVANCE: world cannot include ui; test_dialog checks they are equal) */
+#define DIALOG_MARGIN_PX          8     /* the box's distance from the screen's top and sides */
+#define DIALOG_PAD_PX             8     /* the text's distance from the box's edge */
+#define DIALOG_LINE_GAP_PX        3     /* between two lines of text */
+#define DIALOG_ARROW_PX           10    /* the strip at the box's right edge kept free of letters for its arrows */
+#define DIALOG_LOCK_TIME          0.5f  /* a button that is already down as the box opens cannot skip its first message */
+#define DIALOG_SCROLL_REPEAT      0.14f /* seconds between lines scrolled while a directional is held */
+#define DIALOG_START_TIME         1.0f  /* the meeting with Claire starts this long after the level does (the fade-in is over, he has landed) */
+#define DIALOG_BLIP_GAIN          0.45f /* the letters' blip is played this loud (of its own level): subtle, never annoying over a long talk */
+#define DIALOG_NEXT_GAIN          0.6f
+#define DIALOG_BLIP_PITCH_BERNIE  1.0f  /* the typing blip's pitch for each speaker: hers is higher */
+#define DIALOG_BLIP_PITCH_CLAIRE  1.35f
+
+#define CLAIRE_DASH_SCALE         2.0f  /* left behind and out of sight, she does not pop up beside him: she comes running in from the edge of the screen, this many times his pace (Player.run_scale) */
+#define CLAIRE_ENTRY_PX           12.0f /* she starts this far beyond the screen's edge, so she is seen to run in */
+#define CLAIRE_ENTRY_COLS         8     /* how many columns beyond the edge she looks along for floor to start from */
+#define CLAIRE_DASH_MAX_TIME      6.0f  /* a run-in that has not got her to him by now hops her in beside him, as before */
+#define CLAIRE_COIN_REACH_PX      120.0f /* a coin this near her (across) is one she runs to take, as long as it is... */
+#define CLAIRE_COIN_UP_PX         48.0f /* ...no higher than this above her feet (a jump of hers), no lower than CLAIRE_COIN_DOWN_PX below them, and... */
+#define CLAIRE_COIN_DOWN_PX       20.0f
+#define CLAIRE_COIN_LEASH_PX      170.0f /* ...no farther than this from Bernie, so she never wanders off after one (CLAIRE_LEASH_PX is 230) */
+#define CLAIRE_COIN_GRAB_PX       3.0f  /* she stops once her middle is this close to the coin's (it is touched long before) */
+#define CLAIRE_COIN_PATIENCE      2.5f  /* seconds after one coin she can still not reach before she gives up on coins... */
+#define CLAIRE_COIN_REST          3.0f  /* ...for this long */
+
 /* ---- Bernie: snowballs -------------------------------------------------- */
 
 /* ---- Bernie: scooping and throwing snow (hold Shift) ----------------------- */

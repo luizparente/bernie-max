@@ -69,9 +69,9 @@ bool player_has_headroom(const Player *player, const TileMap *map)
 {
     const Rect standing = {
         player->body.pos.x,
-        player_feet_y(player) - PLAYER_HEIGHT,
+        player_feet_y(player) - player_stand_height(player),
         PLAYER_WIDTH,
-        PLAYER_HEIGHT
+        player_stand_height(player)
     };
     return !tilemap_rect_is_blocked(map, standing);
 }

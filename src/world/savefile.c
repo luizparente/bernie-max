@@ -13,6 +13,7 @@ void save_defaults(SaveData *data)
 {
     data->world_map = true;
     data->money = 0;
+    data->claire = false;
     progress_init(&data->progress);
 }
 
@@ -71,6 +72,10 @@ bool save_parse(const char *text, const StageList *stages, SaveData *data)
             }
             /* (not a number at all, or out of range, is brought into range) */
             read.money = dollars >= 1.0 ? (dollars < (double)SAVE_MAX_MONEY ? (int)dollars : SAVE_MAX_MONEY) : 0;
+        } else if (strcmp(key, "claire") == 0) {
+            if (!json_read_bool(&cursor, &read.claire)) {
+                return false;
+            }
         } else if (strcmp(key, "progress") == 0) {
             progress_init(&read.progress);
             if (!read_progress(&cursor, stages, &read.progress)) {
@@ -119,6 +124,9 @@ size_t save_format(const SaveData *data, const StageList *stages, char *out,
     char money[48];
     (void)snprintf(money, sizeof money, ",\n  \"money\": %d", data->money);
     put(out, capacity, &length, money);
+    if (data->claire) {
+        put(out, capacity, &length, ",\n  \"claire\": true");
+    }
     put(out, capacity, &length, ",\n  \"progress\": {\n");
     const Stage *last = stage_at(stages, data->progress.last_stage);
     if (last != NULL) {

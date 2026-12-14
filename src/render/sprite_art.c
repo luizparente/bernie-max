@@ -51,6 +51,12 @@ static const PaletteEntry k_palette[] = {
     { 'F', 0x2f2b38 },  /* the far boot */
     { 'f', 0x1a1720 },  /* the far sole */
     { 'u', 0x5d5870 },  /* a glint on a boot */
+
+    { 'P', 0xf06ea0 },  /* Claire's dress, pink */
+    { 'Q', 0xffa6c8 },  /* ...its light (collar, a highlight) */
+    { 'O', 0xc2487c },  /* ...its shade (the hem, a sash) */
+    { 'g', 0x8a1822 },  /* Claire's shoe soles: a deep red (her shoes are red everywhere, never black) */
+    { 'v', 0xff7a68 },  /* ...a glint on a shoe */
 };
 
 bool palette_lookup(char key, uint32_t *rgb)

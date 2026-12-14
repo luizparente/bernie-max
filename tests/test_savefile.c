@@ -116,6 +116,26 @@ static void test_json_writes_strings_it_can_read_back(void)
 
 /* ---- The save data ------------------------------------------------------------------ */
 
+static void test_his_sister_is_saved_once_found_and_never_by_default(void)
+{
+    SaveData data;
+    memset(&data, 0xAB, sizeof data);
+    save_defaults(&data);
+    CHECK(!data.claire);
+    char text[512];
+    (void)save_format(&data, &k_list, text, sizeof text);
+    CHECK(strstr(text, "claire") == NULL);                                   /* not written until he has found her */
+    data.claire = true;
+    (void)save_format(&data, &k_list, text, sizeof text);
+    CHECK(strstr(text, "\"claire\": true") != NULL);
+    SaveData back;
+    save_defaults(&back);
+    CHECK(save_parse(text, &k_list, &back) && back.claire);
+    CHECK(save_parse("{\"world_map\": true}", &k_list, &back) && back.claire);          /* a file without the key leaves it */
+    CHECK(save_parse("{\"claire\": false}", &k_list, &back) && !back.claire);
+    CHECK(!save_parse("{\"claire\": 3}", &k_list, &back));                            /* a wrong type spoils the file */
+}
+
 static void test_the_defaults_have_the_map_on_and_nothing_cleared(void)
 {
     SaveData data;
@@ -413,6 +433,7 @@ void test_savefile(void)
     test_the_defaults_have_the_map_on_and_nothing_cleared();
     test_what_is_written_reads_back_the_same();
     test_money_is_saved_and_read_back_and_kept_in_range();
+    test_his_sister_is_saved_once_found_and_never_by_default();
     test_a_short_buffer_gets_a_cut_but_terminated_text();
     test_a_hand_edited_file_is_read_forgivingly();
     test_missing_keys_keep_what_was_there();

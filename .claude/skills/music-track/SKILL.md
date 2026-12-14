@@ -66,7 +66,7 @@ the end; harmony facts (D# in bar 7, G natural in bar 1); peak < full scale; RMS
 2. Layers as functions into stereo buffers + reverb send; circular placement; two-pass processing.
 3. Register in `music_tracks.[ch]` (enum + row + `music_track_for_game` if a level picks it); tests in `test_music_tracks.c` (length, level,
    seam, determinism, key) and an allocation sweep in `test_alloc.c`; `main.c` chooses it; no user-facing music key.
-4. README Sound section; memory file `project-bernie-max-audio.md`.
+4. Memory file `project-bernie-max-audio.md`.
 
 ## Where it goes
 

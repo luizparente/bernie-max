@@ -29,6 +29,8 @@
 #include "sound/sfx_penguins.h"
 #include "sound/sfx_plane.h"
 #include "sound/sfx_pickups.h"
+#include "sound/sfx_claire.h"
+#include "sound/sfx_dialog.h"
 #include "sound/sfx_player.h"
 #include "sound/sfx_snowmen.h"
 #include "sound/sfx_stage_clear.h"
@@ -110,6 +112,8 @@ void sfx_update(Sfx *sfx, const Game *game)
     follow_level(sfx, game);
     sfx_observe_pickups(sfx, game);
     sfx_observe_player(sfx, game);
+    sfx_observe_claire(sfx, game);
+    sfx_observe_dialog(sfx, game);
     sfx_observe_countdown(sfx, game);
     sfx_observe_coins(sfx, game);
     sfx_observe_boomerang(sfx, game);

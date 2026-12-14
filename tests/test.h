@@ -81,6 +81,8 @@ void test_fling(void);
 void test_workshop_level(void);
 void test_workshop_presentation(void);
 void test_workshop_strikers(void);
+void test_claire(void);
+void test_dialog(void);
 void test_workshop_new(void);
 void test_sealion(void);
 void test_icy_sword(void);

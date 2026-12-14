@@ -19,8 +19,8 @@ bool player_fist_rect(const Player *player, Rect *out)
     }
 
     const Body *body = &player->body;
-    const float top = player->ducking ? PLAYER_FIST_TOP_DUCK
-                                      : PLAYER_FIST_TOP_STAND;
+    const float top = (player->ducking ? PLAYER_FIST_TOP_DUCK : PLAYER_FIST_TOP_STAND) *
+                      (player->stature > 0.0f ? player->stature : 1.0f);    /* a shorter fighter swings lower */
     out->w = player_has_sword(player) ? PLAYER_SWORD_REACH : PLAYER_FIST_REACH;
     out->h = PLAYER_FIST_HEIGHT;
     out->y = player_feet_y(player) - top;

@@ -7,6 +7,7 @@
 #include <math.h>
 
 #include "core/config.h"
+#include "world/game_claire.h"
 #include "world/game_player.h"
 
 void game_update_sealions(Game *game)
@@ -26,6 +27,11 @@ void game_update_sealions(Game *game)
     Rect fist;
     if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
         (void)sealions_strike(&game->sealions, fist, dir);
+    }
+    Rect her_fist;
+    int her_dir;
+    if (game_claire_fist(game, &her_fist, &her_dir)) {                  /* his sister's fist, the same blow */
+        (void)sealions_strike(&game->sealions, her_fist, her_dir);
     }
     if (game->player.somersaulting) {
         const int toward = game->player.body.vel.x < 0.0f ? -1 : (game->player.body.vel.x > 0.0f ? 1 : dir);

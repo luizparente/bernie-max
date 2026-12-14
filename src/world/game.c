@@ -26,6 +26,8 @@
 #include "world/game_lava_spits.h"
 #include "world/game_thin_ice.h"
 #include "world/game_water.h"
+#include "world/game_claire.h"
+#include "world/game_meeting.h"
 #include "world/game_fireball.h"
 #include "world/game_flight.h"
 #include "world/game_lava.h"
@@ -49,6 +51,7 @@
 static void reset_run(Game *game)
 {
     player_init(&game->player, game->spawn);
+    game_place_claire(game);                    /* (his sister, in the Elf Workshop) */
     plane_init(&game->plane, game->spawn);      /* (the sky: spawn is where its middle starts) */
     witch_init(&game->witch);
     if (game_flying(game)) {
@@ -251,6 +254,9 @@ static void handle_goal(Game *game)
 
 void game_update(Game *game, const Input *input)
 {
+    if (game_update_meeting(game, input)) {
+        return;                                 /* the two are talking: the world stands still */
+    }
     if (game_flying(game)) {
         game_update_flight(game, input);        /* no ground, no walking rules: the plane flies */
         return;
@@ -274,6 +280,7 @@ void game_update(Game *game, const Input *input)
         game_update_movers(game);            /* the workshop's moving platforms take him (the map does not know them): after the safe ground is noted, so one is never where he respawns */
         game_update_yoyo(game, pressed);
     }
+    game_update_claire(game, 0u);               /* after he has moved: she follows him, and her fist is live for the creatures below */
     const Body *body = &game->player.body;
     /* While he is down the others look at the place where he will land. */
     const Vec2 feet = down ? game->respawn_feet
@@ -336,6 +343,7 @@ void game_update(Game *game, const Input *input)
         game->money += COIN_VALUE *
                        coins_collect(&game->coins, body_rect(&game->player.body));
     }
+    game_claire_take_coins(game);                        /* his sister takes the ones she touches */
     game->level_ticks++;
     if (cleared) {
         game->clear_ticks++;

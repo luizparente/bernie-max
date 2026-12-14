@@ -56,6 +56,10 @@
 #define BEACON_UP      36
 
 static uint32_t mix_white(uint32_t rgb, float t);
+static uint32_t mix_black(uint32_t rgb, float t);
+
+/* How much of its colour a wreck loses: scorched, not black (it must still read as the same tank). */
+#define WRECK_SCORCH 0.42f
 
 /* One of the road wheels: a gumdrop with a bolt that turns as the tank moves. */
 static uint32_t wheel(const TankLook *look, int x, int up, int index)
@@ -361,6 +365,15 @@ static uint32_t pixel_at(const TankLook *look, int x, int up)
     return colour != NONE ? colour : tracks(look, x, up);
 }
 
+static uint32_t mix_black(uint32_t rgb, float t)
+{
+    const float keep = 1.0f - t;
+    const float r = (float)((rgb >> 16) & 0xff) * keep;
+    const float g = (float)((rgb >> 8) & 0xff) * keep;
+    const float b = (float)(rgb & 0xff) * keep;
+    return ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+}
+
 static uint32_t mix_white(uint32_t rgb, float t)
 {
     const float r = (float)((rgb >> 16) & 0xff);
@@ -385,6 +398,7 @@ static TankFace face_of(const Tank *tank, float time)
     case TANK_RECOVERING:
         return TANK_FACE_PAIN;
     case TANK_DYING:
+    case TANK_WRECKED:
         return TANK_FACE_DIZZY;
     default:
         return ((int)floorf(time * 10.0f) % 30) == 0 ? TANK_FACE_BLINK : TANK_FACE_SCOWL;
@@ -393,12 +407,13 @@ static TankFace face_of(const Tank *tank, float time)
 
 void draw_tank_at(SDL_Renderer *renderer, const Tank *tank, int sx, int sy, float time)
 {
-    const bool awake = tank->mode != TANK_ASLEEP && tank->mode != TANK_DYING;
-    TankLook look = { .open = tank->mode == TANK_VENTING, .awake = awake, .glow = 0.5f + 0.5f * sinf(time * 14.0f),
+    const bool wreck = tank->mode == TANK_WRECKED;          /* left where it died: its lights out, its core blown open, scorched, and still */
+    const bool awake = tank->mode != TANK_ASLEEP && tank->mode != TANK_DYING && !wreck;
+    TankLook look = { .open = tank->mode == TANK_VENTING || wreck, .awake = awake, .glow = wreck ? 0.0f : 0.5f + 0.5f * sinf(time * 14.0f),
                       .tread = (int)floorf(tank->pos.x / 3.0f), .phase = tank_phase(tank), .face = face_of(tank, time),
                       .bob = awake ? ((int)floorf(time * 11.0f) & 1) : 0,
                       .lean = tank->mode == TANK_CHARGING ? 1 : (tank->mode == TANK_BACKING ? -1 : 0),
-                      .blink = (int)floorf(time * 6.0f) & 7 };
+                      .blink = wreck ? 0 : (int)floorf(time * 6.0f) & 7 };
     float flash = tank->flash > 0.0f && ((int)(tank->flash * 16.0f) & 1) ? 0.75f : 0.0f;
     const int dir = tank->facing < 0 ? -1 : 1;
     int shake_x = 0;
@@ -430,6 +445,8 @@ void draw_tank_at(SDL_Renderer *renderer, const Tank *tank, int sx, int sy, floa
                 colour = TANK_OUTLINE;
             } else if (flash > 0.0f) {
                 colour = mix_white(colour, flash);
+            } else if (wreck) {
+                colour = mix_black(colour, WRECK_SCORCH);
             }
             fill_square(renderer, colour, sx + dx + shake_x, sy + dy + shake_y + jolt, 1);
         }
@@ -482,7 +499,7 @@ void draw_tank(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *gam
         return;
     }
     const int sx = origin_x + to_pixel(tank->pos.x + TANK_WIDTH / 2.0f);
-    if (tank->mode != TANK_GONE && sx > -TANK_REACH_X - 2 && sx < view_w + TANK_REACH_X + 2) {
+    if (sx > -TANK_REACH_X - 2 && sx < view_w + TANK_REACH_X + 2) {         /* (a wreck is drawn as long as it is on the screen: it is never taken away) */
         draw_tank_at(renderer, tank, sx, to_pixel(tank->pos.y + TANK_HEIGHT), time);
     }
     for (int i = 0; i < MAX_TANK_SHELLS; i++) {

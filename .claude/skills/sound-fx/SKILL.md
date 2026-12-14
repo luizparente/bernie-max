@@ -27,7 +27,7 @@ built from the `chip.c` blocks (pulse/triangle/noise/bells in the style of 80's 
 ## Existing sounds (`SoundId` in `include/sound/synth.h`)
 
 JUMP, PUNCH, SNOWMAN_AWAKE, PRESENT_BREAK, CANE_BREAK, PICKUP, HURT, CANE_THROW, PENGUIN_HIT, SNOW_SCOOP, SNOWBALL_THROW, SNOWBALL_HIT,
-PENGUIN_BANISH, BOOMERANG_THROW / CATCH / WHIRR (loop), COUNTDOWN, COIN. Table with descriptions in README "Sound".
+PENGUIN_BANISH, BOOMERANG_THROW / CATCH / WHIRR (loop), COUNTDOWN, COIN.
 
 ## Procedure: a new effect
 
@@ -50,7 +50,7 @@ PENGUIN_BANISH, BOOMERANG_THROW / CATCH / WHIRR (loop), COUNTDOWN, COIN. Table w
    isn't a flood of events. Avoid double triggers (a snowman digs every 4 ticks → one scoop per 8-tick gap).
 6. Tests: `tests/test_synth.c` (peak, ends at 0, duration, determinism, loop seam), `tests/test_sfx.c` (fires once on the edge, not on
    resync, correct pan/gain, silent when it should be).
-7. `make sounds` writes WAVs to `build/sounds/` for the user to audition. README sound table row.
+7. `make sounds` writes WAVs to `build/sounds/` for the user to audition. memory audio note.
 8. Overlap check: does it mask or double another sound at the same moment (hurt + fall, hit + break)? Layering is fine; harshness isn't.
 9. Report honestly: "checked peak/envelope/pitch numerically; not heard".
 

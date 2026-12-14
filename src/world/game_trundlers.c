@@ -3,6 +3,7 @@
  */
 #include "world/game_trundlers.h"
 
+#include "world/game_claire.h"
 #include "world/game_fling.h"
 #include "world/game_player.h"
 #include "world/game_yoyo.h"
@@ -17,6 +18,11 @@ void game_update_trundlers(Game *game)
     Rect fist;
     if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
         (void)trundlers_strike(trundlers, fist, dir);
+    }
+    Rect her_fist;
+    int her_dir;
+    if (game_claire_fist(game, &her_fist, &her_dir)) {                  /* his sister's fist, the same blow */
+        (void)trundlers_strike(trundlers, her_fist, her_dir);
     }
     /* A somersault: the box under it as it falls tips a soldier over (and he bounces off it); the spinning body flings any other. */
     if (game->player.somersaulting) {

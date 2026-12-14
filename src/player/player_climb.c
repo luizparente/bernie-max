@@ -89,7 +89,7 @@ bool player_update_climb(Player *player, const Input *input,
             return false;
         }
         if (player->ducking && player_has_headroom(player, map)) {
-            player_set_height(player, PLAYER_HEIGHT);
+            player_set_height(player, player_stand_height(player));
             player->ducking = false;
         }
         player->climbing = true;

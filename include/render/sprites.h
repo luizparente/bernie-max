@@ -56,6 +56,7 @@ enum {
     WORKSHOP_GIFT_LOOKS = 3,    /* wrapped gift boxes */
     WORKSHOP_GRATE_PIECES = 3,  /* an iron catwalk: a left end, a middle, a right end */
     WORKSHOP_PIPE_PIECES = 3,   /* a brass pipe ladder: two stretches, then its top */
+    CLAIRE_FRAMES = 32,         /* Claire's drawn poses (sprite_claire.c) */
     VILLAGE_IRON_LOOKS = 2,     /* the foundry's iron: two looks, each with its lower row lit by the embers */
 
     TILE_EDGE_LEFT = 1,         /* flags: the neighbour on that side is open */
@@ -192,7 +193,9 @@ typedef enum SpriteId {
     SPRITE_WORKSHOP_GRATE_0 = SPRITE_WORKSHOP_GIFT_0 + WORKSHOP_GIFT_LOOKS,
     SPRITE_WORKSHOP_PIPE_0 = SPRITE_WORKSHOP_GRATE_0 + WORKSHOP_GRATE_PIECES,
 
-    SPRITE_COUNT = SPRITE_WORKSHOP_PIPE_0 + WORKSHOP_PIPE_PIECES
+    SPRITE_CLAIRE_0 = SPRITE_WORKSHOP_PIPE_0 + WORKSHOP_PIPE_PIECES,   /* his sister's frames, in the order of sprite_claire.c */
+
+    SPRITE_COUNT = SPRITE_CLAIRE_0 + CLAIRE_FRAMES
 } SpriteId;
 
 /*

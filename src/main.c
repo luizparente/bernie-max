@@ -509,17 +509,18 @@ static void keep_progress(SaveFile *save, const Progress *progress)
     store_save(save);
 }
 
-/* His money is his for good: written every time he leaves a place to play, so the next session has it. */
-static void keep_money(SaveFile *save, int money)
+/* His money, and his sister once he has found her, are his for good: written every time he leaves a place to play, so the next session has them. */
+static void keep_carry(SaveFile *save, const Carry *carry)
 {
-    save->data.money = money;
+    save->data.money = carry->money;
+    save->data.claire = save->data.claire || carry->claire;
     store_save(save);
 }
 
-/* What he brings to a game he starts from the menu: the money he has, nothing in his hands. */
+/* What he brings to a game he starts from the menu: the money he has and his sister if he has found her, nothing in his hands. */
 static Carry carry_from_save(const SaveFile *save)
 {
-    return (Carry){ .money = save->data.money };
+    return (Carry){ .money = save->data.money, .claire = save->data.claire };
 }
 
 /* ---- The house ---------------------------------------------------------------------- */
@@ -654,7 +655,7 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
                 if (result == RUN_FAILED) {
                     break;
                 }
-                keep_money(save, carry.money);
+                keep_carry(save, &carry);
                 if (ended != stage) {
                     /* A plane carried him on into the next stage: the one he took off from is won, whatever comes of the flight. */
                     worldmap_stage_cleared(&map, index);
@@ -785,7 +786,7 @@ int main(int argc, char **argv)
                     status = EXIT_FAILURE;
                     break;
                 }
-                keep_money(&save, carry.money);
+                keep_carry(&save, &carry);
                 again = end == RUN_MAIN_MENU || end == RUN_CLEARED;     /* (won: the menu, as after any game) */
                 show_menu = true;
                 continue;
@@ -803,7 +804,8 @@ int main(int argc, char **argv)
             }
             carry_apply(&game, &carry);
             again = run(&platform, &sheet, &game, &audio, show_menu, false, NULL) == RUN_MAIN_MENU;
-            keep_money(&save, game.money);
+            const Carry left = carry_of(&game);
+            keep_carry(&save, &left);
             game_free(&game);
             show_menu = true;
             if (!options.have_seed) {

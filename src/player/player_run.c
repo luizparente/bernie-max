@@ -10,6 +10,12 @@
 #include "core/mathutil.h"
 #include "player/player_body.h"
 
+/* A dash (Claire running in after him) is faster than he runs; everyone else is 1. */
+static float dash_scale(const Player *player)
+{
+    return player->run_scale > 0.0f ? player->run_scale : 1.0f;
+}
+
 /* Icing on him (the village's snipers) halves his pace for a while. */
 static float sticky_scale(const Player *player)
 {
@@ -23,14 +29,14 @@ static float ground_speed_limit(const Player *player, const Input *input)
     if (player_snow_key_down(player, input) || player_boom_planted(player)) {
         return 0.0f;
     }
-    return (player->ducking ? PLAYER_DUCK_SPEED : PLAYER_MAX_SPEED) * sticky_scale(player);
+    return (player->ducking ? PLAYER_DUCK_SPEED : PLAYER_MAX_SPEED * dash_scale(player)) * sticky_scale(player);
 }
 
 void player_update_horizontal(Player *player, const Input *input, int dir)
 {
     Vec2 *vel = &player->body.vel;
     const bool opposing = dir != 0 && signf(vel->x) == -dir;
-    float target = (float)dir * PLAYER_MAX_SPEED * sticky_scale(player);
+    float target = (float)dir * PLAYER_MAX_SPEED * dash_scale(player) * sticky_scale(player);
     float rate;
 
     if (!player->on_ground) {

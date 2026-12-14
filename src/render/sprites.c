@@ -3,6 +3,7 @@
 #include "core/config.h"
 #include "render/paint.h"
 #include "render/sprite_bernie.h"
+#include "render/sprite_claire.h"
 #include "render/sprite_boomerang.h"
 #include "render/sprite_cane.h"
 #include "render/sprite_icy_sword.h"
@@ -31,6 +32,7 @@ static void define_sprites(void)
 {
     memset(g_defs, 0, sizeof g_defs);
     bernie_sprites_define(g_defs);
+    claire_sprites_define(g_defs);
     goal_sprites_define(g_defs);
     biplane_sprites_define(g_defs);
     snowball_sprites_define(g_defs);
@@ -55,7 +57,7 @@ static void define_sprites(void)
 /* Whether a sprite is hand-drawn character art that gets the moonlit finish. */
 static bool wants_polish(SpriteId id)
 {
-    return id < SPRITE_TILE_SNOW_0 ||
+    return id < SPRITE_TILE_SNOW_0 || id >= SPRITE_CLAIRE_0 ||
            (id >= SPRITE_GOAL_TOP && id <= SPRITE_BOOMERANG_STAND_LAST);
 }
 

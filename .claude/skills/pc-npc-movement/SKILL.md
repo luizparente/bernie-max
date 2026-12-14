@@ -81,7 +81,7 @@ picking up, jump+punch). Keys are data in `src/platform/keymap.c`; **do not add 
 
 1. List the **state matrix** (grounded/airborne/ducking/climbing/holding item/boomerang flying/invulnerable/down) and decide
    each cell's behaviour before coding.
-2. Constants into `core/tuning.h`; update `README` Mechanics/Controls.
+2. Constants into `core/tuning.h`; record the rule in memory (README only if the controls change).
 3. Tests: timing in ticks, distance, with/without the held item, mirrored direction, at a wall/ledge/ladder, after respawn.
 4. Check the **generated-level bot test** still passes and `level_limit_*` functions still describe what the jump can do.
 5. Animation + sound + fx for the new action (`sprite-animation`, `sound-fx`, `visual-effects`).

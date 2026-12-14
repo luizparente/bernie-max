@@ -5,6 +5,8 @@
 
 #include <string.h>
 
+#include "world/game_claire.h"
+
 Carry carry_of(const Game *game)
 {
     Carry carry = { 0 };
@@ -13,6 +15,7 @@ Carry carry_of(const Game *game)
     }
     const Player *player = &game->player;
     carry.money = game->money;
+    carry.claire = game->claire.present && game->meeting == MEETING_NONE;        /* (a meeting cut short is not a meeting) */
     carry.has_boomerang = player->has_boomerang;
     carry.has_lantern = player->has_lantern;
     carry.lantern_is_cannon = player->has_lantern && player->lantern_is_cannon;
@@ -32,6 +35,11 @@ void carry_apply(Game *game, const Carry *carry)
         return;
     }
     game->money = carry->money;
+    if (carry->claire) {
+        game_bring_claire(game);
+    } else if (game->claire.present) {
+        game->meeting = MEETING_PENDING;                /* he has not met her yet: they talk (game_meeting.h) */
+    }
     if (carry->has_boomerang) {
         game->player.has_boomerang = true;
         memset(&game->player.boomerang, 0, sizeof game->player.boomerang);

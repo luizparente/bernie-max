@@ -79,6 +79,9 @@ typedef struct Sfx {
     bool was_jumping;                   /* what the last tick showed... */
     bool was_somersault;
     bool was_punching;
+    bool claire_was_jumping;            /* the same three, for his sister (sfx_claire.h) */
+    bool claire_was_somersault;
+    bool claire_was_punching;
     bool was_released;                  /* a snow or cane throw has let go of its missile */
     bool was_scooping;                  /* his hand is in the snow */
     int scoop_idle[MAX_SNOWMEN];        /* ticks since each snowman last dug in */

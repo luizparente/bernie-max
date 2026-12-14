@@ -13,10 +13,10 @@ void player_update_ducking(Player *player, const Input *input,
                             input_is_held(input, BUTTON_DOWN);
 
     if (wants_duck && !player->ducking) {
-        player_set_height(player, PLAYER_DUCK_HEIGHT);
+        player_set_height(player, player_duck_height(player));
         player->ducking = true;
     } else if (!wants_duck && player->ducking && player_has_headroom(player, map)) {
-        player_set_height(player, PLAYER_HEIGHT);
+        player_set_height(player, player_stand_height(player));
         player->ducking = false;
     }
 }

@@ -89,7 +89,7 @@ bool tank_exposed(const Tank *tank)
 
 bool tank_defeated(const Tank *tank)
 {
-    return tank->mode == TANK_GONE;
+    return tank->mode == TANK_WRECKED;
 }
 
 int tank_shells_flying(const Tank *tank)
@@ -269,7 +269,7 @@ static void update_fight(Tank *tank, float target_x)
         }
         break;
     case TANK_RECOVERING:
-    default: {                      /* (update_fight is only called in the fighting modes: ASLEEP, DYING and GONE never get here) */
+    default: {                      /* (update_fight is only called in the fighting modes: ASLEEP, DYING and WRECKED never get here) */
         const float away = centre_x(tank) < target_x ? -1.0f : 1.0f;        /* it backs off from him, then turns to the next attack */
         set_centre(tank, centre_x(tank) + away * TANK_WALK_SPEED * TICK_DT);
         step_sound(tank, before);
@@ -289,15 +289,15 @@ void tank_update(Tank *tank, const TileMap *map, float target_x)
             update_shell(&tank->shells[i], map);
         }
     }
-    if (!tank->present || tank->mode == TANK_ASLEEP || tank->mode == TANK_GONE) {
-        return;
+    if (!tank->present || tank->mode == TANK_ASLEEP || tank->mode == TANK_WRECKED) {
+        return;                                 /* (a wreck is the tank as it died: nothing about it changes) */
     }
     tank->flash = maxf(tank->flash - TICK_DT, 0.0f);
     if (tank->mode == TANK_DYING) {
         tank->timer += TICK_DT;
         if (tank->timer >= TANK_DEATH_TIME) {
-            tank->mode = TANK_GONE;
-            tank->events |= TANK_EVENT_GONE;
+            tank->mode = TANK_WRECKED;
+            tank->events |= TANK_EVENT_WRECKED;
         }
         return;
     }
@@ -315,7 +315,7 @@ void tank_update(Tank *tank, const TileMap *map, float target_x)
 
 int tank_strike(Tank *tank, Rect area)
 {
-    const bool fighting = tank->present && tank->mode != TANK_ASLEEP && tank->mode != TANK_DYING && tank->mode != TANK_GONE;
+    const bool fighting = tank->present && tank->mode != TANK_ASLEEP && tank->mode != TANK_DYING && tank->mode != TANK_WRECKED;
     if (!fighting) {
         return 0;
     }
@@ -343,7 +343,7 @@ int tank_strike(Tank *tank, Rect area)
 
 bool tank_freeze(Tank *tank, Rect area)
 {
-    const bool fighting = tank->present && tank->mode != TANK_ASLEEP && tank->mode != TANK_DYING && tank->mode != TANK_GONE;
+    const bool fighting = tank->present && tank->mode != TANK_ASLEEP && tank->mode != TANK_DYING && tank->mode != TANK_WRECKED;
     if (fighting && rect_overlaps(tank_rect(tank), area) && freeze_start(&tank->frozen)) {
         tank->events |= TANK_EVENT_FROZEN;
         return true;
@@ -353,7 +353,7 @@ bool tank_freeze(Tank *tank, Rect area)
 
 bool tank_touching(const Tank *tank, Rect body)
 {
-    const bool fighting = tank->present && tank->mode != TANK_ASLEEP && tank->mode != TANK_DYING && tank->mode != TANK_GONE;
+    const bool fighting = tank->present && tank->mode != TANK_ASLEEP && tank->mode != TANK_DYING && tank->mode != TANK_WRECKED;
     return fighting && tank->frozen <= 0.0f && rect_overlaps(tank_rect(tank), body);
 }
 

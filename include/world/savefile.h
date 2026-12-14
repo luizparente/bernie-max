@@ -7,6 +7,7 @@
  *   {
  *     "world_map": true,
  *     "money": 120,
+ *     "claire": true,
  *     "progress": {
  *       "last_stage": "frozen-forest",
  *       "cleared": ["frozen-forest"]
@@ -20,6 +21,8 @@
  *              to and from the map (carry.h), and are written here every time he leaves a
  *              place to play, so they are still his in the next session. Whole numbers,
  *              0 .. SAVE_MAX_MONEY (others are brought into range); missing is 0.
+ *   claire     true once he has found his sister Claire at the start of the Elf Workshop: she is with him from then on, in every stage and in the
+ *              house, in later sessions too (carry.h). Written only when true; missing is false.
  *   progress   stages are named by their key (stage.h), so adding or reordering
  *              stages never shuffles what a player has done. Keys this build does
  *              not know are ignored (and not written back).
@@ -44,6 +47,7 @@
 typedef struct SaveData {
     bool world_map;
     int money;
+    bool claire;            /* he has found his sister (the start of the Elf Workshop): she is with him for good */
     Progress progress;
 } SaveData;
 

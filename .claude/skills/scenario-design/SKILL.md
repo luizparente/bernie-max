@@ -57,7 +57,7 @@ The boomerang sits beside a snowman. Canes, trees and penguins are on the ground
 5. Solvability: the bot test must still finish every level; limits updated if the feature changes what's reachable.
 6. Check at widths 256 and 1920 and at the level start/end.
 7. `make dump SEED=n DIFFICULTY=d` for a quick ASCII look (before/after); `make shots` scene for the picture.
-8. README Levels/Art sections.
+8. Memory note for the stage (the README only lists stages).
 
 ## Where it goes
 

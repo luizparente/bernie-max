@@ -334,6 +334,12 @@ static bool shoot_village(const char *dir)
     tank->frozen = 0.0f;
     tank->mode = TANK_DYING;
     ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "161_village_tank_dying");
+    /* It stays: the wreck where it died, with Bernie walking past in front of it (nothing ever just vanishes). */
+    tank->mode = TANK_WRECKED;
+    tank->hp = 0;
+    scene.game.player.body.pos.x = tank->pos.x - 4.0f;
+    scene.game.player.body.pos.y = tank->pos.y + TANK_HEIGHT - scene.game.player.body.size.y;
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "173_village_tank_wreck");
     ok = ok && shoot_tank_sheet(&canvas, dir);
     canvas_destroy(&canvas);
     return ok;

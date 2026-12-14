@@ -21,6 +21,7 @@
 #include "render/draw_held_cane.h"
 #include "render/draw_lava.h"
 #include "render/draw_lava_spits.h"
+#include "render/draw_dialog.h"
 #include "render/draw_money.h"
 #include "render/draw_particles.h"
 #include "render/draw_penguins.h"
@@ -29,6 +30,7 @@
 #include "render/draw_cave_mouth.h"
 #include "render/draw_grunts.h"
 #include "render/draw_crushers.h"
+#include "render/draw_claire.h"
 #include "render/draw_tank.h"
 #include "render/draw_villagers.h"
 #include "render/draw_trundlers.h"
@@ -258,6 +260,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     const int ride = game->player.on_ground
         ? to_pixel(fx_support_lift(fx, &game->map,
                                    body_rect(&game->player.body))) : 0;
+    draw_claire(renderer, sheet, game, &fx->claire, origin_x);          /* his sister, behind him */
     if (aboard) {
         draw_flight(renderer, sheet, game, fx, origin_x, time);
     } else if (!blink) {
@@ -336,6 +339,7 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
     render_world(renderer, sheet, game, fx);
     draw_respawn_countdown(renderer, game, view_w);
     draw_money(renderer, sheet, fx, view_w);
+    draw_dialog(renderer, &game->dialog, view_w, fx->time);
 
     if (debug_overlay) {
         draw_debug(renderer, game, origin_x, view_w);

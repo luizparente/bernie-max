@@ -130,8 +130,10 @@ static void lay_hall(Level *level, uint32_t seed)
         tilemap_set(map, first - 1, row, TILE_LADDER);
         tilemap_set(map, last + 1, row, TILE_LADDER);
     }
-    for (int i = 1; i <= WORKSHOP_GALLERY_PRESENTS; i++) {                   /* gift boxes standing on it, a few coins each */
-        tilemap_set(map, first + i * (last - first) / (WORKSHOP_GALLERY_PRESENTS + 1), top - 1, TILE_PRESENT);
+    /* Gift boxes standing on it, a few coins each: in the middle of three equal parts of it, so none stands where a caged elf does (the elves are in the middle of two:
+     * a box under a cage walled Bernie off from that elf, while the elves on the floor let him pass: the user, 2026-12-13, "all of them non-movement-blocking"). */
+    for (int i = 0; i < WORKSHOP_GALLERY_PRESENTS; i++) {
+        tilemap_set(map, first + (2 * i + 1) * (last - first) / (2 * WORKSHOP_GALLERY_PRESENTS), top - 1, TILE_PRESENT);
     }
     /* Five elves in cages: three on the floor, two on the gallery. */
     (void)villagers_place(&level->villagers, map, seed, first, last, WORKSHOP_FLOOR_ELVES);

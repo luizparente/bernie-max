@@ -7,21 +7,20 @@ description: Keep README.md, CLAUDE.md, the skills and the project memory files 
 
 ## README.md
 
-Long-form truth of the game. After a change update, as applicable: **Controls** table; **Levels** / **Mechanics** text and numbers;
-the feature's own section (Candy canes, Golden boomerang, Swapping items, Pine trees, Floating presents, Gold coins, Evil penguins,
-start menu, Bernie's animation, Sound table + soundtrack); **Layout** (module directories → files; keep it in sync with
-`include/<module>/` and `src/<module>/`); Build & run commands; "Suggested next steps" if stale.
-Describe the **rule** and the **knob name**, not the code. Remove text for superseded behaviour.
+**Minimal, on purpose** (the user, 2026-12-13: "way too big... keep it slim and simple"). It holds: what the game is, "Easy Install & update" (untouched
+unless the scripts' one-liners change), build commands, the controls, the list of stages, credits. Update it only when one of those changes for a player.
+**Never** put mechanics, numbers, knob names, file layout, art or sound tables in it: those live in CLAUDE.md, the skills and the memory notes
+(record the rule and the knob name there, and remove text for superseded behaviour).
 
 ## CLAUDE.md and skills (`.claude/skills/*/SKILL.md`)
 
 - When the user gives a **new standing preference or corrects a mistake**, add it to CLAUDE.md "How the user works" or the "Mistakes made
   before" table (one line: what went wrong → rule) and to the relevant skill.
-- When files or modules move/appear, update the CLAUDE.md "Source layout" table, every skill's "Where it goes" table, README Layout,
+- When files or modules move/appear, update the CLAUDE.md "Source layout" table, every skill's "Where it goes" table,
   and the Makefile header comment in the same change.
 - Skills describe *procedure and judgement*; keep numbers that are already in code to those the user decided.
 
-When a file or module is added: README Layout, the CLAUDE.md tables, **and the test that covers it** (`make coverage` fails on
+When a file or module is added: the CLAUDE.md tables, **and the test that covers it** (`make coverage` fails on
 a file nothing runs: "NOT MEASURED"). Every change carries 100% coverage of the code it adds or touches (user's order, 2026-12-07). The coverage rule itself (CLAUDE.md "Code coverage", skill `code-quality`) is the user's,
 never to be weakened; do not describe a shortfall as acceptable in any document.
 

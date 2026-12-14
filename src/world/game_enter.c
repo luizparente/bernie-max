@@ -6,6 +6,7 @@
 
 #include "world/carry.h"
 #include "world/game.h"
+#include "world/game_claire.h"
 #include "world/game_player.h"
 
 bool game_enter_room(Game *game, HouseRoom room, Vec2 feet, Facing facing)
@@ -58,4 +59,7 @@ void game_place_player(Game *game, Vec2 feet, Facing facing)
     game->safe_feet = feet;
     game->safe_row = (int)floorf((feet.y + 0.5f) / (float)TILE_SIZE);
     camera_snap(&game->camera, game_player_center_x(game), game->view_w, game->map.cols * TILE_SIZE);
+    if (game->claire.present) {
+        game_bring_claire(game);                /* his sister comes through the door with him */
+    }
 }

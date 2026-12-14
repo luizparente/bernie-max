@@ -7,7 +7,9 @@
  *   2  its volleys alternate with a CHARGE (it backs away belching: the warning; then runs at him until it meets the arena's end, and the crash opens the core);
  *   3  a SWEEP of the spinning cannon (a fan of shells, high to low) instead of the volley, the charge as before, and it lobs shells even while it vents.
  * Every blow he has counts on the core (fist, somersault onto it, boomerang, fireball, disc or swirl); each hit closes it and the tank backs off (RECOVERING) before the
- * next attack. When the last hit lands it shakes and blows apart (DYING) and `tank_defeated` becomes true: the game then ends the stage as it does at a pole.
+ * next attack. When the last hit lands it shakes and blows apart (DYING), then it is WRECKED and `tank_defeated` becomes true: the game then ends the stage as it does at a pole.
+ * **It never vanishes** (the user, 2026-12-13: "nothing ever just vanishes here"): the wreck stays where it died, drawn behind Bernie, scorched and still; it hurts nothing, takes no blow
+ * and has no body to stop him, so he walks past it, in front of it. The same goes for every boss to come.
  * Touching the tank or a shell or its burst shoves him like a penguin does. The Icy Sword's freeze stops it where it stands (freeze.h). No SDL.
  */
 #ifndef BERNIE_TANK_H
@@ -30,7 +32,7 @@ typedef enum TankMode {
     TANK_VENTING,       /* the core is open */
     TANK_RECOVERING,    /* hit: the core shut, backing off */
     TANK_DYING,
-    TANK_GONE
+    TANK_WRECKED        /* blown apart and left where it died: still there, for good */
 } TankMode;
 
 /* What happened in the last tick (bits of Tank.events). */
@@ -44,7 +46,7 @@ enum {
     TANK_EVENT_HIT = 64,        /* a blow struck the core */
     TANK_EVENT_PHASE = 128,     /* it has just gone into the next phase (set with HIT) */
     TANK_EVENT_BOOM = 256,      /* it starts to blow apart */
-    TANK_EVENT_GONE = 512,
+    TANK_EVENT_WRECKED = 512,   /* the death throes are over: the wreck is left standing */
     TANK_EVENT_FROZEN = 1024,
     TANK_EVENT_THAWED = 2048,
     TANK_EVENT_STEP = 4096      /* its tracks clank (a step of its walk, charge or back-up) */
@@ -103,7 +105,7 @@ Rect tank_burst_rect(const TankShell *shell);
 bool tank_exposed(const Tank *tank);
 
 /*
- * A blow over `area`. 2 = it struck the core (a hit), 1 = it met only armour (a clang), 0 = it met nothing or the tank is not awake/gone/dying. A hit while the core is
+ * A blow over `area`. 2 = it struck the core (a hit), 1 = it met only armour (a clang), 0 = it met nothing or the tank is not awake, or is dying or wrecked. A hit while the core is
  * open closes it. One hit at a time: it flashes TANK_HIT_FLASH and takes no other until it stops.
  */
 int tank_strike(Tank *tank, Rect area);
@@ -115,7 +117,7 @@ bool tank_freeze(Tank *tank, Rect area);
 bool tank_touching(const Tank *tank, Rect body);
 bool tank_shell_touching(const Tank *tank, Rect body);
 
-/* Is it gone for good (the stage is won)? */
+/* Is it dead for good, its wreck left where it died (the stage is won)? */
 bool tank_defeated(const Tank *tank);
 
 int tank_shells_flying(const Tank *tank);

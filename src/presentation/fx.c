@@ -19,6 +19,7 @@
 #include "presentation/fx_sealions.h"
 #include "presentation/fx_grunts.h"
 #include "presentation/fx_crushers.h"
+#include "presentation/fx_claire.h"
 #include "presentation/fx_tank.h"
 #include "presentation/fx_villagers.h"
 #include "presentation/fx_constructs.h"
@@ -84,6 +85,7 @@ void fx_init(Fx *fx, int view_w, uint32_t seed)
     }
     fx->next_star_time = rng_float(&fx->rng, 3.0f, 8.0f);
     bernie_anim_init(&fx->bernie, seed);
+    bernie_anim_init(&fx->claire, seed ^ 0xc1a14e5u);          /* (her own blinks and fidgets) */
 }
 
 float fx_wind(const Fx *fx, int index)
@@ -132,6 +134,11 @@ void fx_update(Fx *fx, const Game *game)
     fx->bernie.wind = flying ? fx_plane_wind(fx, game) : fx_wind(fx, 1000) * BERNIE_WIND_SHARE;
     fx->bernie.ripple = flying ? PLANE_SCARF_RIPPLE : BERNIE_BREEZE_RIPPLE;
     bernie_anim_update(&fx->bernie, &game->player);
+    if (game->claire.present) {
+        fx->claire.wind = 0.0f;
+        fx->claire.ripple = 0.0f;
+        bernie_anim_update(&fx->claire, &game->claire.player);
+    }
     update_snowman_scarves(fx, game);
     fx_set_storm(fx, game->params.theme == LEVEL_THEME_LAKE && !game->indoors);
     update_flakes(fx);
@@ -158,6 +165,7 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_snipers(fx, game);
     fx_observe_crushers(fx, game);
     fx_observe_tank(fx, game);
+    fx_observe_claire(fx, game);
     fx_observe_villagers(fx, game);
     fx_observe_constructs(fx, game);
     fx_observe_steam(fx, game);

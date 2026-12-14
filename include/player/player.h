@@ -58,6 +58,8 @@ typedef enum PlayerPose {
 
 typedef struct Player {
     Body body;
+    float run_scale;            /* how many times his pace she runs at (Claire dashing in after being left behind); 0 reads as 1 */
+    float stature;              /* how tall he is next to Bernie (1 = Bernie; his sister Claire is CLAIRE_STATURE); 0 reads as 1, so a zeroed Player is Bernie */
     Facing facing;
     bool on_ground;
     bool on_steps;              /* he last landed on a one-way tile (a step, the gallery, the counter): its risers are walls to him until he lands on solid ground */
@@ -119,6 +121,13 @@ typedef struct Player {
 
 /* Places Bernie standing with his feet at `feet` (bottom-centre of the box). */
 void player_init(Player *player, Vec2 feet);
+
+/* The same for someone of another height (his sister Claire): `stature` times his, in the box, the duck and the reach of the fist. */
+void player_init_sized(Player *player, Vec2 feet, float stature);
+
+/* The height of the box standing and ducked, for this player's stature. */
+float player_stand_height(const Player *player);
+float player_duck_height(const Player *player);
 
 /*
  * Parks Bernie for a drop in from above, with his feet at `feet` (above the

@@ -41,7 +41,7 @@ Sprites are packed into one atlas at start-up, with ids in the `SpriteId` enum (
 6. **Variants** for randomness (tilt, size, snow look, mirrored) are pre-painted and chosen from the entity's own RNG.
 7. Add a **sheet shot** to `tools/render_shots.c` (all variants/states in one picture, zoomed) and view it
    (`verify-visuals`). Compare to the closest approved sprite.
-8. Add the sprite to the README Art section if it is a new kind of object.
+8. (The README has no Art section: nothing to add there.)
 
 ## Quality bar (what the user rewarded or punished)
 

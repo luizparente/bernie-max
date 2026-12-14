@@ -216,14 +216,20 @@ static void test_only_the_open_core_can_be_hurt_one_hit_at_a_time_through_three_
     tank.flash = 0.0f;
     CHECK(tank_strike(&tank, tank_core_rect(&tank)) == 2 && tank.mode == TANK_DYING && (tank.events & TANK_EVENT_BOOM) && tank.hp == 0);
     CHECK(tank_strike(&tank, tank_rect(&tank)) == 0 && !tank_touching(&tank, tank_rect(&tank)) && !tank_defeated(&tank));
-    bool gone = false;
+    bool wrecked = false;
     for (int i = 0; i < seconds(TANK_DEATH_TIME) + 3; i++) {
         tank_update(&tank, &map, target);
-        gone = gone || (tank.events & TANK_EVENT_GONE);
+        wrecked = wrecked || (tank.events & TANK_EVENT_WRECKED);
     }
-    CHECK(gone && tank.mode == TANK_GONE && tank_defeated(&tank));
-    ticks(&tank, &map, target, 5);
-    CHECK(tank.mode == TANK_GONE && tank.events == 0);
+    CHECK(wrecked && tank.mode == TANK_WRECKED && tank_defeated(&tank));
+    /* ...and the wreck STAYS where it died ("nothing ever just vanishes"): present, in place, for as long as the level lasts, and harmless. */
+    const Vec2 died_at = tank.pos;
+    ticks(&tank, &map, target, 600);
+    CHECK(tank.mode == TANK_WRECKED && tank.events == 0 && tank.present);
+    CHECK(tank.pos.x == died_at.x && tank.pos.y == died_at.y);
+    CHECK(tank_rect(&tank).w > 0.0f && tank_rect(&tank).h > 0.0f);
+    CHECK(!tank_touching(&tank, tank_rect(&tank)) && tank_strike(&tank, tank_core_rect(&tank)) == 0 && !tank_freeze(&tank, tank_rect(&tank)));
+    CHECK(!tank_exposed(&tank) && tank.hp == 0);
     tilemap_free(&map);
 }
 
@@ -573,6 +579,20 @@ static void test_the_last_hit_wins_the_stage(void)
         game_update(&game, &(Input){ 0 });
     }
     CHECK(game_tank_defeated(&game) && game_stage_cleared(&game));
+    /* "Nothing ever just vanishes here" (the user, 2026-12-13): the wreck stays where it died, however long the finish lasts... */
+    const Vec2 died_at = tank->pos;
+    for (int i = 0; i < seconds(STAGE_CLEAR_SECONDS) + 60; i++) {
+        game_update(&game, &(Input){ 0 });
+    }
+    CHECK(tank->present && tank->mode == TANK_WRECKED && tank->pos.x == died_at.x && tank->pos.y == died_at.y);
+    /* ...and Bernie, standing right inside it, is not touched, shoved or stopped: he walks past it (it is drawn behind him, see render.c). */
+    game.player.invulnerable_timer = 0.0f;
+    game.player.stagger_timer = 0.0f;
+    game.player.body.pos.x = tank->pos.x + 10.0f;
+    game.player.body.pos.y = tank->pos.y + TANK_HEIGHT - game.player.body.size.y;
+    game.player.body.vel = (Vec2){ 0.0f, 0.0f };
+    game_shove_player_from_tank(&game);
+    CHECK(game.player.stagger_timer == 0.0f);
     game_free(&game);
     /* A stage without a tank has none to defeat. */
     CHECK(game_init_test_room(&game, VIEW_W));

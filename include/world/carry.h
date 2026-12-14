@@ -34,6 +34,7 @@ typedef struct Carry {
     bool has_lantern;          /* ...or the Fire Lantern */
     bool lantern_is_cannon;    /* ...which is the Peppermint Pop Cannon */
     bool lantern_is_yoyo;      /* ...or the Clockwork Yo-Yo */
+    bool claire;               /* his sister is with him (found at the start of the Elf Workshop): for good, in every stage and room after, and in the save file (savefile.h) */
 } Carry;
 
 /* What he carries now (nothing, for a NULL game). */

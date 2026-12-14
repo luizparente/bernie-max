@@ -4,6 +4,7 @@
 #include "world/game_gulls.h"
 #include "world/game_yoyo.h"
 
+#include "world/game_claire.h"
 #include "world/game_player.h"
 
 void game_update_gulls(Game *game, Vec2 middle)
@@ -14,6 +15,11 @@ void game_update_gulls(Game *game, Vec2 middle)
     Rect fist;
     if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
         (void)gulls_strike(&game->gulls, fist, dir);
+    }
+    Rect her_fist;
+    int her_dir;
+    if (game_claire_fist(game, &her_fist, &her_dir)) {                  /* his sister's fist, the same blow */
+        (void)gulls_strike(&game->gulls, her_fist, her_dir);
     }
     /* A somersault in the air is a weapon: the spinning body, and the box under it while it falls, strike like a fist. */
     if (game->player.somersaulting) {

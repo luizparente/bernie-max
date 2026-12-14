@@ -49,7 +49,7 @@ description: Design menus, the pause menu, the title logo, the HUD, bitmap fonts
    (red/navy/gold borders). SDL textures built once (e.g. `MenuArt` for the logo) and destroyed after.
 4. Wire into `src/main.c` flow; make sure pause/menu never advance the game; silence loops.
 5. Shots `90_menu_*` / `91_pause_*` at 256 and 1920; view each state (entries, selected, transitions, how-to).
-6. README (Controls/menu sections), memory.
+6. Memory (README Controls only if the keys change).
 
 ## Where it goes
 
