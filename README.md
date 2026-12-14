@@ -5,6 +5,37 @@ mechanics. The engine milestone (movement, jumping, punching, breakable
 presents) is done; the **level milestone** adds scrolling, randomly generated
 levels with pits and obstacles.
 
+## Easy Install & update
+
+No need to download the code first: one line in a terminal builds the game into **one file**, `bernie-max` (`bernie-max.exe` on Windows), in the folder you are in. It checks what the machine is missing, builds in a temporary folder and deletes everything but that one file (details in "One-click build" below).
+
+**Install** (Linux and macOS):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/luizparente/bernie-max/master/scripts/install/install.sh | bash
+```
+
+**Install** (Windows, PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/luizparente/bernie-max/master/scripts/install/install.ps1 | iex
+```
+
+**Update to the latest version** (run it in the folder that holds the game):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/luizparente/bernie-max/master/scripts/update/update.sh | bash
+```
+
+```powershell
+irm https://raw.githubusercontent.com/luizparente/bernie-max/master/scripts/update/update.ps1 | iex
+```
+
+- **The update removes the current program and installs the latest one; your progress and settings are kept** (`.bernie-max.json`, beside the game). The old program is only set aside until the new one is built: if the update fails (no network, a build error, Ctrl-C) it is put back, so a failed update never leaves you without the game. With no game in the folder it is a plain install.
+- A game that is somewhere else: `... | bash -s -- /path/to/bernie-max` (Linux and macOS), or set `BERNIE_MAX_OUT=C:\path\bernie-max.exe` before the Windows line.
+- To remove the game, see "One-click build" below (`scripts/uninstall/`; your progress is kept unless you ask for `--purge`).
+- Both lines fetch what is on GitHub's `master` branch, so they give the version that has been pushed there.
+
 ## Build & run
 
 Requires a C11 compiler, `make`, `pkg-config` and SDL2 development files.
@@ -76,6 +107,7 @@ irm https://raw.githubusercontent.com/luizparente/bernie-max/master/scripts/inst
   - *Windows*: a **private** MSYS2 downloaded into a temporary folder (never one you already have), no administrator rights; the `.exe` is linked fully statically, so it needs no DLL.
 - **Bernie is the icon** (`render/draw_icon.[ch]`: his head sprite at a whole-number scale on a rounded dusk-sky plate, painted by the code, no icon file in the repository): the window gets it at start-up (`SDL_SetWindowIcon`: the taskbar, Alt-Tab), and the Windows build also paints it into an `.ico` (`tools/make_icon.c`, six sizes), wraps it with `windres` and links it in as the file's own icon (Explorer, pinned taskbar; `APP_ICON` in the Makefile, empty off Windows). If that step fails the Windows script builds again without it. Linux has no file icon for a bare executable and macOS shows its generic one in Finder and the Dock: only the window icon is possible there.
 - **Uninstall** with `scripts/uninstall/uninstall.sh` or `.ps1`: deletes that one executable (`[path]` for one that is elsewhere) and **keeps the saved progress**; `--purge` (`-Purge`, or `BERNIE_MAX_PURGE=1`) deletes it too. Linux build tools installed through the package manager are left (other programs may use them).
+- **Update** with `scripts/update/update.sh` or `.ps1` (the one-liners are at the top, "Easy Install & update"): sets the current executable aside, runs the latest `install` script of the same repository and branch, then drops the old one; **the save is never touched**, and if the install fails the old executable is put back (`update.sh` fetches the installer *before* touching anything, so it cannot fail because of the network after the game was removed). Same settings as the installer.
 - Settings (environment variables): `BERNIE_MAX_OUT`, `BERNIE_MAX_REPO`, `BERNIE_MAX_REF`, `BERNIE_MAX_SRC` (build a local folder instead of downloading it).
 - **Run for real: only the Linux scripts** (the build from GitHub and from a local tree, the bar on a terminal and in a pipe, a missing SDL2 installed through a stand-in package manager, a failed download leaving nothing behind, both uninstalls, the `.ico` written and decoded). **The macOS and Windows scripts and the Windows icon link were written but never run.** The Windows build also meets the `rename` caveat in `world/savefile.c` (on Windows `rename` does not replace an existing file, so the save would not update after the first write).
 
