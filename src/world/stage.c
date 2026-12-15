@@ -16,7 +16,7 @@ static const Stage k_stages[] = {
     { "aurora-ridge",        "AURORA RIDGE",        0.50f, false, LEVEL_THEME_SKY },
     { "gingerbread-village", "GINGERBREAD VILLAGE", 0.50f, false, LEVEL_THEME_VILLAGE },
     { "elf-workshop",        "ELF WORKSHOP",        0.50f, false, LEVEL_THEME_WORKSHOP },
-    { "blizzard-pass",       "BLIZZARD PASS",       0.50f, true, LEVEL_THEME_FOREST },
+    { "blizzard-pass",       "BLIZZARD PASS",       0.50f, false, LEVEL_THEME_PASS },
     { "icebound-wreck",      "ICEBOUND WRECK",      0.50f, true, LEVEL_THEME_FOREST },
     { "abandoned-mine",      "ABANDONED MINE",      0.50f, true, LEVEL_THEME_FOREST },
     { "glacier-slide",       "GLACIER SLIDE",       0.50f, true, LEVEL_THEME_FOREST },

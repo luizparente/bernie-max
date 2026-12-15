@@ -12,6 +12,7 @@
 #include "world/level_sky.h"
 #include "world/level_terraces.h"
 #include "world/level_village.h"
+#include "world/level_pass.h"
 #include "world/level_workshop.h"
 
 #define GOAL_FROM_END_COLS  6       /* the pole stands this far from the end */
@@ -51,6 +52,14 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
             workshop_emit_hall(&b, &b.layout);                  /* the Paint and Packing Hall: a flat floor at the base, once, then a landing */
             emit_flat(&b, p.flat_min_cols, false);
         }
+        if (p.theme == LEVEL_THEME_PASS && pass_slope_due(&b, &b.pass_layout, limit)) {
+            pass_emit_slope(&b, &b.pass_layout);                /* the Avalanche Slope: down to a valley and up again, once, then a landing */
+            emit_flat(&b, p.flat_min_cols, false);
+        }
+        if (p.theme == LEVEL_THEME_PASS && pass_graveyard_due(&b, &b.pass_layout, limit)) {
+            pass_emit_graveyard(&b, &b.pass_layout);            /* the Frozen Graveyard's flat floor, once, then a landing */
+            emit_flat(&b, p.flat_min_cols, false);
+        }
         const Hazard h = plan_hazard(&b);
         if (h.kind == HAZARD_NONE ||
             b.col + h.cols + p.flat_min_cols > limit) {
@@ -66,6 +75,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     if (p.theme == LEVEL_THEME_WORKSHOP) {
         workshop_emit_exit(&b, &b.layout);                      /* the final belt: the floor drops to the base and runs flat to the end */
         level->workshop.layout = b.layout;
+    }
+    if (p.theme == LEVEL_THEME_PASS) {
+        pass_emit_exit(&b, &b.pass_layout);                     /* the last run: a stair up to the crest, where the pole stands */
+        level->pass.layout = b.pass_layout;
     }
     emit_flat(&b, p.length_cols - b.col, false);
 
@@ -88,6 +101,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     }
     if (p.theme == LEVEL_THEME_WORKSHOP) {
         carve_workshop(level, &p, seed);    /* belts, machines and tin soldiers: no pines, no canes, no snowmen */
+        return true;
+    }
+    if (p.theme == LEVEL_THEME_PASS) {
+        carve_pass(level, &p, seed);        /* moonlit snow, bones and wind: no pines, no canes, no snowmen */
         return true;
     }
     carve_terraces(level, &p, seed);

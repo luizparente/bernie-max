@@ -4,9 +4,9 @@
 #include "world/game_villagers.h"
 
 #include "world/game_player.h"
-#include "world/game_yoyo.h"
+#include "world/game_item_blow.h"
 
-/* The workshop's elves are in toy-crate cages that any blow opens: the fist, the boomerang, the fireball, the Yo-Yo (only the Pop Cannon's swirl frees the village's). */
+/* The workshop's elves are in toy-crate cages, and Blizzard Pass's travelers in blocks of ice, that any blow opens: the fist, the boomerang, the fireball, the Yo-Yo (only the Pop Cannon's swirl frees the village's). */
 static void open_cages(Game *game)
 {
     VillagerField *villagers = &game->villagers;
@@ -22,9 +22,9 @@ static void open_cages(Game *game)
     }
     Rect blow;
     int blow_dir;
-    if (game_yoyo_blow(game, &blow, &blow_dir)) {
+    if (game_item_blow(game, &blow, &blow_dir)) {
         if (villagers_swirl(villagers, blow) > 0) {
-            game_yoyo_landed(game);
+            game_item_landed(game);
         }
     }
 }
@@ -36,7 +36,7 @@ void game_update_villagers(Game *game)
     if (fireball_flying(&game->fireball) && game->fireball.kind == FIREBALL_SWIRL && villagers_swirl(villagers, fireball_rect(&game->fireball)) > 0) {
         game->fireball.events |= FIREBALL_EVENT_STRUCK;
     }
-    if (game->params.theme == LEVEL_THEME_WORKSHOP) {
+    if (game->params.theme == LEVEL_THEME_WORKSHOP || game->pass.present) {
         open_cages(game);
     }
     if (villagers_all_freed(villagers) && !villagers->rewarded) {

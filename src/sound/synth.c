@@ -25,6 +25,41 @@
 #include "sound/voice_claire_hop.h"
 #include "sound/voice_dialog_blip.h"
 #include "sound/voice_dialog_next.h"
+#include "sound/voice_pass_wind.h"
+#include "sound/voice_wind_gust.h"
+#include "sound/voice_snowball_rumble.h"
+#include "sound/voice_snowball_roll.h"
+#include "sound/voice_snowball_burst.h"
+#include "sound/voice_snowball_sled.h"
+#include "sound/voice_snowball_land.h"
+#include "sound/voice_icicle_shake.h"
+#include "sound/voice_icicle_drop.h"
+#include "sound/voice_icicle_shatter.h"
+#include "sound/voice_ledge_crumble.h"
+#include "sound/voice_wanderer_step.h"
+#include "sound/voice_wanderer_rise.h"
+#include "sound/voice_wanderer_groan.h"
+#include "sound/voice_wanderer_hit.h"
+#include "sound/voice_swordsman_step.h"
+#include "sound/voice_swordsman_raise.h"
+#include "sound/voice_swordsman_lunge.h"
+#include "sound/voice_swordsman_hit.h"
+#include "sound/voice_archer_draw.h"
+#include "sound/voice_archer_fire.h"
+#include "sound/voice_archer_hit.h"
+#include "sound/voice_arrow_stick.h"
+#include "sound/voice_bell_pickup.h"
+#include "sound/voice_bell_ring.h"
+#include "sound/voice_bell_ready.h"
+#include "sound/voice_bell_charged.h"
+#include "sound/voice_bell_hit.h"
+#include "sound/voice_bell_deflect.h"
+#include "sound/voice_traveler_crack.h"
+#include "sound/voice_traveler_freed.h"
+#include "sound/voice_traveler_cheer.h"
+#include "sound/voice_travelers_freed.h"
+#include "sound/voice_snowbank_enter.h"
+#include "sound/voice_snowbank_exit.h"
 #include "sound/voice_mover_clunk.h"
 #include "sound/voice_roller_drop.h"
 #include "sound/voice_roller_pop.h"
@@ -306,7 +341,42 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_ATTIC_OPEN] = { 1.0f, 0.6f, 149u, voice_attic_open, false },
     [SOUND_CLAIRE_HOP] = { 0.36f, 0.5f, 150u, voice_claire_hop, false },
     [SOUND_DIALOG_BLIP] = { 0.035f, 0.27f, 151u, voice_dialog_blip, false },
-    [SOUND_DIALOG_NEXT] = { 0.11f, 0.3f, 152u, voice_dialog_next, false }
+    [SOUND_DIALOG_NEXT] = { 0.11f, 0.3f, 152u, voice_dialog_next, false },
+    [SOUND_PASS_WIND] = { 1.6f, 0.5f, 201u, voice_pass_wind, true },
+    [SOUND_WIND_GUST] = { 2.4f, 0.6f, 202u, voice_wind_gust, false },
+    [SOUND_SNOWBALL_RUMBLE] = { 1.8f, 0.7f, 203u, voice_snowball_rumble, false },
+    [SOUND_SNOWBALL_ROLL] = { 0.9f, 0.6f, 204u, voice_snowball_roll, false },
+    [SOUND_SNOWBALL_BURST] = { 0.7f, 0.7f, 205u, voice_snowball_burst, false },
+    [SOUND_SNOWBALL_SLED] = { 0.4f, 0.6f, 206u, voice_snowball_sled, false },
+    [SOUND_SNOWBALL_LAND] = { 0.35f, 0.6f, 207u, voice_snowball_land, false },
+    [SOUND_ICICLE_SHAKE] = { 0.4f, 0.4f, 208u, voice_icicle_shake, false },
+    [SOUND_ICICLE_DROP] = { 0.35f, 0.45f, 209u, voice_icicle_drop, false },
+    [SOUND_ICICLE_SHATTER] = { 0.55f, 0.6f, 210u, voice_icicle_shatter, false },
+    [SOUND_LEDGE_CRUMBLE] = { 0.5f, 0.6f, 211u, voice_ledge_crumble, false },
+    [SOUND_WANDERER_STEP] = { 0.09f, 0.3f, 212u, voice_wanderer_step, false },
+    [SOUND_WANDERER_RISE] = { 0.85f, 0.55f, 213u, voice_wanderer_rise, false },
+    [SOUND_WANDERER_GROAN] = { 0.75f, 0.5f, 214u, voice_wanderer_groan, false },
+    [SOUND_WANDERER_HIT] = { 0.4f, 0.6f, 215u, voice_wanderer_hit, false },
+    [SOUND_SWORDSMAN_STEP] = { 0.13f, 0.35f, 216u, voice_swordsman_step, false },
+    [SOUND_SWORDSMAN_RAISE] = { 0.4f, 0.5f, 217u, voice_swordsman_raise, false },
+    [SOUND_SWORDSMAN_LUNGE] = { 0.32f, 0.6f, 218u, voice_swordsman_lunge, false },
+    [SOUND_SWORDSMAN_HIT] = { 0.45f, 0.65f, 219u, voice_swordsman_hit, false },
+    [SOUND_ARCHER_DRAW] = { 0.55f, 0.5f, 220u, voice_archer_draw, false },
+    [SOUND_ARCHER_FIRE] = { 0.28f, 0.55f, 221u, voice_archer_fire, false },
+    [SOUND_ARCHER_HIT] = { 0.45f, 0.6f, 222u, voice_archer_hit, false },
+    [SOUND_ARROW_STICK] = { 0.2f, 0.5f, 223u, voice_arrow_stick, false },
+    [SOUND_BELL_PICKUP] = { 1.1f, 0.6f, 224u, voice_bell_pickup, false },
+    [SOUND_BELL_RING] = { 0.9f, 0.6f, 225u, voice_bell_ring, false },
+    [SOUND_BELL_READY] = { 0.45f, 0.45f, 226u, voice_bell_ready, false },
+    [SOUND_BELL_CHARGED] = { 1.7f, 0.7f, 227u, voice_bell_charged, false },
+    [SOUND_BELL_HIT] = { 0.3f, 0.5f, 228u, voice_bell_hit, false },
+    [SOUND_TRAVELER_CRACK] = { 0.55f, 0.55f, 229u, voice_traveler_crack, false },
+    [SOUND_TRAVELER_FREED] = { 0.75f, 0.6f, 230u, voice_traveler_freed, false },
+    [SOUND_TRAVELER_CHEER] = { 0.4f, 0.45f, 231u, voice_traveler_cheer, false },
+    [SOUND_TRAVELERS_FREED] = { 1.2f, 0.65f, 232u, voice_travelers_freed, false },
+    [SOUND_SNOWBANK_ENTER] = { 0.5f, 0.5f, 233u, voice_snowbank_enter, false },
+    [SOUND_SNOWBANK_EXIT] = { 0.55f, 0.5f, 234u, voice_snowbank_exit, false },
+    [SOUND_BELL_DEFLECT] = { 0.4f, 0.5f, 235u, voice_bell_deflect, false }
 };
 
 static bool known(SoundId id)

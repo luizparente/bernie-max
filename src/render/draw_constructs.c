@@ -21,11 +21,14 @@
 #define CAP_RED_LO   0xa8202e
 #define SUGAR        0xffffff
 
-static const uint32_t k_crystal[3][3] = {          /* shade, body, light */
+static const uint32_t k_crystal[4][3] = {          /* shade, body, light */
     { 0xb04c86, 0xee7fb8, 0xffc4e2 },
     { 0x3f6fb0, 0x7fb8f0, 0xcfe8ff },
     { 0x2f9a78, 0x6fe0b0, 0xc8ffe4 },
+    { 0x8d94b2, 0xe3dcc6, 0xfffaea },                 /* Blizzard Pass's bone spikes: cold shadow, bone, a warm light */
 };
+
+#define BONE_SPIKES 3
 
 /* The spring: x from its middle, up from its feet; 0 = nothing. */
 static uint32_t spring_at(int x, int up, int rise, bool tall)
@@ -137,7 +140,11 @@ void draw_constructs(SDL_Renderer *renderer, const SpriteSheet *sheet, const Gam
         const Spike *spike = &game->spikes.items[i];
         const int sx = origin_x + to_pixel(spike->feet.x);
         if (spike->active && sx > -2 * TILE_SIZE - 4 && sx < view_w + 4) {
-            draw_spike_at(renderer, spike, sx, to_pixel(spike->feet.y));
+            Spike shown = *spike;
+            if (game->pass.present) {
+                shown.variant = BONE_SPIKES;                 /* the pass's spikes are bone: the same shapes, the colour of what the Baron left there */
+            }
+            draw_spike_at(renderer, &shown, sx, to_pixel(spike->feet.y));
         }
     }
     for (int i = 0; i < MAX_SPRINGS; i++) {

@@ -1,0 +1,23 @@
+# The project's gate, run on GitHub on every push (the user, 2026-12-14: "stop running those tests every time... only run it locally when I ask you to").
+# It is the plain `make`: the build, then THE GATE (all unit tests, then `make coverage`: 100% of lines and functions, which also plays the real game headless through tests/sdl).
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the build tools and SDL2
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libsdl2-dev python3
+      - name: Build, run the tests, check coverage
+        run: make

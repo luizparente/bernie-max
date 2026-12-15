@@ -162,6 +162,41 @@ typedef enum SoundId {
     SOUND_CLAIRE_HOP,       /* Claire hops back in beside Bernie: three quick music-box pips climbing E-G-C and a glassy tail. */
     SOUND_DIALOG_BLIP,      /* a letter comes up in a talk: a tiny soft square 'bip' (the speaker's pitch is the observer's); quiet, it plays dozens of times. */
     SOUND_DIALOG_NEXT,      /* the next message of a talk begins: two soft quick pips, a page turning. */
+    SOUND_PASS_WIND,       /* a LOOP: Blizzard Pass's wind, a low moaning drone with slow swells (Sfx.wind; louder as a gust comes) */
+    SOUND_WIND_GUST,       /* a gust is coming: a howl that climbs and swells, then falls away */
+    SOUND_SNOWBALL_RUMBLE,       /* a giant snowball is coming: a low rumble that grows, with the crackle of snow shaking loose */
+    SOUND_SNOWBALL_ROLL,       /* a giant snowball rolls in: a heavy crunching roll with a deep thud under it */
+    SOUND_SNOWBALL_BURST,       /* a giant snowball breaks against a rock: a thump and a long fall of snow */
+    SOUND_SNOWBALL_SLED,       /* a snowball is thrown up by a wrecked sled: a hollow wooden bonk and a groaning creak */
+    SOUND_SNOWBALL_LAND,       /* a snowball comes down hard: a low thud in a puff of snow */
+    SOUND_ICICLE_SHAKE,       /* an icicle cluster trembles before it drops: a thin tinkling of ice */
+    SOUND_ICICLE_DROP,       /* an icicle cluster falls: a short falling whistle */
+    SOUND_ICICLE_SHATTER,       /* an icicle cluster shatters on the ground: a bright crash and a scatter of shards */
+    SOUND_LEDGE_CRUMBLE,       /* a crumbling ice ledge gives way: a crunch of cracking ice and a low rumble of falling pieces */
+    SOUND_WANDERER_STEP,       /* a Bone Wanderer's shuffle: a dry click of bone on ice, mild because it is frequent */
+    SOUND_WANDERER_RISE,       /* a heap of bones rises: a clatter of bones sliding and knocking together, climbing */
+    SOUND_WANDERER_GROAN,       /* a Bone Wanderer sees him: a hollow groan through a loose jaw */
+    SOUND_WANDERER_HIT,       /* a Bone Wanderer is struck: a clatter of bones flying apart */
+    SOUND_SWORDSMAN_STEP,       /* a Bone Swordsman's step: a clank of rusted armour scraps */
+    SOUND_SWORDSMAN_RAISE,       /* a Bone Swordsman raises its sword: a scrape of rusted steel climbing, and a thin ring */
+    SOUND_SWORDSMAN_LUNGE,       /* a Bone Swordsman lunges: a hard whoosh ending in a ringing clang */
+    SOUND_SWORDSMAN_HIT,       /* a Bone Swordsman is struck: armour crashing apart and a dull ring of the dropped blade */
+    SOUND_ARCHER_DRAW,       /* a Bone Archer draws its bow: the creak of frozen sinew, with a faint eerie hum as the eyes light */
+    SOUND_ARCHER_FIRE,       /* a Bone Archer looses its arrow: the twang of the string and a quick hiss */
+    SOUND_ARCHER_HIT,       /* a Bone Archer is struck: a clatter of bones and the bow clacking away */
+    SOUND_ARROW_STICK,       /* an arrow sticks in the snow: a short hard 'thok' */
+    SOUND_BELL_PICKUP,       /* he pulls the Winter Staff from the snow: a silvery chime, three bells falling one after another */
+    SOUND_BELL_RING,       /* he rings the staff: a bright sleigh bell, a ding and a shimmer of jingles */
+    SOUND_BELL_READY,       /* the staff is charged: a quick rising shimmer of chimes */
+    SOUND_BELL_CHARGED,       /* the charged ring: a deep bell tolling under a wide, slow wave of chimes */
+    SOUND_BELL_HIT,       /* the ring strikes a foe: a clear 'ping' of struck silver */
+    SOUND_TRAVELER_CRACK,       /* the ice round a frozen traveler cracks: a long creak and a sharp crack */
+    SOUND_TRAVELER_FREED,       /* a frozen traveler breaks free: ice shattering and a warm lantern 'glow' chord */
+    SOUND_TRAVELER_CHEER,       /* a freed traveler raises a lantern: two warm rising notes */
+    SOUND_TRAVELERS_FREED,       /* all five travelers are free: a warm, wide rising chord of bells, as coins fall */
+    SOUND_SNOWBANK_ENTER,       /* he dives into a snowbank tunnel: a soft whump and a slide of snow */
+    SOUND_SNOWBANK_EXIT,       /* he pops out of a snowbank in a spray of coins: a puff of snow and a bright pop */
+    SOUND_BELL_DEFLECT,       /* the staff's bubble stops an arrow: a glassy 'tink' and a falling shimmer */
     SOUND_COUNT
 } SoundId;
 

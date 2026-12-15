@@ -62,6 +62,12 @@ typedef struct MapPath {
     int b;
 } MapPath;
 
+/* A node that stays shut until one more stage is cleared, whatever roads lead to it (the user, 2026-12-14: Blizzard Pass opens only once Gingerbread Village AND the Elf Workshop are both cleared). A node may have several gates: all of them must be met. */
+typedef struct MapGate {
+    int node;
+    int stage;                      /* index into the stage list */
+} MapGate;
+
 typedef struct WorldDef {
     const char *key;
     const char *name;               /* shown on the map, in the font's capitals */
@@ -70,6 +76,8 @@ typedef struct WorldDef {
     const MapPath *paths;
     int path_count;
     int start;                      /* the node he begins on */
+    const MapGate *gates;           /* may be NULL */
+    int gate_count;
 } WorldDef;
 
 int worlds_count(void);
@@ -89,7 +97,8 @@ MapDir map_dir_opposite(MapDir dir);
 /*
  * Whether the world is well made: at most MAP_MAX_NODES nodes inside the board,
  * every path between two different nodes that exist, no two paths leaving a
- * node the same way, and no stage on two nodes. When `stages` is not NULL every
+ * node the same way, no stage on two nodes, and every gate on a node that exists
+ * for a stage that does. When `stages` is not NULL every
  * node's stage must be one of its.
  */
 bool world_valid(const WorldDef *world, const StageList *stages);
@@ -101,7 +110,7 @@ bool world_valid(const WorldDef *world, const StageList *stages);
 bool world_node_done(const WorldDef *world, const Progress *progress, int node);
 
 /*
- * Works out which nodes can be walked to, into `open` (MAP_MAX_NODES entries,
+ * Works out which nodes can be walked to, into `open` (a node with gates needs each of their stages cleared as well as a road to it from a finished node) (MAP_MAX_NODES entries,
  * those past the world's last are false). Returns how many are open.
  */
 int world_open_nodes(const WorldDef *world, const Progress *progress,

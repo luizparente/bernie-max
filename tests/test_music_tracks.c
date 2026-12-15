@@ -17,6 +17,7 @@
 #include "sound/music_village.h"
 #include "sound/music_boiler.h"
 #include "sound/music_foundry.h"
+#include "sound/music_pass_score.h"
 #include "sound/music_workshop.h"
 #include "sound/music_tracks.h"
 #include "world/game.h"
@@ -53,6 +54,8 @@ static const int k_frames[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_FOUNDRY] = MUSIC_FOUNDRY_FRAMES,
     [MUSIC_TRACK_WORKSHOP] = MUSIC_WORKSHOP_FRAMES,
     [MUSIC_TRACK_BOILER] = MUSIC_BOILER_FRAMES,
+    [MUSIC_TRACK_PASS] = MUSIC_PASS_FRAMES,
+    [MUSIC_TRACK_PASS_ROLL] = MUSIC_PASS_FRAMES,
 };
 
 static void test_every_loop_is_a_whole_number_of_bars(void)
@@ -67,6 +70,7 @@ static void test_every_loop_is_a_whole_number_of_bars(void)
     CHECK(MUSIC_FOUNDRY_FRAMES == 1881600);                 /* 16 bars at 90 BPM: 42.7 s */
     CHECK(MUSIC_WORKSHOP_FRAMES == 1344000);                /* 16 bars at 126 BPM: 30.5 s */
     CHECK(MUSIC_BOILER_FRAMES == 1209600);                  /* 16 bars at 140 BPM: 27.4 s */
+    CHECK(MUSIC_PASS_FRAMES == 2352000);                    /* 12 bars at 54 BPM: 53.3 s */
     for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
         const Music *music = soundtrack((MusicTrack)t);
         CHECK(music->data != NULL);
@@ -356,6 +360,8 @@ static void test_the_registry_names_and_refuses(void)
     CHECK(strcmp(music_track_name(MUSIC_TRACK_FOUNDRY), "Caramel Foundry") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_WORKSHOP), "Clockwork Carol") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_BOILER), "Boiler Room") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_PASS), "Moonlit Pass") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_PASS_ROLL), "Avalanche") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_COUNT), "") == 0);
     CHECK(strcmp(music_track_name((MusicTrack)-1), "") == 0);
     Music music;
@@ -363,6 +369,35 @@ static void test_the_registry_names_and_refuses(void)
     CHECK(music.data == NULL && music.frames == 0);
     CHECK(!music_track_render((MusicTrack)-1, &music));
     CHECK(!music_track_render(MUSIC_TRACK_MAP, NULL));
+}
+
+/* Blizzard Pass: sparse and haunting in B minor; the beat is the only difference between its two tracks, and it is a beat (the rolling one has more low energy on the beats). */
+static void test_the_pass_is_haunting_in_b_minor_and_the_beat_is_the_difference(void)
+{
+    const Music *calm = soundtrack(MUSIC_TRACK_PASS);
+    const Music *roll = soundtrack(MUSIC_TRACK_PASS_ROLL);
+    CHECK(calm->frames == roll->frames);                                    /* one can follow the other while the loop goes on */
+    CHECK(pitch_share(calm, B) > 0.05);                                     /* the drone: B... */
+    CHECK(pitch_share(calm, FS) > 0.03);                                    /* ...and its fifth */
+    CHECK(pitch_share(calm, D) > 0.03);                                     /* the minor third */
+    CHECK(pitch_share(calm, AB) < 0.02);                                    /* never the flat fifth of the cave */
+    CHECK(pitch_share(calm, C) < 0.02);
+    /* The beat: the energy in the first 80 ms of each beat against the 80 ms before the next. */
+    double on[2] = { 0.0, 0.0 };
+    double off[2] = { 0.0, 0.0 };
+    const Music *both[2] = { calm, roll };
+    for (int m = 0; m < 2; m++) {
+        for (int beat = 0; beat < MUSIC_PASS_BARS * MUSIC_PASS_BEATS_PER_BAR; beat++) {
+            for (int i = 0; i < 3528; i++) {
+                const float a = sample_at(both[m], beat * MUSIC_PASS_SAMPLES_PER_BEAT + 200 + i, 0);
+                const float b = sample_at(both[m], (beat + 1) * MUSIC_PASS_SAMPLES_PER_BEAT - 3600 + i, 0);
+                on[m] += (double)(a * a);
+                off[m] += (double)(b * b);
+            }
+        }
+    }
+    CHECK(on[1] > on[0] * 1.2);                                             /* the rolling track hits harder on the beat... */
+    CHECK(on[1] / off[1] > on[0] / off[0]);                                 /* ...and the beat stands out more from what is between */
 }
 
 static void test_the_music_follows_the_place(void)
@@ -374,6 +409,7 @@ static void test_the_music_follows_the_place(void)
     const Stage *sky = stage_at(&list, stage_find(&list, "aurora-ridge"));
     const Stage *village = stage_at(&list, stage_find(&list, "gingerbread-village"));
     const Stage *workshop = stage_at(&list, stage_find(&list, "elf-workshop"));
+    const Stage *pass = stage_at(&list, stage_find(&list, "blizzard-pass"));
     Game game;
     CHECK(game_init_room(&game, 480, HOUSE_PLAYROOM));
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_HOUSE);
@@ -401,6 +437,15 @@ static void test_the_music_follows_the_place(void)
     game.player.body.pos.x = (float)((game.workshop.layout.boiler_first - WORKSHOP_BOILER_MUSIC_LEAD_COLS + 1) * TILE_SIZE);
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_BOILER);                   /* ...goes industrial at the boiler hall */
     game_free(&game);
+    CHECK(game_init_stage(&game, 480, pass, 7u));
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_PASS);                     /* the pass: sparse and calm... */
+    game.pass.avalanche.items[0] = (Snowball){ .active = true, .state = SNOWBALL_WARNING, .timer = SNOWBALL_WARN_TIME };
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_PASS_ROLL);                /* ...a ball announced: the beat builds... */
+    game.pass.avalanche.items[0].state = SNOWBALL_ROLLING;
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_PASS_ROLL);                /* ...while it rolls... */
+    game.pass.avalanche.items[0].state = SNOWBALL_BURSTING;
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_PASS);                     /* ...and is gone when it has burst */
+    game_free(&game);
     CHECK(game_init_stage(&game, 480, forest, 7u));
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_WINTER);
     game_free(&game);
@@ -420,6 +465,7 @@ void test_music_tracks(void)
     test_the_lake_is_bright_and_in_d_major();
     test_the_village_is_jaunty_in_g_major_and_the_foundry_dark_in_f_sharp_minor();
     test_the_workshop_is_a_clockwork_carol_in_c_major_and_the_boiler_room_in_c_minor();
+    test_the_pass_is_haunting_in_b_minor_and_the_beat_is_the_difference();
     test_the_sky_is_rock_in_e_minor();
     test_the_sky_hits_a_backbeat_on_every_beat();
     test_the_house_is_calmer_than_the_map();

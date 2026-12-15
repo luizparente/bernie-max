@@ -5,7 +5,8 @@
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=cave   (the Ember Caverns: roof of rock ':')
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=lake   (Glimmer Lake: ice '~', thin ice 'o', crystal rocks 'B')
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=village   (Gingerbread Village: waffle ledges '=', iron ':')
- *   make dump SEED=7 DIFFICULTY=0.5 THEME=workshop  (the Elf Workshop: conveyor belts '>')
+  *   make dump SEED=7 DIFFICULTY=0.5 THEME=workshop  (the Elf Workshop: conveyor belts '>')
+ *   make dump SEED=7 DIFFICULTY=0.5 THEME=pass      (Blizzard Pass: the slope, the graveyard and its route)
  *
  * Legend: '.' empty  '#' ground  'B' brick  'X' present  'P' start  'F' goal.
  * The level is cut into chunks of --width columns so it fits a terminal.
@@ -78,7 +79,8 @@ int main(int argc, char **argv)
     const bool lake = argc > 4 && strcmp(argv[4], "lake") == 0;
     const bool village = argc > 4 && strcmp(argv[4], "village") == 0;
     const bool workshop = argc > 4 && strcmp(argv[4], "workshop") == 0;
-    const LevelParams params = level_params_for_theme(workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
+    const bool pass = argc > 4 && strcmp(argv[4], "pass") == 0;
+    const LevelParams params = level_params_for_theme(pass ? LEVEL_THEME_PASS : workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
                                                       difficulty);
     Level level;
     if (width <= 0 || !level_generate(&level, &params, (uint32_t)seed)) {
@@ -99,6 +101,13 @@ int main(int argc, char **argv)
                w->layout.hall_first, w->layout.hall_last, w->layout.boiler_first, w->layout.exit_first, belts_count(&w->belts), movers_count(&w->movers),
                steams_count(&w->steams), presses_count(&w->presses), valves_count(&w->valves), rollers_chutes(&w->rollers), trundlers_count(&w->trundlers),
                jumpers_count(&w->jumpers), chuggers_count(&w->chuggers), villagers_count(&level.villagers), level.lantern.yoyo && level.lantern.active ? 1 : 0);
+    }
+    if (pass) {
+        const Pass *q = &level.pass;
+        printf("pass: ravine %d slope %d-%d graveyard %d-%d summit %d exit %d staff %d | wanderers %d swordsmen %d archers %d | icicles %d drifts %d sleds %d zones %d shelters %d travelers %d\n",
+               q->layout.ravine_first, q->layout.slope_first, q->layout.slope_last, q->layout.graveyard_first, q->layout.graveyard_last, q->layout.summit_first, q->layout.exit_first,
+               q->layout.staff_col, wanderers_count(&q->wanderers), swordsmen_count(&q->swordsmen), archers_count(&q->archers), icicles_count(&q->icicles), drifts_count(&q->drifts),
+               q->avalanche.sled_count, q->avalanche.zone_count, q->wind.shelter_count, villagers_count(&level.villagers));
     }
     level_free(&level);
     return EXIT_SUCCESS;

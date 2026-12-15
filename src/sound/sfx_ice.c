@@ -47,6 +47,18 @@ void sfx_observe_ice(Sfx *sfx, const Game *game)
         const Burrower *b = &game->burrowers.items[i];
         freeze_cue(sfx, game, b->spot.x, b->events & BURROWER_EVENT_FROZEN, b->events & BURROWER_EVENT_THAWED);
     }
+    for (int i = 0; i < MAX_WANDERERS; i++) {
+        const Wanderer *w = &game->pass.wanderers.items[i];
+        freeze_cue(sfx, game, w->body.pos.x, w->events & WANDERER_EVENT_FROZEN, w->events & WANDERER_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_SWORDSMEN; i++) {
+        const Swordsman *s = &game->pass.swordsmen.items[i];
+        freeze_cue(sfx, game, s->body.pos.x, s->events & SWORDSMAN_EVENT_FROZEN, s->events & SWORDSMAN_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_ARCHERS; i++) {
+        const Archer *a = &game->pass.archers.items[i];
+        freeze_cue(sfx, game, a->feet.x, a->events & ARCHER_EVENT_FROZEN, a->events & ARCHER_EVENT_THAWED);
+    }
     for (int i = 0; i < MAX_GULLS; i++) {
         const Gull *g = &game->gulls.items[i];
         freeze_cue(sfx, game, g->pos.x, g->events & GULL_EVENT_FROZEN, g->events & GULL_EVENT_THAWED);

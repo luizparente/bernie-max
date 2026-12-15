@@ -333,7 +333,7 @@ static void test_a_wrecked_tank_stays_painted_scorched_and_still(void)
 {
     static Game game;
     game.tank = (Tank){ .present = true, .mode = TANK_WRECKED, .facing = 1, .hp = 0, .pos = { 0.0f, (float)(FEET_Y - TANK_HEIGHT) } };
-    Surf wreck, alive, later, cleared;
+    Surf wreck = { 0 }, alive = { 0 }, later = { 0 }, cleared = { 0 };
     CHECK(surf_open(&wreck) && surf_open(&alive) && surf_open(&later) && surf_open(&cleared));
     const int origin_x = FEET_X - (int)(TANK_WIDTH / 2.0f);
     surf_clear(&cleared);

@@ -2,7 +2,7 @@
  * game_grunts.[ch] - The Gumdrop Grunts and the world (see game_grunts.h).
  */
 #include "world/game_grunts.h"
-#include "world/game_yoyo.h"
+#include "world/game_item_blow.h"
 
 #include "world/game_fling.h"
 #include "world/game_claire.h"
@@ -42,8 +42,8 @@ void game_update_grunts(Game *game)
 
     Rect blow;
     int blow_dir;
-    if (game_yoyo_blow(game, &blow, &blow_dir) && grunts_strike(&game->grunts, blow, blow_dir) > 0) {
-        game_yoyo_landed(game);
+    if (game_item_blow(game, &blow, &blow_dir) && grunts_strike(&game->grunts, blow, blow_dir) > 0) {
+        game_item_landed(game);
     }
 }
 

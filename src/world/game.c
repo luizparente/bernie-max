@@ -8,6 +8,7 @@
 #include "world/game_coins.h"
 #include "world/game_movers.h"
 #include "world/game_workshop.h"
+#include "world/game_pass.h"
 #include "world/game_yoyo.h"
 #include "world/game_fall.h"
 #include "world/game_bats.h"
@@ -117,6 +118,11 @@ static bool load_generated_level(Game *game)
     game->goal_row = level.goal_row;
     game->village = level.village;
     game->workshop = level.workshop;
+    game->pass = level.pass;
+    bell_ring_clear(&game->bell_ring);
+    if (level.pass.present) {
+        thin_ice_set_seconds(&game->thin_ice, CRUMBLE_SECONDS);      /* the pass's ledges crumble faster than the lake's ice */
+    }
     game->has_goal = level.theme != LEVEL_THEME_VILLAGE;       /* (the village has no pole: its boss ends it; every other stage ends at one, the workshop's standing on its last belt) */
     return true;
 }
@@ -270,6 +276,7 @@ void game_update(Game *game, const Input *input)
     /* No snow in the house, the cave or the toy factory: nothing to scoop, no snowball to throw. */
     game->player.snowless = game->indoors || game->params.theme == LEVEL_THEME_CAVE || game->params.theme == LEVEL_THEME_WORKSHOP;
     const float fall_before = game->player.body.vel.y;      /* a landing zeroes it: the springs need to know he was falling */
+    game_update_pass_wind(game);                /* the wind's push on him and Claire (nothing outside Blizzard Pass) */
     if (!down) {
         player_update(&game->player, pressed, &game->map, &game->canes,
                       &game->boomerang_item, &game->lantern_item, &game->penguins,
@@ -299,6 +306,7 @@ void game_update(Game *game, const Input *input)
     game_update_crushers(game);
     game_update_tank(game);
     game_update_villagers(game);
+    game_update_pass(game);                     /* Blizzard Pass: the staff's ring, skeletons, snowballs, icicles, snowbank tunnels (nothing elsewhere) */
     game_update_workshop(game);                 /* the Elf Workshop: belts, machines, rolling toys, tin soldiers, jack-in-the-boxes, chuggers (nothing elsewhere) */
     if (!down) {
         game_update_springs(game, fall_before);
@@ -335,6 +343,7 @@ void game_update(Game *game, const Input *input)
         game_shove_player_from_burrowers(game);
         game_shove_player_from_lava_spits(game);
         game_shove_player_from_workshop(game);
+        game_shove_player_from_pass(game);
     }
     debris_pool_update(&game->debris);
     game_drop_coins_from_presents(game);

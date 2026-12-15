@@ -16,10 +16,17 @@ static float dash_scale(const Player *player)
     return player->run_scale > 0.0f ? player->run_scale : 1.0f;
 }
 
-/* Icing on him (the village's snipers) halves his pace for a while. */
+/* Icing on him (the village's snipers) halves his pace for a while; so does wading through a deep drift (the pass's). */
 static float sticky_scale(const Player *player)
 {
-    return player->sticky_timer > 0.0f ? (float)STICKY_SPEED_PERCENT / 100.0f : 1.0f;
+    const float icing = player->sticky_timer > 0.0f ? (float)STICKY_SPEED_PERCENT / 100.0f : 1.0f;
+    return player->in_drift ? icing * (float)DRIFT_SPEED_PERCENT / 100.0f : icing;
+}
+
+/* The wind pushes him on the ground and in the air, but not while he is planted (Shift on snow, a boomerang planted): he digs in. */
+static float wind_of(const Player *player, const Input *input)
+{
+    return (player_snow_key_down(player, input) || player_boom_planted(player)) ? 0.0f : player->wind_push;
 }
 
 /* Top speed on the ground: ducked he is slower, and holding Shift on snow he
@@ -36,7 +43,8 @@ void player_update_horizontal(Player *player, const Input *input, int dir)
 {
     Vec2 *vel = &player->body.vel;
     const bool opposing = dir != 0 && signf(vel->x) == -dir;
-    float target = (float)dir * PLAYER_MAX_SPEED * dash_scale(player) * sticky_scale(player);
+    const float wind = wind_of(player, input);
+    float target = (float)dir * PLAYER_MAX_SPEED * dash_scale(player) * sticky_scale(player) + wind;
     float rate;
 
     if (!player->on_ground) {
@@ -49,7 +57,7 @@ void player_update_horizontal(Player *player, const Input *input, int dir)
         const float friction = player->on_ice ? ICE_GROUND_FRICTION
                              : player->ducking ? PLAYER_DUCK_FRICTION
                                                : PLAYER_GROUND_FRICTION;
-        target = (float)dir * limit;
+        target = (float)dir * limit + wind;
         if (opposing) {
             rate = player->on_ice ? ICE_TURN_DECEL : PLAYER_TURN_DECEL;
         } else if (dir == 0 || fabsf(vel->x) > limit) {

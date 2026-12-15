@@ -2389,6 +2389,7 @@ static bool shoot_maps(const char *dir)
 #include "lake_shots.h"
 #include "village_shots.h"
 #include "workshop_shots.h"
+#include "pass_shots.h"
 #include "sky_shots.h"
 
 int main(int argc, char **argv)
@@ -2400,6 +2401,7 @@ int main(int argc, char **argv)
     const bool only_sky = argc > 2 && strcmp(argv[2], "sky") == 0;       /* just Aurora Ridge: quick */
     const bool only_village = argc > 2 && strcmp(argv[2], "village") == 0;   /* just Gingerbread Village: quick */
     const bool only_workshop = argc > 2 && strcmp(argv[2], "workshop") == 0; /* just the Elf Workshop: quick */
+    const bool only_pass = argc > 2 && strcmp(argv[2], "pass") == 0;         /* just Blizzard Pass: quick */
     mkdir("build", 0777);
     mkdir(dir, 0777);
 
@@ -2420,6 +2422,11 @@ int main(int argc, char **argv)
     }
     if (only_workshop) {
         const bool done = shoot_workshop(dir);
+        SDL_Quit();
+        return done ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    if (only_pass) {
+        const bool done = shoot_pass(dir);
         SDL_Quit();
         return done ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -2462,6 +2469,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_sky(dir);
     ok = ok && shoot_village(dir);
     ok = ok && shoot_workshop(dir);
+    ok = ok && shoot_pass(dir);
     ok = ok && shoot_coins(dir);
     ok = ok && shoot_coin_sheet(dir);
     ok = ok && shoot_terrace_levels(dir);

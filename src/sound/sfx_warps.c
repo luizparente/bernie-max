@@ -9,6 +9,9 @@
 
 void sfx_observe_warps(Sfx *sfx, const Game *game)
 {
+    if (game->pass.present) {
+        return;                                 /* (the pass's snowbank tunnels sound in sfx_pass.c) */
+    }
     for (int i = 0; i < MAX_WARPS; i++) {
         const Warp *warp = &game->workshop.warps.items[i];
         if (warp->events & WARP_EVENT_ENTER) {

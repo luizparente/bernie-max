@@ -7,6 +7,7 @@
 
 #include "core/config.h"
 #include "core/mathutil.h"
+#include "world/level_pass.h"
 #include "world/level_village.h"
 #include "world/level_workshop.h"
 
@@ -85,10 +86,12 @@ static int hazard_weight(const Builder *b, HazardKind kind)
         [HAZARD_BAR] = p->bar_weight,
         [HAZARD_LAVA_FIELD] = b->elevation == 0 ? p->lava_field_weight : 0,
         [HAZARD_THIN_ICE] = b->elevation == 0 ? p->thin_ice_weight : 0,
+        [HAZARD_CREVASSE] = b->elevation == 0 ? p->crevasse_weight : 0,
     };
     return kind >= 0 && kind < HAZARD_KIND_COUNT
         ? (p->theme == LEVEL_THEME_VILLAGE ? village_scale_weight(b, kind, weights[kind])
-            : (p->theme == LEVEL_THEME_WORKSHOP ? workshop_scale_weight(b, kind, weights[kind]) : weights[kind])) : 0;
+            : (p->theme == LEVEL_THEME_WORKSHOP ? workshop_scale_weight(b, kind, weights[kind])
+            : (p->theme == LEVEL_THEME_PASS ? pass_scale_weight(b, kind, weights[kind]) : weights[kind]))) : 0;
 }
 
 static HazardKind pick_hazard_kind(Builder *b)
@@ -148,6 +151,9 @@ Hazard plan_hazard(Builder *b)
         h.rows = rng_range(&b->rng, LAKE_THIN_PATCHES_MIN, LAKE_THIN_PATCHES_MAX);     /* a field: this many patches with a rib between each two */
         h.cols = h.rows * LAKE_THIN_PATCH_COLS + (h.rows - 1) * LAKE_THIN_RIB_COLS;
         break;
+    case HAZARD_CREVASSE:
+        h.cols = rng_range(&b->rng, PASS_CREVASSE_MIN_COLS, PASS_CREVASSE_MAX_COLS);
+        break;
     default:
         break;
     }
@@ -196,6 +202,9 @@ void emit_hazard(Builder *b, const Hazard *h)
                 tilemap_set(b->map, b->col + i, row, rib ? TILE_GROUND : TILE_THIN_ICE);
             }
         }
+        break;
+    case HAZARD_CREVASSE:
+        pass_emit_crevasse(b, h->cols);
         break;
     case HAZARD_STEP:
         b->elevation += h->delta;           /* the floor changes from here on */

@@ -420,9 +420,22 @@ static void test_the_letters_blip_softly_higher_for_her_and_the_next_message_has
     game_free(game);
 }
 
+static void test_a_break_at_a_double_space_leaves_no_trailing_space_on_the_line(void)
+{
+    static const DialogLine k_spaced[] = { { 0, "A", "hello   brave new world of snow" } };
+    Dialog dialog;
+    CHECK(dialog_open(&dialog, k_spaced, 1, 12));
+    for (int i = 0; i < dialog.line_count; i++) {
+        const size_t length = strlen(dialog.lines[i]);
+        CHECK(length > 0 && dialog.lines[i][length - 1] != ' ' && dialog.lines[i][0] != ' ');
+    }
+    CHECK(dialog.line_count >= 3);
+}
+
 void test_dialog(void)
 {
     test_the_box_is_as_wide_as_the_screen_allows();
+    test_a_break_at_a_double_space_leaves_no_trailing_space_on_the_line();
     test_a_message_is_named_and_wrapped_at_spaces_and_a_long_word_is_broken();
     test_the_letters_come_up_one_by_one_quicker_than_typing_with_an_event_for_each_blip();
     test_a_button_shows_the_rest_then_the_next_message_then_the_talk_ends();

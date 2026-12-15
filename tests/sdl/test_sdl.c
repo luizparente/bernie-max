@@ -216,6 +216,18 @@ static void test_a_stage_is_played_alone_to_test_it(void)
     CHECK(play(village_run, COUNT(village_run), 1500, 2, village) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
+    /* Blizzard Pass: the mountain pass, its wind, backdrop, fog, snow, tiles and music, played for a while (runs, jumps, punches, rings the staff's bell) */
+    const char *const pass[] = { "--stage", "blizzard-pass" };
+    const Step pass_run[] = {
+        { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 100, STEP_TAP, SDL_SCANCODE_Z },
+        { 200, STEP_TAP, SDL_SCANCODE_X },
+        { 400, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 600, STEP_QUIT, 0 },
+    };
+    CHECK(play(pass_run, COUNT(pass_run), 1500, 2, pass) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
     /* The Elf Workshop: the toy factory, its belts, backdrop, tiles and music, played for a while */
     const char *const workshop[] = { "--stage", "elf-workshop" };
     const Step workshop_run[] = {
@@ -228,12 +240,20 @@ static void test_a_stage_is_played_alone_to_test_it(void)
     CHECK(play(workshop_run, COUNT(workshop_run), 1500, 2, workshop) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
-    /* ...and its last belt carries him out: the machinery winds down, the stage is cleared (nothing is built after it: the run ends) */
+    /* ...and its last belt carries him out: the machinery winds down, the stage is cleared and the pass is built next (the run is quit there) */
     const Step workshop_exit[] = {
         { 30, STEP_TELEPORT, 0 },
         { 1200, STEP_QUIT, 0 },
     };
     CHECK(play(workshop_exit, COUNT(workshop_exit), 2500, 2, workshop) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
+    /* ...and the pass's pole: the clouds part, the stage is cleared (nothing is built after it: the run ends) */
+    const Step pass_exit[] = {
+        { 30, STEP_TELEPORT, 0 },
+        { 1200, STEP_QUIT, 0 },
+    };
+    CHECK(play(pass_exit, COUNT(pass_exit), 2500, 2, pass) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
     /* a stage that cannot be built: a failure */
@@ -244,7 +264,6 @@ static void test_a_stage_is_played_alone_to_test_it(void)
 
     /* no such stage, one not built yet, no stage at all */
     CHECK(play_for(10, 2, (const char *const[]){ "--stage", "the-garage" }) == EXIT_FAILURE);
-    CHECK(play_for(10, 2, (const char *const[]){ "--stage", "blizzard-pass" }) == EXIT_FAILURE);
     CHECK(play_for(10, 1, (const char *const[]){ "--stage" }) == EXIT_FAILURE);
     CHECK(play_for(10, 2, (const char *const[]){ "--room", "kitchen" }) == EXIT_FAILURE);    /* (the rooms are no longer started alone) */
     silence_audio(0);
@@ -1155,6 +1174,7 @@ int main(void)
     RUN(test_the_creatures_drawn_from_shapes);
     RUN(test_the_village_drawn);
     RUN(test_the_workshop_drawn);
+    RUN(test_the_pass_drawn);
     RUN(test_the_tumble_drawn);
     RUN(test_claire_drawn);
     RUN(test_bernie_as_the_icon);

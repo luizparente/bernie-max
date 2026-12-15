@@ -34,6 +34,9 @@
 #include "render/draw_tank.h"
 #include "render/draw_villagers.h"
 #include "render/draw_trundlers.h"
+#include "render/draw_wanderers.h"
+#include "render/draw_swordsmen.h"
+#include "render/draw_archers.h"
 #include "render/draw_jumpers.h"
 #include "render/draw_chuggers.h"
 #include "render/draw_belts.h"
@@ -42,6 +45,18 @@
 #include "render/draw_tinsel.h"
 #include "render/draw_wall_cogs.h"
 #include "render/draw_warps.h"
+#include "render/draw_avalanche.h"
+#include "render/draw_bell_ring.h"
+#include "render/draw_bell_staff.h"
+#include "render/draw_drifts.h"
+#include "render/draw_icicles.h"
+#include "render/draw_ledge_cracks.h"
+#include "render/draw_pass_fog.h"
+#include "render/draw_pass_front.h"
+#include "render/draw_pass_props.h"
+#include "render/draw_rope_bridges.h"
+#include "render/draw_sleds.h"
+#include "render/draw_travelers.h"
 #include "render/draw_workshop_front.h"
 #include "render/draw_workshop_exit.h"
 #include "render/draw_elves.h"
@@ -147,6 +162,15 @@ static void render_village_day(SDL_Renderer *renderer, const SpriteSheet *sheet,
 }
 
 /* The toy factory at night, warming toward the boiler hall: how far along the level the camera is sets the heat. */
+static void render_pass_night(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx, int camera_px)
+{
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+    backdrop_pass_draw(renderer, &sheet->pass_backdrop, &sheet->lighting, camera_px, fx->time);
+    lighting_vignette(renderer, &sheet->lighting);
+    draw_snowfall(renderer, fx, camera_px, SNOW_BEHIND);
+}
+
 static void render_workshop_hall(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx, const Game *game, int camera_px)
 {
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -188,6 +212,9 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         render_lake_day(renderer, sheet, fx, camera_px);
     } else if (game->params.theme == LEVEL_THEME_VILLAGE) {
         render_village_day(renderer, sheet, fx, game, camera_px);
+    } else if (game->params.theme == LEVEL_THEME_PASS) {
+        render_pass_night(renderer, sheet, fx, camera_px);
+        draw_pass_fog(renderer, game, camera_px, sheet->view_w, fx->time);       /* the banks of mist, under the tiles and everything that matters */
     } else if (game->params.theme == LEVEL_THEME_WORKSHOP) {
         render_workshop_hall(renderer, sheet, fx, game, camera_px);
     } else {
@@ -214,6 +241,14 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         if (game->params.theme == LEVEL_THEME_LAKE) {
             draw_thin_cracks(renderer, game, origin_x, view_w, time);
         }
+        if (game->pass.present) {
+            draw_pass_props(renderer, sheet, game, origin_x, view_w, time);
+            draw_sleds(renderer, sheet, game, origin_x, view_w);
+            draw_rope_bridges(renderer, sheet, game, origin_x, view_w, time);
+            draw_ledge_cracks(renderer, game, origin_x, view_w, time);
+            draw_icicles(renderer, sheet, game, origin_x, view_w);
+            draw_pass_exit(renderer, sheet, game, origin_x, view_w, time);
+        }
         if (game->params.theme == LEVEL_THEME_WORKSHOP) {
             draw_workshop_exit_windows(renderer, sheet, game, origin_x, view_w, time);
             draw_belts(renderer, sheet, game, origin_x, view_w, workshop_motion_time(game, time));
@@ -227,6 +262,9 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         }
     }
     draw_snowmen(renderer, sheet, fx, &game->snowmen, origin_x, view_w);
+    if (game->pass.present && !game->indoors) {
+        draw_bell_calm(renderer, game, origin_x, view_w, time);          /* the staff's bubble: under him and the creatures (its dither is fixed to the screen), over the scenery */
+    }
     const bool down = game_player_down(game);      /* fallen: out of the game */
     const bool aboard = game_takeoff_aboard(game); /* the lake's plane is taking him away: he is in it, and the plane is the flying one */
     if (!down && !aboard) {
@@ -240,6 +278,8 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_constructs(renderer, sheet, game, origin_x, view_w);
     if (game->params.theme == LEVEL_THEME_WORKSHOP) {
         draw_elves(renderer, sheet, game, origin_x, view_w, time);
+    } else if (game->pass.present) {
+        draw_travelers(renderer, sheet, game, origin_x, view_w, time);
     } else {
         draw_villagers(renderer, sheet, game, origin_x, view_w, time);
     }
@@ -248,6 +288,11 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_rollers(renderer, sheet, game, origin_x, view_w, time);
     draw_jumpers(renderer, sheet, game, origin_x, view_w);
     draw_chuggers(renderer, sheet, game, origin_x, view_w);
+    if (game->pass.present) {
+        draw_wanderers(renderer, sheet, game, origin_x, view_w);
+        draw_swordsmen(renderer, sheet, game, origin_x, view_w);
+        draw_archers(renderer, sheet, game, origin_x, view_w);
+    }
     draw_tank(renderer, sheet, game, origin_x, view_w, time);
     draw_bats(renderer, sheet, game, origin_x, view_w);
     draw_sealions(renderer, sheet, game, origin_x, view_w, time);
@@ -286,6 +331,11 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_steam_jets(renderer, sheet, game, origin_x, view_w, time);      /* in front of him: he is seen to stand in the steam */
         draw_tinsel(renderer, sheet, game, origin_x, view_w, time);          /* ...and in the tinsel he is tangled in */
     }
+    if (game->pass.present && !game->indoors) {
+        draw_drifts(renderer, sheet, game, origin_x, view_w, time);          /* in front of him: he is seen to wade through them */
+        draw_avalanche(renderer, sheet, game, origin_x, view_w);
+        draw_bell_ring(renderer, sheet, game, origin_x, time);
+    }
     draw_debris(renderer, sheet, &game->debris, fx, origin_x);
     draw_coins(renderer, sheet, game, fx, origin_x, view_w);
     /* The blade in his hand cuts through the pieces it has just made. */
@@ -298,6 +348,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_held_fire_lantern(renderer, sheet, &game->player, origin_x, time);
         draw_held_cannon(renderer, sheet, &game->player, origin_x, time);
         draw_yoyo(renderer, sheet, game, origin_x, time);
+        draw_held_bell(renderer, sheet, &game->player, origin_x, time);
         lift_end(renderer, ride);
     }
     /* In the air it is in front of him, and of the pieces it has made. */
@@ -309,6 +360,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_fire_lantern_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     draw_cannon_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     draw_yoyo_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
+    draw_bell_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     /*
      * Trees in front go over everything of his, the cane in his hand and the
      * pieces his blows make included: all of it is behind the tree with him.
@@ -324,6 +376,11 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
 
     if (!game->indoors && game->params.theme != LEVEL_THEME_CAVE && game->params.theme != LEVEL_THEME_WORKSHOP) {       /* no snow falls in a cave or in the toy factory */
         draw_snowfall(renderer, fx, camera_px, SNOW_IN_FRONT);
+    }
+    if (game->pass.present && !game->indoors) {
+        draw_pass_banners(renderer, sheet, game, origin_x, view_w, time);
+        draw_pass_front(renderer, sheet, game, camera_px, view_w, time);
+        draw_avalanche_warning(renderer, game, view_w);
     }
     if (game->params.theme == LEVEL_THEME_WORKSHOP && !game->indoors) {
         draw_workshop_front(renderer, sheet, game, camera_px, view_w, workshop_motion_time(game, time));                    /* the garlands and the motes: the nearest things of all */

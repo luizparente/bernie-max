@@ -548,7 +548,7 @@ void test_the_art_that_is_wrong(void)
     }
     MapPlacement placed[MAP_SCENERY_MAX];
     const MapNode nodes[] = { { 0, 100, 100 } };
-    const WorldDef other = { "elsewhere", "ELSEWHERE", nodes, 1, NULL, 0, 0 };
+    const WorldDef other = { "elsewhere", "ELSEWHERE", nodes, 1, NULL, 0, 0, NULL, 0 };
     map_props_layout(rects);
     CHECK(map_scenery_for(&other, rects, placed) == 0);
     SDL_FreeSurface(s);

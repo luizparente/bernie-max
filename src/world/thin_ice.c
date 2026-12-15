@@ -13,17 +13,27 @@ int thin_ice_scan(ThinIceField *field, const TileMap *map)
     memset(field, 0, sizeof *field);
     int start = -1;
     for (int col = 0; col <= map->cols; col++) {
-        const bool thin = col < map->cols && tilemap_get(map, col, map->rows - 1) == TILE_THIN_ICE;
+        bool thin = false;
+        for (int row = 0; col < map->cols && row < map->rows && !thin; row++) {
+            thin = tilemap_get(map, col, row) == TILE_THIN_ICE;
+        }
         if (thin && start < 0) {
             start = col;
         } else if (!thin && start >= 0) {
             if (field->count < MAX_THIN_PATCHES) {
-                field->items[field->count++] = (ThinPatch){ start, col - start, -1.0f, -1, 0, false, 0 };
+                field->items[field->count++] = (ThinPatch){ start, col - start, -1.0f, -1, 0, false, 0, THIN_ICE_BREAK_SECONDS };
             }
             start = -1;
         }
     }
     return field->count;
+}
+
+void thin_ice_set_seconds(ThinIceField *field, float seconds)
+{
+    for (int i = 0; i < field->count; i++) {
+        field->items[i].seconds = seconds;
+    }
 }
 
 int thin_ice_at(const ThinIceField *field, int col)
@@ -82,7 +92,7 @@ float thin_ice_progress(const ThinPatch *patch)
     if (patch->broken) {
         return 1.0f;
     }
-    return patch->clock < 0.0f ? 0.0f : clampf(patch->clock / THIN_ICE_BREAK_SECONDS, 0.0f, 1.0f);
+    return patch->clock < 0.0f ? 0.0f : clampf(patch->clock / patch->seconds, 0.0f, 1.0f);
 }
 
 void thin_ice_begin_tick(ThinIceField *field)
@@ -105,7 +115,7 @@ void thin_ice_update(ThinIceField *field, TileMap *map)
             patch->cracks = cracks;
             patch->events |= THIN_ICE_EVENT_CRACK;
         }
-        if (patch->clock >= THIN_ICE_BREAK_SECONDS) {
+        if (patch->clock >= patch->seconds) {
             open_hole(patch, map);
         }
     }

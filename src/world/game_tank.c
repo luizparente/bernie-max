@@ -2,7 +2,7 @@
  * game_tank.[ch] - The Cannon Tank and the world (see game_tank.h).
  */
 #include "world/game_tank.h"
-#include "world/game_yoyo.h"
+#include "world/game_item_blow.h"
 
 #include <math.h>
 
@@ -92,8 +92,8 @@ void game_update_tank(Game *game)
 
     Rect blow;
     int blow_dir;
-    if (game_yoyo_blow(game, &blow, &blow_dir) && strike_with(game, blow) > 0) {
-        game_yoyo_landed(game);
+    if (game_item_blow(game, &blow, &blow_dir) && strike_with(game, blow) > 0) {
+        game_item_landed(game);
     }
 }
 

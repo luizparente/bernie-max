@@ -35,6 +35,7 @@ static void start_cast(Player *player, bool swirl)
 /* The cannon: the press starts a charge, letting go fires (a swirl if it was held long enough, else a disc); anything that stops him ends it. */
 static void cannon_try_cast(Player *player, const Input *input, const Fireball *fireball)
 {
+    const float full = player->lantern_is_bell ? BELL_CHARGE_TIME : CANNON_CHARGE_TIME;
     if (player->cannon_charging) {
         if (!may_cast(player, NULL)) {
             player->cannon_charging = false;
@@ -44,7 +45,7 @@ static void cannon_try_cast(Player *player, const Input *input, const Fireball *
         } else {
             player->cannon_charging = false;
             if (may_cast(player, fireball)) {
-                start_cast(player, player->cannon_charge >= CANNON_CHARGE_TIME);
+                start_cast(player, player->cannon_charge >= full);
             }
             player->cannon_charge = 0.0f;
         }
@@ -61,7 +62,7 @@ void player_lantern_try_cast(Player *player, const Input *input, const Fireball 
     if (!player->has_lantern) {
         player->cannon_charging = false;
         player->cannon_charge = 0.0f;
-    } else if (player->lantern_is_cannon) {
+    } else if (player->lantern_is_cannon || player->lantern_is_bell) {
         cannon_try_cast(player, input, fireball);
     } else if (input_was_pressed(input, BUTTON_FIRE) && may_cast(player, fireball)) {
         start_cast(player, false);
@@ -79,7 +80,9 @@ void player_lantern_advance(Player *player, Fireball *fireball)
     }
     if (!player->lantern_released && PLAYER_PUNCH_DURATION - player->punch_timer >= PLAYER_LANTERN_RELEASE) {
         player->lantern_released = true;
-        if (player->lantern_is_yoyo) {
+        if (player->lantern_is_bell) {
+            player->bell_ring = true;              /* the bell rings (game_bell.h): charged when cannon_swirl says so */
+        } else if (player->lantern_is_yoyo) {
             player->yoyo_throw = true;             /* the yo-yo leaves his fist (game_yoyo.h) */
         } else if (fireball != NULL) {
             const FireballKind kind = !player->lantern_is_cannon ? FIREBALL_FLAME : (player->cannon_swirl ? FIREBALL_SWIRL : FIREBALL_DISC);

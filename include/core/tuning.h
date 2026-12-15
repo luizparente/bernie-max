@@ -1221,4 +1221,175 @@
  * enough for both and still reached by a thumb on a stiff spring. */
 #define PAD_AXIS_THRESHOLD          16000
 
+#define PASS_BRANCH_ROWS_UP         2       /* a dead tree's one-way branch: this many rows over the floor (a hop, then stand on it)... */
+#define PASS_BRANCH_COLS            3
+#define PASS_BRANCH_GAP_MIN_COLS    38
+#define PASS_BRANCH_GAP_MAX_COLS    64
+#define PASS_SLED_COLS              2
+#define PASS_WARP_END_COLS          24
+#define PASS_SPIKE_START_COLS       30
+/* ===== Blizzard Pass (stage 7, 2026-12-14): a mountain pass at midnight, a headwind, rolling snowballs and a skeleton garrison ===== */
+/* Where its parts stand, as shares of the level (world/level_pass.h): the Moonlit Approach, Bone Ravine, the Avalanche Slope, the Frozen Graveyard (a flat laid in once), the Summit Ridge, the last stretch. */
+#define PASS_RAVINE_FROM_SHARE      0.22f
+#define PASS_SLOPE_FROM_SHARE       0.42f
+#define PASS_GRAVEYARD_FROM_SHARE   0.64f
+#define PASS_EXIT_COLS              26      /* the last flat run to the pole: the wind dies here */
+#define PASS_GRAVEYARD_COLS         46      /* the graveyard's flat floor (the optional route runs over it) */
+#define PASS_GRAVEYARD_EDGE_COLS    5       /* the route's ice walls stand this far in from each end of the flat */
+#define PASS_GRAVEYARD_ROUTE_ROWS   4       /* the route's shelf hangs this many rows over the floor (an ice wall up to it at each end) */
+#define PASS_GRAVEYARD_PRESENTS     3       /* frost-covered gift boxes standing on the route */
+#define PASS_TRAVELERS              5       /* frozen travelers on the route: freeing every one rains coins (the extra life of the brief; there are no lives here) */
+#define PASS_SLOPE_COLS             96      /* the Avalanche Slope: down to the valley, a flat, and up again (laid in once) */
+#define PASS_SLOPE_STEP_COLS        7       /* each step of the descent and the climb is this long */
+#define PASS_SLOPE_VALLEY_COLS      26
+#define PASS_STAFF_FROM_END_COLS    8       /* the Winter Staff is planted this far before the end of the approach */
+/* Crevasses: a wide cut in the floor (wider than any jump) crossed by a rope bridge, ice floes or crumbling ledges. */
+#define PASS_CREVASSE_MIN_COLS      7
+#define PASS_CREVASSE_MAX_COLS      11
+#define PASS_WIND_JUMP_LOSS_COLS    1       /* the headwind costs a jump about this many columns: no pit or slab gap is as wide as the plain jump limit (level_limit_pit_cols) */
+#define PASS_FLOE_COLS              2       /* a floe is this wide... */
+#define PASS_FLOE_GAP_MIN_COLS      2       /* ...with gaps of this many (a jump) */
+#define PASS_FLOE_GAP_MAX_COLS      3
+#define PASS_LEDGE_COLS             2       /* a crumbling ledge is this wide (a walk of 0.4 s, inside CRUMBLE_SECONDS even against the wind), with gaps of two between */
+#define PASS_LEDGE_GAP_COLS         2
+#define CRUMBLE_SECONDS             0.6f    /* a crumbling ice ledge goes this long after the first step on it (the lake's thin ice takes 5 s) */
+/* Wind (world/wind.h): a headwind that always blows him back, and gusts that come on a cycle. Pushes are px/s against his own 100: a gust never stops him (only slows) */
+#define WIND_BASE_PX                16.0f   /* the steady headwind */
+#define WIND_GUST_PX                46.0f   /* what a gust adds at its peak: 62 in all, he still makes 38 px/s going right */
+#define WIND_GUST_PERIOD            9.0f    /* seconds between gusts... */
+#define WIND_GUST_JITTER            2.4f    /* ...each up to this much early or late (of a hash of its number: never the same twice) */
+#define WIND_GUST_WARN_TIME         2.0f    /* snow streaks and a rising howl this long before the push builds */
+#define WIND_GUST_RISE_TIME         1.0f    /* the push builds over this... */
+#define WIND_GUST_HOLD_TIME         1.0f    /* ...holds at the peak for about a second... */
+#define WIND_GUST_FALL_TIME         1.4f    /* ...and eases off over this */
+#define WIND_SHELTER_LEE_COLS       3       /* the calm behind a rock, an ice wall or a headstone reaches this far to its lee (the left: the wind blows from the right) */
+#define MAX_SHELTERS                64
+#define MAX_PASS_CREVASSES          96      /* crevasses a pass records (each is calmed of gusts: the gorge shelters the crossing) */
+#define PASS_LULL_RUNUP_COLS        4       /* the gusts stay out of a crevasse and this far before it (the run-up)... */
+#define PASS_LULL_LANDING_COLS      3       /* ...and this far after it (the landing): a jump is never made against the peak of a gust */
+#define WIND_AIR_SHARE_PERCENT      100     /* what share of the push drifts him in the air (the same) */
+#define WIND_FAR_EDGE_COLS          36      /* the wind fades out over the last of these columns before the pole */
+/* Giant snowballs (world/avalanche.h): they roll in from the right along the ground, with a warning. */
+#define MAX_SNOWBALLS               6
+#define SNOWBALL_RADIUS_PX          15.0f
+#define AVALANCHE_SPEED              88.0f   /* px/s leftward */
+#define SNOWBALL_WARN_TIME          1.8f    /* rumble, a shaking slope and a shadow at the edge, before it appears */
+#define SNOWBALL_GAP_MIN            4.5f    /* seconds between balls on the slope... */
+#define SNOWBALL_GAP_MAX            9.0f
+#define SNOWBALL_RIDGE_GAP_MIN      2.2f    /* ...and on the summit ridge: back to back */
+#define SNOWBALL_RIDGE_GAP_MAX      4.0f
+#define SNOWBALL_SPAWN_MARGIN_PX    24.0f   /* it enters this far past the right edge of the screen */
+#define AVALANCHE_BURST_TIME         0.5f    /* a ball that breaks on a wall falls apart over this */
+#define SNOWBALL_CLIMB_PX           16.0f   /* a step this high it rolls over; higher it bursts (unless a sled launches it) */
+#define SLED_KICK                   320.0f  /* upward speed a sled gives a ball rolling off it */
+#define SNOWBALL_BONES_ONE_IN       2       /* half of them carry skulls and bones */
+#define SNOWBALL_SHAKE_PX           2.0f    /* how far the screen shakes during the warning */
+#define SNOWBALL_BUMP_DIST          2       /* touching one throws him back like a blow (player_bump), twice over */
+/* Skeletons (npc/wanderer.h, swordsman.h, archer.h). Wind speeds a skeleton that walks with it and slows one that walks into it by this share of its push. */
+#define SKELETON_WIND_SHARE         0.32f
+#define SKELETON_REVIVE_TIME        3.0f    /* a struck skeleton BREAKS into its bones where it stands, the pieces fall nearby, and it is back on its feet after this long (the user, 2026-12-14: they never leave the screen) */
+#define SKELETON_REASSEMBLE_TIME    0.8f    /* ...the last part of it spent putting itself together again: the pieces fly back to their places (harmless and untouchable until the end) */
+#define MAX_WANDERERS               64
+#define WANDERER_WIDTH              15.0f   /* the skeletons are 40% bigger (the user, 2026-12-14): about 30 px for Bernie's 22 */
+#define WANDERER_HEIGHT             34.0f
+#define WANDERER_SPEED              26.0f
+#define WANDERER_ACCEL              160.0f
+#define WANDERER_NOTICE_PX          110.0f  /* it walks at him from this far, and shuffles about its post when he is further */
+#define WANDERER_PATROL_PX          40.0f
+#define WANDERER_RISE_RANGE_PX      60.0f   /* a pile of bones that holds one rises when he comes this near */
+#define WANDERER_RISE_TIME          0.8f
+#define WANDERER_PILE_PERCENT       45      /* of the wanderers lie in a pile of bones to begin with (rolled once, at spawn) */
+#define WANDERER_GAP_MIN_COLS       11
+#define WANDERER_GAP_MAX_COLS       19
+#define WANDERER_STEP_PX            8.0f
+#define WANDERER_AIR_ROWS           3       /* clear air over where one stands (it is 34 px tall) */
+#define WANDERER_START_MARGIN_COLS  18      /* the first ones are already in sight when the approach begins, a little way off */
+#define WANDERER_END_MARGIN_COLS    6
+#define MAX_SWORDSMEN               48
+#define SWORDSMAN_WIDTH             16.0f
+#define SWORDSMAN_HEIGHT            37.0f
+#define SWORDSMAN_SPEED             23.0f
+#define SWORDSMAN_ACCEL             170.0f
+#define SWORDSMAN_NOTICE_PX         120.0f
+#define SWORDSMAN_STRIKE_RANGE_PX   34.0f   /* near enough to him and it raises the sword... */
+#define SWORDSMAN_TELEGRAPH_TIME    0.5f    /* ...for this long (the outline pulses)... */
+#define SWORDSMAN_LUNGE_TIME        0.18f   /* ...then lunges, for this long... */
+#define SWORDSMAN_LUNGE_SPEED       150.0f  /* ...at this speed (a short way: about 27 px)... */
+#define SWORDSMAN_RECOVER_TIME      0.7f    /* ...and is open to a blow, and slow, for this long after */
+#define SWORDSMAN_BLADE_REACH_PX    20.0f   /* the blade reaches this far past its body during a lunge */
+#define SWORDSMAN_GAP_MIN_COLS      24
+#define SWORDSMAN_GAP_MAX_COLS      40
+#define SWORDSMAN_AIR_ROWS          3       /* clear air over where one stands (it is 37 px tall) */
+#define SWORDSMAN_START_MARGIN_COLS 60
+#define SWORDSMAN_END_MARGIN_COLS   6
+#define MAX_ARCHERS                 40
+#define ARCHER_WIDTH                15.0f
+#define ARCHER_HEIGHT               36.0f
+#define ARCHER_RANGE_PX             190.0f
+#define ARCHER_RANGE_UP_PX          100.0f
+#define ARCHER_RANGE_DOWN_PX        70.0f
+#define ARCHER_DRAW_TIME            0.5f    /* the eye sockets glow this long before the shot */
+#define ARCHER_GAP                  2.8f    /* seconds between shots: its own, +-ARCHER_GAP_SPREAD_PERCENT, rolled once at spawn */
+#define ARCHER_GAP_SPREAD_PERCENT   20
+#define ARCHER_FIRST_DELAY          0.9f
+#define ARCHER_RECOIL_TIME          0.35f
+#define ARCHER_GAP_MIN_COLS         26
+#define ARCHER_GAP_MAX_COLS         44
+#define ARCHER_START_MARGIN_COLS    120     /* archers begin with the ravine */
+#define ARCHER_END_MARGIN_COLS      8
+#define ARCHER_PERCH_COLS           3
+#define ARCHER_AIR_ROWS             3
+#define MAX_ARROWS                  24
+#define ARROW_SPEED                 135.0f
+#define ARROW_GRAVITY               48.0f
+#define ARROW_WIND_PULL             1.0f    /* px/s of sideways speed gained each second per px/s of wind (so a gust bends a shot by a few tiles) */
+#define ARROW_LENGTH_PX             11.0f
+#define ARROW_STICK_TIME            4.0f    /* an arrow that misses stays stuck in the snow this long (scenery) */
+#define ARROW_MAX_AGE               4.0f
+#define MAX_STUCK_ARROWS            24
+#define MAX_PASS_LEDGES             48
+#define PASS_LEDGE_ROWS_UP          5       /* a rocky ledge for an archer stands this many rows over the floor, with an ice wall up to it */
+#define PASS_LEDGE_MIN_COLS         5
+#define PASS_LEDGE_MAX_COLS         8
+#define PASS_LEDGE_GAP_MIN_COLS     30
+#define PASS_LEDGE_GAP_MAX_COLS     52
+/* The Winter Staff (items/bell_staff.h). It fills the lantern's slot: Shift, Ctrl or Alt rings it; a ring held for BELL_CHARGE_TIME is the charged one. */
+#define BELL_CHARGE_TIME            1.0f
+#define BELL_RING_RANGE_PX          148.0f  /* how far the ring spreads before it is spent (doubled 2026-12-14, the user: "travel farther")... */
+#define BELL_RING_SPEED             345.0f  /* (1.5x the speed, so it is there a third later, not twice as late) */
+#define BELL_CHARGED_RANGE_PX       276.0f  /* ...and the charged one: larger, slower */
+#define BELL_CHARGED_SPEED          225.0f
+#define BELL_ARC_RISE               0.85f   /* the ring covers this much height (each way) per px it has spread: a wide arc */
+#define BELL_ARC_MIN_PX             10.0f
+#define BELL_BARRIER_HALF_PX        3.0f    /* the ring is stopped by a wall: solid at his fist's height (this far above and below it)... */
+#define BELL_BARRIER_RISE_PX        16.0f   /* ...AND again this much higher, so a wall two tiles tall stops it but a one-tile step of the ground does not (the user, 2026-12-14: the waves do not go through barriers; but a ring that died on every bump "stopped midway and nothing came out") */
+#define BELL_COOLDOWN               5.0f    /* the staff rings at most once every 5 seconds (the user, 2026-12-14) */
+#define BELL_CALM_RADIUS_PX         58.0f   /* the calm bubble round him (it goes where he goes): no wind inside, and no arrow gets through it */
+#define BELL_CALM_TIME              1.4f
+#define BELL_CHARGED_CALM_TIME      2.6f
+/* Icicle clusters (world/icicle.h): under the overhangs; some drop as he passes. */
+#define MAX_ICICLES                 64
+#define ICICLE_WIDTH_PX             10.0f
+#define ICICLE_LENGTH_PX            12.0f
+#define ICICLE_DROP_PERCENT         45      /* of the clusters fall when he passes (rolled once, at spawn) */
+#define ICICLE_TRIGGER_PX           26.0f   /* he sets one off from this far to either side */
+#define ICICLE_SHAKE_TIME           0.45f
+#define ICICLE_FALL_GRAVITY         900.0f
+#define ICICLE_GAP_MIN_COLS         9
+#define ICICLE_GAP_MAX_COLS         18
+#define ICICLE_MIN_ROWS_UP          4       /* hung under a brick this many rows over the floor: a standing Bernie never touches one, a jump does */
+/* Deep snow drifts (world/drift.h) */
+#define MAX_DRIFTS                  64
+#define DRIFT_SPEED_PERCENT         52      /* his pace in a drift */
+#define DRIFT_MIN_COLS              4
+#define DRIFT_MAX_COLS              8
+#define DRIFT_RUNUP_COLS            5       /* the floor after a drift is level for this many columns: no jump starts from wading speed */
+#define DRIFT_GAP_MIN_COLS          16
+#define DRIFT_GAP_MAX_COLS          30
+/* Props: what is scattered on the pass (world/pass_props.h) */
+#define MAX_PASS_PROPS              640
+#define PASS_PROP_FIRST_COLS        6
+/* The ending: the clouds part and the wind dies (presentation) */
+#define PASS_CALM_FROM_END_COLS     60
+
 #endif /* BERNIE_TUNING_H */

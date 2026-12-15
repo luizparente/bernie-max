@@ -29,7 +29,7 @@ static const MapNode k_nodes[] = {
     { 5, 128, 150 },    /* 5: the same spot as 4 */
 };
 static const MapPath k_paths[] = { { 1, 0 }, { 0, 2 }, { 3, 0 }, { 0, 4 }, { 4, 5 } };
-static const WorldDef k_world = { "cross", "CROSS", k_nodes, 6, k_paths, 5, 0 };
+static const WorldDef k_world = { "cross", "CROSS", k_nodes, 6, k_paths, 5, 0, NULL, 0 };
 
 static uint32_t screen_hash(SDL_Renderer *renderer)
 {

@@ -33,13 +33,21 @@ void fx_set_storm(Fx *fx, bool storm)
 {
     fx->storm = approachf(fx->storm, storm ? 1.0f : 0.0f, FLAKE_STORM_RATE * TICK_DT);
     fx->flake_count = fx->calm_flake_count +
-                      (int)((float)(fx->calm_flake_count * (FLAKE_STORM_GAIN - 1)) * fx->storm);
+                      (int)((float)(fx->calm_flake_count * (FLAKE_STORM_GAIN - 1)) * fx->storm) +
+                      (int)((float)(fx->calm_flake_count * FLAKE_BLIZZARD_EXTRA) * fx->headwind);
+}
+
+void fx_set_headwind(Fx *fx, bool blowing, float gust)
+{
+    fx->headwind = approachf(fx->headwind, blowing ? 1.0f : 0.0f, FLAKE_HEADWIND_RATE * TICK_DT);
+    fx->gust = blowing ? clampf(gust, 0.0f, 1.0f) : 0.0f;
 }
 
 void update_flakes(Fx *fx)
 {
     const float width = (float)fx->view_w;
-    const float wind = FLAKE_WIND_PX_S * (1.0f + (FLAKE_STORM_WIND - 1.0f) * fx->storm);
+    const float calm_wind = FLAKE_WIND_PX_S * (1.0f + (FLAKE_STORM_WIND - 1.0f) * fx->storm);
+    const float wind = calm_wind * (1.0f - fx->headwind) - (FLAKE_HEADWIND_PX_S + FLAKE_GUST_PX_S * fx->gust) * fx->headwind;
     const float fall = 1.0f + (FLAKE_STORM_FALL - 1.0f) * fx->storm;
 
     for (int i = 0; i < fx->flake_count; i++) {

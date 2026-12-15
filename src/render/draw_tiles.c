@@ -7,6 +7,7 @@
 
 #include "core/config.h"
 #include "render/draw_util.h"
+#include "render/pass_tiles.h"
 #include "render/sprite_cave_tiles.h"
 #include "render/paint.h"
 
@@ -231,7 +232,36 @@ static bool is_ladder_sprite(SpriteId id)
 
 static bool is_rope_sprite(SpriteId id)
 {
-    return id >= SPRITE_VILLAGE_ROPE_0 && id < SPRITE_VILLAGE_ROPE_0 + VILLAGE_ROPE_PIECES;      /* a rope is as wide as its tile: no overhang */
+    return (id >= SPRITE_VILLAGE_ROPE_0 && id < SPRITE_VILLAGE_ROPE_0 + VILLAGE_ROPE_PIECES) ||      /* a rope is as wide as its tile: no overhang... */
+           (id >= SPRITE_PASS_ICEWALL_0 && id < SPRITE_PASS_ICEWALL_0 + PASS_ICEWALL_PIECES);        /* ...and so is an ice wall */
+}
+
+/* The pass is lit by the moon: a cool blue cast over everything but the presents (they keep their wrapping). */
+static void set_moonlight(const SpriteSheet *sheet, bool on, bool earth)
+{
+    if (earth) {
+        SDL_SetTextureColorMod(sheet->atlas, on ? 96 : 255, on ? 120 : 255, on ? 214 : 255);      /* frozen earth: the brown goes to a cold slate */
+        return;
+    }
+    SDL_SetTextureColorMod(sheet->atlas, on ? 150 : 255, on ? 172 : 255, on ? 236 : 255);
+}
+
+static SpriteId themed_tile_sprite(const TileMap *map, int col, int row, LevelTheme theme)
+{
+    switch (theme) {
+    case LEVEL_THEME_WORKSHOP:
+        return workshop_tile_sprite(map, col, row);
+    case LEVEL_THEME_VILLAGE:
+        return village_tile_sprite(map, col, row);
+    case LEVEL_THEME_CAVE:
+        return cave_tile_sprite(map, col, row);
+    case LEVEL_THEME_LAKE:
+        return lake_tile_sprite(map, col, row);
+    case LEVEL_THEME_PASS:
+        return pass_tile_sprite(map, col, row);
+    default:
+        return tile_sprite(map, col, row);
+    }
 }
 
 void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
@@ -240,8 +270,8 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
 {
     const bool cave = theme == LEVEL_THEME_CAVE;
     const bool lake = theme == LEVEL_THEME_LAKE;
-    const bool village = theme == LEVEL_THEME_VILLAGE;
     const bool workshop = theme == LEVEL_THEME_WORKSHOP;
+    const bool pass = theme == LEVEL_THEME_PASS;
     int first = (int)floorf((float)(-origin_x) / (float)TILE_SIZE);
     int last = (int)floorf((float)(view_w - origin_x - 1) / (float)TILE_SIZE);
     first = first < 0 ? 0 : first;
@@ -249,10 +279,7 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
 
     for (int row = 0; row < map->rows; row++) {
         for (int col = first; col <= last; col++) {
-            const SpriteId id = workshop ? workshop_tile_sprite(map, col, row)
-                              : village ? village_tile_sprite(map, col, row)
-                              : (cave ? cave_tile_sprite(map, col, row)
-                                      : (lake ? lake_tile_sprite(map, col, row) : tile_sprite(map, col, row)));
+            const SpriteId id = themed_tile_sprite(map, col, row, theme);
             if (id == SPRITE_COUNT || is_ladder_sprite(id) || is_rope_sprite(id)) {
                 continue;
             }
@@ -263,15 +290,19 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
                                ? to_pixel(fx_present_lift(fx, col, row)) : 0);
             const bool earth = id >= SPRITE_TILE_EARTH_0 &&
                                id < SPRITE_TILE_BRICK_0;
+            const bool moonlit = pass && !(id >= SPRITE_TILE_PRESENT_0 && id < SPRITE_TILE_PRESENT_0 + PRESENT_VARIANTS);
             if (earth) {
                 set_depth_tint(sheet, ground_depth(map, col, row));
+            }
+            if (moonlit) {
+                set_moonlight(sheet, true, earth);
             }
             const bool brick = cave && id >= SPRITE_TILE_BRICK_0 && id < SPRITE_TILE_PRESENT_0;
             if (brick) {
                 SDL_SetTextureColorMod(sheet->atlas, 238, 176, 124);      /* the ice-blue bricks are stone here: brown */
             }
             draw_sprite(renderer, sheet, id, x, y, false);
-            if (earth) {
+            if (earth || moonlit) {
                 set_depth_tint(sheet, 0);
             }
             if (brick) {
@@ -291,11 +322,17 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
      * stones beside them, so a neighbouring tile must not paint over them. */
     for (int row = 0; row < map->rows; row++) {
         for (int col = first - 1; col <= last + 1; col++) {
-            const SpriteId id = workshop ? workshop_tile_sprite(map, col, row) : (village ? village_tile_sprite(map, col, row) : tile_sprite(map, col, row));
+            const SpriteId id = themed_tile_sprite(map, col, row, theme == LEVEL_THEME_CAVE || theme == LEVEL_THEME_LAKE ? LEVEL_THEME_FOREST : theme);
             if (is_ladder_sprite(id) || is_rope_sprite(id)) {
+                if (pass) {
+                    set_moonlight(sheet, true, false);
+                }
                 draw_sprite(renderer, sheet, id,
                             origin_x + col * TILE_SIZE - (is_rope_sprite(id) ? 0 : LADDER_OVERHANG),
                             row * TILE_SIZE, false);
+                if (pass) {
+                    set_moonlight(sheet, false, false);
+                }
             }
         }
     }

@@ -6,7 +6,7 @@
 #include "world/game_claire.h"
 #include "world/game_fling.h"
 #include "world/game_player.h"
-#include "world/game_yoyo.h"
+#include "world/game_item_blow.h"
 
 void game_update_trundlers(Game *game)
 {
@@ -41,9 +41,9 @@ void game_update_trundlers(Game *game)
     }
     Rect blow;
     int blow_dir;
-    if (game_yoyo_blow(game, &blow, &blow_dir)) {
+    if (game_item_blow(game, &blow, &blow_dir)) {
         if (trundlers_strike(trundlers, blow, blow_dir) > 0) {
-            game_yoyo_landed(game);
+            game_item_landed(game);
         }
     }
 }

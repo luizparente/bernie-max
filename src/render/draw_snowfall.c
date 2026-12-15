@@ -32,13 +32,18 @@ void draw_snowfall(SDL_Renderer *renderer, const Fx *fx, int camera_px,
                                (Uint8)rgb_b(rgb),
                                (Uint8)k_flake_alpha[f->layer]);
         /* In a storm the flakes are bigger, so they read against the pale mountains and the snow banks too. */
-        const int size = (near_layer ? 2 : 1) + (fx->storm > 0.5f && f->layer > 0 ? 1 : 0);
+        const int big = fx->headwind > 0.5f && near_layer && i % 5 == 0 ? 1 : 0;                /* the blizzard's big wet flakes right in front of the lens */
+        const int size = (near_layer ? 2 : 1) + (fx->storm > 0.5f && f->layer > 0 ? 1 : 0) + big;
         put_dot(renderer, x, (int)f->y, size);
         if (fx->storm > 0.5f && f->layer > 0) {                  /* blown along: a streak trails behind it */
             SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb),
                                    (Uint8)(k_flake_alpha[f->layer] / 2));
-            put_dot(renderer, x - 2 - f->layer, (int)f->y - 1, 1);
-            put_dot(renderer, x - 4 - 2 * f->layer, (int)f->y - 1, 1);
+            const int back = fx->headwind > 0.5f ? -1 : 1;           /* the streak trails away from the way it flies */
+            put_dot(renderer, x - back * (2 + f->layer), (int)f->y - 1, 1);
+            put_dot(renderer, x - back * (4 + 2 * f->layer), (int)f->y - 1, 1);
+            if (fx->headwind > 0.5f) {                                                    /* in the blizzard the streaks are long */
+                put_dot(renderer, x - back * (6 + 3 * f->layer), (int)f->y - 2, 1);
+            }
             SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb),
                                    (Uint8)k_flake_alpha[f->layer]);
         }

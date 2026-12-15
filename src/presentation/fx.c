@@ -22,6 +22,7 @@
 #include "presentation/fx_claire.h"
 #include "presentation/fx_tank.h"
 #include "presentation/fx_villagers.h"
+#include "presentation/fx_pass.h"
 #include "presentation/fx_constructs.h"
 #include "presentation/fx_snipers.h"
 #include "presentation/fx_gulls.h"
@@ -140,7 +141,8 @@ void fx_update(Fx *fx, const Game *game)
         bernie_anim_update(&fx->claire, &game->claire.player);
     }
     update_snowman_scarves(fx, game);
-    fx_set_storm(fx, game->params.theme == LEVEL_THEME_LAKE && !game->indoors);
+    fx_set_storm(fx, (game->params.theme == LEVEL_THEME_LAKE || game->pass.present) && !game->indoors);
+    fx_set_headwind(fx, game->pass.present && !game->indoors, wind_warning(&game->pass.wind));
     update_flakes(fx);
     update_shooting_star(fx);
     update_particles(fx);
@@ -167,6 +169,7 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_tank(fx, game);
     fx_observe_claire(fx, game);
     fx_observe_villagers(fx, game);
+    fx_observe_pass(fx, game);
     fx_observe_constructs(fx, game);
     fx_observe_steam(fx, game);
     fx_observe_presses(fx, game);

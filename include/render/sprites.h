@@ -12,6 +12,7 @@
 #include "render/backdrop.h"
 #include "render/backdrop_cave.h"
 #include "render/backdrop_lake.h"
+#include "render/backdrop_pass.h"
 #include "render/backdrop_village.h"
 #include "render/backdrop_workshop.h"
 #include "render/backdrop_sky.h"
@@ -56,6 +57,8 @@ enum {
     WORKSHOP_GIFT_LOOKS = 3,    /* wrapped gift boxes */
     WORKSHOP_GRATE_PIECES = 3,  /* an iron catwalk: a left end, a middle, a right end */
     WORKSHOP_PIPE_PIECES = 3,   /* a brass pipe ladder: two stretches, then its top */
+    PASS_ICEWALL_PIECES = 3,    /* Blizzard Pass's climbable ice wall: two stretches, then its snow-capped top */
+    PASS_BRANCH_PIECES = 3,     /* a snow-covered dead-tree branch: a left end, a middle, a right end */
     CLAIRE_FRAMES = 32,         /* Claire's drawn poses (sprite_claire.c) */
     VILLAGE_IRON_LOOKS = 2,     /* the foundry's iron: two looks, each with its lower row lit by the embers */
 
@@ -193,7 +196,11 @@ typedef enum SpriteId {
     SPRITE_WORKSHOP_GRATE_0 = SPRITE_WORKSHOP_GIFT_0 + WORKSHOP_GIFT_LOOKS,
     SPRITE_WORKSHOP_PIPE_0 = SPRITE_WORKSHOP_GRATE_0 + WORKSHOP_GRATE_PIECES,
 
-    SPRITE_CLAIRE_0 = SPRITE_WORKSHOP_PIPE_0 + WORKSHOP_PIPE_PIECES,   /* his sister's frames, in the order of sprite_claire.c */
+    /* Blizzard Pass's tiles (sprite_pass_tiles.c): the ice wall he climbs and the dead-tree branch he stands on (the rest are the forest's and the lake's, in moonlight). */
+    SPRITE_PASS_ICEWALL_0 = SPRITE_WORKSHOP_PIPE_0 + WORKSHOP_PIPE_PIECES,
+    SPRITE_PASS_BRANCH_0 = SPRITE_PASS_ICEWALL_0 + PASS_ICEWALL_PIECES,
+
+    SPRITE_CLAIRE_0 = SPRITE_PASS_BRANCH_0 + PASS_BRANCH_PIECES,   /* his sister's frames, in the order of sprite_claire.c */
 
     SPRITE_COUNT = SPRITE_CLAIRE_0 + CLAIRE_FRAMES
 } SpriteId;
@@ -310,6 +317,7 @@ typedef struct SpriteSheet {
     CaveBackdrop cave_backdrop; /* the cave's wall and rock formations */
     LakeBackdrop lake_backdrop; /* the lake's sunny day: sky, clouds, mountains, pines, yetis */
     WorkshopBackdrop workshop_backdrop; /* the Elf Workshop: the hall at night, machines, cogs, pipes, warming toward the boiler hall */
+    PassBackdrop pass_backdrop; /* Blizzard Pass: a moonlit mountain pass, a huge moon, aurora, peaks, snow walls and a ruined watchtower, icy cliffs */
     VillageBackdrop village_backdrop;   /* Gingerbread Village's golden hour: houses, gumdrop trees, the foundry at the end */
     SkyBackdrop sky_backdrop;   /* Aurora Ridge's: sunny blue, clouds, a sea of cloud and peaks below, a mild aurora */
     Lighting lighting;          /* glows and the vignette */

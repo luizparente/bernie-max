@@ -21,7 +21,7 @@ static const MapNode k_nodes[] = {
     { 2, 160, 110 }, { 3, 36, 110 }, { 4, 96, 60 },
 };
 static const MapPath k_paths[] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 2, 4 }, { 2, 5 } };
-static const WorldDef k_world = { "test", "TEST", k_nodes, 6, k_paths, 5, 0 };
+static const WorldDef k_world = { "test", "TEST", k_nodes, 6, k_paths, 5, 0, NULL, 0 };
 
 static const Stage k_stages[5] = {
     { "a", "ONE", 0.0f, false, LEVEL_THEME_FOREST }, { "b", "TWO", 0.5f, false, LEVEL_THEME_FOREST }, { "c", "THREE", 1.0f, false, LEVEL_THEME_FOREST },
@@ -173,7 +173,7 @@ static void test_a_branching_world_opens_each_branch_on_its_own(void)
     /* 0 - 1 and 0 - 2: clearing the start opens both. */
     static const MapNode nodes[] = { { 0, 100, 100 }, { 1, 160, 100 }, { 2, 100, 60 } };
     static const MapPath paths[] = { { 0, 1 }, { 0, 2 } };
-    static const WorldDef world = { "fork", "FORK", nodes, 3, paths, 2, 0 };
+    static const WorldDef world = { "fork", "FORK", nodes, 3, paths, 2, 0, NULL, 0 };
     Progress progress;
     bool open[MAP_MAX_NODES];
     progress_init(&progress);
@@ -190,45 +190,45 @@ static void test_a_badly_made_world_is_refused(void)
     {   /* Two paths leave node 0 to the right. */
         static const MapNode nodes[] = { { 0, 40, 100 }, { 1, 100, 100 }, { 2, 100, 104 } };
         static const MapPath paths[] = { { 0, 1 }, { 0, 2 } };
-        const WorldDef world = { "w", "W", nodes, 3, paths, 2, 0 };
+        const WorldDef world = { "w", "W", nodes, 3, paths, 2, 0, NULL, 0 };
         CHECK(!world_valid(&world, &k_list));
     }
     {   /* The same path listed twice. */
         static const MapNode nodes[] = { { 0, 40, 100 }, { 1, 100, 100 } };
         static const MapPath paths[] = { { 0, 1 }, { 1, 0 } };
-        const WorldDef world = { "w", "W", nodes, 2, paths, 2, 0 };
+        const WorldDef world = { "w", "W", nodes, 2, paths, 2, 0, NULL, 0 };
         CHECK(!world_valid(&world, &k_list));
     }
     {   /* One stage on two nodes. */
         static const MapNode nodes[] = { { 1, 40, 100 }, { 1, 100, 100 } };
-        const WorldDef world = { "w", "W", nodes, 2, NULL, 0, 0 };
+        const WorldDef world = { "w", "W", nodes, 2, NULL, 0, 0, NULL, 0 };
         CHECK(!world_valid(&world, &k_list));
     }
     {   /* A stage the list does not have. */
         static const MapNode nodes[] = { { 7, 40, 100 } };
-        const WorldDef world = { "w", "W", nodes, 1, NULL, 0, 0 };
+        const WorldDef world = { "w", "W", nodes, 1, NULL, 0, 0, NULL, 0 };
         CHECK(!world_valid(&world, &k_list));
         CHECK(world_valid(&world, NULL));                       /* (no list to check against) */
     }
     {   /* Off the board. */
         static const MapNode nodes[] = { { 0, 4, 100 } };
-        const WorldDef world = { "w", "W", nodes, 1, NULL, 0, 0 };
+        const WorldDef world = { "w", "W", nodes, 1, NULL, 0, 0, NULL, 0 };
         CHECK(!world_valid(&world, &k_list));
         static const MapNode low[] = { { 0, 100, MAP_NODE_BOTTOM + 1 } };
-        const WorldDef world_low = { "w", "W", low, 1, NULL, 0, 0 };
+        const WorldDef world_low = { "w", "W", low, 1, NULL, 0, 0, NULL, 0 };
         CHECK(!world_valid(&world_low, &k_list));
         static const MapNode high[] = { { 0, 100, MAP_NODE_TOP - 1 } };
-        const WorldDef world_high = { "w", "W", high, 1, NULL, 0, 0 };
+        const WorldDef world_high = { "w", "W", high, 1, NULL, 0, 0, NULL, 0 };
         CHECK(!world_valid(&world_high, &k_list));
     }
     {   /* A path to a node that is not there; a path to itself; a start that is not there. */
         static const MapNode nodes[] = { { 0, 40, 100 }, { 1, 100, 100 } };
         static const MapPath to_nowhere[] = { { 0, 5 } };
         static const MapPath to_self[] = { { 1, 1 } };
-        const WorldDef nowhere = { "w", "W", nodes, 2, to_nowhere, 1, 0 };
-        const WorldDef itself = { "w", "W", nodes, 2, to_self, 1, 0 };
-        const WorldDef no_start = { "w", "W", nodes, 2, NULL, 0, 2 };
-        const WorldDef empty = { "w", "W", nodes, 0, NULL, 0, 0 };
+        const WorldDef nowhere = { "w", "W", nodes, 2, to_nowhere, 1, 0, NULL, 0 };
+        const WorldDef itself = { "w", "W", nodes, 2, to_self, 1, 0, NULL, 0 };
+        const WorldDef no_start = { "w", "W", nodes, 2, NULL, 0, 2, NULL, 0 };
+        const WorldDef empty = { "w", "W", nodes, 0, NULL, 0, 0, NULL, 0 };
         CHECK(!world_valid(&nowhere, &k_list));
         CHECK(!world_valid(&itself, &k_list));
         CHECK(!world_valid(&no_start, &k_list));
@@ -254,7 +254,7 @@ static void test_a_board_holds_twenty_stages(void)
         }
     }
     const StageList list = { stages, 20 };
-    const WorldDef world = { "full", "FULL", nodes, 20, paths, 19, 0 };
+    const WorldDef world = { "full", "FULL", nodes, 20, paths, 19, 0, NULL, 0 };
     CHECK(world_valid(&world, &list));
 
     /* A slab is 32 wide and a node's stand is a tile thick: no two overlap. */
@@ -324,16 +324,75 @@ static void test_asking_about_nodes_that_are_not_there_is_safe(void)
 static void test_the_stage_after_a_cleared_one_is_the_next_built_stage(void)
 {
     const StageList list = stage_list();
-    const char *const order[] = { "frozen-forest", "ember-caverns", "glimmer-lake", "aurora-ridge", "gingerbread-village", "elf-workshop" };
+    const char *const order[] = { "frozen-forest", "ember-caverns", "glimmer-lake", "aurora-ridge", "gingerbread-village", "elf-workshop", "blizzard-pass" };
     for (int i = 0; i + 1 < (int)(sizeof order / sizeof order[0]); i++) {
         const Stage *next = stage_next(&list, stage_at(&list, stage_find(&list, order[i])));
         CHECK(next != NULL && strcmp(next->key, order[i + 1]) == 0 && !next->coming_soon);
     }
-    CHECK(stage_next(&list, stage_at(&list, stage_find(&list, "elf-workshop"))) == NULL);   /* the one after it is not built */
+    CHECK(stage_next(&list, stage_at(&list, stage_find(&list, "blizzard-pass"))) == NULL);   /* the one after it is not built */
     CHECK(stage_next(&list, stage_at(&list, list.count - 1)) == NULL);                              /* the last row has no next */
     CHECK(stage_next(&list, NULL) == NULL);
     const Stage stranger = { .key = "no-such-stage", .name = "X" };
     CHECK(stage_next(&list, &stranger) == NULL);
+}
+
+static void test_a_gated_node_opens_only_when_every_gate_stage_is_cleared(void)
+{
+    /* k_world: node 3 (stage 2) lies past the crossing; gate it on stages 3 AND 4 (nodes 4 and 5, the crossing's other two ways). */
+    static const MapGate gates[] = { { 3, 3 }, { 3, 4 } };
+    const WorldDef world = { "gated", "GATED", k_nodes, 6, k_paths, 5, 0, gates, 2 };
+    CHECK(world_valid(&world, &k_list));
+    Progress progress;
+    bool open[MAP_MAX_NODES];
+    progress_init(&progress);
+    progress_clear_stage(&progress, 0);
+    progress_clear_stage(&progress, 1);
+    CHECK(world_open_nodes(&world, &progress, open) == 5 && !open[3] && open[4] && open[5]);      /* the road is there; the gate is shut */
+    progress_clear_stage(&progress, 3);
+    CHECK(world_open_nodes(&world, &progress, open) == 5 && !open[3]);                             /* one of the two is not enough */
+    CHECK(!world_path_open(&world, &progress, open, 2, 3));
+    progress_clear_stage(&progress, 4);
+    CHECK(world_open_nodes(&world, &progress, open) == 6 && open[3]);                              /* both: it opens */
+    CHECK(world_path_open(&world, &progress, open, 2, 3));
+    /* The real world: Blizzard Pass needs the village AND the workshop, whichever road leads to it. */
+    const WorldDef *north = world_get(0);
+    const StageList stages = stage_list();
+    const int village = stage_find(&stages, "gingerbread-village");
+    const int workshop = stage_find(&stages, "elf-workshop");
+    const int pass = stage_find(&stages, "blizzard-pass");
+    int pass_node = -1;
+    for (int i = 0; i < north->node_count; i++) {
+        pass_node = north->nodes[i].stage == pass ? i : pass_node;
+    }
+    CHECK(pass_node >= 0);
+    progress_init(&progress);
+    for (int i = 0; i < stages.count; i++) {
+        progress_clear_stage(&progress, i);
+    }
+    CHECK(world_open_nodes(north, &progress, open) >= 1 && open[pass_node]);                       /* everything cleared: open */
+    progress_init(&progress);
+    for (int i = 0; i < stages.count; i++) {
+        if (i != workshop && i != pass) {
+            progress_clear_stage(&progress, i);
+        }
+    }
+    CHECK(world_open_nodes(north, &progress, open) >= 1 && !open[pass_node]);                      /* the village without the workshop */
+    progress_init(&progress);
+    for (int i = 0; i < stages.count; i++) {
+        if (i != village && i != pass) {
+            progress_clear_stage(&progress, i);
+        }
+    }
+    CHECK(world_open_nodes(north, &progress, open) >= 1 && !open[pass_node]);                      /* the workshop without the village */
+    /* A gate on a node or a stage that is not there is refused. */
+    static const MapGate no_node[] = { { 9, 0 } };
+    static const MapGate no_stage[] = { { 0, 9 } };
+    static const MapGate negative[] = { { 0, -1 } };
+    const WorldDef a = { "w", "W", k_nodes, 6, k_paths, 5, 0, no_node, 1 };
+    const WorldDef b = { "w", "W", k_nodes, 6, k_paths, 5, 0, no_stage, 1 };
+    const WorldDef c = { "w", "W", k_nodes, 6, k_paths, 5, 0, negative, 1 };
+    CHECK(!world_valid(&a, &k_list) && !world_valid(&b, &k_list) && !world_valid(&c, &k_list));
+    CHECK(world_valid(&b, NULL));                                                                  /* (no list to check the stage against) */
 }
 
 void test_worlds(void)
@@ -347,6 +406,7 @@ void test_worlds(void)
     test_a_stage_cleared_out_of_reach_opens_nothing();
     test_a_branching_world_opens_each_branch_on_its_own();
     test_a_badly_made_world_is_refused();
+    test_a_gated_node_opens_only_when_every_gate_stage_is_cleared();
     test_a_board_holds_twenty_stages();
     test_progress_counts_and_remembers();
     test_asking_about_nodes_that_are_not_there_is_safe();

@@ -11,6 +11,8 @@
 #include "sound/music_house.h"
 #include "sound/music_lake.h"
 #include "sound/music_map.h"
+#include "sound/music_pass.h"
+#include "sound/music_pass_roll.h"
 #include "sound/music_sky.h"
 #include "sound/music_village.h"
 #include "sound/music_workshop.h"
@@ -33,6 +35,8 @@ static const TrackRow k_tracks[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_FOUNDRY] = { "Caramel Foundry", music_foundry_render },
     [MUSIC_TRACK_WORKSHOP] = { "Clockwork Carol", music_workshop_render },
     [MUSIC_TRACK_BOILER] = { "Boiler Room", music_boiler_render },
+    [MUSIC_TRACK_PASS] = { "Moonlit Pass", music_pass_render },
+    [MUSIC_TRACK_PASS_ROLL] = { "Avalanche", music_pass_roll_render },
 };
 
 bool music_track_render(MusicTrack track, Music *out)
@@ -72,6 +76,9 @@ MusicTrack music_track_for_game(const Game *game)
     }
     if (game->params.theme == LEVEL_THEME_WORKSHOP) {      /* the carol goes industrial as he nears the boiler hall */
         return game_in_boiler(game) ? MUSIC_TRACK_BOILER : MUSIC_TRACK_WORKSHOP;
+    }
+    if (game->pass.present) {                              /* the beat builds only when snowballs are coming */
+        return avalanche_warning(&game->pass.avalanche) > 0.0f || avalanche_rolling(&game->pass.avalanche) > 0 ? MUSIC_TRACK_PASS_ROLL : MUSIC_TRACK_PASS;
     }
     return game->params.theme == LEVEL_THEME_LAKE ? MUSIC_TRACK_LAKE : MUSIC_TRACK_WINTER;
 }

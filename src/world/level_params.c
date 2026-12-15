@@ -61,6 +61,7 @@ LevelParams level_params_for_difficulty(float difficulty)
         .lava_gap_min_cols     = 2,
         .lava_gap_max_cols     = 3,
         .thin_ice_weight       = 0,                 /* the lake turns these on */
+        .crevasse_weight       = 0,                 /* the pass turns this on */
         .overhead_percent      = lerp_int(70, 40, t),
         .terrace_percent       = lerp_int(32, 22, t),
         .snowman_activate_percent = SNOWMAN_ACTIVATE_PERCENT,
@@ -127,6 +128,22 @@ LevelParams level_params_for_theme(LevelTheme theme, float difficulty)
         params.overhead_percent = lerp_int(35, 25, t);
         params.finish_cols = WORKSHOP_EXIT_COLS;        /* the generator stops here; the final belt is laid in level_workshop.c */
     }
+    if (theme == LEVEL_THEME_PASS) {
+        const float t = clampf(difficulty, 0.0f, 1.0f);
+        params.pit_weight = lerp_int(3, 4, t);          /* plain gaps; the crevasses (wider, bridged) are the pass's own pit */
+        params.crevasse_weight = lerp_int(5, 7, t);
+        params.step_weight = 5;
+        params.block_weight = lerp_int(5, 6, t);        /* frozen rocks: cover from the wind, and from the snowballs */
+        params.bar_weight = 3;                          /* overhangs, with icicles under them */
+        params.block_present_percent = 30;              /* frost-covered gift boxes among the rocks */
+        params.flat_min_cols = lerp_int(8, 6, t);
+        params.flat_max_cols = lerp_int(15, 11, t);
+        params.max_elevation_rows = 3;
+        params.step_max_rows = 2;
+        params.terrace_percent = 0;                     /* no snowy terraces: its ledges are its own */
+        params.overhead_percent = lerp_int(40, 30, t);
+        params.finish_cols = PASS_EXIT_COLS;            /* the generator stops here; the last run is laid in level_pass.c */
+    }
     if (theme == LEVEL_THEME_SKY) {
         params.length_cols = SKY_LENGTH_COLS;       /* no ground, so none of the ground's numbers matter: only how long the sky is */
         params.pit_weight = 0;
@@ -158,7 +175,7 @@ void level_params_sanitize(LevelParams *p)
     p->block_weight = clampi(p->block_weight, 0, MAX_WEIGHT);
     p->bar_weight = clampi(p->bar_weight, 0, MAX_WEIGHT);
 
-    p->pit_max_cols = clampi(p->pit_max_cols, 1, level_limit_pit_cols());
+    p->pit_max_cols = clampi(p->pit_max_cols, 1, level_limit_pit_cols() - (p->theme == LEVEL_THEME_PASS ? PASS_WIND_JUMP_LOSS_COLS : 0));   /* (the pass's headwind shortens a jump) */
     p->pit_min_cols = clampi(p->pit_min_cols, 1, p->pit_max_cols);
     p->step_max_rows = clampi(p->step_max_rows, 0, level_limit_climb_rows());
     p->max_elevation_rows = clampi(p->max_elevation_rows, 0,
@@ -171,6 +188,7 @@ void level_params_sanitize(LevelParams *p)
     p->lava_gap_max_cols = clampi(p->lava_gap_max_cols, LAVA_GAP_FLOOR_COLS + 1, level_limit_pit_cols());   /* room to vary, and never a jump he cannot make */
     p->lava_gap_min_cols = clampi(p->lava_gap_min_cols, LAVA_GAP_FLOOR_COLS, p->lava_gap_max_cols - 1);   /* a double at the least */
     p->thin_ice_weight = p->theme == LEVEL_THEME_LAKE ? clampi(p->thin_ice_weight, 0, MAX_WEIGHT) : 0;   /* a lake thing */
+    p->crevasse_weight = p->theme == LEVEL_THEME_PASS ? clampi(p->crevasse_weight, 0, MAX_WEIGHT) : 0;   /* a pass thing */
     p->lava_field_min_cols = clampi(p->lava_field_min_cols, level_limit_pit_cols() + 2, MAX_LAVA_FIELD_COLS);
     p->lava_field_max_cols = clampi(p->lava_field_max_cols, p->lava_field_min_cols, MAX_LAVA_FIELD_COLS);
     p->bar_max_cols = clampi(p->bar_max_cols, 1, MAX_BAR_COLS);

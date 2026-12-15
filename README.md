@@ -1,6 +1,6 @@
 # Bernie Max and the Rescue of Santa Claus
 
-An 80's-arcade platformer in C11 and SDL2, with modern pixel art and Super Mario Bros / Alex Kidd style play. Santa has been taken: run, jump, punch and throw snow through the house, a frozen forest, a lava cave, a frozen lake, the sky, a candy village and the elves' toy workshop to get him back.
+An 80's-arcade platformer in C11 and SDL2, with modern pixel art and Super Mario Bros / Alex Kidd style play. Santa has been taken: run, jump, punch and throw snow through the house, a frozen forest, a lava cave, a frozen lake, the sky, a candy village, the elves' toy workshop and a blizzard-swept mountain pass to get him back.
 
 Everything is made by the code itself: no image, sound or music files.
 
@@ -74,6 +74,7 @@ A USB controller works in any port with nothing to set up. It has one attack but
 4. **Aurora Ridge**: Bernie flies a red biplane.
 5. **Gingerbread Village**: a candy street that ends in a boss fight, with the Pop Cannon.
 6. **The Elf Workshop**: a toy factory, with the Clockwork Yo-Yo. Here Bernie finds his little sister **Claire**, who joins him for good and helps him fight.
+7. **Blizzard Pass**: a mountain pass at midnight, with a headwind, rolling snowballs, a skeleton garrison and the Winter Staff.
 
 Finishing a stage starts the next one at once. The map is in the pause menu.
 

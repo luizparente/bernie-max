@@ -35,6 +35,7 @@ typedef struct ThinPatch {
     int cracks;             /* cracks open so far, 0 .. THIN_ICE_CRACK_STAGES */
     bool broken;            /* the hole is open */
     uint8_t events;
+    float seconds;          /* how long after the first step it breaks: THIN_ICE_BREAK_SECONDS, or CRUMBLE_SECONDS for Blizzard Pass's crumbling ledges (thin_ice_set_seconds) */
 } ThinPatch;
 
 typedef struct ThinIceField {
@@ -42,8 +43,11 @@ typedef struct ThinIceField {
     int count;
 } ThinIceField;
 
-/* Finds every run of thin-ice columns in `map` (a run ends where a column is not thin ice). Returns how many patches. */
+/* Finds every run of thin-ice columns in `map`: a column with thin ice in any row (the lake's go all the way down, a crumbling ledge is one row); a run ends where a column has none. Returns how many patches. */
 int thin_ice_scan(ThinIceField *field, const TileMap *map);
+
+/* Every patch breaks `seconds` after the first step on it (the pass's crumbling ledges: CRUMBLE_SECONDS). */
+void thin_ice_set_seconds(ThinIceField *field, float seconds);
 
 /* Something stands on column `col`: the patch over it starts its clock (if it has not, and is not broken). True when it was this that started it. */
 bool thin_ice_step(ThinIceField *field, int col);

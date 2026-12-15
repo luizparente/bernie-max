@@ -50,6 +50,7 @@
 #include "npc/snowman.h"
 #include "world/tilemap.h"
 #include "world/tree.h"
+#include "world/pass.h"
 #include "world/workshop.h"
 
 /* Height of the goal pole above the ground, in tiles. */
@@ -62,7 +63,8 @@ typedef enum LevelTheme {
     LEVEL_THEME_LAKE,           /* Glimmer Lake: a frozen lake by day (level_lake.h) */
     LEVEL_THEME_SKY,            /* Aurora Ridge: no ground at all, he flies the red biplane (level_sky.h, plane.h) */
     LEVEL_THEME_VILLAGE,        /* Gingerbread Village: a candy hamlet that darkens toward the Baron's foundry (level_village.h) */
-    LEVEL_THEME_WORKSHOP        /* the Elf Workshop: Santa's toy factory, taken over by the Baron's wind-up army (level_workshop.h) */
+    LEVEL_THEME_WORKSHOP,       /* the Elf Workshop: Santa's toy factory, taken over by the Baron's wind-up army (level_workshop.h) */
+    LEVEL_THEME_PASS            /* Blizzard Pass: a moonlit mountain pass, a headwind and a skeleton garrison (level_pass.h) */
 } LevelTheme;
 
 /* Where the village's parts stand, in columns (all 0 outside a village): what the renderer, the enemies and the boss read. */
@@ -120,6 +122,9 @@ typedef struct LevelParams {
      * jump once it has broken). The lake has no other: its floor is flat ice, and its stones float (level_floaters.h).
      */
     int thin_ice_weight;
+
+    /* Blizzard Pass's crevasses (weight 0 elsewhere): a cut in the floor wider than any jump, `pit_*`-independent: PASS_CREVASSE_MIN_COLS..MAX, crossed by a rope bridge, ice floes or crumbling ledges. */
+    int crevasse_weight;
 
     /* Chance that a long flat stretch carries floating bricks and presents. */
     int overhead_percent;
@@ -189,6 +194,7 @@ typedef struct Level {
     SnowmanField snowmen;       /* one on top of every terrace platform */
     VillageLayout village;      /* Gingerbread Village: where its tunnel, gate and arena are */
     Workshop workshop;          /* the Elf Workshop: its layout, belts, machines and creatures (workshop.h) */
+    Pass pass;                  /* Blizzard Pass: its layout, wind, snowballs, creatures and scenery (pass.h) */
     Vec2 spawn;                 /* where Bernie's feet start (the sky: where the plane's middle starts) */
     int goal_col;               /* column of the goal pole (the sky: of the finish gate) */
     int goal_row;               /* first ground row under it (the sky: the row the gate is centred on) */

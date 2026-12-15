@@ -25,6 +25,7 @@ typedef enum GlowKind {
     GLOW_EMBER,     /* a crack in the cave's rock, an ember: small, orange */
     GLOW_FIRE,      /* the Fire Lantern's fireball and what it lights: bright, orange-gold */
     GLOW_LAVA,      /* a lake of lava: wide, red-orange */
+    GLOW_SPIRIT,    /* the Winter Staff's smouldering light: cyan, wide, soft */
     GLOW_COUNT
 } GlowKind;
 

@@ -743,7 +743,7 @@ static bool lands_ahead(const Game *game, int dir)
     const float start_x = body.pos.x;
     for (int i = 0; i < 120; i++) {
         const float rate = dir == 0 ? PLAYER_AIR_DRAG : PLAYER_AIR_ACCEL;
-        body.vel.x = approachf(body.vel.x, (float)dir * PLAYER_MAX_SPEED, rate * TICK_DT);
+        body.vel.x = approachf(body.vel.x, (float)dir * PLAYER_MAX_SPEED + game->player.wind_push, rate * TICK_DT);     /* (the pass's headwind pushes in the air too) */
         body.vel.y += GRAVITY * TICK_DT / 2.0f;
         if (physics_move(&game->map, &body, TICK_DT).bottom) {
             return body.pos.y + body.size.y < LAVA_SURFACE_Y && body.pos.x >= start_x - 0.5f;
@@ -814,6 +814,11 @@ static BotRun bot_play_theme(uint32_t seed, float difficulty, LevelTheme theme)
     rollers_clear(&game.workshop.rollers);
     steams_clear(&game.workshop.steams);
     presses_clear(&game.workshop.presses);
+    wanderers_clear(&game.pass.wanderers);          /* (nor Blizzard Pass's skeletons, falling icicles and giant snowballs: he does not dodge; the wind, the drifts and the crumbling ledges stay) */
+    swordsmen_clear(&game.pass.swordsmen);
+    archers_clear(&game.pass.archers);
+    icicles_clear(&game.pass.icicles);
+    game.pass.avalanche.zone_count = 0;
     cogs_clear(&game.workshop.cogs);                /* (nor the wall gears teeth that shove him; the tinsel only slows him, so it stays: the bot must still get through it) */
 
     Input input = { 0, 0, 0 };
@@ -924,6 +929,22 @@ static void test_a_simple_bot_finishes_every_workshop_level(void)
     }
 }
 
+/* Blizzard Pass: the headwind (he is slowed, never stopped), drifts, crumbling ledges, rope bridges, crevasses and the climb out to the pole. */
+static void test_a_simple_bot_finishes_every_pass_level(void)
+{
+    const float difficulties[] = { 0.0f, 0.5f, 1.0f };
+    for (size_t d = 0; d < sizeof difficulties / sizeof difficulties[0]; d++) {
+        for (int i = 1; i <= 8; i++) {
+            const BotRun run = bot_play_theme((uint32_t)i * 10007u, difficulties[d], LEVEL_THEME_PASS);
+            if (!run.completed) {
+                fprintf(stderr, "  pass bot, seed %u, difficulty %.1f: %s after %d ticks\n",
+                        (unsigned)i * 10007u, (double)difficulties[d], run.why, run.ticks);
+            }
+            CHECK(run.completed);
+        }
+    }
+}
+
 static void test_a_simple_bot_finishes_every_level(void)
 {
     const float difficulties[] = { 0.0f, 0.5f, 1.0f };
@@ -993,6 +1014,7 @@ void test_levelgen(void)
     test_a_simple_bot_finishes_every_level();
     test_a_simple_bot_finishes_every_cave_level();
     test_a_simple_bot_finishes_every_workshop_level();
+    test_a_simple_bot_finishes_every_pass_level();
     test_a_simple_bot_finishes_every_lake_level();
     test_a_simple_bot_reaches_the_arena_of_every_village_level();
     test_a_terrace_cannot_be_forced_where_there_is_no_ground_to_build_on();

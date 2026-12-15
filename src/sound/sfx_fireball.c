@@ -23,7 +23,7 @@ void sfx_observe_fireball(Sfx *sfx, const Game *game)
         sfx_emit(sfx, game, k_hit[fireball->kind], box.x + box.w / 2.0f, SFX_FIREBALL_PITCH_SPREAD);
     }
     /* The cannon's charge: one 'ting' as it comes full. */
-    const bool full = game->player.cannon_charging && game->player.cannon_charge >= CANNON_CHARGE_TIME;
+    const bool full = game->player.lantern_is_cannon && game->player.cannon_charging && game->player.cannon_charge >= CANNON_CHARGE_TIME;
     if (full && !sfx->cannon_charged) {
         sfx_emit(sfx, game, SOUND_CANNON_CHARGED, sfx_player_x(game), 0.0f);
     }

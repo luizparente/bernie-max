@@ -27,7 +27,7 @@
 
 enum {
     FX_MAX_CALM_FLAKES = 192,
-    FX_MAX_FLAKES = FX_MAX_CALM_FLAKES * 6, /* (a storm is FLAKE_STORM_GAIN times the calm snow) */
+    FX_MAX_FLAKES = FX_MAX_CALM_FLAKES * 15, /* (a storm is FLAKE_STORM_GAIN times the calm snow, Blizzard Pass's blizzard FLAKE_STORM_GAIN + FLAKE_BLIZZARD_EXTRA) */
     FX_MAX_PARTICLES = 256,        /* (the witch's trail and the plane's smoke need more than the snow ever did) */
     FX_MAX_DIPS = 12,       /* floating presents bearing a weight at once */
     FX_FLAKE_LAYERS = 3,    /* far, middle, near: slower and fainter when far */
@@ -144,6 +144,8 @@ typedef struct Fx {
     int flake_count;
     int calm_flake_count;   /* how many in calm weather: the storm adds to it */
     float storm;            /* 0 calm .. 1 a snowstorm: Glimmer Lake (fx_flakes.h) */
+    float headwind;         /* 0 .. 1: the snow blows to the left, into his face (Blizzard Pass; fx_set_headwind) */
+    float gust;             /* 0 .. 1: how hard it blows now: the flakes streak faster */
     Particle particles[FX_MAX_PARTICLES];
     int next_particle;                  /* ring cursor: oldest is replaced */
     ShootingStar shooting_star;

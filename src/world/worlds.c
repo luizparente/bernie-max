@@ -59,10 +59,17 @@ static const MapPath k_paths_north_pole[] = {
     { 20, 21 }, { 21, 22 }, { 22, 23 },
 };
 
+/* 7 Blizzard Pass lies on two roads, the village's and the workshop's, and opens only when BOTH stages are cleared (the user, 2026-12-14). */
+static const MapGate k_gates_north_pole[] = {
+    { 8, 4 },           /* the pass needs 5 Gingerbread Village... */
+    { 8, 5 },           /* ...and 6 Elf Workshop */
+};
+
 static const WorldDef k_worlds[] = {
     { "north-pole", "NORTH POLE",
       k_nodes_north_pole, (int)(sizeof k_nodes_north_pole / sizeof k_nodes_north_pole[0]),
-      k_paths_north_pole, (int)(sizeof k_paths_north_pole / sizeof k_paths_north_pole[0]), 0 },
+      k_paths_north_pole, (int)(sizeof k_paths_north_pole / sizeof k_paths_north_pole[0]), 0,
+      k_gates_north_pole, (int)(sizeof k_gates_north_pole / sizeof k_gates_north_pole[0]) },
 };
 
 int worlds_count(void)
@@ -143,6 +150,12 @@ bool world_valid(const WorldDef *world, const StageList *stages)
             }
         }
     }
+    for (int i = 0; i < world->gate_count; i++) {
+        const MapGate *gate = &world->gates[i];
+        if (gate->node < 0 || gate->node >= world->node_count || gate->stage < 0 || (stages != NULL && gate->stage >= stages->count)) {
+            return false;
+        }
+    }
     for (int i = 0; i < world->path_count; i++) {
         const MapPath *path = &world->paths[i];
         if (path->a < 0 || path->a >= world->node_count ||
@@ -177,6 +190,17 @@ bool world_node_done(const WorldDef *world, const Progress *progress, int node)
     return stage == MAP_NO_STAGE || progress_cleared(progress, stage);
 }
 
+/* Are all the gates on `node` met? */
+static bool gates_met(const WorldDef *world, const Progress *progress, int node)
+{
+    for (int i = 0; i < world->gate_count; i++) {
+        if (world->gates[i].node == node && !progress_cleared(progress, world->gates[i].stage)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 int world_open_nodes(const WorldDef *world, const Progress *progress,
                      bool open[MAP_MAX_NODES])
 {
@@ -200,7 +224,7 @@ int world_open_nodes(const WorldDef *world, const Progress *progress,
         }
         for (int dir = 0; dir < MAP_DIR_COUNT; dir++) {
             const int next = world_neighbour(world, node, (MapDir)dir);
-            if (next != MAP_NO_NODE && !open[next]) {
+            if (next != MAP_NO_NODE && !open[next] && gates_met(world, progress, next)) {
                 open[next] = true;
                 count++;
                 queue[tail++] = next;

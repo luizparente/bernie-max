@@ -118,7 +118,7 @@ int dialog_letters_in(const Dialog *dialog, int line)
 static int newest_line(const Dialog *dialog)
 {
     int before = 0;
-    for (int i = 0; i < dialog->line_count; i++) {
+    for (int i = 0; i < dialog->line_count - 1; i++) {                  /* (what is shown never passes the last line's end, so that one needs no test) */
         before += (int)strlen(dialog->lines[i]);
         if ((int)dialog->shown <= before) {
             return i;

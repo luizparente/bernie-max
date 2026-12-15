@@ -15,7 +15,7 @@ static const MapNode k_nodes[] = {
     { 2, 160, 110 }, { 3, 36, 110 }, { 4, 96, 60 },
 };
 static const MapPath k_paths[] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 2, 4 }, { 2, 5 } };
-static const WorldDef k_world = { "test", "TEST", k_nodes, 6, k_paths, 5, 0 };
+static const WorldDef k_world = { "test", "TEST", k_nodes, 6, k_paths, 5, 0, NULL, 0 };
 static const Stage k_stages[5] = {
     { "a", "ONE", 0.0f, false, LEVEL_THEME_FOREST }, { "b", "TWO", 0.5f, false, LEVEL_THEME_FOREST }, { "c", "THREE", 1.0f, false, LEVEL_THEME_FOREST },
     { "d", "FOUR", 0.5f, false, LEVEL_THEME_FOREST }, { "e", "FIVE", 0.5f, false, LEVEL_THEME_FOREST },
@@ -630,7 +630,7 @@ static const MapNode k_bend_nodes[] = {
     { 2, 190, 100 },
 };
 static const MapPath k_bend_paths[] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 } };
-static const WorldDef k_bend_world = { "bends", "BENDS", k_bend_nodes, 5, k_bend_paths, 4, 0 };
+static const WorldDef k_bend_world = { "bends", "BENDS", k_bend_nodes, 5, k_bend_paths, 4, 0, NULL, 0 };
 
 static void test_a_bend_is_walked_through_without_stopping(void)
 {
@@ -745,7 +745,7 @@ static void test_a_stage_that_is_not_built_yet_can_be_walked_to_but_not_entered(
     };
     static const MapNode nodes[] = { { 0, 40, 100 }, { 1, 100, 100 } };
     static const MapPath paths[] = { { 0, 1 } };
-    static const WorldDef world = { "soon", "SOON", nodes, 2, paths, 1, 0 };
+    static const WorldDef world = { "soon", "SOON", nodes, 2, paths, 1, 0, NULL, 0 };
     const StageList list = { soon, 2 };
     Progress progress = cleared(0, -1);
     WorldMap map;

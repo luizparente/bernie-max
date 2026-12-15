@@ -42,6 +42,7 @@
 #include "world/lava_spit.h"
 #include "world/thin_ice.h"
 #include "items/fireball.h"
+#include "items/bell_staff.h"
 #include "items/yoyo.h"
 #include "world/debris.h"
 #include "npc/penguin.h"
@@ -126,6 +127,8 @@ typedef struct Game {
     int syrup_falls;            /* ...and into the village's syrup (game_syrup.h) */
     float syrup_x;
     VillageLayout village;      /* Gingerbread Village: where its tunnel, gate and arena stand (levelgen.h) */
+    Pass pass;                  /* Blizzard Pass: its layout, wind, snowballs, creatures and scenery (pass.h) */
+    BellRing bell_ring;         /* the Winter Staff's ring while it spreads (bell_staff.h, game_bell.h) */
     Workshop workshop;          /* the Elf Workshop's layout, belts, machines and creatures (workshop.h) */
     bool warp_requested;        /* he has dropped into a toy-chute pipe (game_warps.h): the fade takes him to its exit... */
     int warp_index;             /* ...of this pair... */

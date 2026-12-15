@@ -107,6 +107,10 @@ typedef struct Player {
     bool lantern_released;         /* ...and the fireball has already left his fist */
     bool lantern_is_cannon;        /* the thing in his hand (has_lantern) is the Peppermint Pop Cannon: a tap fires a disc, a held and released fire a swirl */
     bool lantern_is_yoyo;          /* ...or it is the Clockwork Yo-Yo (the Elf Workshop's): a cast throws it (yoyo.h) instead of a fireball */
+    bool lantern_is_bell;          /* ...or it is the Winter Staff (Blizzard Pass's): a tap rings it, a hold of BELL_CHARGE_TIME and a release is the charged ring (bell_staff.h) */
+    bool bell_ring;                /* the arm has come forward on a bell cast: the game rings it (game_bell.h) and clears this */
+    float wind_push;               /* px/s the wind pushes him now, signed (negative leftward): set by the game each tick (game_wind.h), 0 outside the pass */
+    bool in_drift;                 /* he stands in a deep snow drift: he wades at DRIFT_SPEED_PERCENT of his pace (drift.h) */
     bool yoyo_throw;               /* the arm has come forward on a yo-yo cast: the game throws it (game_yoyo.h) and clears this */
     bool cannon_charging;          /* the cannon: fire is held and charging... */
     float cannon_charge;           /* ...seconds so far (CANNON_CHARGE_TIME is a full charge) */
