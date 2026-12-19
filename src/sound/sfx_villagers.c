@@ -7,15 +7,15 @@
 
 #define SFX_VILLAGER_PITCH_SPREAD 0.1f
 
-/* The village's folk, the workshop's elves, the pass's travelers and the wreck's deckhands have their own sounds. */
-static const SoundId k_crack[4] = { SOUND_VILLAGER_CRACK, SOUND_CAGE_CRACK, SOUND_TRAVELER_CRACK, SOUND_DECKHAND_CRACK };
-static const SoundId k_freed[4] = { SOUND_VILLAGER_FREED, SOUND_ELF_FREED, SOUND_TRAVELER_FREED, SOUND_DECKHAND_FREED };
-static const SoundId k_cheer[4] = { SOUND_VILLAGER_CHEER, SOUND_ELF_CHEER, SOUND_TRAVELER_CHEER, SOUND_DECKHAND_CHEER };
-static const SoundId k_all[4] = { SOUND_VILLAGERS_FREED, SOUND_ELVES_FREED, SOUND_TRAVELERS_FREED, SOUND_DECKHANDS_FREED };
+/* The village's folk, the workshop's elves, the pass's travelers, the wreck's deckhands and the mine's miners have their own sounds. */
+static const SoundId k_crack[5] = { SOUND_VILLAGER_CRACK, SOUND_CAGE_CRACK, SOUND_TRAVELER_CRACK, SOUND_DECKHAND_CRACK, SOUND_ROCK_LAND };
+static const SoundId k_freed[5] = { SOUND_VILLAGER_FREED, SOUND_ELF_FREED, SOUND_TRAVELER_FREED, SOUND_DECKHAND_FREED, SOUND_MINER_CHEER };
+static const SoundId k_cheer[5] = { SOUND_VILLAGER_CHEER, SOUND_ELF_CHEER, SOUND_TRAVELER_CHEER, SOUND_DECKHAND_CHEER, SOUND_MINER_HOORAY };
+static const SoundId k_all[5] = { SOUND_VILLAGERS_FREED, SOUND_ELVES_FREED, SOUND_TRAVELERS_FREED, SOUND_DECKHANDS_FREED, SOUND_MINERS_FREED };
 
 void sfx_observe_villagers(Sfx *sfx, const Game *game)
 {
-    const int set = game->wreck.present ? 3 : (game->pass.present ? 2 : (game->params.theme == LEVEL_THEME_WORKSHOP ? 1 : 0));
+    const int set = game->mine.present ? 4 : (game->wreck.present ? 3 : (game->pass.present ? 2 : (game->params.theme == LEVEL_THEME_WORKSHOP ? 1 : 0)));
     for (int i = 0; i < MAX_VILLAGERS; i++) {
         const Villager *villager = &game->villagers.items[i];
         if (!villager->active) {

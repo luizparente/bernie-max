@@ -17,7 +17,7 @@ static const Stage k_stages[] = {
     { "gingerbread-village", "GINGERBREAD VILLAGE", 0.50f, false, LEVEL_THEME_VILLAGE },
     { "elf-workshop",        "ELF WORKSHOP",        0.50f, false, LEVEL_THEME_WORKSHOP },
     { "blizzard-pass",       "BLIZZARD PASS",       0.50f, false, LEVEL_THEME_PASS },
-    { "abandoned-mine",      "ABANDONED MINE",      0.50f, true, LEVEL_THEME_FOREST },
+    { "abandoned-mine",      "ABANDONED MINE",      0.50f, false, LEVEL_THEME_MINE },     /* the user, 2026-12-18: the next stage after Blizzard Pass, so it takes the eighth place */
     { "icebound-wreck",      "ICEBOUND WRECK",      0.50f, false, LEVEL_THEME_WRECK },
     { "glacier-slide",       "GLACIER SLIDE",       0.50f, true, LEVEL_THEME_FOREST },
     { "reindeer-stables",    "REINDEER STABLES",    0.50f, true, LEVEL_THEME_FOREST },

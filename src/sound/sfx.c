@@ -50,6 +50,8 @@
 #include "sound/sfx_chuggers.h"
 #include "sound/sfx_yoyo.h"
 #include "sound/sfx_workshop.h"
+#include "sound/sfx_mine.h"
+#include "sound/sfx_quake.h"
 #include "sound/sfx_pass.h"
 #include "sound/sfx_icicles.h"
 #include "sound/sfx_listing.h"
@@ -171,5 +173,7 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_cannoneers(sfx, game);
     sfx_observe_ship_bells(sfx, game);
     sfx_observe_icicles(sfx, game);
+    sfx_observe_mine(sfx, game);
+    sfx_observe_quake(sfx, game);
     sfx_observe_pass(sfx, game);                /* last: it takes the Sfx.wind loop from the plane while the pass is played */
 }

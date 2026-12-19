@@ -7,6 +7,7 @@
 
 #include "core/config.h"
 #include "core/mathutil.h"
+#include "world/level_mine.h"
 #include "world/level_pass.h"
 #include "world/level_village.h"
 #include "world/level_workshop.h"
@@ -93,7 +94,8 @@ static int hazard_weight(const Builder *b, HazardKind kind)
         ? (p->theme == LEVEL_THEME_VILLAGE ? village_scale_weight(b, kind, weights[kind])
             : (p->theme == LEVEL_THEME_WORKSHOP ? workshop_scale_weight(b, kind, weights[kind])
             : (p->theme == LEVEL_THEME_PASS ? pass_scale_weight(b, kind, weights[kind])
-            : (p->theme == LEVEL_THEME_WRECK ? wreck_scale_weight(b, kind, weights[kind]) : weights[kind])))) : 0;
+            : (p->theme == LEVEL_THEME_WRECK ? wreck_scale_weight(b, kind, weights[kind])
+            : (p->theme == LEVEL_THEME_MINE ? mine_scale_weight(b, kind, weights[kind]) : weights[kind]))))) : 0;
 }
 
 static HazardKind pick_hazard_kind(Builder *b)

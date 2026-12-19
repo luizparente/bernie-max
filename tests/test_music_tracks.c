@@ -17,6 +17,7 @@
 #include "sound/music_village.h"
 #include "sound/music_boiler.h"
 #include "sound/music_foundry.h"
+#include "sound/music_mine_score.h"
 #include "sound/music_pass_score.h"
 #include "sound/music_workshop.h"
 #include "sound/music_wreck.h"
@@ -61,6 +62,9 @@ static const int k_frames[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_PASS_ROLL] = MUSIC_PASS_FRAMES,
     [MUSIC_TRACK_WRECK] = MUSIC_WRECK_FRAMES,
     [MUSIC_TRACK_WRECK_GUNS] = MUSIC_WRECK_FRAMES,
+    [MUSIC_TRACK_MINE] = MUSIC_MINE_FRAMES,
+    [MUSIC_TRACK_MINE_RAIL] = MUSIC_MINE_FRAMES,
+    [MUSIC_TRACK_MINE_WARM] = MUSIC_MINE_FRAMES,
 };
 
 static void test_every_loop_is_a_whole_number_of_bars(void)
@@ -408,6 +412,36 @@ static void test_the_pass_is_haunting_in_b_minor_and_the_beat_is_the_difference(
     CHECK(on[1] / off[1] > on[0] / off[0]);                                 /* ...and the beat stands out more from what is between */
 }
 
+/* Abandoned Mine: sparse and tense in E minor; the cart's rattle and the warm line are the only differences between its three tracks. */
+static void test_the_mine_is_tense_in_e_minor_and_each_track_adds_one_thing(void)
+{
+    const Music *deep = soundtrack(MUSIC_TRACK_MINE);
+    const Music *rail = soundtrack(MUSIC_TRACK_MINE_RAIL);
+    const Music *warm = soundtrack(MUSIC_TRACK_MINE_WARM);
+    CHECK(deep->frames == rail->frames && rail->frames == warm->frames && deep->frames == MUSIC_MINE_FRAMES);   /* one can follow the other while the loop goes on */
+    CHECK(MUSIC_MINE_FRAMES == 32 * MUSIC_RATE);                            /* 8 bars at 60 BPM */
+    CHECK(pitch_share(deep, E) > 0.1);                                      /* the drone: E... */
+    CHECK(pitch_share(deep, B) > 0.05);                                     /* ...and its fifth */
+    CHECK(pitch_share(deep, G) > 0.02);                                     /* the minor third */
+    CHECK(pitch_share(deep, FS) < 0.03);                                    /* never the major third nor the leading note: nothing bright */
+    CHECK(pitch_share(deep, EB) < 0.03);
+    /* The rattle: the cart's track has more high-band energy (the rattle sits above 2 kHz) than the quiet one. */
+    double high[2] = { 0.0, 0.0 };
+    const Music *both[2] = { deep, rail };
+    for (int m = 0; m < 2; m++) {
+        for (int i = 1; i < both[m]->frames; i++) {
+            const float d = sample_at(both[m], i, 0) - sample_at(both[m], i - 1, 0);
+            high[m] += (double)(d * d);
+        }
+    }
+    CHECK(high[1] > high[0] * 1.15);
+    /* The warm line: more energy at the melody's notes (E4, G4, B4) than the quiet track has. */
+    CHECK(pitch_share(warm, G) > pitch_share(deep, G) * 1.1);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_MINE), "Deep Quiet") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_MINE_RAIL), "Runaway") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_MINE_WARM), "Lamplight") == 0);
+}
+
 static void test_the_music_follows_the_place(void)
 {
     StageList list = stage_list();
@@ -418,6 +452,7 @@ static void test_the_music_follows_the_place(void)
     const Stage *village = stage_at(&list, stage_find(&list, "gingerbread-village"));
     const Stage *workshop = stage_at(&list, stage_find(&list, "elf-workshop"));
     const Stage *pass = stage_at(&list, stage_find(&list, "blizzard-pass"));
+    const Stage *mine = stage_at(&list, stage_find(&list, "abandoned-mine"));
     Game game;
     CHECK(game_init_room(&game, 480, HOUSE_PLAYROOM));
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_HOUSE);
@@ -468,6 +503,13 @@ static void test_the_music_follows_the_place(void)
     game.wreck.barrels.items[0].state = BARREL_POPPING;
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_WRECK);
     game_free(&game);
+    CHECK(game_init_stage(&game, 480, mine, 7u));
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_MINE);                     /* the mine: sparse and tense... */
+    game.player.body.pos.x = (float)((game.mine.layout.rail_first + MINE_RAIL_BOARD_COLS + 2) * TILE_SIZE);
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_MINE_RAIL);                /* ...the cart rattles on the Rail Run... */
+    game.mine.torch_found = true;
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_MINE_WARM);                /* ...and a warmer line joins once the torch is his */
+    game_free(&game);
     CHECK(game_init_stage(&game, 480, forest, 7u));
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_WINTER);
     game_free(&game);
@@ -488,6 +530,7 @@ void test_music_tracks(void)
     test_the_village_is_jaunty_in_g_major_and_the_foundry_dark_in_f_sharp_minor();
     test_the_workshop_is_a_clockwork_carol_in_c_major_and_the_boiler_room_in_c_minor();
     test_the_pass_is_haunting_in_b_minor_and_the_beat_is_the_difference();
+    test_the_mine_is_tense_in_e_minor_and_each_track_adds_one_thing();
     test_the_sky_is_rock_in_e_minor();
     test_the_sky_hits_a_backbeat_on_every_beat();
     test_the_house_is_calmer_than_the_map();

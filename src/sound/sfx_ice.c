@@ -25,10 +25,10 @@ void sfx_observe_ice(Sfx *sfx, const Game *game)
         const ThinPatch *patch = &game->thin_ice.items[i];
         const float x = (float)(patch->col * TILE_SIZE + patch->cols * TILE_SIZE / 2);
         if (patch->events & THIN_ICE_EVENT_CRACK) {
-            sfx_emit(sfx, game, SOUND_ICE_CRACK, x, SFX_ICE_PITCH_SPREAD);
+            sfx_emit(sfx, game, game->mine.present ? SOUND_TIMBER_CRACK : SOUND_ICE_CRACK, x, SFX_ICE_PITCH_SPREAD);
         }
         if ((patch->events & THIN_ICE_EVENT_BREAK) && !(patch->events & THIN_ICE_EVENT_SHATTER)) {
-            sfx_emit(sfx, game, SOUND_ICE_BREAK, x, SFX_ICE_PITCH_SPREAD);
+            sfx_emit(sfx, game, game->mine.present ? SOUND_TIMBER_CRACK : SOUND_ICE_BREAK, x, SFX_ICE_PITCH_SPREAD);
         }
     }
     if (game->water_falls > sfx->last_water_falls) {
@@ -91,5 +91,17 @@ void sfx_observe_ice(Sfx *sfx, const Game *game)
     for (int i = 0; i < MAX_CANNONEERS; i++) {
         const Cannoneer *c = &game->wreck.cannoneers.items[i];
         freeze_cue(sfx, game, c->body.pos.x, c->events & CANNONEER_EVENT_FROZEN, c->events & CANNONEER_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_GREMLINS; i++) {
+        const Gremlin *g = &game->mine.gremlins.items[i];
+        freeze_cue(sfx, game, g->body.pos.x, g->events & GREMLIN_EVENT_FROZEN, g->events & GREMLIN_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_SWOOPERS; i++) {
+        const Swooper *s = &game->mine.swoopers.items[i];
+        freeze_cue(sfx, game, s->body.pos.x, s->events & SWOOPER_EVENT_FROZEN, s->events & SWOOPER_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_GOLEMS; i++) {
+        const Golem *g = &game->mine.golems.items[i];
+        freeze_cue(sfx, game, g->body.pos.x, g->events & GOLEM_EVENT_FROZEN, g->events & GOLEM_EVENT_THAWED);
     }
 }

@@ -27,4 +27,7 @@ void game_update_icy_sword(Game *game)
     (void)scuttlers_freeze(&game->wreck.scuttlers, blade);
     (void)parrots_freeze(&game->wreck.parrots, blade);
     (void)cannoneers_freeze(&game->wreck.cannoneers, blade);
+    (void)gremlins_freeze(&game->mine.gremlins, blade);
+    (void)swoopers_freeze(&game->mine.swoopers, blade);
+    (void)golems_freeze(&game->mine.golems, blade);
 }

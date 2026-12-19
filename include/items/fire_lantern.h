@@ -22,6 +22,7 @@ typedef struct FireLanternPickup {
     bool yoyo;          /* it is the Clockwork Yo-Yo (a brass gift box), the Elf Workshop's: the same hand, the same rules (yoyo.h) */
     bool bell;          /* it is the Winter Staff (a silver staff planted in the snow), Blizzard Pass's: the same hand, the same rules (bell_staff.h) */
     bool bow;           /* it is the Ghost Bow (a bow and arrow glowing ghostly green, like the wreck's chests), the Icebound Wreck's: the same hand, the same rules (a FIREBALL_ARROW, fireball.h) */
+    bool torch;         /* it is the Miner's Torch (an iron-and-timber torch in a wall bracket), Abandoned Mine's: the same hand, the same rules (miners_torch.h) */
     bool cannon;        /* it is the Peppermint Pop Cannon (a gift box), the village's, not the cave's lantern: the same hand, the same rules (player_lantern.h) */
 } FireLanternPickup;
 

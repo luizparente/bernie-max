@@ -48,6 +48,11 @@ int main(void)
     RUN_SUITE(test_cannon);
     RUN_SUITE(test_pass_machines);
     RUN_SUITE(test_pass_creatures);
+    RUN_SUITE(test_mine_creatures);
+    RUN_SUITE(test_mine_level);
+    RUN_SUITE(test_rockfall);
+    RUN_SUITE(test_mine_game);
+    RUN_SUITE(test_quake);
     RUN_SUITE(test_pass_game);
     RUN_SUITE(test_pass_level);
     RUN_SUITE(test_tank);

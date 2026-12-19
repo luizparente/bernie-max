@@ -19,6 +19,7 @@
 #include "npc/sniper.h"
 #include "npc/trundler.h"
 #include "items/coins.h"
+#include "world/game_cart.h"
 #include "world/game_flight.h"
 #include "world/game_player.h"
 #include "world/roller.h"
@@ -62,7 +63,8 @@ bool game_claire_foe_in(const Game *game, Rect zone)
            chuggers_touching(&workshop->chuggers, zone) >= 0 || rollers_touching(&workshop->rollers, zone) >= 0 ||
            wanderers_touching(&game->pass.wanderers, zone) >= 0 || swordsmen_touching(&game->pass.swordsmen, zone) >= 0 ||
            archers_touching(&game->pass.archers, zone) >= 0 || scuttlers_touching(&game->wreck.scuttlers, zone) >= 0 ||
-           parrots_touching(&game->wreck.parrots, zone) >= 0 || cannoneers_touching(&game->wreck.cannoneers, zone) >= 0;
+           parrots_touching(&game->wreck.parrots, zone) >= 0 || cannoneers_touching(&game->wreck.cannoneers, zone) >= 0 ||
+           gremlins_touching(&game->mine.gremlins, zone) >= 0 || swoopers_touching(&game->mine.swoopers, zone) >= 0 || golems_touching(&game->mine.golems, zone) >= 0;
 }
 
 /* The creature within her reach, as the side it is on: the one she is facing first, else the other; 0 for none. */
@@ -119,9 +121,11 @@ void game_update_claire(Game *game, uint32_t her_pad)
     ClaireSenses senses = senses_of_him(game);
     senses.foe_dir = foe_side(game);
     senses.coin = coin_wanted(game, &senses.coin_at);
+    senses.cart = game_cart_claire_riding(game);
     if (claire->control == CLAIRE_CPU) {
         claire_think(claire, &game->map, &senses);
         claire_press(claire, claire->held);
+        claire->player.run_scale = senses.cart ? MINE_CART_SPEED_SCALE : (claire->dashing ? CLAIRE_DASH_SCALE : 0.0f);      /* (in her cart she goes at his pace) */
     } else {
         claire->events = 0;
         claire_press(claire, her_pad);

@@ -54,6 +54,44 @@
 #include "sound/voice_bell_charged.h"
 #include "sound/voice_bell_hit.h"
 #include "sound/voice_bell_deflect.h"
+#include "sound/voice_miner_hooray.h"
+#include "sound/voice_miners_freed.h"
+#include "sound/voice_quake_heave.h"
+#include "sound/voice_quake_rumble.h"
+#include "sound/voice_gremlin_skitter.h"
+#include "sound/voice_gremlin_hiss.h"
+#include "sound/voice_gremlin_hit.h"
+#include "sound/voice_swooper_squeak.h"
+#include "sound/voice_swooper_dive.h"
+#include "sound/voice_swooper_flap.h"
+#include "sound/voice_swooper_perch.h"
+#include "sound/voice_swooper_hit.h"
+#include "sound/voice_golem_step.h"
+#include "sound/voice_golem_pulse.h"
+#include "sound/voice_golem_slam.h"
+#include "sound/voice_golem_clink.h"
+#include "sound/voice_golem_hit.h"
+#include "sound/voice_golem_crumble.h"
+#include "sound/voice_torch_pickup.h"
+#include "sound/voice_torch_throw.h"
+#include "sound/voice_torch_land.h"
+#include "sound/voice_torch_stream.h"
+#include "sound/voice_torch_hit.h"
+#include "sound/voice_rock_creak.h"
+#include "sound/voice_rock_land.h"
+#include "sound/voice_rock_patter.h"
+#include "sound/voice_boulder_roll.h"
+#include "sound/voice_mine_drip.h"
+#include "sound/voice_timber_crack.h"
+#include "sound/voice_lever_clunk.h"
+#include "sound/voice_miner_cheer.h"
+#include "sound/voice_cart_clatter.h"
+#include "sound/voice_cage_haul.h"
+#include "sound/voice_spike_rust.h"
+#include "sound/voice_swing_creak.h"
+#include "sound/voice_drill_whine.h"
+#include "sound/voice_barrel_enter.h"
+#include "sound/voice_chest_open.h"
 #include "sound/voice_traveler_crack.h"
 #include "sound/voice_traveler_freed.h"
 #include "sound/voice_traveler_cheer.h"
@@ -432,7 +470,45 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_DECKHAND_CHEER] = { 0.4f, 0.45f, 327u, voice_deckhand_cheer, false },
     [SOUND_SCUTTLER_TREMBLE] = { 0.55f, 0.5f, 329u, voice_scuttler_tremble, false },
     [SOUND_SCUTTLER_BURST] = { 0.4f, 0.7f, 330u, voice_scuttler_burst, false },
-    [SOUND_DECKHANDS_FREED] = { 1.2f, 0.65f, 328u, voice_deckhands_freed, false }
+    [SOUND_DECKHANDS_FREED] = { 1.2f, 0.65f, 328u, voice_deckhands_freed, false },
+    [SOUND_GREMLIN_SKITTER] = { 0.09f, 0.3f, 236u, voice_gremlin_skitter, false },
+    [SOUND_GREMLIN_HISS] = { 0.3f, 0.4f, 237u, voice_gremlin_hiss, false },
+    [SOUND_GREMLIN_HIT] = { 0.28f, 0.5f, 238u, voice_gremlin_hit, false },
+    [SOUND_SWOOPER_SQUEAK] = { 0.22f, 0.5f, 239u, voice_swooper_squeak, false },
+    [SOUND_SWOOPER_DIVE] = { 0.5f, 0.5f, 240u, voice_swooper_dive, false },
+    [SOUND_SWOOPER_FLAP] = { 0.09f, 0.3f, 241u, voice_swooper_flap, false },
+    [SOUND_SWOOPER_PERCH] = { 0.12f, 0.35f, 242u, voice_swooper_perch, false },
+    [SOUND_SWOOPER_HIT] = { 0.3f, 0.5f, 243u, voice_swooper_hit, false },
+    [SOUND_GOLEM_STEP] = { 0.18f, 0.55f, 244u, voice_golem_step, false },
+    [SOUND_GOLEM_PULSE] = { 0.7f, 0.5f, 245u, voice_golem_pulse, false },
+    [SOUND_GOLEM_SLAM] = { 0.55f, 0.7f, 246u, voice_golem_slam, false },
+    [SOUND_GOLEM_CLINK] = { 0.35f, 0.5f, 247u, voice_golem_clink, false },
+    [SOUND_GOLEM_HIT] = { 0.3f, 0.6f, 248u, voice_golem_hit, false },
+    [SOUND_GOLEM_CRUMBLE] = { 0.9f, 0.6f, 249u, voice_golem_crumble, false },
+    [SOUND_TORCH_PICKUP] = { 0.9f, 0.55f, 250u, voice_torch_pickup, false },
+    [SOUND_TORCH_THROW] = { 0.3f, 0.5f, 251u, voice_torch_throw, false },
+    [SOUND_TORCH_LAND] = { 0.5f, 0.55f, 252u, voice_torch_land, false },
+    [SOUND_TORCH_STREAM] = { 0.7f, 0.5f, 253u, voice_torch_stream, false },
+    [SOUND_TORCH_HIT] = { 0.3f, 0.5f, 254u, voice_torch_hit, false },
+    [SOUND_ROCK_CREAK] = { 0.6f, 0.45f, 255u, voice_rock_creak, false },
+    [SOUND_ROCK_LAND] = { 0.45f, 0.6f, 256u, voice_rock_land, false },
+    [SOUND_ROCK_PATTER] = { 0.06f, 0.3f, 257u, voice_rock_patter, false },
+    [SOUND_BOULDER_ROLL] = { 0.9f, 0.5f, 258u, voice_boulder_roll, false },
+    [SOUND_MINE_DRIP] = { 0.25f, 0.3f, 259u, voice_mine_drip, false },
+    [SOUND_TIMBER_CRACK] = { 0.5f, 0.5f, 260u, voice_timber_crack, false },
+    [SOUND_LEVER_CLUNK] = { 0.25f, 0.5f, 261u, voice_lever_clunk, false },
+    [SOUND_MINER_CHEER] = { 0.8f, 0.55f, 262u, voice_miner_cheer, false },
+    [SOUND_CART_CLATTER] = { 0.12f, 0.3f, 263u, voice_cart_clatter, false },
+    [SOUND_CAGE_HAUL] = { 1.0f, 0.5f, 264u, voice_cage_haul, false },
+    [SOUND_SPIKE_RUST] = { 0.3f, 0.5f, 265u, voice_spike_rust, false },
+    [SOUND_SWING_CREAK] = { 0.4f, 0.35f, 267u, voice_swing_creak, false },
+    [SOUND_DRILL_WHINE] = { 0.5f, 0.4f, 268u, voice_drill_whine, false },
+    [SOUND_BARREL_ENTER] = { 0.45f, 0.5f, 269u, voice_barrel_enter, false },
+    [SOUND_CHEST_OPEN] = { 0.5f, 0.5f, 270u, voice_chest_open, false },
+    [SOUND_MINER_HOORAY] = { 0.45f, 0.45f, 271u, voice_miner_hooray, false },
+    [SOUND_MINERS_FREED] = { 1.3f, 0.65f, 272u, voice_miners_freed, false },
+    [SOUND_QUAKE_RUMBLE] = { 3.0f, 0.7f, 273u, voice_quake_rumble, false },
+    [SOUND_QUAKE_HEAVE] = { 0.25f, 0.55f, 274u, voice_quake_heave, false }
 };
 
 static bool known(SoundId id)

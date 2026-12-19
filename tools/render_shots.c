@@ -16,6 +16,7 @@
 #include "player/player_body.h"
 #include "world/levels.h"
 #include "core/input.h"
+#include "render/draw_rock_shards.h"
 #include "render/draw_transition.h"
 #include "render/render.h"
 #include "render/render_menu.h"
@@ -2391,6 +2392,7 @@ static bool shoot_maps(const char *dir)
 #include "workshop_shots.h"
 #include "pass_shots.h"
 #include "wreck_shots.h"
+#include "mine_shots.h"
 #include "sky_shots.h"
 
 int main(int argc, char **argv)
@@ -2404,6 +2406,7 @@ int main(int argc, char **argv)
     const bool only_workshop = argc > 2 && strcmp(argv[2], "workshop") == 0; /* just the Elf Workshop: quick */
     const bool only_pass = argc > 2 && strcmp(argv[2], "pass") == 0;         /* just Blizzard Pass: quick */
     const bool only_wreck = argc > 2 && strcmp(argv[2], "wreck") == 0;       /* just the Icebound Wreck: quick */
+    const bool only_mine = argc > 2 && strcmp(argv[2], "mine") == 0;         /* just Abandoned Mine: quick */
     mkdir("build", 0777);
     mkdir(dir, 0777);
 
@@ -2429,6 +2432,11 @@ int main(int argc, char **argv)
     }
     if (only_wreck) {
         const bool done = shoot_wreck(dir);
+        SDL_Quit();
+        return done ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    if (only_mine) {
+        const bool done = shoot_mine(dir);
         SDL_Quit();
         return done ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -2478,6 +2486,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_workshop(dir);
     ok = ok && shoot_pass(dir);
     ok = ok && shoot_wreck(dir);
+    ok = ok && shoot_mine(dir);
     ok = ok && shoot_coins(dir);
     ok = ok && shoot_coin_sheet(dir);
     ok = ok && shoot_terrace_levels(dir);

@@ -28,7 +28,10 @@
 #include "render/draw_bats.h"
 #include "render/draw_cave_exit.h"
 #include "render/draw_cave_mouth.h"
+#include "render/draw_golems.h"
+#include "render/draw_gremlins.h"
 #include "render/draw_grunts.h"
+#include "render/draw_swoopers.h"
 #include "render/draw_crushers.h"
 #include "render/draw_claire.h"
 #include "render/draw_tank.h"
@@ -51,6 +54,18 @@
 #include "render/draw_drifts.h"
 #include "render/draw_icicles.h"
 #include "render/draw_ledge_cracks.h"
+#include "render/draw_mine_darkness.h"
+#include "render/draw_mine_exit.h"
+#include "render/draw_mine_glints.h"
+#include "render/draw_mine_cart.h"
+#include "render/draw_miners.h"
+#include "render/draw_mine_lamps.h"
+#include "render/draw_mine_mouth.h"
+#include "render/draw_mine_opening.h"
+#include "render/draw_quake.h"
+#include "render/draw_miner_torch.h"
+#include "render/draw_rockfall.h"
+#include "render/backdrop_mine.h"
 #include "render/draw_pass_fog.h"
 #include "render/draw_pass_front.h"
 #include "render/draw_pass_props.h"
@@ -186,6 +201,14 @@ static void render_pass_night(SDL_Renderer *renderer, const SpriteSheet *sheet, 
     draw_snowfall(renderer, fx, camera_px, SNOW_BEHIND);
 }
 
+/* The mine: the black of a cavern with the dim shapes of timber, rails and rock in it; the darkness over it all is drawn last. */
+static void render_mine_cavern(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx, int camera_px)
+{
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+    backdrop_mine_draw(renderer, &sheet->mine_backdrop, camera_px, fx->time);
+}
+
 static void render_workshop_hall(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx, const Game *game, int camera_px)
 {
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -232,6 +255,9 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_pass_fog(renderer, game, camera_px, sheet->view_w, fx->time);       /* the banks of mist, under the tiles and everything that matters */
     } else if (game->wreck.present) {
         render_wreck_dawn(renderer, sheet, fx, camera_px);
+    } else if (game->params.theme == LEVEL_THEME_MINE) {
+        render_mine_cavern(renderer, sheet, fx, camera_px);
+        draw_mine_opening(renderer, sheet, game, origin_x, camera_px, time);      /* the way out at the end: the day outside, a peek at the stage to come */
     } else if (game->params.theme == LEVEL_THEME_WORKSHOP) {
         render_workshop_hall(renderer, sheet, fx, game, camera_px);
     } else {
@@ -242,10 +268,15 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_side_walls(renderer, sheet, &game->map, origin_x);
     }
     if (game->has_goal) {
+        draw_mine_cage(renderer, game, origin_x, time);                          /* (Abandoned Mine: the lift cage round the pole) */
         draw_goal(renderer, sheet, game, origin_x, time);
         if (game->params.theme == LEVEL_THEME_FOREST && !game->indoors) {
             /* The way on: the mouth of the Ember Caverns, past the pole (scenery only). */
             draw_cave_mouth(renderer, sheet, game, origin_x, view_w, time);
+        }
+        if (game->params.theme == LEVEL_THEME_PASS && !game->indoors) {
+            /* The way on: the mouth of the Abandoned Mine, past the pass's pole (scenery only; the user, 2026-12-18: "hook this stage to the end of Blizzard Pass"). */
+            draw_mine_mouth(renderer, sheet, game, origin_x, view_w, time);
         }
     }
     draw_present_glows(renderer, sheet, fx, &game->map, origin_x, view_w);
@@ -298,10 +329,20 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_worms(renderer, sheet, game, fx, origin_x, view_w);
     draw_burrowers(renderer, sheet, game, origin_x, view_w);
     draw_grunts(renderer, sheet, game, origin_x, view_w);
+    if (game->mine.present) {
+        draw_mine_rails(renderer, game, origin_x, view_w);
+        draw_mine_lamps(renderer, game, origin_x, view_w, time);                 /* the lamps on their chains, behind everything that moves */
+        draw_gremlins(renderer, sheet, game, origin_x, view_w);
+        draw_golems(renderer, sheet, game, origin_x, view_w, time);
+        draw_swoopers(renderer, sheet, game, origin_x, view_w);
+        draw_rockfall(renderer, game, origin_x, view_w, time);
+    }
     draw_snipers(renderer, sheet, game, origin_x, view_w);
     draw_constructs(renderer, sheet, game, origin_x, view_w);
     if (game->params.theme == LEVEL_THEME_WORKSHOP) {
         draw_elves(renderer, sheet, game, origin_x, view_w, time);
+    } else if (game->mine.present) {
+        draw_miners(renderer, sheet, game, origin_x, view_w, time);
     } else if (game->pass.present) {
         draw_travelers(renderer, sheet, game, origin_x, view_w, time);
     } else if (game->wreck.present) {
@@ -336,7 +377,14 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     const int ride = game->player.on_ground
         ? to_pixel(fx_support_lift(fx, &game->map,
                                    body_rect(&game->player.body))) : 0;
+    if (game->mine.present) {
+        draw_mine_cart_back(renderer, game, MINE_RIDER_CLAIRE, origin_x, time);       /* the cart his sister rides, behind her... */
+    }
     draw_claire(renderer, sheet, game, &fx->claire, origin_x);          /* his sister, behind him */
+    if (game->mine.present) {
+        draw_mine_cart_front(renderer, sheet, game, MINE_RIDER_CLAIRE, origin_x, time);       /* ...and in front of her */
+        draw_mine_cart_back(renderer, game, MINE_RIDER_BERNIE, origin_x, time);       /* the cart he rides: its inside behind him... */
+    }
     if (aboard) {
         draw_flight(renderer, sheet, game, fx, origin_x, time);
     } else if (!blink) {
@@ -344,6 +392,9 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, true);
         draw_player(renderer, sheet, &game->player, &fx->bernie, origin_x);
         lift_end(renderer, ride);
+    }
+    if (game->mine.present) {
+        draw_mine_cart_front(renderer, sheet, game, MINE_RIDER_BERNIE, origin_x, time);    /* ...and its front plate and headlamp in front of him */
     }
     draw_gulls(renderer, sheet, game, origin_x, view_w);        /* in front of him: they come down on his head */
     if (game->params.theme == LEVEL_THEME_CAVE && !game->indoors) {
@@ -385,6 +436,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_yoyo(renderer, sheet, game, origin_x, time);
         draw_held_bell(renderer, sheet, &game->player, origin_x, time);
         draw_held_bow(renderer, sheet, &game->player, origin_x, time);
+        draw_held_torch(renderer, sheet, &game->player, origin_x, time);
         lift_end(renderer, ride);
     }
     /* In the air it is in front of him, and of the pieces it has made. */
@@ -398,6 +450,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_yoyo_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     draw_bell_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     draw_bow_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
+    draw_torch_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     /*
      * Trees in front go over everything of his, the cane in his hand and the
      * pieces his blows make included: all of it is behind the tree with him.
@@ -411,7 +464,13 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_goal_glow(renderer, sheet, game, origin_x, time);
     }
 
-    if (!game->indoors && game->params.theme != LEVEL_THEME_CAVE && game->params.theme != LEVEL_THEME_WORKSHOP) {       /* no snow falls in a cave or in the toy factory */
+    if (game->mine.present && !game->indoors) {
+        draw_mine_darkness(renderer, game, camera_px, view_w, time);         /* over everything of the world... */
+        draw_mine_glints(renderer, game, origin_x, view_w, time);            /* ...but for the little that the dark does not hide */
+        draw_mine_lamp_bloom(renderer, sheet, game, origin_x, view_w, time); /* and the amber bloom of the flames over it */
+        draw_mine_daylight(renderer, game, origin_x, view_w, time);          /* and, at the end, the pale light of the surface */
+    }
+    if (!game->indoors && game->params.theme != LEVEL_THEME_CAVE && game->params.theme != LEVEL_THEME_WORKSHOP && game->params.theme != LEVEL_THEME_MINE) {       /* no snow falls in a cave, in the toy factory or in a mine */
         draw_snowfall(renderer, fx, camera_px, SNOW_IN_FRONT);
     }
     if (game->pass.present && !game->indoors) {
@@ -430,10 +489,12 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
     const int view_w = sheet->view_w;
     const int origin_x = -to_pixel(game->camera.x);
 
+    const bool thrown = draw_quake_begin(renderer, game, view_w);          /* (Abandoned Mine's earthquake throws the whole frame) */
     render_world(renderer, sheet, game, fx);
     draw_respawn_countdown(renderer, game, view_w);
     draw_money(renderer, sheet, fx, view_w);
     draw_dialog(renderer, &game->dialog, view_w, fx->time);
+    draw_quake_end(renderer, thrown);
 
     if (debug_overlay) {
         draw_debug(renderer, game, origin_x, view_w);

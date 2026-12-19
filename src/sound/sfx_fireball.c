@@ -10,11 +10,14 @@
 void sfx_observe_fireball(Sfx *sfx, const Game *game)
 {
     const Fireball *fireball = &game->fireball;
-    static const SoundId k_launch[] = { [FIREBALL_FLAME] = SOUND_FIREBALL_THROW, [FIREBALL_DISC] = SOUND_CANNON_DISC, [FIREBALL_SWIRL] = SOUND_CANNON_SWIRL, [FIREBALL_ARROW] = SOUND_BOW_LOOSE };
-    static const SoundId k_hit[] = { [FIREBALL_FLAME] = SOUND_FIREBALL_HIT, [FIREBALL_DISC] = SOUND_CANNON_POP, [FIREBALL_SWIRL] = SOUND_CANNON_POP, [FIREBALL_ARROW] = SOUND_BOW_HIT };
+    static const SoundId k_launch[] = { [FIREBALL_FLAME] = SOUND_FIREBALL_THROW, [FIREBALL_DISC] = SOUND_CANNON_DISC, [FIREBALL_SWIRL] = SOUND_CANNON_SWIRL, [FIREBALL_ARROW] = SOUND_BOW_LOOSE, [FIREBALL_TORCH] = SOUND_TORCH_THROW, [FIREBALL_STREAM] = SOUND_TORCH_STREAM };
+    static const SoundId k_hit[] = { [FIREBALL_FLAME] = SOUND_FIREBALL_HIT, [FIREBALL_DISC] = SOUND_CANNON_POP, [FIREBALL_SWIRL] = SOUND_CANNON_POP, [FIREBALL_ARROW] = SOUND_BOW_HIT, [FIREBALL_TORCH] = SOUND_TORCH_HIT, [FIREBALL_STREAM] = SOUND_TORCH_HIT };
     const Rect box = fireball_rect(fireball);
     if (fireball->events & FIREBALL_EVENT_LAUNCHED) {
         sfx_emit(sfx, game, k_launch[fireball->kind], sfx_player_x(game), SFX_FIREBALL_PITCH_SPREAD);
+    }
+    if (fireball->events & FIREBALL_EVENT_LANDED) {
+        sfx_emit(sfx, game, SOUND_TORCH_LAND, box.x + box.w / 2.0f, SFX_FIREBALL_PITCH_SPREAD);
     }
     if (fireball->events & FIREBALL_EVENT_BOUNCED) {
         sfx_emit(sfx, game, SOUND_CANNON_BOUNCE, box.x + box.w / 2.0f, SFX_FIREBALL_PITCH_SPREAD);
