@@ -46,6 +46,24 @@ bool fx_flyer_position(const Fx *fx, const MoneyFlyer *flyer, Vec2 *out)
     return true;
 }
 
+bool fx_launch_flyer(Fx *fx, Vec2 from, int stagger)
+{
+    for (int k = 0; k < FX_MAX_FLYERS; k++) {
+        if (!fx->flyers[k].active) {
+            fx->flyers[k] = (MoneyFlyer){
+                true,
+                from,
+                COIN_FLY_STAGGER * (float)stagger,
+                0.0f,
+                COIN_FLY_SECONDS * rng_float(&fx->rng, 0.9f, 1.1f),
+                rng_float(&fx->rng, 0.0f, 1.0f) < 0.5f ? -1.0f : 1.0f };
+            fx->flyers[k].age = -fx->flyers[k].delay;
+            return true;
+        }
+    }
+    return false;
+}
+
 void fx_observe_coins(Fx *fx, const Game *game)
 {
     static const Tint gold[3] = { TINT_GOLD, TINT_SNOW, TINT_GOLD };
@@ -76,19 +94,8 @@ void fx_observe_coins(Fx *fx, const Game *game)
         }
         if (coin->taken && !fx->coin_was_taken[i]) {
             fx_emit_burst(fx, PARTICLE_SPARKLE, gold, 3, mid, 8, 130.0f, 0.5f);
-            for (int k = 0; k < FX_MAX_FLYERS; k++) {
-                if (!fx->flyers[k].active) {
-                    fx->flyers[k] = (MoneyFlyer){
-                        true,
-                        fx_vec2(mid.x - game->camera.x, mid.y),
-                        COIN_FLY_STAGGER * (float)taken_now,
-                        0.0f,
-                        COIN_FLY_SECONDS * rng_float(&fx->rng, 0.9f, 1.1f),
-                        rng_float(&fx->rng, 0.0f, 1.0f) < 0.5f ? -1.0f : 1.0f };
-                    fx->flyers[k].age = -fx->flyers[k].delay;
-                    taken_now++;
-                    break;
-                }
+            if (fx_launch_flyer(fx, fx_vec2(mid.x - game->camera.x, mid.y), taken_now)) {
+                taken_now++;
             }
             /* (Every flyer busy: fx_update_money lets the counter catch up.) */
         }

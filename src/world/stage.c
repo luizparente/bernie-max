@@ -19,7 +19,7 @@ static const Stage k_stages[] = {
     { "blizzard-pass",       "BLIZZARD PASS",       0.50f, false, LEVEL_THEME_PASS },
     { "icebound-wreck",      "ICEBOUND WRECK",      0.50f, true, LEVEL_THEME_FOREST },
     { "abandoned-mine",      "ABANDONED MINE",      0.50f, true, LEVEL_THEME_FOREST },
-    { "glacier-slide",       "GLACIER SLIDE",       0.50f, true, LEVEL_THEME_FOREST },
+    { "glacier-slide",       "GLACIER SLIDE",       0.50f, false, LEVEL_THEME_SLIDE },
     { "reindeer-stables",    "REINDEER STABLES",    0.50f, true, LEVEL_THEME_FOREST },
     { "snow-fort",           "SNOW FORT",           0.50f, true, LEVEL_THEME_FOREST },
     { "frozen-falls",        "FROZEN FALLS",        0.50f, true, LEVEL_THEME_FOREST },

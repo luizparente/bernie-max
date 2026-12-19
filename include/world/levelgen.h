@@ -51,6 +51,7 @@
 #include "world/tilemap.h"
 #include "world/tree.h"
 #include "world/pass.h"
+#include "world/slide_course.h"
 #include "world/workshop.h"
 
 /* Height of the goal pole above the ground, in tiles. */
@@ -64,7 +65,8 @@ typedef enum LevelTheme {
     LEVEL_THEME_SKY,            /* Aurora Ridge: no ground at all, he flies the red biplane (level_sky.h, plane.h) */
     LEVEL_THEME_VILLAGE,        /* Gingerbread Village: a candy hamlet that darkens toward the Baron's foundry (level_village.h) */
     LEVEL_THEME_WORKSHOP,       /* the Elf Workshop: Santa's toy factory, taken over by the Baron's wind-up army (level_workshop.h) */
-    LEVEL_THEME_PASS            /* Blizzard Pass: a moonlit mountain pass, a headwind and a skeleton garrison (level_pass.h) */
+    LEVEL_THEME_PASS,           /* Blizzard Pass: a moonlit mountain pass, a headwind and a skeleton garrison (level_pass.h) */
+    LEVEL_THEME_SLIDE           /* Glacier Slide: no walking, a sledge down a snow mountain (level_slide.h, slide_course.h, game_slide.h) */
 } LevelTheme;
 
 /* Where the village's parts stand, in columns (all 0 outside a village): what the renderer, the enemies and the boss read. */
@@ -146,6 +148,9 @@ typedef struct LevelParams {
     int snowman_late_percent;       /* of the ones that sleep: they wake after Bernie passes */
     int snowman_contact_percent;    /* of those: they wake when he touches them, no timer */
     int snowman_mirrored_percent;
+
+    /* Glacier Slide (zero elsewhere): how thick its obstacles are, in percent of the base (the stage's difficulty sets it). */
+    int slide_density_percent;
 } LevelParams;
 
 /*
@@ -195,6 +200,7 @@ typedef struct Level {
     VillageLayout village;      /* Gingerbread Village: where its tunnel, gate and arena are */
     Workshop workshop;          /* the Elf Workshop: its layout, belts, machines and creatures (workshop.h) */
     Pass pass;                  /* Blizzard Pass: its layout, wind, snowballs, creatures and scenery (pass.h) */
+    SlideCourse *slide;         /* Glacier Slide: the mountain, a single allocation (NULL elsewhere; level_free releases it, a game takes it over) */
     Vec2 spawn;                 /* where Bernie's feet start (the sky: where the plane's middle starts) */
     int goal_col;               /* column of the goal pole (the sky: of the finish gate) */
     int goal_row;               /* first ground row under it (the sky: the row the gate is centred on) */

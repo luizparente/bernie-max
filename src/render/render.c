@@ -17,6 +17,7 @@
 #include "render/draw_witch.h"
 #include "render/draw_goal.h"
 #include "render/draw_sky_gate.h"
+#include "render/draw_slide.h"
 #include "render/draw_wind_streaks.h"
 #include "render/draw_held_cane.h"
 #include "render/draw_lava.h"
@@ -88,6 +89,7 @@
 #include "render/draw_trees.h"
 #include "render/draw_util.h"
 #include "world/game_flight.h"
+#include "world/game_slide.h"
 #include "world/game_takeoff.h"
 #include "world/plane.h"
 
@@ -191,6 +193,10 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
 
     if (game_flying(game)) {
         render_flight(renderer, sheet, game, fx);
+        return;
+    }
+    if (game_sliding(game)) {
+        draw_slide(renderer, sheet, game, fx);       /* Glacier Slide: the mountain, the sledge, no tiles */
         return;
     }
 

@@ -1,7 +1,7 @@
 /*
  * music_tracks.h - The game's soundtracks and which one plays where.
  *
- * Ten loops, each composed and mixed in code (nothing is a file) and each its own file:
+ * Thirteen loops, each composed and mixed in code (nothing is a file) and each its own file:
  *   WINTER  "Winter Magic" (music.h): the title, the menus, the frozen forest and the endless run;
  *   MAP     "Over the Snowfields" (music_map.h): the world map, a bright and bouncy overworld theme;
  *   HOUSE   "Sunday Morning" (music_house.h): the house, calm and warm, in a major key, never sad;
@@ -12,9 +12,10 @@
  *   FOUNDRY "Caramel Foundry" (music_foundry.h): the village's tune gone dark (F sharp minor, a heavy bass) from VILLAGE_FOUNDRY_MUSIC_LEAD_COLS before the foundry's gate to the boss.
  *   WORKSHOP "Clockwork Carol" (music_workshop.h): the Elf Workshop, a music-box tune over a ticking clockwork beat in C major;
  *   PASS "Moonlit Pass" (music_pass.h): Blizzard Pass, sparse and haunting (B minor); PASS_ROLL "Avalanche" (music_pass_roll.h): the same score with a beat, while a giant snowball is announced or rolling.
+ *   SLIDE "Downhill Rush" (music_slide.h): Glacier Slide, a fast chiptune with sleigh bells; SLIDE_STEEP and SLIDE_AVALANCHE are the same score at higher intensity (the Icefall on; the last run).
  *   BOILER  "Boiler Room" (music_boiler.h): the carol gone industrial (C minor, a driving riff) from WORKSHOP_BOILER_MUSIC_LEAD_COLS before the boiler hall to the end.
  * Every loop is a whole number of bars of a whole number of samples and seamless, as music.h explains. The mixer
- * (platform/audio.c) renders all ten away from the game (the one asked for first), plays the one asked for and moves over to another.
+ * (platform/audio.c) renders all thirteen away from the game (the one asked for first), plays the one asked for and moves over to another.
  * No SDL.
  */
 #ifndef BERNIE_MUSIC_TRACKS_H
@@ -38,6 +39,9 @@ typedef enum MusicTrack {
     MUSIC_TRACK_BOILER,
     MUSIC_TRACK_PASS,
     MUSIC_TRACK_PASS_ROLL,
+    MUSIC_TRACK_SLIDE,
+    MUSIC_TRACK_SLIDE_STEEP,
+    MUSIC_TRACK_SLIDE_AVALANCHE,
     MUSIC_TRACK_COUNT
 } MusicTrack;
 

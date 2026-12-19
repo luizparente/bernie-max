@@ -7,8 +7,12 @@
 #define BERNIE_SPRITE_BERNIE_H
 
 #include "render/sprite_art.h"
+#include "render/sprite_seated.h"
 
 /* Puts this thing's sprites into the table of definitions. */
 void bernie_sprites_define(SpriteDef *defs);
+
+/* Bernie sitting on the sledge, facing right, upright, as a grid of glyphs (sprite_seated.h): his own bitmaps in new places. */
+void bernie_seated_grid(SeatedGrid grid, SeatedLook look, SeatedPart part);
 
 #endif /* BERNIE_SPRITE_BERNIE_H */

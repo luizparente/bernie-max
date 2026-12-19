@@ -51,6 +51,7 @@
 #include "sound/sfx_yoyo.h"
 #include "sound/sfx_workshop.h"
 #include "sound/sfx_pass.h"
+#include "sound/sfx_slide.h"
 
 /* Sounds panned hard to a side still keep a little of the other speaker. */
 #define SFX_PAN_WIDTH 0.7f
@@ -158,4 +159,5 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_plane(sfx, game);
     sfx_observe_witch(sfx, game);
     sfx_observe_pass(sfx, game);                /* last: it takes the Sfx.wind loop from the plane while the pass is played */
+    sfx_observe_slide(sfx, game);               /* and the slide takes both of the plane's loops while it is played */
 }

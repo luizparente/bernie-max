@@ -144,6 +144,16 @@ LevelParams level_params_for_theme(LevelTheme theme, float difficulty)
         params.overhead_percent = lerp_int(40, 30, t);
         params.finish_cols = PASS_EXIT_COLS;            /* the generator stops here; the last run is laid in level_pass.c */
     }
+    if (theme == LEVEL_THEME_SLIDE) {
+        params.length_cols = SLIDE_MAP_COLS;            /* the run is not made of tiles: only how thick its obstacles are matters */
+        params.pit_weight = 0;
+        params.step_weight = 0;
+        params.block_weight = 0;
+        params.bar_weight = 0;
+        params.overhead_percent = 0;
+        params.terrace_percent = 0;
+        params.slide_density_percent = lerp_int(80, 120, clampf(difficulty, 0.0f, 1.0f));
+    }
     if (theme == LEVEL_THEME_SKY) {
         params.length_cols = SKY_LENGTH_COLS;       /* no ground, so none of the ground's numbers matter: only how long the sky is */
         params.pit_weight = 0;
@@ -189,6 +199,7 @@ void level_params_sanitize(LevelParams *p)
     p->lava_gap_min_cols = clampi(p->lava_gap_min_cols, LAVA_GAP_FLOOR_COLS, p->lava_gap_max_cols - 1);   /* a double at the least */
     p->thin_ice_weight = p->theme == LEVEL_THEME_LAKE ? clampi(p->thin_ice_weight, 0, MAX_WEIGHT) : 0;   /* a lake thing */
     p->crevasse_weight = p->theme == LEVEL_THEME_PASS ? clampi(p->crevasse_weight, 0, MAX_WEIGHT) : 0;   /* a pass thing */
+    p->slide_density_percent = p->theme == LEVEL_THEME_SLIDE ? clampi(p->slide_density_percent, 40, 220) : 0;   /* a slide thing */
     p->lava_field_min_cols = clampi(p->lava_field_min_cols, level_limit_pit_cols() + 2, MAX_LAVA_FIELD_COLS);
     p->lava_field_max_cols = clampi(p->lava_field_max_cols, p->lava_field_min_cols, MAX_LAVA_FIELD_COLS);
     p->bar_max_cols = clampi(p->bar_max_cols, 1, MAX_BAR_COLS);

@@ -8,6 +8,7 @@
 #include "core/config.h"
 #include "core/tuning.h"
 #include "world/game_flight.h"
+#include "world/game_slide.h"
 
 static const DialogLine k_script[] = {
     { DIALOG_BERNIE, "BERNIE", "Claire?! Is that really you?!" },
@@ -43,7 +44,7 @@ bool game_update_meeting(Game *game, const Input *input)
         return true;
     }
     game->dialog.events = 0u;
-    if (game->meeting == MEETING_PENDING && game->claire.present && !game_flying(game) &&
+    if (game->meeting == MEETING_PENDING && game->claire.present && !game_flying(game) && !game_sliding(game) &&
         game->level_ticks >= (int)(DIALOG_START_TIME * (float)TICKS_PER_SECOND) && game->player.on_ground) {
         int count = 0;
         const DialogLine *script = game_meeting_script(&count);

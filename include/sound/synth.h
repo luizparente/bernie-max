@@ -197,6 +197,28 @@ typedef enum SoundId {
     SOUND_SNOWBANK_ENTER,       /* he dives into a snowbank tunnel: a soft whump and a slide of snow */
     SOUND_SNOWBANK_EXIT,       /* he pops out of a snowbank in a spray of coins: a puff of snow and a bright pop */
     SOUND_BELL_DEFLECT,       /* the staff's bubble stops an arrow: a glassy 'tink' and a falling shimmer */
+    SOUND_SLIDE_RUNNER,       /* a LOOP: the runners hissing over the snow (Sfx.engine; louder and higher the faster he goes, a whisper in the air) */
+    SOUND_SLIDE_RUMBLE_LOOP,       /* a LOOP: the avalanche's roar, far behind and then close (Sfx.wind; grows as its haze fills the screen) */
+    SOUND_SLIDE_HOP,       /* he hops the sledge: a quick rising 'whup' and a puff of snow */
+    SOUND_SLIDE_LAUNCH,       /* the kicker throws the sledge into the air: a rising whoosh and a sparkle at the top */
+    SOUND_SLIDE_LAND_SOFT,       /* a soft landing in the powder: a hushed 'fff-thup' */
+    SOUND_SLIDE_LAND_CLEAN,       /* a clean landing, runners flat: a crisp crunch and a small bright ring */
+    SOUND_SLIDE_LAND_ROUGH,       /* a rough landing: a scrape of the runners and a thud */
+    SOUND_SLIDE_LAND_HARD,       /* a hard landing: a heavy crash, a boom and a spray of snow */
+    SOUND_SLIDE_HIT_STONE,       /* the sledge strikes a stone: a sharp wooden 'clack' */
+    SOUND_SLIDE_HIT_ROCK,       /* the sledge strikes a boulder: a deep thud with a crack in it */
+    SOUND_SLIDE_ICE_SHATTER,       /* a block of ice breaks: a bright glassy shatter of falling shards */
+    SOUND_SLIDE_SNOWMAN_BURST,       /* he bursts a snowman: a soft 'poof' of snow and a rattle of coal */
+    SOUND_SLIDE_SNOWMAN_POPPED,       /* a snowball sets a snowman off from afar: a comic rising 'bloop' and a pop */
+    SOUND_SLIDE_THROW,       /* he throws a snowball from the sledge: a crisp whish */
+    SOUND_SLIDE_SPLAT,       /* a snowball comes down on the slope: a wet little 'splat' */
+    SOUND_SLIDE_GIFT,       /* he catches a gift box: a warm rising chord of bells */
+    SOUND_SLIDE_SURFACE_ICE,       /* the runners meet an ice patch: a glassy swish that rises */
+    SOUND_SLIDE_SURFACE_POWDER,       /* the runners plough into powder: a low soft hush that drags */
+    SOUND_SLIDE_BANNER,       /* he passes a ramp's banner: three rising bells, a ding-ding-dong */
+    SOUND_SLIDE_RUMBLE,       /* the avalanche begins: a deep growl that swells from the far side of the mountain */
+    SOUND_SLIDE_CRASH,       /* the wall of snow crashes into the ramp: a colossal boom, a roar of snow and ice coming down */
+    SOUND_SLIDE_FINISH,       /* he flashes through the finish: a skidding whoosh and a two-note bell at the pole */
     SOUND_COUNT
 } SoundId;
 

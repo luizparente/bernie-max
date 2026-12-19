@@ -146,6 +146,15 @@ A stage is judged on whether it plays and looks like a different place.
 - **A stage following another is one `stage.c` row**: `stage_next` chains it; add a test in `test_worlds.c` (the previous stage's next is this one) and a `--stage` run in `tests/sdl/test_sdl.c`.
 - **Brief-vs-project conflicts** (the art pack's light from the upper left) are reported, the project rule wins.
 
+## 2e. What Glacier Slide (stage 10, 2026-12-19) added: a stage that is a course, not a map
+
+- **A vehicle stage can be pure data**: the mountain is a `SlideCourse` (height field every 2 px, real slope `theta` for the physics and a gentler drawn angle, obstacles/coins/props sorted by x, six authored ramp sites) built from `(seed, density)` with one RNG stream per part; the stub tile map only keeps the engine's invariants. Reuse the Aurora Ridge pattern (`game_sliding`, seat the body every tick, `has_goal` false, own `game_finish_stage`) and guard Claire and the meeting talk with it.
+- **Name types for the thing, not the word** (`SledgeLanding`, not `Landing`: a test file already had a `Landing`); and group placers must stop at what blocks them (a group of snowmen spilled into a half-pipe: the placer now cuts it where the zone begins; measured by a test over 40 seeds).
+- **A sprite cell is as wide as the widest pose + outline + 2 px**: the fused-lump rocks were cut off at the sides at the big sizes until `SLIDE_ROCK_W` became 56; the border test (`tests/sdl/test_slide_draw.c`) lets only the foot row touch the bottom.
+- **A rider is the character's own sprite, never new art** (2026-12-19, the user: "you created new sprites for bernie and claire... completely different... that really sucks"): a vehicle/mount stage builds the seated pose from the SAME bitmaps (`sprite_seated.c`: head, eyes, torso, arms, legs of `sprite_bernie.c`/`sprite_claire.c`, in new places, turned by sampling the grid), then looks at the standing sprite beside it. Never paint a character from shapes unless the user asks. Same day: **nothing in a scene hangs in the air** (posts, outcrops, boughs removed; props stand in the thing they stand on) and **every layer reaches the bottom of the screen**: assert it with a magenta-background test over the whole course.
+- **Several loops from one score**: one D-major track rendered at three intensities (`music_slide_render(out, level)`), picked per tick from where he is (`slide_music_level`); all three have the same length so they can follow each other.
+- **The vehicle's loops reuse the sky's `Sfx.engine`/`Sfx.wind` slots** (audio loops are keyed by sample) and hand them back when the stage is left.
+
 ## 3. Fairness and playability checks (do them, then report the numbers)
 
 - The bot finishes every generated level at difficulty 0, 0.5, 1 (`test_levelgen.c`), cave and forest.

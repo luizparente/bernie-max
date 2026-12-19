@@ -228,6 +228,19 @@ static void test_a_stage_is_played_alone_to_test_it(void)
     CHECK(play(pass_run, COUNT(pass_run), 1500, 2, pass) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
+    /* Glacier Slide: the sledge ride (hops, snowballs, the sledge, the avalanche's haze, the music), played for a while */
+    const char *const slide[] = { "--stage", "glacier-slide" };
+    const Step slide_run[] = {
+        { 60, STEP_TAP, SDL_SCANCODE_UP },
+        { 120, STEP_TAP, SDL_SCANCODE_Z },
+        { 200, STEP_KEY_DOWN, SDL_SCANCODE_X },
+        { 400, STEP_KEY_UP, SDL_SCANCODE_X },
+        { 500, STEP_TAP, SDL_SCANCODE_SPACE },
+        { 700, STEP_QUIT, 0 },
+    };
+    CHECK(play(slide_run, COUNT(slide_run), 1500, 2, slide) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
     /* The Elf Workshop: the toy factory, its belts, backdrop, tiles and music, played for a while */
     const char *const workshop[] = { "--stage", "elf-workshop" };
     const Step workshop_run[] = {
@@ -1175,6 +1188,7 @@ int main(void)
     RUN(test_the_village_drawn);
     RUN(test_the_workshop_drawn);
     RUN(test_the_pass_drawn);
+    RUN(test_the_slide_drawn);
     RUN(test_the_tumble_drawn);
     RUN(test_claire_drawn);
     RUN(test_bernie_as_the_icon);

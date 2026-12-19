@@ -14,10 +14,12 @@
 #include "sound/music_pass.h"
 #include "sound/music_pass_roll.h"
 #include "sound/music_sky.h"
+#include "sound/music_slide.h"
 #include "sound/music_village.h"
 #include "sound/music_workshop.h"
 #include "world/game_boiler.h"
 #include "world/game_foundry.h"
+#include "world/game_slide_music.h"
 
 typedef struct TrackRow {
     const char *name;
@@ -37,6 +39,9 @@ static const TrackRow k_tracks[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_BOILER] = { "Boiler Room", music_boiler_render },
     [MUSIC_TRACK_PASS] = { "Moonlit Pass", music_pass_render },
     [MUSIC_TRACK_PASS_ROLL] = { "Avalanche", music_pass_roll_render },
+    [MUSIC_TRACK_SLIDE] = { "Downhill Rush", music_slide_calm_render },
+    [MUSIC_TRACK_SLIDE_STEEP] = { "Downhill Rush (steep)", music_slide_steep_render },
+    [MUSIC_TRACK_SLIDE_AVALANCHE] = { "Downhill Rush (avalanche)", music_slide_avalanche_render },
 };
 
 bool music_track_render(MusicTrack track, Music *out)
@@ -70,6 +75,10 @@ MusicTrack music_track_for_game(const Game *game)
     }
     if (game->params.theme == LEVEL_THEME_SKY) {
         return MUSIC_TRACK_SKY;
+    }
+    if (game->params.theme == LEVEL_THEME_SLIDE) {                              /* the same score, louder the steeper the run: calm, steep, the avalanche's */
+        static const MusicTrack k_by_level[3] = { MUSIC_TRACK_SLIDE, MUSIC_TRACK_SLIDE_STEEP, MUSIC_TRACK_SLIDE_AVALANCHE };
+        return k_by_level[slide_music_level(game)];
     }
     if (game->params.theme == LEVEL_THEME_VILLAGE) {       /* the tune goes dark as he nears the foundry */
         return game_in_foundry(game) ? MUSIC_TRACK_FOUNDRY : MUSIC_TRACK_VILLAGE;

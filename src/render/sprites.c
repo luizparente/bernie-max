@@ -4,6 +4,7 @@
 #include "render/paint.h"
 #include "render/sprite_bernie.h"
 #include "render/sprite_claire.h"
+#include "render/sprite_seated.h"
 #include "render/sprite_boomerang.h"
 #include "render/sprite_cane.h"
 #include "render/sprite_icy_sword.h"
@@ -16,6 +17,7 @@
 #include "render/sprite_goal.h"
 #include "render/sprite_ladder.h"
 #include "render/sprite_biplane.h"
+#include "render/sprite_slide.h"
 #include "render/sprite_penguin.h"
 #include "render/sprite_present.h"
 #include "render/sprite_puff.h"
@@ -34,8 +36,10 @@ static void define_sprites(void)
     memset(g_defs, 0, sizeof g_defs);
     bernie_sprites_define(g_defs);
     claire_sprites_define(g_defs);
+    seated_sprites_define(g_defs);
     goal_sprites_define(g_defs);
     biplane_sprites_define(g_defs);
+    slide_sprites_define(g_defs);
     snowball_sprites_define(g_defs);
     shadow_sprites_define(g_defs);
     tiles_sprites_define(g_defs);
@@ -130,7 +134,7 @@ bool sprites_blit_bitmap(SDL_Surface *surface, const Bitmap *bitmap,
 
 #define SHADE_BOTTOM    0x2a2060
 
-#define POLISH_MAX      32
+#define POLISH_MAX      48
 
 typedef struct Texel {
     uint32_t rgb;
@@ -293,7 +297,8 @@ bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
         !backdrop_pass_create(&sheet->pass_backdrop, renderer, view_w) ||
         !backdrop_village_create(&sheet->village_backdrop, renderer, view_w) ||
         !backdrop_workshop_create(&sheet->workshop_backdrop, renderer, view_w) ||
-        !backdrop_sky_create(&sheet->sky_backdrop, renderer, view_w)) {
+        !backdrop_sky_create(&sheet->sky_backdrop, renderer, view_w) ||
+        !backdrop_slide_create(&sheet->slide_backdrop, renderer, view_w)) {
         sprites_destroy(sheet);
         return false;
     }
@@ -321,6 +326,7 @@ void sprites_destroy(SpriteSheet *sheet)
     backdrop_village_destroy(&sheet->village_backdrop);
     backdrop_workshop_destroy(&sheet->workshop_backdrop);
     backdrop_sky_destroy(&sheet->sky_backdrop);
+    backdrop_slide_destroy(&sheet->slide_backdrop);
     lighting_destroy(&sheet->lighting);
     memset(sheet, 0, sizeof *sheet);
 }

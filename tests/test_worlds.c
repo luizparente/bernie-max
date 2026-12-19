@@ -331,6 +331,8 @@ static void test_the_stage_after_a_cleared_one_is_the_next_built_stage(void)
     }
     CHECK(stage_next(&list, stage_at(&list, stage_find(&list, "blizzard-pass"))) == NULL);   /* the one after it is not built */
     CHECK(stage_next(&list, stage_at(&list, list.count - 1)) == NULL);                              /* the last row has no next */
+    const Stage *slide = stage_at(&list, stage_find(&list, "glacier-slide"));                       /* Glacier Slide: built, on its own theme */
+    CHECK(slide != NULL && !slide->coming_soon && slide->theme == LEVEL_THEME_SLIDE);
     CHECK(stage_next(&list, NULL) == NULL);
     const Stage stranger = { .key = "no-such-stage", .name = "X" };
     CHECK(stage_next(&list, &stranger) == NULL);

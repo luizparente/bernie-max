@@ -63,6 +63,9 @@ int main(void)
     RUN_SUITE(test_workshop_strikers);
     RUN_SUITE(test_claire);
     RUN_SUITE(test_dialog);
+    RUN_SUITE(test_slide_course);
+    RUN_SUITE(test_slide_game);
+    RUN_SUITE(test_slide_presentation);
     RUN_SUITE(test_workshop_new);
     RUN_SUITE(test_sealion);
     RUN_SUITE(test_icy_sword);
