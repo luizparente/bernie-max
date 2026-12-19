@@ -228,6 +228,18 @@ static void test_a_stage_is_played_alone_to_test_it(void)
     CHECK(play(pass_run, COUNT(pass_run), 1500, 2, pass) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
+    /* The Icebound Wreck: the frozen bay and the galleon, its list, backdrop, tiles and music, played for a while (runs, jumps, punches, looses the bow) */
+    const char *const wreck[] = { "--stage", "icebound-wreck" };
+    const Step wreck_run[] = {
+        { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 100, STEP_TAP, SDL_SCANCODE_Z },
+        { 200, STEP_TAP, SDL_SCANCODE_X },
+        { 400, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 600, STEP_QUIT, 0 },
+    };
+    CHECK(play(wreck_run, COUNT(wreck_run), 1500, 2, wreck) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
     /* The Elf Workshop: the toy factory, its belts, backdrop, tiles and music, played for a while */
     const char *const workshop[] = { "--stage", "elf-workshop" };
     const Step workshop_run[] = {
@@ -1175,6 +1187,8 @@ int main(void)
     RUN(test_the_village_drawn);
     RUN(test_the_workshop_drawn);
     RUN(test_the_pass_drawn);
+    RUN(test_the_wreck_drawn);
+    RUN(test_the_ice_shards_and_ground_tops_drawn);
     RUN(test_the_tumble_drawn);
     RUN(test_claire_drawn);
     RUN(test_bernie_as_the_icon);

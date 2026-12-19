@@ -24,4 +24,7 @@ void game_update_icy_sword(Game *game)
     (void)wanderers_freeze(&game->pass.wanderers, blade);
     (void)swordsmen_freeze(&game->pass.swordsmen, blade);
     (void)archers_freeze(&game->pass.archers, blade);
+    (void)scuttlers_freeze(&game->wreck.scuttlers, blade);
+    (void)parrots_freeze(&game->wreck.parrots, blade);
+    (void)cannoneers_freeze(&game->wreck.cannoneers, blade);
 }

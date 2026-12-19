@@ -197,6 +197,34 @@ typedef enum SoundId {
     SOUND_SNOWBANK_ENTER,       /* he dives into a snowbank tunnel: a soft whump and a slide of snow */
     SOUND_SNOWBANK_EXIT,       /* he pops out of a snowbank in a spray of coins: a puff of snow and a bright pop */
     SOUND_BELL_DEFLECT,       /* the staff's bubble stops an arrow: a glassy 'tink' and a falling shimmer */
+    SOUND_LIST_CREAK,       /* the ship groans as it settles on the ice: a long, low wooden creak with a slow wobble and a faint far crack */
+    SOUND_LIST_SHIFT,       /* the ice shifts under the hull and the deck lurches: a deep thud, a grinding slide and a sharp crack of ice */
+    SOUND_BARREL_RUMBLE,       /* cargo is coming loose up the deck: a low rolling rumble of hollow wood that swells, with the clack of staves */
+    SOUND_BARREL_BOUNCE,       /* a cask hops a step as it rolls: a hollow wooden knock */
+    SOUND_BARREL_BURST,       /* a cask, crate or cannonball bursts: a splintering crash of staves and a rattle of loose iron hoops */
+    SOUND_SCUTTLER_SKITTER,       /* a barnacle scuttler scuttles along the planks: a quick run of tiny hard clicks */
+    SOUND_SCUTTLER_TUCK,       /* the scuttler tucks its legs into its cannonball shell: a fast stuttering rattle of iron */
+    SOUND_SCUTTLER_HIT,       /* a scuttler is struck: a clank on its iron shell and the crunch of a crab flung away */
+    SOUND_PARROT_SQUAWK,       /* a ghost parrot squawks its warning: a hollow, wavering screech with an eerie echo behind it */
+    SOUND_PARROT_DIVE,       /* the ghost parrot swoops: a falling whoosh that rises again, with a thin keen riding it */
+    SOUND_PARROT_FLAP,       /* a ghost parrot beats its wings: a soft airy flutter */
+    SOUND_PARROT_HIT,       /* a ghost parrot is struck: a startled ghostly squeak and a puff of cold air */
+    SOUND_CANNONEER_FUSE,       /* the frozen gunner lights the fuse: a hissing, spitting sizzle that quickens */
+    SOUND_CANNONEER_FIRE,       /* the deck cannon fires: a huge low boom, a flash of noise and the iron ringing after it */
+    SOUND_CANNONEER_HURT,       /* a Frozen Cannoneer is hit once and reels: the ice on him cracks and a muffled grunt rings out of it */
+    SOUND_CANNONEER_HIT,       /* a Frozen Cannoneer is thrown by the last blow: ice shattering and the clang of his cannon */
+    SOUND_CANNONBALL_BURST,       /* a cannonball lands: a heavy thud, splintering planks and a spray of ice */
+    SOUND_BOW_PICKUP,           /* he takes the Ghost Bow: a breathy rising shimmer of three ghostly tones */
+    SOUND_BOW_LOOSE,            /* the arrow leaves the string: a low plucked twang and a thin whistle of air */
+    SOUND_BOW_HIT,              /* the arrow strikes a creature: a wooden thwack and a ghostly wail that falls away */
+    SOUND_BOW_THUNK,            /* the arrow sticks in a wall: a dull thud, the shaft humming */
+    SOUND_SHIP_BELL,       /* a ship's bell rings as he passes: a deep brass bong that rings on for a while */
+    SOUND_DECKHAND_CRACK,       /* the frozen net round a trapped deckhand cracks: a creaking of stiff rope and a sharp snap */
+    SOUND_DECKHAND_FREED,       /* a deckhand breaks out of the net: ice and rope bursting and a hearty low "hoy" horn */
+    SOUND_DECKHAND_CHEER,       /* a freed deckhand cheers: two warm rising brass notes */
+    SOUND_SCUTTLER_TREMBLE,     /* the snow over a buried crab heaves: a low grinding rumble with small ice crackles */
+    SOUND_SCUTTLER_BURST,       /* a buried crab bursts out of the floor: a crunching crack of ice and planks and an iron clack */
+    SOUND_DECKHANDS_FREED,       /* all five deckhands are free: a wide, warm rising shanty chord of brass and bells, as coins fall */
     SOUND_COUNT
 } SoundId;
 

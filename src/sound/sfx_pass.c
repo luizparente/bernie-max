@@ -56,22 +56,6 @@ static void snowballs(Sfx *sfx, const Game *game)
     }
 }
 
-static void icicles(Sfx *sfx, const Game *game)
-{
-    for (int i = 0; i < MAX_ICICLES; i++) {
-        const Icicle *icicle = &game->pass.icicles.items[i];
-        if (icicle->events & ICICLE_EVENT_SHAKE) {
-            sfx_emit(sfx, game, SOUND_ICICLE_SHAKE, icicle->x, SPREAD);
-        }
-        if (icicle->events & ICICLE_EVENT_FALL) {
-            sfx_emit(sfx, game, SOUND_ICICLE_DROP, icicle->x, SPREAD);
-        }
-        if (icicle->events & ICICLE_EVENT_SHATTER) {
-            sfx_emit(sfx, game, SOUND_ICICLE_SHATTER, icicle->x, SPREAD);
-        }
-    }
-}
-
 static void skeletons(Sfx *sfx, const Game *game)
 {
     for (int i = 0; i < MAX_WANDERERS; i++) {
@@ -170,7 +154,6 @@ void sfx_observe_pass(Sfx *sfx, const Game *game)
         return;
     }
     snowballs(sfx, game);
-    icicles(sfx, game);
     skeletons(sfx, game);
     bell(sfx, game);
     snowbanks(sfx, game);

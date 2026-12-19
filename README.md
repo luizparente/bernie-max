@@ -75,6 +75,7 @@ A USB controller works in any port with nothing to set up. It has one attack but
 5. **Gingerbread Village**: a candy street that ends in a boss fight, with the Pop Cannon.
 6. **The Elf Workshop**: a toy factory, with the Clockwork Yo-Yo. Here Bernie finds his little sister **Claire**, who joins him for good and helps him fight.
 7. **Blizzard Pass**: a mountain pass at midnight, with a headwind, rolling snowballs, a skeleton garrison and the Winter Staff.
+9. **Icebound Wreck**: a pirate galleon frozen in a bay and listing to one side, with rolling cargo, ghost parrots and cannoneers, and a ghostly bow and arrow.
 
 Finishing a stage starts the next one at once. The map is in the pause menu.
 

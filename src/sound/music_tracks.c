@@ -15,6 +15,8 @@
 #include "sound/music_pass_roll.h"
 #include "sound/music_sky.h"
 #include "sound/music_village.h"
+#include "sound/music_wreck.h"
+#include "sound/music_wreck_guns.h"
 #include "sound/music_workshop.h"
 #include "world/game_boiler.h"
 #include "world/game_foundry.h"
@@ -37,6 +39,8 @@ static const TrackRow k_tracks[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_BOILER] = { "Boiler Room", music_boiler_render },
     [MUSIC_TRACK_PASS] = { "Moonlit Pass", music_pass_render },
     [MUSIC_TRACK_PASS_ROLL] = { "Avalanche", music_pass_roll_render },
+    [MUSIC_TRACK_WRECK] = { "Frozen Shanty", music_wreck_render },
+    [MUSIC_TRACK_WRECK_GUNS] = { "Guns Awake", music_wreck_guns_render },
 };
 
 bool music_track_render(MusicTrack track, Music *out)
@@ -79,6 +83,9 @@ MusicTrack music_track_for_game(const Game *game)
     }
     if (game->pass.present) {                              /* the beat builds only when snowballs are coming */
         return avalanche_warning(&game->pass.avalanche) > 0.0f || avalanche_rolling(&game->pass.avalanche) > 0 ? MUSIC_TRACK_PASS_ROLL : MUSIC_TRACK_PASS;
+    }
+    if (game->wreck.present) {                             /* the rhythm sharpens when a fuse burns or cargo rolls */
+        return cannoneers_fuse_lit(&game->wreck.cannoneers) || barrels_warning(&game->wreck.barrels) > 0.0f || barrels_rolling(&game->wreck.barrels) > 0 ? MUSIC_TRACK_WRECK_GUNS : MUSIC_TRACK_WRECK;
     }
     return game->params.theme == LEVEL_THEME_LAKE ? MUSIC_TRACK_LAKE : MUSIC_TRACK_WINTER;
 }

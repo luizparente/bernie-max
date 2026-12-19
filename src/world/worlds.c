@@ -10,8 +10,8 @@
  *     Lake, 4 Aurora Ridge (the user, 2026-12-10: next after the lake, Blizzard
  *     Pass later), 5 Gingerbread Village, then a fork: straight on to 7 Blizzard
  *     Pass or up and over 6 Elf Workshop (two bends), the two meeting again at
- *     7; 8 Icebound Wreck is the south-east corner;
- *   - the east coast, going up: 9 Abandoned Mine, 10 Glacier Slide, 11 Reindeer
+ *     7; 8 Abandoned Mine is the south-east corner (the user, 2026-12-18: the Mine comes next after the Pass, then the Wreck);
+ *   - the east coast, going up: 9 Icebound Wreck, 10 Glacier Slide, 11 Reindeer
  *     Stables, 12 Snow Fort in the corner;
  *   - the north coast, east to west: 13 Frozen Falls, 14 Clocktower, 15 Hot
  *     Springs, 16 Snow Queen's Halls, 17 Cloud Run, 18 Midnight Churchyard;
@@ -35,8 +35,8 @@ static const MapNode k_nodes_north_pole[] = {
     N(5, 162, 143),     /*  6: 6 Elf Workshop */
     N(BEND, 197, 143),  /*  7: ...and down to 7 */
     N(6, 197, 172),     /*  8: 7 Blizzard Pass */
-    N(7, 232, 172),     /*  9: 8 Icebound Wreck */
-    N(8, 232, 143),     /* 10: 9 Abandoned Mine */
+    N(7, 232, 172),     /*  9: 8 Abandoned Mine */
+    N(8, 232, 143),     /* 10: 9 Icebound Wreck */
     N(9, 232, 114),     /* 11: 10 Glacier Slide */
     N(10, 232, 85),     /* 12: 11 Reindeer Stables */
     N(11, 232, 56),     /* 13: 12 Snow Fort */

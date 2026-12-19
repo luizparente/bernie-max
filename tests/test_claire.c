@@ -21,6 +21,9 @@
 #include "npc/sniper.h"
 #include "npc/swordsman.h"
 #include "npc/wanderer.h"
+#include "npc/scuttler.h"
+#include "npc/parrot.h"
+#include "npc/cannoneer.h"
 #include "items/coins.h"
 #include "npc/trundler.h"
 #include "presentation/fx.h"
@@ -773,7 +776,7 @@ static void test_nothing_hurts_her_and_a_soldier_on_her_shoves_nobody(void)
 
 /* ---- The forest's, the cave's, the lake's and the village's creatures ------------------------------------------------------------------------------------------------- */
 
-enum { FOE_PENGUIN, FOE_BAT, FOE_BURROWER, FOE_GULL, FOE_SEALION, FOE_GRUNT, FOE_SNIPER, FOE_CRUSHER, FOE_WANDERER, FOE_SWORDSMAN, FOE_ARCHER, FOE_KINDS };
+enum { FOE_PENGUIN, FOE_BAT, FOE_BURROWER, FOE_GULL, FOE_SEALION, FOE_GRUNT, FOE_SNIPER, FOE_CRUSHER, FOE_WANDERER, FOE_SWORDSMAN, FOE_ARCHER, FOE_SCUTTLER, FOE_PARROT, FOE_CANNONEER, FOE_KINDS };
 
 /* The creature of kind `kind` where her fist is, in a state in which she can be hurt by it... and it by her. */
 static void put_foe_under_fist(Game *game, int kind, Rect fist)
@@ -810,6 +813,13 @@ static void put_foe_under_fist(Game *game, int kind, Rect fist)
     case FOE_WANDERER: CHECK(wanderers_add(&game->pass.wanderers, feet, FACING_LEFT, false)); break;
     case FOE_SWORDSMAN: CHECK(swordsmen_add(&game->pass.swordsmen, feet, FACING_LEFT)); break;
     case FOE_ARCHER: CHECK(archers_add(&game->pass.archers, feet, FACING_LEFT, 3u)); break;
+    case FOE_SCUTTLER: CHECK(scuttlers_add(&game->wreck.scuttlers, feet, FACING_LEFT, 3u)); break;
+    case FOE_PARROT:
+        CHECK(parrots_add(&game->wreck.parrots, middle, FACING_LEFT));
+        game->wreck.parrots.items[0].state = PARROT_DIVING;                 /* (a perched one is no threat: it is the dive she must see) */
+        game->wreck.parrots.items[0].to = middle;
+        break;
+    case FOE_CANNONEER: CHECK(cannoneers_add(&game->wreck.cannoneers, feet, FACING_LEFT, 3u)); break;
     default: CHECK(crushers_add(&game->crushers, feet, FACING_LEFT)); break;
     }
 }
@@ -828,6 +838,9 @@ static bool foe_struck(const Game *game, int kind)
     case FOE_WANDERER: return game->pass.wanderers.items[0].state == WANDERER_COLLAPSED;
     case FOE_SWORDSMAN: return game->pass.swordsmen.items[0].state == SWORDSMAN_COLLAPSED;
     case FOE_ARCHER: return game->pass.archers.items[0].state == ARCHER_COLLAPSED;
+    case FOE_SCUTTLER: return game->wreck.scuttlers.items[0].state == SCUTTLER_FLUNG;
+    case FOE_PARROT: return game->wreck.parrots.items[0].state == PARROT_FLUNG;
+    case FOE_CANNONEER: return game->wreck.cannoneers.items[0].state == CANNONEER_STAGGERED;
     default: return game->crushers.items[0].hp < CRUSHER_HP || game->crushers.items[0].state == CRUSHER_FLUNG;
     }
 }
@@ -849,7 +862,11 @@ static void test_her_fist_strikes_every_creature_of_every_stage_and_she_sees_the
         wanderers_clear(&game.pass.wanderers);
         swordsmen_clear(&game.pass.swordsmen);
         archers_clear(&game.pass.archers);
-        game.pass.present = kind >= FOE_WANDERER;                           /* (Blizzard Pass's three are only alive there) */
+        scuttlers_clear(&game.wreck.scuttlers);
+        parrots_clear(&game.wreck.parrots);
+        cannoneers_clear(&game.wreck.cannoneers);
+        game.pass.present = kind >= FOE_WANDERER && kind <= FOE_ARCHER;     /* (Blizzard Pass's three are only alive there) */
+        game.wreck.present = kind >= FOE_SCUTTLER;                          /* (and the wreck's three only there) */
         for (int col = 0; col < game.map.cols; col++) {
             for (int row = 0; row < game.map.rows; row++) {
                 tilemap_set(&game.map, col, row, row >= FLOOR_ROW ? TILE_GROUND : TILE_EMPTY);

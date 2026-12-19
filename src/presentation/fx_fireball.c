@@ -19,7 +19,8 @@ void fx_observe_fireball(Fx *fx, const Game *game)
     static const Tint flame[3] = { TINT_FLAME, TINT_GOLD, TINT_EMBER };
     static const Tint sugar[3] = { TINT_MINT, TINT_CREAM, TINT_CANDY };      /* the Pop Cannon's disc and swirl */
     const Fireball *ball = &game->fireball;
-    const Tint *fire = ball->kind == FIREBALL_FLAME ? flame : sugar;
+    static const Tint ghost[3] = { TINT_MAGIC_GREEN, TINT_MINT, TINT_CREAM };        /* the Ghost Bow's arrow */
+    const Tint *fire = ball->kind == FIREBALL_FLAME ? flame : (ball->kind == FIREBALL_ARROW ? ghost : sugar);
     const Rect box = fireball_rect(ball);
     const Vec2 middle = fx_vec2(box.x + box.w / 2.0f, box.y + box.h / 2.0f);
 
@@ -37,6 +38,10 @@ void fx_observe_fireball(Fx *fx, const Game *game)
         fx->fire_trail[0] = middle;
         if (fx->fire_trail_len < FX_FIRE_TRAIL) {
             fx->fire_trail_len++;
+        }
+        if (ball->kind == FIREBALL_ARROW && fx->fire_ticks % 3 == 0) {          /* a present's own smoke: a wisp left hanging in the air where the arrow has been */
+            fx_emit(fx, PARTICLE_SMOKE, TINT_MAGIC_GREEN, fx_vec2(middle.x - (float)ball->dir * 6.0f, middle.y), fx_vec2(rng_float(&fx->rng, -3.0f, 3.0f), -10.0f * rng_float(&fx->rng, 0.8f, 1.2f)),
+                    rng_float(&fx->rng, 1.0f, 1.6f));
         }
         /* It sheds embers behind it: they hang in the air where it has been, drifting up as they cool. */
         for (int i = 0; i < 2; i++) {

@@ -111,6 +111,7 @@ typedef struct Player {
     bool bell_ring;                /* the arm has come forward on a bell cast: the game rings it (game_bell.h) and clears this */
     float wind_push;               /* px/s the wind pushes him now, signed (negative leftward): set by the game each tick (game_wind.h), 0 outside the pass */
     bool in_drift;                 /* he stands in a deep snow drift: he wades at DRIFT_SPEED_PERCENT of his pace (drift.h) */
+    bool lantern_is_bow;           /* ...or it is the Ghost Bow (the Icebound Wreck's): a cast looses a ghost arrow (a FIREBALL_ARROW), fast, level, through every creature on its line, stuck in the first wall */
     bool yoyo_throw;               /* the arm has come forward on a yo-yo cast: the game throws it (game_yoyo.h) and clears this */
     bool cannon_charging;          /* the cannon: fire is held and charging... */
     float cannon_charge;           /* ...seconds so far (CANNON_CHARGE_TIME is a full charge) */

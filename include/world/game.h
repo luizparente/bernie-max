@@ -127,6 +127,7 @@ typedef struct Game {
     int syrup_falls;            /* ...and into the village's syrup (game_syrup.h) */
     float syrup_x;
     VillageLayout village;      /* Gingerbread Village: where its tunnel, gate and arena stand (levelgen.h) */
+    Wreck wreck;                /* the Icebound Wreck: its layout, list, barrels, creatures, and scenery (wreck.h) */
     Pass pass;                  /* Blizzard Pass: its layout, wind, snowballs, creatures and scenery (pass.h) */
     BellRing bell_ring;         /* the Winter Staff's ring while it spreads (bell_staff.h, game_bell.h) */
     Workshop workshop;          /* the Elf Workshop's layout, belts, machines and creatures (workshop.h) */

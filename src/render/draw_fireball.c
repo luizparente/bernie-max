@@ -7,6 +7,7 @@
 
 #include "core/mathutil.h"
 #include "presentation/fx_fireball.h"
+#include "render/draw_bow.h"
 #include "render/draw_cannon.h"
 #include "render/draw_util.h"
 
@@ -22,6 +23,10 @@ void draw_fireball(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game 
 {
     const Fireball *ball = &game->fireball;
     if (!fireball_present(ball)) {
+        return;
+    }
+    if (ball->kind == FIREBALL_ARROW) {
+        draw_bow_arrow(renderer, sheet, game, fx, origin_x, time);                     /* the Ghost Bow's own */
         return;
     }
     if (ball->kind != FIREBALL_FLAME) {

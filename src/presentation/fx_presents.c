@@ -24,9 +24,9 @@
 
 #define DIP_CALM_PER_S       4.0f
 
-#define SMOKE_PERIOD_S       0.7f
+#define SMOKE_PERIOD_S       FX_PRESENT_SMOKE_PERIOD_S
 
-#define SMOKE_RISE_PX_S      10.0f
+#define SMOKE_RISE_PX_S      FX_PRESENT_SMOKE_RISE_PX_S
 
 bool fx_present_floats(const TileMap *map, int col, int row)
 {

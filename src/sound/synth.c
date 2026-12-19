@@ -183,6 +183,34 @@
 #include "sound/voice_snowball_throw.h"
 #include "sound/voice_snowman_awake.h"
 #include "sound/voice_stage_clear.h"
+#include "sound/voice_list_creak.h"
+#include "sound/voice_list_shift.h"
+#include "sound/voice_barrel_rumble.h"
+#include "sound/voice_barrel_bounce.h"
+#include "sound/voice_barrel_burst.h"
+#include "sound/voice_scuttler_skitter.h"
+#include "sound/voice_scuttler_tuck.h"
+#include "sound/voice_scuttler_hit.h"
+#include "sound/voice_parrot_squawk.h"
+#include "sound/voice_parrot_dive.h"
+#include "sound/voice_parrot_flap.h"
+#include "sound/voice_parrot_hit.h"
+#include "sound/voice_cannoneer_fuse.h"
+#include "sound/voice_cannoneer_fire.h"
+#include "sound/voice_cannoneer_hurt.h"
+#include "sound/voice_cannoneer_hit.h"
+#include "sound/voice_cannonball_burst.h"
+#include "sound/voice_scuttler_tremble.h"
+#include "sound/voice_scuttler_burst.h"
+#include "sound/voice_bow_pickup.h"
+#include "sound/voice_bow_loose.h"
+#include "sound/voice_bow_hit.h"
+#include "sound/voice_bow_thunk.h"
+#include "sound/voice_ship_bell.h"
+#include "sound/voice_deckhand_crack.h"
+#include "sound/voice_deckhand_freed.h"
+#include "sound/voice_deckhand_cheer.h"
+#include "sound/voice_deckhands_freed.h"
 
 /* Samples at the start and end of a sound that are faded in and out, so it
  * never pops: far too short to soften an attack the ear can notice. */
@@ -376,7 +404,35 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_TRAVELERS_FREED] = { 1.2f, 0.65f, 232u, voice_travelers_freed, false },
     [SOUND_SNOWBANK_ENTER] = { 0.5f, 0.5f, 233u, voice_snowbank_enter, false },
     [SOUND_SNOWBANK_EXIT] = { 0.55f, 0.5f, 234u, voice_snowbank_exit, false },
-    [SOUND_BELL_DEFLECT] = { 0.4f, 0.5f, 235u, voice_bell_deflect, false }
+    [SOUND_BELL_DEFLECT] = { 0.4f, 0.5f, 235u, voice_bell_deflect, false },
+    [SOUND_LIST_CREAK] = { 1.1f, 0.55f, 300u, voice_list_creak, false },
+    [SOUND_LIST_SHIFT] = { 0.8f, 0.7f, 301u, voice_list_shift, false },
+    [SOUND_BARREL_RUMBLE] = { 1.2f, 0.6f, 302u, voice_barrel_rumble, false },
+    [SOUND_BARREL_BOUNCE] = { 0.2f, 0.5f, 303u, voice_barrel_bounce, false },
+    [SOUND_BARREL_BURST] = { 0.55f, 0.75f, 304u, voice_barrel_burst, false },
+    [SOUND_SCUTTLER_SKITTER] = { 0.18f, 0.4f, 305u, voice_scuttler_skitter, false },
+    [SOUND_SCUTTLER_TUCK] = { 0.34f, 0.55f, 306u, voice_scuttler_tuck, false },
+    [SOUND_SCUTTLER_HIT] = { 0.4f, 0.7f, 307u, voice_scuttler_hit, false },
+    [SOUND_PARROT_SQUAWK] = { 0.55f, 0.6f, 308u, voice_parrot_squawk, false },
+    [SOUND_PARROT_DIVE] = { 0.85f, 0.5f, 309u, voice_parrot_dive, false },
+    [SOUND_PARROT_FLAP] = { 0.16f, 0.35f, 310u, voice_parrot_flap, false },
+    [SOUND_PARROT_HIT] = { 0.4f, 0.6f, 311u, voice_parrot_hit, false },
+    [SOUND_CANNONEER_FUSE] = { 0.75f, 0.5f, 312u, voice_cannoneer_fuse, false },
+    [SOUND_CANNONEER_FIRE] = { 0.95f, 0.9f, 313u, voice_cannoneer_fire, false },
+    [SOUND_CANNONEER_HURT] = { 0.5f, 0.65f, 314u, voice_cannoneer_hurt, false },
+    [SOUND_CANNONEER_HIT] = { 0.75f, 0.75f, 315u, voice_cannoneer_hit, false },
+    [SOUND_CANNONBALL_BURST] = { 0.5f, 0.7f, 316u, voice_cannonball_burst, false },
+    [SOUND_BOW_PICKUP] = { 0.7f, 0.6f, 317u, voice_bow_pickup, false },
+    [SOUND_BOW_LOOSE] = { 0.3f, 0.55f, 318u, voice_bow_loose, false },
+    [SOUND_BOW_HIT] = { 0.45f, 0.7f, 320u, voice_bow_hit, false },
+    [SOUND_BOW_THUNK] = { 0.3f, 0.55f, 323u, voice_bow_thunk, false },
+    [SOUND_SHIP_BELL] = { 1.3f, 0.65f, 324u, voice_ship_bell, false },
+    [SOUND_DECKHAND_CRACK] = { 0.5f, 0.55f, 325u, voice_deckhand_crack, false },
+    [SOUND_DECKHAND_FREED] = { 0.8f, 0.65f, 326u, voice_deckhand_freed, false },
+    [SOUND_DECKHAND_CHEER] = { 0.4f, 0.45f, 327u, voice_deckhand_cheer, false },
+    [SOUND_SCUTTLER_TREMBLE] = { 0.55f, 0.5f, 329u, voice_scuttler_tremble, false },
+    [SOUND_SCUTTLER_BURST] = { 0.4f, 0.7f, 330u, voice_scuttler_burst, false },
+    [SOUND_DECKHANDS_FREED] = { 1.2f, 0.65f, 328u, voice_deckhands_freed, false }
 };
 
 static bool known(SoundId id)

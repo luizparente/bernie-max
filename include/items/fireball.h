@@ -17,11 +17,12 @@
 #include "world/debris.h"
 #include "world/tilemap.h"
 
-/* What is flying: the Fire Lantern's flame, or the Peppermint Pop Cannon's disc (ricochets once, burns nothing) or charged swirl (shatters candy blocks). */
+/* What is flying: the Fire Lantern's flame, or the Peppermint Pop Cannon's disc (ricochets once, burns nothing) or charged swirl (shatters candy blocks), or the Ghost Bow's arrow (level and fast, opens chests, goes through creatures, sticks in a wall). */
 typedef enum FireballKind {
     FIREBALL_FLAME = 0,
     FIREBALL_DISC,
-    FIREBALL_SWIRL
+    FIREBALL_SWIRL,
+    FIREBALL_ARROW          /* the Ghost Bow's ghost arrow: fast, long and thin, through every creature, stuck in the first wall (BOW_ARROW_*) */
 } FireballKind;
 
 typedef enum FireballState {

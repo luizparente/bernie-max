@@ -51,6 +51,7 @@
 #include "world/tilemap.h"
 #include "world/tree.h"
 #include "world/pass.h"
+#include "world/wreck.h"
 #include "world/workshop.h"
 
 /* Height of the goal pole above the ground, in tiles. */
@@ -64,7 +65,8 @@ typedef enum LevelTheme {
     LEVEL_THEME_SKY,            /* Aurora Ridge: no ground at all, he flies the red biplane (level_sky.h, plane.h) */
     LEVEL_THEME_VILLAGE,        /* Gingerbread Village: a candy hamlet that darkens toward the Baron's foundry (level_village.h) */
     LEVEL_THEME_WORKSHOP,       /* the Elf Workshop: Santa's toy factory, taken over by the Baron's wind-up army (level_workshop.h) */
-    LEVEL_THEME_PASS            /* Blizzard Pass: a moonlit mountain pass, a headwind and a skeleton garrison (level_pass.h) */
+    LEVEL_THEME_PASS,           /* Blizzard Pass: a moonlit mountain pass, a headwind and a skeleton garrison (level_pass.h) */
+    LEVEL_THEME_WRECK           /* Icebound Wreck: a pirate galleon frozen into a bay at a crooked angle, at dawn (level_wreck.h) */
 } LevelTheme;
 
 /* Where the village's parts stand, in columns (all 0 outside a village): what the renderer, the enemies and the boss read. */
@@ -123,7 +125,7 @@ typedef struct LevelParams {
      */
     int thin_ice_weight;
 
-    /* Blizzard Pass's crevasses (weight 0 elsewhere): a cut in the floor wider than any jump, `pit_*`-independent: PASS_CREVASSE_MIN_COLS..MAX, crossed by a rope bridge, ice floes or crumbling ledges. */
+    /* Blizzard Pass's crevasses (weight 0 elsewhere): a cut in the floor wider than any jump, `pit_*`-independent: PASS_CREVASSE_MIN_COLS..MAX, crossed by a rope bridge, ice floes or crumbling ledges. The Icebound Wreck's water gaps of the bay (WRECK_FLOE_MIN_COLS..MAX) are the same hazard: crossed on floes, cracked plates or floating barrels. */
     int crevasse_weight;
 
     /* Chance that a long flat stretch carries floating bricks and presents. */
@@ -195,6 +197,7 @@ typedef struct Level {
     VillageLayout village;      /* Gingerbread Village: where its tunnel, gate and arena are */
     Workshop workshop;          /* the Elf Workshop: its layout, belts, machines and creatures (workshop.h) */
     Pass pass;                  /* Blizzard Pass: its layout, wind, snowballs, creatures and scenery (pass.h) */
+    Wreck wreck;                /* the Icebound Wreck: its layout, list, barrels, creatures, and scenery (wreck.h) */
     Vec2 spawn;                 /* where Bernie's feet start (the sky: where the plane's middle starts) */
     int goal_col;               /* column of the goal pole (the sky: of the finish gate) */
     int goal_row;               /* first ground row under it (the sky: the row the gate is centred on) */

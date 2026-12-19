@@ -10,6 +10,8 @@
 #include "world/game_workshop.h"
 #include "world/game_pass.h"
 #include "world/game_yoyo.h"
+#include "world/game_wreck.h"
+#include "world/game_listing.h"
 #include "world/game_fall.h"
 #include "world/game_bats.h"
 #include "world/game_grunts.h"
@@ -119,6 +121,7 @@ static bool load_generated_level(Game *game)
     game->village = level.village;
     game->workshop = level.workshop;
     game->pass = level.pass;
+    game->wreck = level.wreck;
     bell_ring_clear(&game->bell_ring);
     if (level.pass.present) {
         thin_ice_set_seconds(&game->thin_ice, CRUMBLE_SECONDS);      /* the pass's ledges crumble faster than the lake's ice */
@@ -273,10 +276,11 @@ void game_update(Game *game, const Input *input)
     const Input finish = game_clear_input(game);
     const Input *pressed = cleared ? &finish : input;
     game_show_screen_to_penguins(game);
-    /* No snow in the house, the cave or the toy factory: nothing to scoop, no snowball to throw. */
-    game->player.snowless = game->indoors || game->params.theme == LEVEL_THEME_CAVE || game->params.theme == LEVEL_THEME_WORKSHOP;
+    /* No snow in the house, the cave, the toy factory or on the wreck (bare planks and ice): nothing to scoop, no snowball to throw. */
+    game->player.snowless = game->indoors || game->params.theme == LEVEL_THEME_CAVE || game->params.theme == LEVEL_THEME_WORKSHOP || game->params.theme == LEVEL_THEME_WRECK;
     const float fall_before = game->player.body.vel.y;      /* a landing zeroes it: the springs need to know he was falling */
     game_update_pass_wind(game);                /* the wind's push on him and Claire (nothing outside Blizzard Pass) */
+    game_update_listing(game);                  /* the ship's list clock: creatures and cannonballs feel it, he does not (nothing outside the Icebound Wreck) */
     if (!down) {
         player_update(&game->player, pressed, &game->map, &game->canes,
                       &game->boomerang_item, &game->lantern_item, &game->penguins,
@@ -307,6 +311,7 @@ void game_update(Game *game, const Input *input)
     game_update_tank(game);
     game_update_villagers(game);
     game_update_pass(game);                     /* Blizzard Pass: the staff's ring, skeletons, snowballs, icicles, snowbank tunnels (nothing elsewhere) */
+    game_update_wreck(game);                    /* the Icebound Wreck: rolling cargo, scuttlers, ghost parrots, cannoneers, icicles, bells (nothing elsewhere) */
     game_update_workshop(game);                 /* the Elf Workshop: belts, machines, rolling toys, tin soldiers, jack-in-the-boxes, chuggers (nothing elsewhere) */
     if (!down) {
         game_update_springs(game, fall_before);
@@ -344,6 +349,7 @@ void game_update(Game *game, const Input *input)
         game_shove_player_from_lava_spits(game);
         game_shove_player_from_workshop(game);
         game_shove_player_from_pass(game);
+        game_shove_player_from_wreck(game);
     }
     debris_pool_update(&game->debris);
     game_drop_coins_from_presents(game);

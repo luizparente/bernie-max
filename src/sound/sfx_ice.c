@@ -80,4 +80,16 @@ void sfx_observe_ice(Sfx *sfx, const Game *game)
         const Crusher *c = &game->crushers.items[i];
         freeze_cue(sfx, game, c->body.pos.x, c->events & CRUSHER_EVENT_FROZEN, c->events & CRUSHER_EVENT_THAWED);
     }
+    for (int i = 0; i < MAX_SCUTTLERS; i++) {
+        const Scuttler *s = &game->wreck.scuttlers.items[i];
+        freeze_cue(sfx, game, s->body.pos.x, s->events & SCUTTLER_EVENT_FROZEN, s->events & SCUTTLER_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_PARROTS; i++) {
+        const Parrot *p = &game->wreck.parrots.items[i];
+        freeze_cue(sfx, game, p->body.pos.x, p->events & PARROT_EVENT_FROZEN, p->events & PARROT_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_CANNONEERS; i++) {
+        const Cannoneer *c = &game->wreck.cannoneers.items[i];
+        freeze_cue(sfx, game, c->body.pos.x, c->events & CANNONEER_EVENT_FROZEN, c->events & CANNONEER_EVENT_THAWED);
+    }
 }

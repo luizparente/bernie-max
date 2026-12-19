@@ -8,6 +8,7 @@
 #include "core/config.h"
 #include "render/draw_util.h"
 #include "render/pass_tiles.h"
+#include "render/wreck_tiles.h"
 #include "render/sprite_cave_tiles.h"
 #include "render/paint.h"
 
@@ -71,7 +72,7 @@ static SpriteId cave_tile_sprite(const TileMap *map, int col, int row)
         const int look = tile_variant(col, row, GROUND_VARIANTS) * 4 +
                          (is_open(map, col - 1, row) ? TILE_EDGE_LEFT : 0) +
                          (is_open(map, col + 1, row) ? TILE_EDGE_RIGHT : 0);
-        return (is_open(map, col, row - 1) ? SPRITE_CAVE_TOP_0 : SPRITE_CAVE_ROCK_0) + look;
+        return (tilemap_is_snowy(map, col, row) ? SPRITE_CAVE_TOP_0 : SPRITE_CAVE_ROCK_0) + look;      /* (its top shows under a block or a present too: only more ground above hides it) */
     }
     case TILE_ROCK:
         return row == CAVE_ROOF_ROWS - 1
@@ -117,7 +118,8 @@ static SpriteId village_tile_sprite(const TileMap *map, int col, int row)
     const int edges = (is_open(map, col - 1, row) ? TILE_EDGE_LEFT : 0) + (is_open(map, col + 1, row) ? TILE_EDGE_RIGHT : 0);
     switch (tilemap_get(map, col, row)) {
     case TILE_GROUND:
-        return (is_open(map, col, row - 1) ? SPRITE_VILLAGE_GROUND_0 : SPRITE_VILLAGE_DEEP_0) +
+        return (tilemap_is_snowy(map, col, row) ? SPRITE_VILLAGE_GROUND_0 : SPRITE_VILLAGE_DEEP_0) +        /* icing under a block or a present too */
+
                tile_variant(col, row, VILLAGE_GROUND_LOOKS) * 4 + edges;
     case TILE_BRICK:
         return SPRITE_VILLAGE_BLOCK_0 + tile_variant(col, row, VILLAGE_BLOCK_LOOKS) * 2 + (is_open(map, col, row - 1) ? 1 : 0);
@@ -147,7 +149,8 @@ static SpriteId workshop_tile_sprite(const TileMap *map, int col, int row)
     const int edges = (is_open(map, col - 1, row) ? TILE_EDGE_LEFT : 0) + (is_open(map, col + 1, row) ? TILE_EDGE_RIGHT : 0);
     switch (tilemap_get(map, col, row)) {
     case TILE_GROUND:
-        return (is_open(map, col, row - 1) ? SPRITE_WORKSHOP_FLOOR_0 : SPRITE_WORKSHOP_DEEP_0) +
+        return (tilemap_is_snowy(map, col, row) ? SPRITE_WORKSHOP_FLOOR_0 : SPRITE_WORKSHOP_DEEP_0) +        /* its strip under a crate or a gift too */
+
                tile_variant(col, row, WORKSHOP_FLOOR_LOOKS) * 4 + edges;
     case TILE_BRICK:
         return SPRITE_WORKSHOP_BLOCK_0 + tile_variant(col, row, WORKSHOP_BLOCK_LOOKS) * 2 + (is_open(map, col, row - 1) ? 1 : 0);
@@ -233,7 +236,8 @@ static bool is_ladder_sprite(SpriteId id)
 static bool is_rope_sprite(SpriteId id)
 {
     return (id >= SPRITE_VILLAGE_ROPE_0 && id < SPRITE_VILLAGE_ROPE_0 + VILLAGE_ROPE_PIECES) ||      /* a rope is as wide as its tile: no overhang... */
-           (id >= SPRITE_PASS_ICEWALL_0 && id < SPRITE_PASS_ICEWALL_0 + PASS_ICEWALL_PIECES);        /* ...and so is an ice wall */
+           (id >= SPRITE_PASS_ICEWALL_0 && id < SPRITE_PASS_ICEWALL_0 + PASS_ICEWALL_PIECES) ||        /* ...and so is an ice wall... */
+           (id >= SPRITE_WRECK_NET_0 && id < SPRITE_WRECK_NET_0 + WRECK_NET_PIECES);                    /* ...and a frozen rope net */
 }
 
 /* The pass is lit by the moon: a cool blue cast over everything but the presents (they keep their wrapping). */
@@ -259,6 +263,8 @@ static SpriteId themed_tile_sprite(const TileMap *map, int col, int row, LevelTh
         return lake_tile_sprite(map, col, row);
     case LEVEL_THEME_PASS:
         return pass_tile_sprite(map, col, row);
+    case LEVEL_THEME_WRECK:
+        return wreck_tile_sprite(map, col, row);
     default:
         return tile_sprite(map, col, row);
     }
@@ -270,7 +276,7 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
 {
     const bool cave = theme == LEVEL_THEME_CAVE;
     const bool lake = theme == LEVEL_THEME_LAKE;
-    const bool workshop = theme == LEVEL_THEME_WORKSHOP;
+    const bool workshop = theme == LEVEL_THEME_WORKSHOP || theme == LEVEL_THEME_WRECK;       /* (no snow-glints on wood and iron) */
     const bool pass = theme == LEVEL_THEME_PASS;
     int first = (int)floorf((float)(-origin_x) / (float)TILE_SIZE);
     int last = (int)floorf((float)(view_w - origin_x - 1) / (float)TILE_SIZE);

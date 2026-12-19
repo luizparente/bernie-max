@@ -19,6 +19,9 @@
 #include "sound/music_foundry.h"
 #include "sound/music_pass_score.h"
 #include "sound/music_workshop.h"
+#include "sound/music_wreck.h"
+#include "sound/music_wreck_guns.h"
+#include "sound/music_wreck_score.h"
 #include "sound/music_tracks.h"
 #include "world/game.h"
 #include "world/house.h"
@@ -56,6 +59,8 @@ static const int k_frames[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_BOILER] = MUSIC_BOILER_FRAMES,
     [MUSIC_TRACK_PASS] = MUSIC_PASS_FRAMES,
     [MUSIC_TRACK_PASS_ROLL] = MUSIC_PASS_FRAMES,
+    [MUSIC_TRACK_WRECK] = MUSIC_WRECK_FRAMES,
+    [MUSIC_TRACK_WRECK_GUNS] = MUSIC_WRECK_FRAMES,
 };
 
 static void test_every_loop_is_a_whole_number_of_bars(void)
@@ -71,6 +76,7 @@ static void test_every_loop_is_a_whole_number_of_bars(void)
     CHECK(MUSIC_WORKSHOP_FRAMES == 1344000);                /* 16 bars at 126 BPM: 30.5 s */
     CHECK(MUSIC_BOILER_FRAMES == 1209600);                  /* 16 bars at 140 BPM: 27.4 s */
     CHECK(MUSIC_PASS_FRAMES == 2352000);                    /* 12 bars at 54 BPM: 53.3 s */
+    CHECK(MUSIC_WRECK_FRAMES == 1568000);                   /* 16 bars of 6/8 at 54 BPM: 35.6 s */
     for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
         const Music *music = soundtrack((MusicTrack)t);
         CHECK(music->data != NULL);
@@ -362,6 +368,8 @@ static void test_the_registry_names_and_refuses(void)
     CHECK(strcmp(music_track_name(MUSIC_TRACK_BOILER), "Boiler Room") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_PASS), "Moonlit Pass") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_PASS_ROLL), "Avalanche") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_WRECK), "Frozen Shanty") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_WRECK_GUNS), "Guns Awake") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_COUNT), "") == 0);
     CHECK(strcmp(music_track_name((MusicTrack)-1), "") == 0);
     Music music;
@@ -445,6 +453,20 @@ static void test_the_music_follows_the_place(void)
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_PASS_ROLL);                /* ...while it rolls... */
     game.pass.avalanche.items[0].state = SNOWBALL_BURSTING;
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_PASS);                     /* ...and is gone when it has burst */
+    game_free(&game);
+    static StageList wreck_list;
+    wreck_list = stage_list();
+    CHECK(game_init_stage(&game, 480, stage_at(&wreck_list, stage_find(&wreck_list, "icebound-wreck")), 7u));
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_WRECK);                    /* the wreck: a slow shanty... */
+    game.wreck.cannoneers.items[0].state = CANNONEER_LIGHTING;
+    game.wreck.cannoneers.items[0].active = true;
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_WRECK_GUNS);               /* ...a fuse burns: the guns wake... */
+    game.wreck.cannoneers.items[0].state = CANNONEER_IDLE;
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_WRECK);
+    game.wreck.barrels.items[0] = (Barrel){ .active = true, .state = BARREL_ROLLING };
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_WRECK_GUNS);               /* ...or cargo rolls */
+    game.wreck.barrels.items[0].state = BARREL_POPPING;
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_WRECK);
     game_free(&game);
     CHECK(game_init_stage(&game, 480, forest, 7u));
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_WINTER);

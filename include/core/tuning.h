@@ -1392,4 +1392,147 @@
 /* The ending: the clouds part and the wind dies (presentation) */
 #define PASS_CALM_FROM_END_COLS     60
 
+/* ===== Icebound Wreck (stage 9, 2026-12-18): a pirate galleon frozen into a bay at a crooked angle; a list that slides him left, rolling barrels and cannon, a ghost crew, the Ghost Bow ===== */
+/* Where its parts stand, as shares of the level (world/level_wreck.h): the Frozen Bay, the gangway and the Listing Deck, the Rigging (with the Flooded Hold laid in under it), the Captain's Stern, the last stretch to the pole. */
+#define WRECK_DECK_FROM_SHARE       0.16f
+#define WRECK_RIGGING_FROM_SHARE    0.40f
+#define WRECK_STERN_FROM_SHARE      0.76f
+#define WRECK_EXIT_COLS             26      /* the last flat run to the pole */
+#define WRECK_DECK_ELEVATION        2       /* the main deck stands this many rows over the bay's ice: a gangway of two steps climbs to it */
+#define WRECK_LID_ELEVATION         3       /* the rigging's deck (the hold's lid) stands this high */
+#define WRECK_GANGWAY_STEP_COLS     3
+#define WRECK_HOLD_COLS             104     /* the Flooded Hold under the rigging's deck (laid in once) */
+#define WRECK_HOLD_FROM_SHARE       0.44f
+#define WRECK_HOLD_EDGE_COLS        8       /* the lid is whole this far in from each end of the hold */
+#define WRECK_HOLD_SPAN_MIN_COLS    9       /* the lid between two hatches is this long at the least... */
+#define WRECK_HOLD_SPAN_MAX_COLS    14      /* ...and this long at the most */
+#define WRECK_HATCH_COLS            3       /* a hatch in the lid: three columns open (a jump with the list against him), a pool of one under the middle, a plate at each side */
+#define WRECK_POOL_COLS             1
+#define WRECK_DECKHANDS             5       /* trapped elf deckhands in cargo nets in the hold: freeing every one rains coins (the brief's extra life; there are no lives here) */
+#define WRECK_CHESTS_PER_SPAN       1       /* a treasure chest (a present) on the hold's floor in every span */
+/* The list: the deck tilts to the left, so everything on it slides that way (a target-velocity offset, like the wind). */
+#define MAX_LISTING_ZONES           4
+#define LIST_PUSH_PX                17.0f   /* px/s: on slick planks he drifts left at this pace standing still, and going right he makes 100 - this */
+#define LIST_SHIFT_FACTOR           2.1f    /* a shift of the ice steepens the list by this much for a moment */
+#define LIST_SHIFT_PERIOD           12.0f   /* seconds between shifts... */
+#define LIST_SHIFT_JITTER           3.0f    /* ...each up to this much early or late */
+#define LIST_CREAK_TIME             1.0f    /* the hull groans this long before it shifts (the warning) */
+#define LIST_SHIFT_RISE_TIME        0.5f    /* the shift builds over this... */
+#define LIST_SHIFT_HOLD_TIME        1.6f    /* ...holds for this... */
+#define LIST_SHIFT_FALL_TIME        0.9f    /* ...and settles over this */
+#define LIST_SLIDE_SHARE            0.55f   /* how much of the list a creature on ice feels (a scuttler slides, it does not skate) */
+#define LIST_JUMP_LOSS_COLS         1       /* the list costs a jump about this many columns */
+/* Rolling barrels, cannonballs and crates (world/barrel.h). */
+#define MAX_BARRELS                 10
+#define BARREL_SPEED                70.0f   /* px/s leftward, once it is rolling */
+#define BARREL_ACCEL                120.0f
+#define BARREL_WARN_TIME            1.4f    /* the rumble and a shadow at the right edge before one comes */
+#define BARREL_GAP_MIN              3.4f    /* seconds between barrels on the deck... */
+#define BARREL_GAP_MAX              6.8f
+#define BARREL_SPAWN_MARGIN_PX      20.0f   /* it enters this far past the right edge of the screen */
+#define BARREL_POP_TIME             0.3f
+#define BARREL_SIZE_PX              12.0f   /* a cask, and a crate; a cannonball is a little smaller */
+#define BARREL_BALL_SIZE_PX         9.0f
+#define BARREL_JUMP_ROWS            1       /* it rolls over a step this many rows high and bursts on a wall taller than that */
+#define MAX_BARREL_ZONES            3
+/* Cracked ice plates and the Frozen Bay. */
+#define WRECK_CRACK_SECONDS         0.6f    /* a cracked plate falls this long after the first step on it (CRUMBLE_SECONDS' number, the brief's) */
+#define WRECK_PLATE_COLS            2       /* a plate or a floe is this wide */
+#define WRECK_PLATE_GAP_MIN_COLS    2
+#define WRECK_PLATE_GAP_MAX_COLS    3
+#define WRECK_FLOE_MIN_COLS         7
+#define WRECK_FLOE_MAX_COLS         11
+/* Barnacle Scuttlers (npc/scuttler.h): a crab in a cannonball shell. */
+#define MAX_SCUTTLERS               96
+#define SCUTTLER_WIDTH              22.0f   /* a crab under an iron shell (the user, 2026-12-18: "substantially improved"): its art is 34 x 24 with the claw out in front */
+#define SCUTTLER_HEIGHT             18.0f
+#define SCUTTLER_SPEED              34.0f
+#define SCUTTLER_PATROL_PX          46.0f
+#define SCUTTLER_TUCK_TIME          0.3f    /* it tucks its legs in and rattles this long before it turns (the brief's) */
+#define SCUTTLER_GAP_MIN_COLS       9
+#define SCUTTLER_GAP_MAX_COLS       16
+#define SCUTTLER_START_MARGIN_COLS  14
+#define SCUTTLER_END_MARGIN_COLS    4
+#define SCUTTLER_AIR_ROWS           2
+#define SCUTTLER_STEP_PX            7.0f
+#define SCUTTLER_VARIANTS           2       /* blue and pale green, rolled once at spawn */
+#define SCUTTLER_RADIUS             26
+#define SCUTTLER_BURY_PERCENT       30      /* the user, 2026-12-18: "in the second half of the stage, make them come out of the ground with a 30% probability": of the crabs placed in the second half (a roll of its own, fixed at spawn) */
+#define SCUTTLER_AMBUSH_REACH_PX    44.0f   /* a buried crab is set off when he stands this near it, sideways... */
+#define SCUTTLER_AMBUSH_LEVEL_PX    30.0f   /* ...and no more than this above or below its floor */
+#define SCUTTLER_TREMBLE_TIME       0.5f    /* the snow over it heaves this long (a warning he can use)... */
+#define SCUTTLER_RISE_TIME          0.22f   /* ...then it bursts out in this long */
+/* Spectral Parrots (npc/parrot.h): a ghost on a yardarm, a rail or a lantern. */
+#define MAX_PARROTS                 40
+#define PARROT_WIDTH                18.0f   /* a bigger, hand-pixelled bird (the user, 2026-12-18): its art is 28 x 24 */
+#define PARROT_HEIGHT               16.0f
+#define PARROT_NOTICE_PX            150.0f
+#define PARROT_SQUAWK_TIME          0.5f    /* it squawks this long, then dives (the brief's) */
+#define PARROT_DIVE_TIME            0.85f
+#define PARROT_RETURN_TIME          1.1f
+#define PARROT_REST_TIME            2.4f
+#define PARROT_DIVE_DEPTH_PX        20.0f   /* how far under a straight line the dive's arc swings */
+#define PARROT_GAP_MIN_COLS         14
+#define PARROT_GAP_MAX_COLS         26
+#define PARROT_START_MARGIN_COLS    60
+#define PARROT_END_MARGIN_COLS      4
+#define PARROT_AIR_ROWS             3
+#define PARROT_RADIUS               22
+/* Frozen Cannoneers (npc/cannoneer.h): a gunner in ice beside a deck cannon. */
+#define MAX_CANNONEERS              24
+#define CANNONEER_WIDTH             44.0f   /* the gunner and the cannon (the user, 2026-12-18: bigger, "much better visually"): a gunner 36 px tall, 1.6 x Bernie */
+#define CANNONEER_HEIGHT            36.0f
+#define CANNONEER_RANGE_PX          230.0f
+#define CANNONEER_FUSE_TIME         0.7f    /* it lights the fuse and flashes this long before it fires (the brief's) */
+#define CANNONEER_GAP               3.4f    /* seconds between shots: its own, +-CANNONEER_GAP_SPREAD_PERCENT, rolled once at spawn */
+#define CANNONEER_GAP_SPREAD_PERCENT 20
+#define CANNONEER_HITS              2       /* it is tough: two blows */
+#define CANNONEER_STAGGER_TIME      0.45f
+#define CANNONEER_RECOIL_PX         9.0f    /* the cannon slides back this far on the slick deck... */
+#define CANNONEER_RECOIL_TIME       0.5f    /* ...and settles over this */
+#define CANNONEER_GAP_MIN_COLS      30
+#define CANNONEER_GAP_MAX_COLS      46
+#define CANNONEER_START_MARGIN_COLS 90
+#define CANNONEER_END_MARGIN_COLS   6
+#define CANNONEER_FLAT_COLS         4
+#define CANNONEER_AIR_ROWS          3
+#define CANNONEER_RADIUS            40
+#define MAX_CANNONBALLS             12
+#define CANNONBALL_SPEED            150.0f
+#define CANNONBALL_GRAVITY          220.0f
+#define CANNONBALL_LIST_PULL        3.6f    /* the list bends its flight: a sideways pull (px/s²) of this much per px/s of the push there (about 60 px/s²: a long shot lands a tile or two to the left)... */
+#define CANNONBALL_MAX_AGE          3.0f
+#define CANNONBALL_SIZE_PX          8.0f
+#define CANNONBALL_SPLASH_TIME      0.35f
+/* The Ghost Bow (items/fire_lantern.h `bow`, items/fireball.h FIREBALL_ARROW; the user, 2026-12-18, instead of the Captain's Grappling Hook: "a bow and arrow, both with a ghostly green glow"). It fills the lantern's slot: a cast looses ONE ghost arrow
+ * at a time (the fireball's one-at-a-time rule), level, BOW_ARROW_SPEED, through every creature on its line, opening any chest in its way, and it sticks (flares) in the first wall. No ammo. */
+#define BOW_ARROW_SPEED             400.0f  /* px/s: faster than the lantern's flame (FIREBALL_SPEED) */
+#define BOW_ARROW_W                 12.0f   /* the arrow's hit box: long and thin, its tip at the front */
+#define BOW_ARROW_H                 4.0f
+#define WRECK_BOW_CLEAR_COLS        7       /* no creature stands within this many columns of the bow (the user, 2026-12-18: he missed the pickup once; one beside it hid it) */
+#define WRECK_BOW_FROM_END_COLS     8       /* the ship's wheel (and the bow beside it) stands this far before the rigging */
+/* The ship's bell, the props, the rest of the scenery (world/wreck_props.h). */
+#define MAX_WRECK_PROPS             420
+#define WRECK_PROP_VARIANTS         3
+#define WRECK_PROP_FIRST_COLS       6
+#define WRECK_BELL_RANG_TIME        1.4f
+#define WRECK_BELL_RANGE_PX         22.0f
+#define MAX_WRECK_NETS              32
+#define WRECK_NET_ROWS_MIN          4       /* a rope net up to a yardarm is this many rows tall at the least... */
+#define WRECK_NET_ROWS_MAX          5
+#define WRECK_YARDARM_COLS_MIN      6
+#define WRECK_YARDARM_COLS_MAX      9
+#define WRECK_RIGGING_GAP_MIN_COLS  34
+#define WRECK_RIGGING_GAP_MAX_COLS  54
+#define WRECK_LIFT_GAP_MIN_COLS     50
+#define WRECK_LIFT_GAP_MAX_COLS     80
+#define WRECK_WARP_END_COLS         24
+#define WRECK_SPIKE_START_COLS      30
+#define MAX_WRECK_SPANS             16      /* stretches of the hold's lid between its hatches */
+#define MAX_WRECK_GAPS              96      /* gaps in the floor a level records (the water gaps of the bay, the hatches): rings hang over the wide ones */
+#define WRECK_CHEST_GAP_MIN_COLS    26      /* a treasure chest (gift box) stands in an iced corner this often */
+#define WRECK_CHEST_GAP_MAX_COLS    46
+#define WRECK_BOOM_PERCENT          55      /* of the lid's hatches have a swinging boom over them */
+#define WRECK_STERN_BARREL_COLS     70      /* the rolling cargo comes down the first of the stern */
+
 #endif /* BERNIE_TUNING_H */

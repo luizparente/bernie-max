@@ -7,6 +7,15 @@
 #include "render/draw_util.h"
 #include "render/paint.h"
 
+#define SHARD_FADE_FROM 0.7f        /* a shard is whole until this share of its life, then thins away */
+
+/* The ice of the icicles' own painter (draw_icicles.c): rim, light, middle and the deep blue of the shadow side. */
+#define SHARD_RIM  0xf4fbff
+#define SHARD_HI   0xcfe6fb
+#define SHARD_MID  0x8fb6e8
+#define SHARD_DEEP 0x5b82c4
+#define SHARD_INK  0x1b2b5a         /* the icicle's own outline: it keeps a splinter readable against the pale sky and snow */
+
 #define CONTRAIL_ALPHA 150          /* the plane's smoke at its densest, of 255: faint but there */
 
 /* The colours a sparkle can take (indexed by Tint). */
@@ -47,6 +56,33 @@ static void draw_puff(SDL_Renderer *renderer, const SpriteSheet *sheet,
                       int max_alpha)
 {
     draw_puff_from(renderer, sheet, p, origin_x, 0, max_sizes, max_alpha);
+}
+
+/* The four turns of a splinter as it tumbles: each is four dots (dx, dy), the first on the shadow side, the last the lit tip. */
+static const int k_shard_turn[4][4][2] = {
+    { { -1, 0 }, { 0, 0 }, { 1, 0 }, { 1, 1 } },
+    { { -1, 1 }, { 0, 0 }, { 1, -1 }, { 0, 1 } },
+    { { 0, -1 }, { 0, 0 }, { 0, 1 }, { -1, 1 } },
+    { { -1, -1 }, { 0, 0 }, { 1, 1 }, { 0, -1 } },
+};
+
+/* A piece of ice from a shattered icicle: a splinter in the icicle's own four blues, outlined in its ink on the shadow side (down and left: the light is from the upper right), that turns over as it falls;
+ * every other one is a chunk (each dot two pixels across). */
+static void draw_shard(SDL_Renderer *renderer, int x, int y, int seed, float age, float t)
+{
+    static const uint32_t k_ice[4] = { SHARD_DEEP, SHARD_MID, SHARD_HI, SHARD_RIM };
+    const int turn = ((int)(age * 14.0f) + seed) % 4;
+    const int size = seed % 2 == 0 ? 2 : 1;
+    const int alpha = t < SHARD_FADE_FROM ? 255 : fade_alpha((t - SHARD_FADE_FROM) / (1.0f - SHARD_FADE_FROM), 255);
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    for (int layer = 0; layer < 2; layer++) {                                    /* the outline first, one pixel down and left, then the ice over it */
+        for (int dot = 0; dot < 4; dot++) {
+            const uint32_t rgb = layer == 0 ? SHARD_INK : k_ice[dot];
+            const SDL_Rect rect = { x + k_shard_turn[turn][dot][0] * size - (layer == 0 ? 1 : 0), y + k_shard_turn[turn][dot][1] * size + (layer == 0 ? 1 : 0), size, size };
+            SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb), (Uint8)alpha);
+            SDL_RenderFillRect(renderer, &rect);
+        }
+    }
 }
 
 void draw_particles(SDL_Renderer *renderer, const SpriteSheet *sheet,
@@ -90,6 +126,9 @@ void draw_particles(SDL_Renderer *renderer, const SpriteSheet *sheet,
             put_dot(renderer, x, y, t < 0.35f ? 2 : 1);
             break;
         }
+        case PARTICLE_SHARD:
+            draw_shard(renderer, x, y, i, p->age, t);
+            break;
         case PARTICLE_EMBER: {
             /* A speck of fire cooling: white-yellow, orange, red, then it is gone. Added to what is behind it. */
             static const uint32_t k_cooling[4] = { 0xffe9a0, 0xffa83a, 0xe0501c, 0x7a2412 };

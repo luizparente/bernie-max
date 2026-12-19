@@ -19,6 +19,12 @@ Vec2 player_lantern_origin(const Player *player)
     };
 }
 
+Vec2 player_lantern_hand(const Player *player)
+{
+    const Vec2 origin = player_lantern_origin(player);
+    return (Vec2){ origin.x + FIREBALL_SIZE / 2.0f, origin.y + FIREBALL_SIZE / 2.0f };
+}
+
 static bool may_cast(const Player *player, const Fireball *fireball)
 {
     return !player->climbing && !player_is_busy(player) && player->stagger_timer <= 0.0f && (fireball == NULL || !fireball_present(fireball));
@@ -85,7 +91,7 @@ void player_lantern_advance(Player *player, Fireball *fireball)
         } else if (player->lantern_is_yoyo) {
             player->yoyo_throw = true;             /* the yo-yo leaves his fist (game_yoyo.h) */
         } else if (fireball != NULL) {
-            const FireballKind kind = !player->lantern_is_cannon ? FIREBALL_FLAME : (player->cannon_swirl ? FIREBALL_SWIRL : FIREBALL_DISC);
+            const FireballKind kind = player->lantern_is_bow ? FIREBALL_ARROW : !player->lantern_is_cannon ? FIREBALL_FLAME : (player->cannon_swirl ? FIREBALL_SWIRL : FIREBALL_DISC);
             (void)fireball_launch_kind(fireball, player_lantern_origin(player), (int)player->facing, kind);
         }
     }
