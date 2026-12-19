@@ -54,6 +54,7 @@
 #include "world/house.h"
 #include "world/plane.h"
 #include "world/slide.h"
+#include "world/quake.h"
 #include "world/tilemap.h"
 #include "world/workshop.h"
 
@@ -129,7 +130,10 @@ typedef struct Game {
     int syrup_falls;            /* ...and into the village's syrup (game_syrup.h) */
     float syrup_x;
     VillageLayout village;      /* Gingerbread Village: where its tunnel, gate and arena stand (levelgen.h) */
+    Wreck wreck;                /* the Icebound Wreck: its layout, list, barrels, creatures, and scenery (wreck.h) */
     Pass pass;                  /* Blizzard Pass: its layout, wind, snowballs, creatures and scenery (pass.h) */
+    Quake quake;                /* the mine's earthquake clock (quake.h): interval 0 in every other stage */
+    Mine mine;                  /* Abandoned Mine: its layout, lights, machines, creatures and scenery (mine.h) */
     BellRing bell_ring;         /* the Winter Staff's ring while it spreads (bell_staff.h, game_bell.h) */
     Workshop workshop;          /* the Elf Workshop's layout, belts, machines and creatures (workshop.h) */
     bool warp_requested;        /* he has dropped into a toy-chute pipe (game_warps.h): the fade takes him to its exit... */
@@ -140,6 +144,7 @@ typedef struct Game {
     const struct Stage *stage;  /* which one (NULL when it is not a stage: the endless run, the test room, a room of the house) */
     int clear_ticks;            /* 0 while playing; counts up from the goal pole */
     Vec2 clear_pos;             /* where his body stood when the stage was won (the lake's plane takes him from there: game_takeoff.h) */
+    Vec2 clear_claire_pos;      /* ...and where his sister stood (the wreck's sledge takes both: game_sledge_off.h) */
 
     int respawn_ticks;          /* ticks left of the wait after a fall; 0 = playing */
     Vec2 respawn_feet;          /* where he will land (feet) once it is over */

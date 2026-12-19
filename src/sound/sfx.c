@@ -50,8 +50,18 @@
 #include "sound/sfx_chuggers.h"
 #include "sound/sfx_yoyo.h"
 #include "sound/sfx_workshop.h"
+#include "sound/sfx_mine.h"
+#include "sound/sfx_quake.h"
 #include "sound/sfx_pass.h"
+#include "sound/sfx_sledge_off.h"
 #include "sound/sfx_slide.h"
+#include "sound/sfx_icicles.h"
+#include "sound/sfx_listing.h"
+#include "sound/sfx_barrels.h"
+#include "sound/sfx_scuttlers.h"
+#include "sound/sfx_parrots.h"
+#include "sound/sfx_cannoneers.h"
+#include "sound/sfx_ship_bells.h"
 
 /* Sounds panned hard to a side still keep a little of the other speaker. */
 #define SFX_PAN_WIDTH 0.7f
@@ -158,6 +168,16 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_workshop(sfx, game);
     sfx_observe_plane(sfx, game);
     sfx_observe_witch(sfx, game);
+    sfx_observe_listing(sfx, game);
+    sfx_observe_barrels(sfx, game);
+    sfx_observe_scuttlers(sfx, game);
+    sfx_observe_parrots(sfx, game);
+    sfx_observe_cannoneers(sfx, game);
+    sfx_observe_ship_bells(sfx, game);
+    sfx_observe_icicles(sfx, game);
+    sfx_observe_mine(sfx, game);
+    sfx_observe_quake(sfx, game);
     sfx_observe_pass(sfx, game);                /* last: it takes the Sfx.wind loop from the plane while the pass is played */
     sfx_observe_slide(sfx, game);               /* and the slide takes both of the plane's loops while it is played */
+    sfx_observe_sledge_off(sfx, game);          /* the wreck's ride off to the slide: the slide's hop and launch voices */
 }

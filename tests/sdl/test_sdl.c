@@ -8,6 +8,8 @@
  * start-up step fail in turn to run the "could not" paths a healthy machine never
  * takes. `make coverage` runs it; it is part of the 100% rule (CLAUDE.md).
  */
+#define _POSIX_C_SOURCE 200809L      /* setenv(): -std=c11 hides it on a strict libc (GitHub's runner), not on every machine */
+
 #include <errno.h>
 #include <math.h>
 #include <stdio.h>
@@ -239,6 +241,30 @@ static void test_a_stage_is_played_alone_to_test_it(void)
         { 700, STEP_QUIT, 0 },
     };
     CHECK(play(slide_run, COUNT(slide_run), 1500, 2, slide) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
+    /* The Icebound Wreck: the frozen bay and the galleon, its list, backdrop, tiles and music, played for a while (runs, jumps, punches, looses the bow) */
+    const char *const wreck[] = { "--stage", "icebound-wreck" };
+    const Step wreck_run[] = {
+        { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 100, STEP_TAP, SDL_SCANCODE_Z },
+        { 200, STEP_TAP, SDL_SCANCODE_X },
+        { 400, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 600, STEP_QUIT, 0 },
+    };
+    CHECK(play(wreck_run, COUNT(wreck_run), 1500, 2, wreck) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
+    /* Abandoned Mine: the dark tunnels, the darkness pass, lamps, creatures and the cart's music, played for a while (runs, jumps, punches, casts) */
+    const char *const mine[] = { "--stage", "abandoned-mine" };
+    const Step mine_run[] = {
+        { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 100, STEP_TAP, SDL_SCANCODE_Z },
+        { 200, STEP_TAP, SDL_SCANCODE_X },
+        { 400, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 600, STEP_QUIT, 0 },
+    };
+    CHECK(play(mine_run, COUNT(mine_run), 1500, 2, mine) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
     /* The Elf Workshop: the toy factory, its belts, backdrop, tiles and music, played for a while */
@@ -1189,6 +1215,11 @@ int main(void)
     RUN(test_the_workshop_drawn);
     RUN(test_the_pass_drawn);
     RUN(test_the_slide_drawn);
+    RUN(test_the_wreck_drawn);
+    RUN(test_the_ice_shards_and_ground_tops_drawn);
+    RUN(test_the_mine_drawn);
+    RUN(test_the_flame_light_drawn);
+    RUN(test_the_ground_is_drawn_the_same_before_and_after_the_blocks_on_it_are_broken);
     RUN(test_the_tumble_drawn);
     RUN(test_claire_drawn);
     RUN(test_bernie_as_the_icon);

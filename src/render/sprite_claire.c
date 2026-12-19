@@ -131,8 +131,8 @@ BITMAP(c_legs_push,
 BITMAP(c_legs_reach,
        "..KSSSSSSK..",
        "KSSK....KSSK",
-       "KRRK....KrrK",
-       "KrrK........");
+       "KRRRK...KrrK",
+       "KrrrK.......");
 BITMAP(c_legs_skid,
        "...KSSSSSSK...",
        "...KSSSK.KSSSK",

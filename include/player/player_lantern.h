@@ -26,4 +26,7 @@ void player_lantern_advance(Player *player, Fireball *fireball);
 /* Where the fireball leaves from when he casts now: its top-left corner, level with his fist, at the end of his arm. */
 Vec2 player_lantern_origin(const Player *player);
 
+/* His fist's middle, where a tether is tied: the yo-yo's string. */
+Vec2 player_lantern_hand(const Player *player);
+
 #endif /* BERNIE_PLAYER_LANTERN_H */

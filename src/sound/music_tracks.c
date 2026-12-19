@@ -11,13 +11,19 @@
 #include "sound/music_house.h"
 #include "sound/music_lake.h"
 #include "sound/music_map.h"
+#include "sound/music_mine.h"
+#include "sound/music_mine_rail.h"
+#include "sound/music_mine_warm.h"
 #include "sound/music_pass.h"
 #include "sound/music_pass_roll.h"
 #include "sound/music_sky.h"
 #include "sound/music_slide.h"
 #include "sound/music_village.h"
+#include "sound/music_wreck.h"
+#include "sound/music_wreck_guns.h"
 #include "sound/music_workshop.h"
 #include "world/game_boiler.h"
+#include "world/game_cart.h"
 #include "world/game_foundry.h"
 #include "world/game_slide_music.h"
 
@@ -42,6 +48,11 @@ static const TrackRow k_tracks[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_SLIDE] = { "Downhill Rush", music_slide_calm_render },
     [MUSIC_TRACK_SLIDE_STEEP] = { "Downhill Rush (steep)", music_slide_steep_render },
     [MUSIC_TRACK_SLIDE_AVALANCHE] = { "Downhill Rush (avalanche)", music_slide_avalanche_render },
+    [MUSIC_TRACK_WRECK] = { "Frozen Shanty", music_wreck_render },
+    [MUSIC_TRACK_WRECK_GUNS] = { "Guns Awake", music_wreck_guns_render },
+    [MUSIC_TRACK_MINE] = { "Deep Quiet", music_mine_render },
+    [MUSIC_TRACK_MINE_RAIL] = { "Runaway", music_mine_rail_render },
+    [MUSIC_TRACK_MINE_WARM] = { "Lamplight", music_mine_warm_render },
 };
 
 bool music_track_render(MusicTrack track, Music *out)
@@ -86,8 +97,14 @@ MusicTrack music_track_for_game(const Game *game)
     if (game->params.theme == LEVEL_THEME_WORKSHOP) {      /* the carol goes industrial as he nears the boiler hall */
         return game_in_boiler(game) ? MUSIC_TRACK_BOILER : MUSIC_TRACK_WORKSHOP;
     }
+    if (game->mine.present) {                              /* sparse and tense; the cart's rattle on the Rail Run; a warmer line once the torch is his */
+        return game->mine.torch_found ? MUSIC_TRACK_MINE_WARM : (game_cart_riding(game) ? MUSIC_TRACK_MINE_RAIL : MUSIC_TRACK_MINE);
+    }
     if (game->pass.present) {                              /* the beat builds only when snowballs are coming */
         return avalanche_warning(&game->pass.avalanche) > 0.0f || avalanche_rolling(&game->pass.avalanche) > 0 ? MUSIC_TRACK_PASS_ROLL : MUSIC_TRACK_PASS;
+    }
+    if (game->wreck.present) {                             /* the rhythm sharpens when a fuse burns or cargo rolls */
+        return cannoneers_fuse_lit(&game->wreck.cannoneers) || barrels_warning(&game->wreck.barrels) > 0.0f || barrels_rolling(&game->wreck.barrels) > 0 ? MUSIC_TRACK_WRECK_GUNS : MUSIC_TRACK_WRECK;
     }
     return game->params.theme == LEVEL_THEME_LAKE ? MUSIC_TRACK_LAKE : MUSIC_TRACK_WINTER;
 }

@@ -431,8 +431,71 @@ static void test_the_money_counter_sits_in_the_top_right_corner(void)
     CHECK_NEAR((float)swollen.width / (float)usual.width, HUD_SWELL, 0.1f);
 }
 
+/* The user, 2026-12-18: coins popping out in the underground gallery "entered" the ceiling and stayed in it. */
+static void test_a_coin_never_lives_inside_solid_ground(void)
+{
+    TileMap map;
+    room(&map);
+    for (int col = 0; col < ROOM_COLS; col++) {                         /* a low gallery: a slab of two tiles, 3 tiles of air under it, then the floor */
+        tilemap_set(&map, col, 5, TILE_GROUND);
+        tilemap_set(&map, col, 6, TILE_GROUND);
+    }
+    const float slab_bottom = 7.0f * TILE_SIZE;
+    const float lowest = (float)FLOOR_TOP - 22.0f;
+
+    /* a burst called for in the slab starts under it */
+    const Vec2 start = coins_free_centre(&map, (Vec2){ 100.0f, slab_bottom - 20.0f }, lowest);
+    CHECK(start.y >= slab_bottom + COIN_SIZE / 2.0f - 1.0f);
+    CHECK(!tilemap_rect_is_blocked(&map, (Rect){ start.x - COIN_SIZE / 2.0f, start.y - COIN_SIZE / 2.0f, COIN_SIZE, COIN_SIZE }));
+    const Vec2 clear = coins_free_centre(&map, (Vec2){ 100.0f, slab_bottom + 30.0f }, lowest);         /* in the air already: untouched */
+    CHECK_NEAR(clear.y, slab_bottom + 30.0f, 0.001f);
+    const Vec2 capped = coins_free_centre(&map, (Vec2){ 100.0f, 6.0f * TILE_SIZE }, 6.0f * TILE_SIZE + 3.0f);   /* never lower than asked */
+    CHECK_NEAR(capped.y, 6.0f * TILE_SIZE + 3.0f, 0.001f);
+
+    /* ...and a thousand coins thrown up from there never rest in it, tick after tick */
+    CoinPool pool;
+    coins_pool_clear(&pool);
+    bool inside = false;
+    for (int burst = 0; burst < 40; burst++) {
+        (void)coins_burst(&pool, start);
+        for (int t = 0; t < 200; t++) {
+            coins_pool_update(&pool, &map);
+            for (int i = 0; i < MAX_COINS; i++) {
+                const Coin *coin = &pool.items[i];
+                inside = inside || (coin->active && tilemap_rect_is_blocked(&map, body_rect(&coin->body)));
+            }
+        }
+    }
+    CHECK(!inside);
+
+    /* a coin that is put inside the slab anyway is pushed down out of it... */
+    coins_pool_clear(&pool);
+    pool.items[0] = (Coin){ .active = true, .body = { .pos = { 100.0f, 5.0f * TILE_SIZE + 4.0f }, .size = { COIN_SIZE, COIN_SIZE } } };
+    coins_pool_update(&pool, &map);
+    CHECK(pool.items[0].active);
+    CHECK(!tilemap_rect_is_blocked(&map, body_rect(&pool.items[0].body)));
+    CHECK(pool.items[0].body.pos.y >= slab_bottom - 1.0f);
+
+    /* ...and one that cannot get out (ground all the way down) is removed, not left showing in it */
+    TileMap solid;
+    CHECK(tilemap_init(&solid, 4, 20));
+    for (int row = 0; row < 20; row++) {
+        for (int col = 0; col < 4; col++) {
+            tilemap_set(&solid, col, row, TILE_GROUND);
+        }
+    }
+    coins_pool_clear(&pool);
+    pool.items[0] = (Coin){ .active = true, .body = { .pos = { 20.0f, 20.0f }, .size = { COIN_SIZE, COIN_SIZE } } };
+    coins_pool_update(&pool, &solid);
+    coins_pool_update(&pool, &solid);
+    CHECK(!pool.items[0].active);
+    tilemap_free(&solid);
+    tilemap_free(&map);
+}
+
 void test_coins(void)
 {
+    test_a_coin_never_lives_inside_solid_ground();
     test_a_present_gives_between_nought_and_five_coins();
     test_a_coin_is_half_as_tall_as_bernie();
     test_the_coins_burst_out_in_a_fan_not_straight_down();

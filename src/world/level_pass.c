@@ -109,29 +109,6 @@ void pass_emit_exit(Builder *b, PassLayout *layout)
 
 /* ---- Crevasses --------------------------------------------------------------- */
 
-/*
- * Slabs `width` wide of `tile` across a gap of `cols` columns, at the floor's level: each after a gap of `gap_min`..`gap_max` columns (the first from the near bank), until
- * what is left to the far bank is a jump he can make; never a single column left at the end (the lava fields' rule).
- */
-static void lay_slabs(Builder *b, int cols, TileType tile, int width, int gap_min, int gap_max)
-{
-    const int row = surface_row(b);
-    const int widest = mini(gap_max, level_limit_pit_cols() - PASS_WIND_JUMP_LOSS_COLS);
-    int pos = 0;
-    while (cols - pos > widest) {
-        const int room = cols - pos - width;
-        const int most = mini(widest, room);
-        int gap = rng_range(&b->rng, mini(gap_min, most), most);
-        if (room - gap == 1) {
-            gap += gap < most ? 1 : -1;
-        }
-        for (int i = 0; i < width; i++) {
-            tilemap_set(b->map, b->col + pos + gap + i, row, tile);
-        }
-        pos += gap + width;
-    }
-}
-
 void pass_emit_crevasse(Builder *b, int cols)
 {
     PassLayout *layout = &b->pass_layout;
@@ -146,9 +123,9 @@ void pass_emit_crevasse(Builder *b, int cols)
             tilemap_set(b->map, b->col + i, surface_row(b), TILE_SHELF);
         }
     } else if (kind < 75) {                                     /* ice floes */
-        lay_slabs(b, cols, TILE_ICE, PASS_FLOE_COLS, PASS_FLOE_GAP_MIN_COLS, PASS_FLOE_GAP_MAX_COLS);
+        emit_slabs(b, cols, TILE_ICE, PASS_FLOE_COLS, PASS_FLOE_GAP_MIN_COLS, PASS_FLOE_GAP_MAX_COLS, PASS_WIND_JUMP_LOSS_COLS);
     } else {                                                    /* crumbling ledges: they go CRUMBLE_SECONDS after the first step */
-        lay_slabs(b, cols, TILE_THIN_ICE, PASS_LEDGE_COLS, PASS_LEDGE_GAP_COLS, PASS_LEDGE_GAP_COLS + 1);
+        emit_slabs(b, cols, TILE_THIN_ICE, PASS_LEDGE_COLS, PASS_LEDGE_GAP_COLS, PASS_LEDGE_GAP_COLS + 1, PASS_WIND_JUMP_LOSS_COLS);
     }
 }
 

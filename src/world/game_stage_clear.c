@@ -2,6 +2,7 @@
 
 #include "core/config.h"
 #include "core/tuning.h"
+#include "world/game_sledge_off.h"
 
 static int ticks_of(float seconds)
 {
@@ -13,6 +14,7 @@ void game_finish_stage(Game *game)
     if (game->clear_ticks == 0) {
         game->clear_ticks = 1;
         game->clear_pos = game->player.body.pos;
+        game->clear_claire_pos = game->claire.player.body.pos;
     }
 }
 
@@ -21,14 +23,20 @@ bool game_stage_cleared(const Game *game)
     return game->clear_ticks > 0;
 }
 
+/* How long the finish lasts: a ride off on the wreck's sledge takes longer than a hop for joy. */
+static int total_ticks(const Game *game)
+{
+    return ticks_of(game_leaves_by_sledge(game) ? SLEDGE_OFF_SECONDS : STAGE_CLEAR_SECONDS);
+}
+
 bool game_stage_over(const Game *game)
 {
-    return game->clear_ticks >= ticks_of(STAGE_CLEAR_SECONDS);
+    return game->clear_ticks >= total_ticks(game);
 }
 
 float game_stage_fade(const Game *game)
 {
-    const int total = ticks_of(STAGE_CLEAR_SECONDS);
+    const int total = total_ticks(game);
     const int fade = ticks_of(STAGE_CLEAR_FADE_SECONDS);
     if (game->clear_ticks <= total - fade) {
         return 0.0f;
@@ -40,6 +48,9 @@ float game_stage_fade(const Game *game)
 Input game_clear_input(const Game *game)
 {
     Input input = { 0, 0, 0 };
+    if (game_leaves_by_sledge(game)) {
+        return input;                                   /* they have somewhere to be: no hops for joy (game_sledge_off.h) */
+    }
     const int since = game->clear_ticks - ticks_of(STAGE_CLEAR_CHEER_DELAY);
     if (since < 0) {
         return input;

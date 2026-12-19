@@ -223,6 +223,8 @@ static void put_back_what_he_held(Game *game, float x)
         game->lantern_item.cannon = held.lantern_is_cannon;      /* the one he lost is the one that stands again */
         game->lantern_item.yoyo = held.lantern_is_yoyo;
         game->lantern_item.bell = held.lantern_is_bell;
+        game->lantern_item.bow = held.lantern_is_bow;
+        game->lantern_item.torch = held.lantern_is_torch;
         if (found) {
             fire_lantern_pickup_set(&game->lantern_item, spot);
         } else {

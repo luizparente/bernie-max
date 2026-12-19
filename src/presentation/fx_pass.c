@@ -51,13 +51,6 @@ void fx_observe_pass(Fx *fx, const Game *game)
             fx_emit_dust(fx, fx_vec2(ball->pos.x + SNOWBALL_RADIUS_PX, ball->pos.y + SNOWBALL_RADIUS_PX), 1, 18.0f, 8.0f);        /* the snow it throws up behind */
         }
     }
-    for (int i = 0; i < MAX_ICICLES; i++) {
-        const Icicle *icicle = &game->pass.icicles.items[i];
-        if (icicle->events & ICICLE_EVENT_SHATTER) {
-            fx_emit_burst(fx, PARTICLE_FLECK, snow, 3, fx_vec2(icicle->x, icicle->top + icicle->fell), 14, 110.0f, 0.7f);
-            fx_emit_burst(fx, PARTICLE_SPARKLE, silver, 2, fx_vec2(icicle->x, icicle->top + icicle->fell - 4.0f), 6, 60.0f, 0.5f);
-        }
-    }
     const BellRing *ring = &game->bell_ring;
     if (bell_ring_striking(ring)) {
         fx_emit_burst(fx, PARTICLE_SPARKLE, silver, 3, fx_vec2(ring->origin.x + (float)ring->dir * ring->radius, ring->origin.y), 1, 30.0f, 0.5f);

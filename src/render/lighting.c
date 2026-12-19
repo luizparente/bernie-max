@@ -29,6 +29,13 @@ static const GlowSpec k_glows[GLOW_COUNT] = {
     [GLOW_FIRE]  = { 24, 5, 0xff8a1e, 1.6f },
     [GLOW_LAVA]  = { 36, 5, 0xff4a10, 2.1f },
     [GLOW_SPIRIT] = { 30, 5, 0x3ae6f2, 1.8f },
+    [GLOW_GHOST] = { 18, 3, 0x6dffa0, 1.3f },       /* a present's own numbers (radius, bands, falloff), green: the user asked for it "exactly like the presents" */
+    [GLOW_LAMP_OUTER]  = { 15, 8, 0xd8501a, 1.9f },
+    [GLOW_LAMP_MID]    = { 10, 8, 0xff9a30, 1.6f },
+    [GLOW_LAMP_CORE]   = {  5, 8, 0xffe8b0, 1.3f },
+    [GLOW_TORCH_OUTER] = { 24, 8, 0xd8501a, 1.9f },
+    [GLOW_TORCH_MID]   = { 15, 8, 0xff9a30, 1.6f },
+    [GLOW_TORCH_CORE]  = {  8, 8, 0xffe8b0, 1.3f },
 };
 
 static SDL_Texture *make_glow(SDL_Renderer *renderer, const GlowSpec *spec)

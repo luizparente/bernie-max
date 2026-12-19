@@ -42,12 +42,18 @@ int main(void)
     RUN_SUITE(test_plane_hit);
     RUN_SUITE(test_witch);
     RUN_SUITE(test_takeoff);
+    RUN_SUITE(test_sledge_off);
     RUN_SUITE(test_gull);
     RUN_SUITE(test_village);
     RUN_SUITE(test_village_presentation);
     RUN_SUITE(test_cannon);
     RUN_SUITE(test_pass_machines);
     RUN_SUITE(test_pass_creatures);
+    RUN_SUITE(test_mine_creatures);
+    RUN_SUITE(test_mine_level);
+    RUN_SUITE(test_rockfall);
+    RUN_SUITE(test_mine_game);
+    RUN_SUITE(test_quake);
     RUN_SUITE(test_pass_game);
     RUN_SUITE(test_pass_level);
     RUN_SUITE(test_tank);
@@ -62,6 +68,8 @@ int main(void)
     RUN_SUITE(test_workshop_presentation);
     RUN_SUITE(test_workshop_strikers);
     RUN_SUITE(test_claire);
+    RUN_SUITE(test_wreck);
+    RUN_SUITE(test_wreck_game);
     RUN_SUITE(test_dialog);
     RUN_SUITE(test_slide_course);
     RUN_SUITE(test_slide_game);

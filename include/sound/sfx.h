@@ -97,6 +97,8 @@ typedef struct Sfx {
     bool bell_charged;                     /* the bell's charge was full (sfx_pass.h: one shimmer as it fills) */
     bool cannon_charged;                   /* the cannon's charge was full (the 'ting' is sounded once as it fills)... */
     bool lantern_standing;                 /* the Fire Lantern lay on the floor */
+    int mine_drip_gap;                  /* Abandoned Mine: ticks until the next drip (sfx_mine.h) */
+    int mine_cart_col;                  /* ...and the column the cart was over last tick */
     int last_room_entries;              /* the rooms he had come into last tick: a rise is a new room */
     int last_countdown;                 /* the number counted down last tick (0: none) */
     int last_money;                     /* what he had last tick: a rise is a coin taken */

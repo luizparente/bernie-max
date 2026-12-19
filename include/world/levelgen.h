@@ -50,8 +50,10 @@
 #include "npc/snowman.h"
 #include "world/tilemap.h"
 #include "world/tree.h"
+#include "world/mine.h"
 #include "world/pass.h"
 #include "world/slide_course.h"
+#include "world/wreck.h"
 #include "world/workshop.h"
 
 /* Height of the goal pole above the ground, in tiles. */
@@ -66,7 +68,9 @@ typedef enum LevelTheme {
     LEVEL_THEME_VILLAGE,        /* Gingerbread Village: a candy hamlet that darkens toward the Baron's foundry (level_village.h) */
     LEVEL_THEME_WORKSHOP,       /* the Elf Workshop: Santa's toy factory, taken over by the Baron's wind-up army (level_workshop.h) */
     LEVEL_THEME_PASS,           /* Blizzard Pass: a moonlit mountain pass, a headwind and a skeleton garrison (level_pass.h) */
-    LEVEL_THEME_SLIDE           /* Glacier Slide: no walking, a sledge down a snow mountain (level_slide.h, slide_course.h, game_slide.h) */
+    LEVEL_THEME_SLIDE,          /* Glacier Slide: no walking, a sledge down a snow mountain (level_slide.h, slide_course.h, game_slide.h) */
+    LEVEL_THEME_WRECK,          /* Icebound Wreck: a pirate galleon frozen into a bay at a crooked angle, at dawn (level_wreck.h) */
+    LEVEL_THEME_MINE            /* Abandoned Mine: a dark, forgotten mine; he sees only a short way round him (level_mine.h) */
 } LevelTheme;
 
 /* Where the village's parts stand, in columns (all 0 outside a village): what the renderer, the enemies and the boss read. */
@@ -125,7 +129,7 @@ typedef struct LevelParams {
      */
     int thin_ice_weight;
 
-    /* Blizzard Pass's crevasses (weight 0 elsewhere): a cut in the floor wider than any jump, `pit_*`-independent: PASS_CREVASSE_MIN_COLS..MAX, crossed by a rope bridge, ice floes or crumbling ledges. */
+    /* Blizzard Pass's crevasses (weight 0 elsewhere): a cut in the floor wider than any jump, `pit_*`-independent: PASS_CREVASSE_MIN_COLS..MAX, crossed by a rope bridge, ice floes or crumbling ledges. The Icebound Wreck's water gaps of the bay (WRECK_FLOE_MIN_COLS..MAX) are the same hazard: crossed on floes, cracked plates or floating barrels. */
     int crevasse_weight;
 
     /* Chance that a long flat stretch carries floating bricks and presents. */
@@ -201,6 +205,8 @@ typedef struct Level {
     Workshop workshop;          /* the Elf Workshop: its layout, belts, machines and creatures (workshop.h) */
     Pass pass;                  /* Blizzard Pass: its layout, wind, snowballs, creatures and scenery (pass.h) */
     SlideCourse *slide;         /* Glacier Slide: the mountain, a single allocation (NULL elsewhere; level_free releases it, a game takes it over) */
+    Wreck wreck;                /* the Icebound Wreck: its layout, list, barrels, creatures, and scenery (wreck.h) */
+    Mine mine;                  /* Abandoned Mine: its layout, lights, machines, creatures and scenery (mine.h) */
     Vec2 spawn;                 /* where Bernie's feet start (the sky: where the plane's middle starts) */
     int goal_col;               /* column of the goal pole (the sky: of the finish gate) */
     int goal_row;               /* first ground row under it (the sky: the row the gate is centred on) */

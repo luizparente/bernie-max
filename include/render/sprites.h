@@ -13,6 +13,8 @@
 #include "render/backdrop_cave.h"
 #include "render/backdrop_lake.h"
 #include "render/backdrop_pass.h"
+#include "render/backdrop_wreck.h"
+#include "render/backdrop_mine.h"
 #include "render/backdrop_village.h"
 #include "render/backdrop_workshop.h"
 #include "render/backdrop_sky.h"
@@ -59,9 +61,18 @@ enum {
     WORKSHOP_GRATE_PIECES = 3,  /* an iron catwalk: a left end, a middle, a right end */
     WORKSHOP_PIPE_PIECES = 3,   /* a brass pipe ladder: two stretches, then its top */
     PASS_ICEWALL_PIECES = 3,    /* Blizzard Pass's climbable ice wall: two stretches, then its snow-capped top */
+    WRECK_DECK_LOOKS = 3,       /* the wreck's glazed deck planks: three patterns */
+    WRECK_HULL_LOOKS = 3,       /* the planks of its hull under the deck: three patterns */
+    WRECK_CRATE_LOOKS = 2,      /* cargo crates: two stencils */
+    WRECK_CHEST_LOOKS = 2,      /* treasure chests: a brass-bound one and an iron-bound one */
+    WRECK_SPAR_PIECES = 3,      /* a yardarm or a floating barrel: a left end, a middle, a right end */
+    WRECK_NET_PIECES = 3,       /* a frozen rope net: two stretches, then its top */
     PASS_BRANCH_PIECES = 3,     /* a snow-covered dead-tree branch: a left end, a middle, a right end */
     SLIDE_STONE_LOOKS = 4, SLIDE_ROCK_LOOKS = 3, SLIDE_ROCK_SIZES = 4, SLIDE_ICE_LOOKS = 3, SLIDE_SNOWMAN_LOOKS = 3, SLIDE_HATS = 3,   /* Glacier Slide's obstacles (sprite_slide.c) */
     SEATED_RIDERS = 2, SEATED_LOOKS = 6, SEATED_TILTS = 19,   /* Bernie and Claire sitting on the sledge (sprite_seated.c): rider, look, tilt */
+    MINE_PLANK_PIECES = 3,      /* Abandoned Mine's scaffold board: a left end, a middle, a right end */
+    MINE_TIMBER_LOOKS = 2,      /* crumbling timber floor: two patterns */
+    MINE_CHEST_LOOKS = 2,       /* an ore chest set in gold-cracked rock: two patterns */
     CLAIRE_FRAMES = 32,         /* Claire's drawn poses (sprite_claire.c) */
     VILLAGE_IRON_LOOKS = 2,     /* the foundry's iron: two looks, each with its lower row lit by the embers */
 
@@ -209,7 +220,22 @@ typedef enum SpriteId {
     SPRITE_SLIDE_ICE_0 = SPRITE_SLIDE_ROCK_0 + SLIDE_ROCK_LOOKS * SLIDE_ROCK_SIZES,
     SPRITE_SLIDE_SNOWMAN_0 = SPRITE_SLIDE_ICE_0 + SLIDE_ICE_LOOKS,
 
-    SPRITE_CLAIRE_0 = SPRITE_SLIDE_SNOWMAN_0 + SLIDE_SNOWMAN_LOOKS * SLIDE_HATS,   /* his sister's frames, in the order of sprite_claire.c */
+    /* The Icebound Wreck's tiles (sprite_wreck_tiles.c): the deck planks under their glaze and the hull planks under them (look * 4 + TILE_EDGE_* flags), cargo
+     * crates (look * 2 + 1 when open above), treasure chests, a yardarm, a floating barrel and the frozen rope net. */
+    SPRITE_WRECK_DECK_0 = SPRITE_SLIDE_SNOWMAN_0 + SLIDE_SNOWMAN_LOOKS * SLIDE_HATS,
+    SPRITE_WRECK_HULL_0 = SPRITE_WRECK_DECK_0 + WRECK_DECK_LOOKS * 4,
+    SPRITE_WRECK_CRATE_0 = SPRITE_WRECK_HULL_0 + WRECK_HULL_LOOKS * 4,
+    SPRITE_WRECK_CHEST_0 = SPRITE_WRECK_CRATE_0 + WRECK_CRATE_LOOKS * 2,
+    SPRITE_WRECK_YARD_0 = SPRITE_WRECK_CHEST_0 + WRECK_CHEST_LOOKS,
+    SPRITE_WRECK_BARREL_0 = SPRITE_WRECK_YARD_0 + WRECK_SPAR_PIECES,
+    SPRITE_WRECK_NET_0 = SPRITE_WRECK_BARREL_0 + WRECK_SPAR_PIECES,
+
+    /* Abandoned Mine's tiles (sprite_mine_tiles.c): the scaffold board, the crumbling timber and the ore chest (the rock, the blocks and the ladders are the cave's and the forest's, in the dark). */
+    SPRITE_MINE_PLANK_0 = SPRITE_WRECK_NET_0 + WRECK_NET_PIECES,
+    SPRITE_MINE_TIMBER_0 = SPRITE_MINE_PLANK_0 + MINE_PLANK_PIECES,
+    SPRITE_MINE_CHEST_0 = SPRITE_MINE_TIMBER_0 + MINE_TIMBER_LOOKS,
+
+    SPRITE_CLAIRE_0 = SPRITE_MINE_CHEST_0 + MINE_CHEST_LOOKS,   /* his sister's frames, in the order of sprite_claire.c */
 
     /* The two of them sitting on Glacier Slide's sledge (sprite_seated.c): their own bitmaps, seated, one sprite for each rider, look and tilt of the slope. */
     SPRITE_SEATED_0 = SPRITE_CLAIRE_0 + CLAIRE_FRAMES,
@@ -336,6 +362,8 @@ typedef struct SpriteSheet {
     CaveBackdrop cave_backdrop; /* the cave's wall and rock formations */
     LakeBackdrop lake_backdrop; /* the lake's sunny day: sky, clouds, mountains, pines, yetis */
     WorkshopBackdrop workshop_backdrop; /* the Elf Workshop: the hall at night, machines, cogs, pipes, warming toward the boiler hall */
+    WreckBackdrop wreck_backdrop; /* the Icebound Wreck: a frozen bay at pale dawn, a low sun, wrecks standing off, leaning masts and torn sails, hull ribs and frozen chains */
+    MineBackdrop mine_backdrop; /* Abandoned Mine: the black of a cavern, a ceiling lost in the dark, timber frames and rails, dark rock pillars hung with stalactites */
     PassBackdrop pass_backdrop; /* Blizzard Pass: a moonlit mountain pass, a huge moon, aurora, peaks, snow walls and a ruined watchtower, icy cliffs */
     VillageBackdrop village_backdrop;   /* Gingerbread Village's golden hour: houses, gumdrop trees, the foundry at the end */
     SlideBackdrop slide_backdrop;   /* Glacier Slide's: a sunrise over the Alps, pink clouds, peaks, pine ridges */

@@ -7,6 +7,9 @@
 
 #include "presentation/fx.h"
 
+#define FX_PRESENT_SMOKE_PERIOD_S  0.7f     /* a floating present lets a wisp go this often... */
+#define FX_PRESENT_SMOKE_RISE_PX_S 10.0f    /* ...and it rises this fast (the Ghost Bow's wisps are the same: fx_bow.h) */
+
 /*
  * Floating presents hover, give off a faint wisp of smoke in their colour
  * (from just above the box, rising), and sink a little under Bernie's weight

@@ -30,10 +30,19 @@ typedef struct Builder {
     int elevation;      /* ground height above the base floor, in tiles */
     WorkshopLayout layout;      /* the workshop's: where its hall has been laid (the zones read it while the floor is built) */
     PassLayout pass_layout;     /* Blizzard Pass's: where its slope and graveyard have been laid (the zones read it while the floor is built) */
+    WreckLayout wreck_layout;   /* the Icebound Wreck's: where its gangway and hold have been laid (the zones read it while the floor is built) */
+    MineLayout mine_layout;     /* Abandoned Mine's: where its rail run, cavern and shaft have been laid (the zones read it while the floor is built) */
 } Builder;
 
 int surface_row(const Builder *b);
 
 void put_ground_column(Builder *b, int col);
+
+/*
+ * Slabs `width` wide of `tile` across a gap of `cols` columns, at the floor's level: each after a gap of `gap_min`..`gap_max` columns (the first from the near bank), until what is left to the far
+ * bank is a jump he can make (the widest gap is `gap_max`, and never more than level_limit_pit_cols() - `jump_loss`: what the wind or the list takes off a jump); never a single column left at the
+ * end (the lava fields' rule). The pass's floes and ledges, and the wreck's floes, plates and barrels.
+ */
+void emit_slabs(Builder *b, int cols, TileType tile, int width, int gap_min, int gap_max, int jump_loss);
 
 #endif /* BERNIE_LEVEL_BUILDER_H */

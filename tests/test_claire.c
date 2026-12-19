@@ -20,7 +20,13 @@
 #include "npc/archer.h"
 #include "npc/sniper.h"
 #include "npc/swordsman.h"
+#include "npc/golem.h"
+#include "npc/gremlin.h"
+#include "npc/swooper.h"
 #include "npc/wanderer.h"
+#include "npc/scuttler.h"
+#include "npc/parrot.h"
+#include "npc/cannoneer.h"
 #include "items/coins.h"
 #include "npc/trundler.h"
 #include "presentation/fx.h"
@@ -773,7 +779,7 @@ static void test_nothing_hurts_her_and_a_soldier_on_her_shoves_nobody(void)
 
 /* ---- The forest's, the cave's, the lake's and the village's creatures ------------------------------------------------------------------------------------------------- */
 
-enum { FOE_PENGUIN, FOE_BAT, FOE_BURROWER, FOE_GULL, FOE_SEALION, FOE_GRUNT, FOE_SNIPER, FOE_CRUSHER, FOE_WANDERER, FOE_SWORDSMAN, FOE_ARCHER, FOE_KINDS };
+enum { FOE_PENGUIN, FOE_BAT, FOE_BURROWER, FOE_GULL, FOE_SEALION, FOE_GRUNT, FOE_SNIPER, FOE_CRUSHER, FOE_WANDERER, FOE_SWORDSMAN, FOE_ARCHER, FOE_SCUTTLER, FOE_PARROT, FOE_CANNONEER, FOE_GREMLIN, FOE_SWOOPER, FOE_GOLEM, FOE_KINDS };
 
 /* The creature of kind `kind` where her fist is, in a state in which she can be hurt by it... and it by her. */
 static void put_foe_under_fist(Game *game, int kind, Rect fist)
@@ -810,6 +816,27 @@ static void put_foe_under_fist(Game *game, int kind, Rect fist)
     case FOE_WANDERER: CHECK(wanderers_add(&game->pass.wanderers, feet, FACING_LEFT, false)); break;
     case FOE_SWORDSMAN: CHECK(swordsmen_add(&game->pass.swordsmen, feet, FACING_LEFT)); break;
     case FOE_ARCHER: CHECK(archers_add(&game->pass.archers, feet, FACING_LEFT, 3u)); break;
+    case FOE_SCUTTLER: CHECK(scuttlers_add(&game->wreck.scuttlers, feet, FACING_LEFT, 3u)); break;
+    case FOE_PARROT:
+        CHECK(parrots_add(&game->wreck.parrots, middle, FACING_LEFT));
+        game->wreck.parrots.items[0].state = PARROT_DIVING;                 /* (a perched one is no threat: it is the dive she must see) */
+        game->wreck.parrots.items[0].to = middle;
+        break;
+    case FOE_CANNONEER: CHECK(cannoneers_add(&game->wreck.cannoneers, feet, FACING_LEFT, 3u)); break;
+    case FOE_GREMLIN: CHECK(gremlins_add(&game->mine.gremlins, feet, FACING_LEFT, 3u)); break;
+    case FOE_SWOOPER:
+        CHECK(swoopers_add(&game->mine.swoopers, middle.x, 0.0f, FACING_LEFT));
+        game->mine.swoopers.items[0].state = SWOOPER_DIVING;                /* (on the level part of a dive, right where her fist is) */
+        game->mine.swoopers.items[0].start_x = middle.x;
+        game->mine.swoopers.items[0].end_x = middle.x;
+        game->mine.swoopers.items[0].hang_y = middle.y - SWOOPER_HEIGHT / 2.0f;
+        game->mine.swoopers.items[0].depth = 0.0f;
+        game->mine.swoopers.items[0].body.pos = (Vec2){ middle.x - SWOOPER_WIDTH / 2.0f, middle.y - SWOOPER_HEIGHT / 2.0f };
+        break;
+    case FOE_GOLEM:
+        CHECK(golems_add(&game->mine.golems, feet, FACING_LEFT));
+        game->mine.golems.items[0].state = GOLEM_PULSING;                   /* (only the glowing weak point takes a blow) */
+        break;
     default: CHECK(crushers_add(&game->crushers, feet, FACING_LEFT)); break;
     }
 }
@@ -828,6 +855,12 @@ static bool foe_struck(const Game *game, int kind)
     case FOE_WANDERER: return game->pass.wanderers.items[0].state == WANDERER_COLLAPSED;
     case FOE_SWORDSMAN: return game->pass.swordsmen.items[0].state == SWORDSMAN_COLLAPSED;
     case FOE_ARCHER: return game->pass.archers.items[0].state == ARCHER_COLLAPSED;
+    case FOE_SCUTTLER: return game->wreck.scuttlers.items[0].state == SCUTTLER_FLUNG;
+    case FOE_PARROT: return game->wreck.parrots.items[0].state == PARROT_FLUNG;
+    case FOE_CANNONEER: return game->wreck.cannoneers.items[0].state == CANNONEER_STAGGERED;
+    case FOE_GREMLIN: return game->mine.gremlins.items[0].state == GREMLIN_FLUNG;
+    case FOE_SWOOPER: return game->mine.swoopers.items[0].state == SWOOPER_FLUNG;
+    case FOE_GOLEM: return game->mine.golems.items[0].hits == 1;
     default: return game->crushers.items[0].hp < CRUSHER_HP || game->crushers.items[0].state == CRUSHER_FLUNG;
     }
 }
@@ -849,7 +882,14 @@ static void test_her_fist_strikes_every_creature_of_every_stage_and_she_sees_the
         wanderers_clear(&game.pass.wanderers);
         swordsmen_clear(&game.pass.swordsmen);
         archers_clear(&game.pass.archers);
-        game.pass.present = kind >= FOE_WANDERER;                           /* (Blizzard Pass's three are only alive there) */
+        scuttlers_clear(&game.wreck.scuttlers);
+        parrots_clear(&game.wreck.parrots);
+        cannoneers_clear(&game.wreck.cannoneers);
+        gremlins_clear(&game.mine.gremlins);
+        swoopers_clear(&game.mine.swoopers);
+        golems_clear(&game.mine.golems);
+        game.pass.present = kind >= FOE_WANDERER && kind <= FOE_ARCHER;     /* (Blizzard Pass's three are only alive there) */
+        game.wreck.present = kind >= FOE_SCUTTLER && kind <= FOE_CANNONEER;   /* (the wreck's three only there) */
         for (int col = 0; col < game.map.cols; col++) {
             for (int row = 0; row < game.map.rows; row++) {
                 tilemap_set(&game.map, col, row, row >= FLOOR_ROW ? TILE_GROUND : TILE_EMPTY);
@@ -999,8 +1039,39 @@ static void test_she_stays_on_the_ground_while_he_flies_and_comes_to_him_when_he
     game_free(&game);
 }
 
+/* In her minecart (the user, 2026-12-18) she runs the one way the rails go, whichever side he is on, keeping a tub's length from him. */
+static void test_in_her_cart_she_runs_right_and_keeps_a_tubs_length_from_him(void)
+{
+    TileMap map;
+    CHECK(tilemap_init(&map, 60, 14));
+    for (int col = 0; col < 60; col++) {
+        tilemap_set(&map, col, FLOOR_ROW, TILE_GROUND);
+    }
+    Claire claire;
+    claire_init(&claire, (Vec2){ 300.0f, FLOOR_Y }, CLAIRE_CPU);
+    claire.player.on_ground = true;
+    ClaireSenses senses = { .leader_feet = { 300.0f + CLAIRE_CART_GAP_PX + 4.0f, FLOOR_Y }, .leader_facing = 1, .leader_grounded = true, .cart = true };
+    claire_think(&claire, &map, &senses);
+    CHECK(claire.held == BUTTON_RIGHT && claire.following);                      /* a tub's length behind him: on she runs */
+    senses.leader_feet.x = 300.0f + CLAIRE_CART_GAP_PX - 4.0f;
+    claire_think(&claire, &map, &senses);
+    CHECK(claire.held == 0u && !claire.following);                               /* too close: she lets him pull away */
+    senses.leader_feet.x = 300.0f - CLAIRE_CART_GAP_PX - 4.0f;                   /* ahead of him by a tub's length: the same way still (the cart has one way) */
+    claire_think(&claire, &map, &senses);
+    CHECK(claire.held == BUTTON_RIGHT);
+    senses.leader_feet.x = 300.0f - 5.0f;                                        /* ahead of him and close: she lets him go by */
+    claire_think(&claire, &map, &senses);
+    CHECK(claire.held == 0u);
+    senses.cart = false;                                                         /* out of the cart she is as she was: she goes after him on foot */
+    senses.leader_feet.x = 300.0f - 100.0f;
+    claire_think(&claire, &map, &senses);
+    CHECK(claire.held & BUTTON_LEFT);
+    tilemap_free(&map);
+}
+
 void test_claire(void)
 {
+    test_in_her_cart_she_runs_right_and_keeps_a_tubs_length_from_him();
     test_she_runs_in_fast_from_the_edge_of_the_screen_she_is_off_and_does_not_appear_beside_him();
     test_she_runs_in_from_the_right_when_she_is_ahead_and_off_the_screen();
     test_in_sight_or_with_no_floor_out_there_or_with_no_screen_she_hops_in_beside_him_as_before();

@@ -132,16 +132,9 @@ static SeatedLook look_of(const Sledge *sledge, bool blink, bool is_bernie)
     return blink ? SEAT_BLINK : SEAT_RIDE;
 }
 
-void draw_sledge(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, const Fx *fx, const SlideView *view, float time)
+/* The sledge's wood and steel at (cx, cy), leaning `a`: shapes, one inked outline round the whole. */
+static void paint_sledge_body(SDL_Renderer *renderer, int cx, int cy, float a)
 {
-    const Sledge *sledge = &game->slide.sledge;
-    if (sledge_blinking(sledge) && ((int)(time * 18.0f) & 1) != 0) {
-        return;
-    }
-    const int shake = sledge->hit_time > 0.0f ? (int)(time * 40.0f) % 3 - 1 : 0;       /* the jolt of a blow */
-    const int cx = to_pixel(sledge->pos.x) + view->ox + shake;
-    const int cy = to_pixel(sledge->pos.y) + view->oy;
-    const float a = sledge->tilt;
     const float fx_x = cosf(a);
     const float fx_y = sinf(a);
     const float up_x = sinf(a);
@@ -162,25 +155,57 @@ void draw_sledge(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *g
     }
     shape_end(renderer, cx, cy, OUTLINE, 90);
     g_last_edge = shape_touched_edge() ? 1.0f : 0.0f;
+}
 
-    /* The riders are the real Bernie and Claire (sprite_seated.c: their own bitmaps, sitting), turned with the sledge about their hips, Claire first: she is behind him. */
-    const PlayerFrame frame = fx->bernie.frame;
-    const bool blink = frame == PF_IDLE_BLINK_0 || frame == PF_IDLE_BLINK_1;
-    const float hip_up = HIP_UP - (sledge->squash > 0.0f ? SQUASH_DROP : 0.0f);
+/* The riders are the real Bernie and Claire (sprite_seated.c: their own bitmaps, sitting), turned with the sledge about their hips, Claire first: she is behind him. */
+static void paint_riders(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx, int cx, int cy, float a, float hip_up, SeatedLook look_bernie, SeatedLook look_claire, bool claire)
+{
     const Vec2 claire_hip = on_screen(CLAIRE_HIP_X, hip_up, a, cx, cy);
     const Vec2 bernie_hip = on_screen(BERNIE_HIP_X, hip_up, a, cx, cy);
-    draw_sprite(renderer, sheet, sprite_seated(SEATED_CLAIRE, look_of(sledge, blink, false), a), to_pixel(claire_hip.x) - SEATED_HIP_X,
-                to_pixel(claire_hip.y) - SEATED_HIP_Y, false);                    /* (she is always on the sledge, as she always was) */
+    if (claire) {
+        draw_sprite(renderer, sheet, sprite_seated(SEATED_CLAIRE, look_claire, a), to_pixel(claire_hip.x) - SEATED_HIP_X, to_pixel(claire_hip.y) - SEATED_HIP_Y, false);
+    }
     const int bx = to_pixel(bernie_hip.x) - SEATED_HIP_X;
     const int by = to_pixel(bernie_hip.y) - SEATED_HIP_Y;
-    draw_sprite(renderer, sheet, sprite_seated(SEATED_BERNIE, look_of(sledge, blink, true), a), bx, by, false);
+    draw_sprite(renderer, sheet, sprite_seated(SEATED_BERNIE, look_bernie, a), bx, by, false);
 
     /* His cowlick, on his crown (the crown turns with him): the tuft is drawn in a cell whose head is at its (6, 0). */
-    const SeatedLook look = look_of(sledge, blink, true);
-    const Vec2 crown = on_screen(1.0f, (float)(SEATED_BERNIE_CROWN - (look == SEAT_UP ? SEATED_UP_SHRUG : 0)), sprite_seated_body_lean(a), to_pixel(bernie_hip.x), to_pixel(bernie_hip.y));        /* (from his hip, turned as he is) */
+    const Vec2 crown = on_screen(1.0f, (float)(SEATED_BERNIE_CROWN - (look_bernie == SEAT_UP ? SEATED_UP_SHRUG : 0)), sprite_seated_body_lean(a), to_pixel(bernie_hip.x), to_pixel(bernie_hip.y));        /* (from his hip, turned as he is) */
     BernieAnim standing = fx->bernie;
     standing.frame = PF_IDLE_0;                          /* (the tuft is placed by the head of the pose it is drawn for: this head is the standing one's) */
     draw_tuft(renderer, &standing, false, to_pixel(crown.x) - 13, to_pixel(crown.y));
+}
+
+/* Whether the idle animation is on a blink frame. */
+static bool blinking(const Fx *fx)
+{
+    const PlayerFrame frame = fx->bernie.frame;
+    return frame == PF_IDLE_BLINK_0 || frame == PF_IDLE_BLINK_1;
+}
+
+void draw_sledge_at(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx, int cx, int cy, bool riders, bool claire, float speed)
+{
+    paint_sledge_body(renderer, cx, cy, 0.0f);
+    if (riders) {
+        const SeatedLook look = speed > SLEDGE_OFF_YELL_SPEED ? SEAT_YELL : (blinking(fx) ? SEAT_BLINK : SEAT_RIDE);
+        paint_riders(renderer, sheet, fx, cx, cy, 0.0f, HIP_UP, look, look, claire);
+    }
+}
+
+void draw_sledge(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, const Fx *fx, const SlideView *view, float time)
+{
+    const Sledge *sledge = &game->slide.sledge;
+    if (sledge_blinking(sledge) && ((int)(time * 18.0f) & 1) != 0) {
+        return;
+    }
+    const int shake = sledge->hit_time > 0.0f ? (int)(time * 40.0f) % 3 - 1 : 0;       /* the jolt of a blow */
+    const int cx = to_pixel(sledge->pos.x) + view->ox + shake;
+    const int cy = to_pixel(sledge->pos.y) + view->oy;
+    const float a = sledge->tilt;
+    paint_sledge_body(renderer, cx, cy, a);
+    const bool blink = blinking(fx);
+    const float hip_up = HIP_UP - (sledge->squash > 0.0f ? SQUASH_DROP : 0.0f);
+    paint_riders(renderer, sheet, fx, cx, cy, a, hip_up, look_of(sledge, blink, true), look_of(sledge, blink, false), true);     /* (she is always on the sledge, as she always was) */
 
     /* The jolt of a blow: stars wheel round both heads for its first moments. */
     if (sledge->hit_time > SLIDE_HIT_TIME - 0.3f) {

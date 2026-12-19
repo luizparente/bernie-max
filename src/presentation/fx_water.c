@@ -18,7 +18,7 @@ void fx_observe_water(Fx *fx, const Game *game)
         fx_emit_burst(fx, PARTICLE_SPARKLE, spray, 3, at, 6, 80.0f, 0.5f);
     }
     fx->last_water_falls = game->water_falls;
-    if (game->params.theme != LEVEL_THEME_LAKE || !rng_percent(&fx->rng, WATER_BUBBLE_PERCENT_PER_TICK)) {
+    if ((game->params.theme != LEVEL_THEME_LAKE && !game->wreck.present) || !rng_percent(&fx->rng, WATER_BUBBLE_PERCENT_PER_TICK)) {
         return;
     }
     /* A bubble rises from a hole that is on screen. */

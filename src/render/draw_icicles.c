@@ -41,11 +41,10 @@ void draw_icicle_at(SDL_Renderer *renderer, int sx, int top_y, int variant, floa
     tooth(renderer, sx + 4 + jitter, top_y, 3, len[2]);
 }
 
-void draw_icicles(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int origin_x, int view_w)
+void draw_icicle_field(SDL_Renderer *renderer, const IcicleField *field, int origin_x, int view_w)
 {
-    (void)sheet;
     for (int i = 0; i < MAX_ICICLES; i++) {
-        const Icicle *icicle = &game->pass.icicles.items[i];
+        const Icicle *icicle = &field->items[i];
         if (!icicle->active || icicle->state == ICICLE_SHATTERED) {
             continue;
         }
@@ -56,4 +55,10 @@ void draw_icicles(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *
         const float shake = icicle->state == ICICLE_SHAKING ? sinf(icicle->timer * 90.0f) : 0.0f;
         draw_icicle_at(renderer, sx, (int)floorf(icicle->top + icicle->fell + 0.5f), icicle->variant, shake);
     }
+}
+
+void draw_icicles(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int origin_x, int view_w)
+{
+    (void)sheet;
+    draw_icicle_field(renderer, &game->pass.icicles, origin_x, view_w);
 }

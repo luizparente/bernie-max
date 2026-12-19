@@ -100,6 +100,7 @@
 #define CLAIRE_ENTRY_PX           12.0f /* she starts this far beyond the screen's edge, so she is seen to run in */
 #define CLAIRE_ENTRY_COLS         8     /* how many columns beyond the edge she looks along for floor to start from */
 #define CLAIRE_DASH_MAX_TIME      6.0f  /* a run-in that has not got her to him by now hops her in beside him, as before */
+#define CLAIRE_CART_GAP_PX        34.0f /* in her minecart she keeps at least this far from his (a tub is 29 px wide), so the two carts run one behind the other */
 #define CLAIRE_COIN_REACH_PX      120.0f /* a coin this near her (across) is one she runs to take, as long as it is... */
 #define CLAIRE_COIN_UP_PX         48.0f /* ...no higher than this above her feet (a jump of hers), no lower than CLAIRE_COIN_DOWN_PX below them, and... */
 #define CLAIRE_COIN_DOWN_PX       20.0f
@@ -231,6 +232,7 @@
 #define COIN_POP_SPEED_MAX        345.0f
 #define COIN_FAN_DEGREES           68.0f /* ...fanned out this far either side of straight up */
 #define COIN_SIDE_SPEED           105.0f /* sideways px/s at the edge of the fan */
+#define COIN_UNSTICK_MAX_PX        64.0f /* a coin found inside solid ground is pushed down out of it, at most this far (the user, 2026-12-18: coins "entered" the gallery's ceiling); past that it is gone */
 #define COIN_BOUNCE                 0.55f /* of the speed it lands with, thrown back up */
 #define COIN_REST_SPEED            46.0f /* landing slower than this, it stays down */
 #define COIN_SKID                   0.80f /* sideways speed kept at each bounce */
@@ -767,6 +769,13 @@
 #define TAKEOFF_NOSE_STEPS        3
 #define TAKEOFF_NOSE_SECONDS      0.25f /* ...the nose coming up over this long */
 #define TAKEOFF_LEAVE_SECONDS     1.80f /* from the finish to the dithered fade into the sky (it must leave before the plain fade of STAGE_CLEAR_* would begin) */
+#define SLEDGE_OFF_PARKED_PX     44.0f  /* the Icebound Wreck's finish (the user, 2026-12-19: "after Bernie and Claire cross the pole, they both jump right on the sledge and slide off to the right into the next stage"): the sledge waits this far past the pole (its middle)... */
+#define SLEDGE_OFF_BOARD_SECONDS  0.60f /* ...he hops from where he stood onto its seat in this long (an arc SLEDGE_OFF_HOP_PX high), she a moment later, landing together... */
+#define SLEDGE_OFF_HOP_PX        18.0f
+#define SLEDGE_OFF_CLAIRE_LAG     0.10f /* ...(she leaves this late and takes this much less time to land: the two arrive at once) */
+#define SLEDGE_OFF_SHOVE_SECONDS  0.25f /* they sit a moment, then the sledge is shoved off to the right... */
+#define SLEDGE_OFF_ACCEL        260.0f  /* ...and runs picking up this much speed a second a second (px/s^2) until it is off the screen */
+#define SLEDGE_OFF_SECONDS        3.00f /* the whole finish of that stage, from the pole to the cut into Glacier Slide (the plain STAGE_CLEAR_SECONDS is too short for a ride: the fade still takes STAGE_CLEAR_FADE_SECONDS) */
 #define PLANE_SCARF_WIND          0.42f /* px/tick^2 the propeller's wash and the air blow his scarf BACK, at rest (the user, 2026-12-10: "Bernie's scarf animated going backwards because of the wind")... */
 #define PLANE_SCARF_WIND_FAST     0.45f /* ...and more at full throttle (throttled back it eases to about half) */
 #define PLANE_SCARF_GUST          0.12f /* the gusts' share */
@@ -1512,5 +1521,294 @@
 #define SLIDE_PINE_FACE_MAX         0.85f   /* ...to this: always in the snow, never above it (the user, 2026-12-19: nothing floats) */
 #define SLIDE_RIDER_LEAN            0.35f   /* the riders' bodies lean with the slope by this share of the legs' turn (the legs lie along the board; the body sits up, as in every other stage) */
 #define SLIDE_RIDER_LEAN_MAX_DEG    12      /* ...and never by more than this many degrees */
+
+/* ===== Icebound Wreck (stage 9, 2026-12-18): a pirate galleon frozen into a bay at a crooked angle; a list that slides him left, rolling barrels and cannon, a ghost crew, the Ghost Bow ===== */
+/* Where its parts stand, as shares of the level (world/level_wreck.h): the Frozen Bay, the gangway and the Listing Deck, the Rigging (with the Flooded Hold laid in under it), the Captain's Stern, the last stretch to the pole. */
+#define WRECK_DECK_FROM_SHARE       0.16f
+#define WRECK_RIGGING_FROM_SHARE    0.40f
+#define WRECK_STERN_FROM_SHARE      0.76f
+#define WRECK_EXIT_COLS             26      /* the last flat run to the pole */
+#define WRECK_DECK_ELEVATION        2       /* the main deck stands this many rows over the bay's ice: a gangway of two steps climbs to it */
+#define WRECK_LID_ELEVATION         3       /* the rigging's deck (the hold's lid) stands this high */
+#define WRECK_GANGWAY_STEP_COLS     3
+#define WRECK_HOLD_COLS             104     /* the Flooded Hold under the rigging's deck (laid in once) */
+#define WRECK_HOLD_FROM_SHARE       0.44f
+#define WRECK_HOLD_EDGE_COLS        8       /* the lid is whole this far in from each end of the hold */
+#define WRECK_HOLD_SPAN_MIN_COLS    9       /* the lid between two hatches is this long at the least... */
+#define WRECK_HOLD_SPAN_MAX_COLS    14      /* ...and this long at the most */
+#define WRECK_HATCH_COLS            3       /* a hatch in the lid: three columns open (a jump with the list against him), a pool of one under the middle, a plate at each side */
+#define WRECK_POOL_COLS             1
+#define WRECK_DECKHANDS             5       /* trapped elf deckhands in cargo nets in the hold: freeing every one rains coins (the brief's extra life; there are no lives here) */
+#define WRECK_CHESTS_PER_SPAN       1       /* a treasure chest (a present) on the hold's floor in every span */
+/* The list: the deck tilts to the left, so everything on it slides that way (a target-velocity offset, like the wind). */
+#define MAX_LISTING_ZONES           4
+#define LIST_PUSH_PX                17.0f   /* px/s: on slick planks he drifts left at this pace standing still, and going right he makes 100 - this */
+#define LIST_SHIFT_FACTOR           2.1f    /* a shift of the ice steepens the list by this much for a moment */
+#define LIST_SHIFT_PERIOD           12.0f   /* seconds between shifts... */
+#define LIST_SHIFT_JITTER           3.0f    /* ...each up to this much early or late */
+#define LIST_CREAK_TIME             1.0f    /* the hull groans this long before it shifts (the warning) */
+#define LIST_SHIFT_RISE_TIME        0.5f    /* the shift builds over this... */
+#define LIST_SHIFT_HOLD_TIME        1.6f    /* ...holds for this... */
+#define LIST_SHIFT_FALL_TIME        0.9f    /* ...and settles over this */
+#define LIST_SLIDE_SHARE            0.55f   /* how much of the list a creature on ice feels (a scuttler slides, it does not skate) */
+#define LIST_JUMP_LOSS_COLS         1       /* the list costs a jump about this many columns */
+/* Rolling barrels, cannonballs and crates (world/barrel.h). */
+#define MAX_BARRELS                 10
+#define BARREL_SPEED                70.0f   /* px/s leftward, once it is rolling */
+#define BARREL_ACCEL                120.0f
+#define BARREL_WARN_TIME            1.4f    /* the rumble and a shadow at the right edge before one comes */
+#define BARREL_GAP_MIN              3.4f    /* seconds between barrels on the deck... */
+#define BARREL_GAP_MAX              6.8f
+#define BARREL_SPAWN_MARGIN_PX      20.0f   /* it enters this far past the right edge of the screen */
+#define BARREL_POP_TIME             0.3f
+#define BARREL_SIZE_PX              12.0f   /* a cask, and a crate; a cannonball is a little smaller */
+#define BARREL_BALL_SIZE_PX         9.0f
+#define BARREL_JUMP_ROWS            1       /* it rolls over a step this many rows high and bursts on a wall taller than that */
+#define MAX_BARREL_ZONES            3
+/* Cracked ice plates and the Frozen Bay. */
+#define WRECK_CRACK_SECONDS         0.6f    /* a cracked plate falls this long after the first step on it (CRUMBLE_SECONDS' number, the brief's) */
+#define WRECK_PLATE_COLS            2       /* a plate or a floe is this wide */
+#define WRECK_PLATE_GAP_MIN_COLS    2
+#define WRECK_PLATE_GAP_MAX_COLS    3
+#define WRECK_FLOE_MIN_COLS         7
+#define WRECK_FLOE_MAX_COLS         11
+/* Barnacle Scuttlers (npc/scuttler.h): a crab in a cannonball shell. */
+#define MAX_SCUTTLERS               96
+#define SCUTTLER_WIDTH              22.0f   /* a crab under an iron shell (the user, 2026-12-18: "substantially improved"): its art is 34 x 24 with the claw out in front */
+#define SCUTTLER_HEIGHT             18.0f
+#define SCUTTLER_SPEED              34.0f
+#define SCUTTLER_PATROL_PX          46.0f
+#define SCUTTLER_TUCK_TIME          0.3f    /* it tucks its legs in and rattles this long before it turns (the brief's) */
+#define SCUTTLER_GAP_MIN_COLS       9
+#define SCUTTLER_GAP_MAX_COLS       16
+#define SCUTTLER_START_MARGIN_COLS  14
+#define SCUTTLER_END_MARGIN_COLS    4
+#define SCUTTLER_AIR_ROWS           2
+#define SCUTTLER_STEP_PX            7.0f
+#define SCUTTLER_VARIANTS           2       /* blue and pale green, rolled once at spawn */
+#define SCUTTLER_RADIUS             26
+#define SCUTTLER_BURY_PERCENT       30      /* the user, 2026-12-18: "in the second half of the stage, make them come out of the ground with a 30% probability": of the crabs placed in the second half (a roll of its own, fixed at spawn) */
+#define SCUTTLER_AMBUSH_REACH_PX    44.0f   /* a buried crab is set off when he stands this near it, sideways... */
+#define SCUTTLER_AMBUSH_LEVEL_PX    30.0f   /* ...and no more than this above or below its floor */
+#define SCUTTLER_TREMBLE_TIME       0.5f    /* the snow over it heaves this long (a warning he can use)... */
+#define SCUTTLER_RISE_TIME          0.22f   /* ...then it bursts out in this long */
+/* Spectral Parrots (npc/parrot.h): a ghost on a yardarm, a rail or a lantern. */
+#define MAX_PARROTS                 40
+#define PARROT_WIDTH                18.0f   /* a bigger, hand-pixelled bird (the user, 2026-12-18): its art is 28 x 24 */
+#define PARROT_HEIGHT               16.0f
+#define PARROT_NOTICE_PX            150.0f
+#define PARROT_SQUAWK_TIME          0.5f    /* it squawks this long, then dives (the brief's) */
+#define PARROT_DIVE_TIME            0.85f
+#define PARROT_RETURN_TIME          1.1f
+#define PARROT_REST_TIME            2.4f
+#define PARROT_DIVE_DEPTH_PX        20.0f   /* how far under a straight line the dive's arc swings */
+#define PARROT_GAP_MIN_COLS         14
+#define PARROT_GAP_MAX_COLS         26
+#define PARROT_START_MARGIN_COLS    60
+#define PARROT_END_MARGIN_COLS      4
+#define PARROT_AIR_ROWS             3
+#define PARROT_RADIUS               22
+/* Frozen Cannoneers (npc/cannoneer.h): a gunner in ice beside a deck cannon. */
+#define MAX_CANNONEERS              24
+#define CANNONEER_WIDTH             44.0f   /* the gunner and the cannon (the user, 2026-12-18: bigger, "much better visually"): a gunner 36 px tall, 1.6 x Bernie */
+#define CANNONEER_HEIGHT            36.0f
+#define CANNONEER_RANGE_PX          230.0f
+#define CANNONEER_FUSE_TIME         0.7f    /* it lights the fuse and flashes this long before it fires (the brief's) */
+#define CANNONEER_GAP               3.4f    /* seconds between shots: its own, +-CANNONEER_GAP_SPREAD_PERCENT, rolled once at spawn */
+#define CANNONEER_GAP_SPREAD_PERCENT 20
+#define CANNONEER_HITS              2       /* it is tough: two blows */
+#define CANNONEER_STAGGER_TIME      0.45f
+#define CANNONEER_RECOIL_PX         9.0f    /* the cannon slides back this far on the slick deck... */
+#define CANNONEER_RECOIL_TIME       0.5f    /* ...and settles over this */
+#define CANNONEER_GAP_MIN_COLS      30
+#define CANNONEER_GAP_MAX_COLS      46
+#define CANNONEER_START_MARGIN_COLS 90
+#define CANNONEER_END_MARGIN_COLS   6
+#define CANNONEER_FLAT_COLS         4
+#define CANNONEER_AIR_ROWS          3
+#define CANNONEER_RADIUS            40
+#define MAX_CANNONBALLS             12
+#define CANNONBALL_SPEED            150.0f
+#define CANNONBALL_GRAVITY          220.0f
+#define CANNONBALL_LIST_PULL        3.6f    /* the list bends its flight: a sideways pull (px/s²) of this much per px/s of the push there (about 60 px/s²: a long shot lands a tile or two to the left)... */
+#define CANNONBALL_MAX_AGE          3.0f
+#define CANNONBALL_SIZE_PX          8.0f
+#define CANNONBALL_SPLASH_TIME      0.35f
+/* The Ghost Bow (items/fire_lantern.h `bow`, items/fireball.h FIREBALL_ARROW; the user, 2026-12-18, instead of the Captain's Grappling Hook: "a bow and arrow, both with a ghostly green glow"). It fills the lantern's slot: a cast looses ONE ghost arrow
+ * at a time (the fireball's one-at-a-time rule), level, BOW_ARROW_SPEED, through every creature on its line, opening any chest in its way, and it sticks (flares) in the first wall. No ammo. */
+#define BOW_ARROW_SPEED             400.0f  /* px/s: faster than the lantern's flame (FIREBALL_SPEED) */
+#define BOW_ARROW_W                 12.0f   /* the arrow's hit box: long and thin, its tip at the front */
+#define BOW_ARROW_H                 4.0f
+#define WRECK_BOW_CLEAR_COLS        7       /* no creature stands within this many columns of the bow (the user, 2026-12-18: he missed the pickup once; one beside it hid it) */
+#define WRECK_BOW_FROM_END_COLS     8       /* the ship's wheel (and the bow beside it) stands this far before the rigging */
+/* The ship's bell, the props, the rest of the scenery (world/wreck_props.h). */
+#define MAX_WRECK_PROPS             420
+#define WRECK_PROP_VARIANTS         3
+#define WRECK_PROP_FIRST_COLS       6
+#define WRECK_BELL_RANG_TIME        1.4f
+#define WRECK_BELL_RANGE_PX         22.0f
+#define MAX_WRECK_NETS              32
+#define WRECK_NET_ROWS_MIN          4       /* a rope net up to a yardarm is this many rows tall at the least... */
+#define WRECK_NET_ROWS_MAX          5
+#define WRECK_YARDARM_COLS_MIN      6
+#define WRECK_YARDARM_COLS_MAX      9
+#define WRECK_HOIST_BODY_PX         10      /* how far a hoist's crate hangs under the planks he stands on: at the bottom of its travel the crate's bottom rests ON the floor, not in it (the user, 2026-12-19) */
+#define WRECK_RIGGING_GAP_MIN_COLS  34
+#define WRECK_RIGGING_GAP_MAX_COLS  54
+#define WRECK_LIFT_GAP_MIN_COLS     50
+#define WRECK_LIFT_GAP_MAX_COLS     80
+#define WRECK_WARP_END_COLS         24
+#define WRECK_SPIKE_START_COLS      30
+#define MAX_WRECK_SPANS             16      /* stretches of the hold's lid between its hatches */
+#define MAX_WRECK_GAPS              96      /* gaps in the floor a level records (the water gaps of the bay, the hatches): rings hang over the wide ones */
+#define WRECK_CHEST_GAP_MIN_COLS    26      /* a treasure chest (gift box) stands in an iced corner this often */
+#define WRECK_CHEST_GAP_MAX_COLS    46
+#define WRECK_BOOM_PERCENT          55      /* of the lid's hatches have a swinging boom over them */
+#define WRECK_STERN_BARREL_COLS     70      /* the rolling cargo comes down the first of the stern */
+
+/* ---- Abandoned Mine (stage 8, the user's brief of 2026-12-18; world/mine.h, level_mine.h) ---------------------------------------------------------------------------------- */
+/* Where its parts begin, as shares of the level, and how long each is (columns). */
+#define MAX_MINE_LAMPS              96
+#define MINE_LAMP_GAP_MIN_COLS      30      /* the lamps are rare: this far apart at the least... */
+#define MINE_LAMP_GAP_MAX_COLS      52
+#define MINE_LAMP_HANG_PX           44.0f   /* every lamp hangs from the roof on a chain (the user, 2026-12-18: "all lamps hanging from the ceiling"): its flame is this high over the floor, so its pool reaches the ground... */
+#define MINE_LAMP_MIN_DROP_PX       22.0f   /* ...but never closer to the roof than this (where the floor climbs to the surface) */
+#define MINE_LIGHT_RADIUS_PX        50.0f   /* how far Bernie sees without the torch: the edge of his light (a dithered falloff; the middle MINE_LIGHT_CORE of it is bright) */
+#define MINE_TORCH_LIGHT_RADIUS_PX  92.0f   /* ...and once he has pulled the Miner's Torch free, for the rest of the stage ("noticeably larger") */
+#define MINE_LIGHT_CORE             0.42f   /* the share of a light's radius that is full strength */
+#define MINE_LIGHT_GROW_PX_PER_S    70.0f   /* the radius grows toward its target this fast when he takes the torch (a pulse, not a cut) */
+#define MINE_LAMP_RADIUS_PX         46.0f
+#define MINE_HEADLAMP_RADIUS_PX     58.0f   /* the cart's headlamp: a pool this big, centred MINE_HEADLAMP_AHEAD_PX in front of him */
+#define MINE_HEADLAMP_AHEAD_PX      64.0f
+#define MINE_FLAME_LIGHT_RADIUS_PX  40.0f   /* a fireball, and each patch of burning ground */
+#define MINE_CLAIRE_LIGHT_RADIUS_PX 28.0f   /* his sister, who is small, but not in the dark */
+#define MAX_MINE_LIGHTS             40
+/* The Miner's Torch (items/fireball.h's torch kinds, the lantern's slot): a tap lobs a ball of flame that lands and burns on the ground; a hold of TORCH_CHARGE_TIME sends a long bright stream along the tunnel. Unlimited. */
+#define TORCH_CHARGE_TIME           1.0f    /* held this long and let go: the flame stream */
+#define TORCH_COOLDOWN              0.45f   /* the shortest gap between two throws (a burning patch does not stop the next one) */
+#define TORCH_BALL_SPEED            118.0f  /* px/s along... */
+#define TORCH_BALL_RISE             112.0f  /* ...and up at first: it flies an arc... */
+#define TORCH_BALL_GRAVITY          430.0f  /* ...and comes down on the ground (about 4 tiles on) */
+#define TORCH_BURN_TIME             2.8f    /* it burns where it landed this long (it lights the ground round it and burns what stands in it) */
+#define TORCH_BURN_W                26.0f
+#define TORCH_BURN_H                10.0f
+#define TORCH_STREAM_LEN_PX         118.0f  /* the stream: a jet of fire this long from his fist, level... */
+#define TORCH_STREAM_H_PX           16.0f
+#define TORCH_STREAM_TIME           0.55f   /* ...for this long */
+#define TORCH_STREAM_LIGHT_PX       70.0f   /* what it lights */
+/* Abandoned Mine's creatures (npc/gremlin.h, swooper.h, golem.h). */
+#define MAX_GREMLINS                64
+#define MAX_SWOOPERS                48
+#define MAX_GOLEMS                  10
+#define GREMLIN_WIDTH               12.0f   /* a small, soot-black walker: hit box */
+#define GREMLIN_HEIGHT              12.0f
+#define GREMLIN_PATROL_SPEED        40.0f
+#define GREMLIN_ACCEL               420.0f
+#define GREMLIN_PATROL_RADIUS_PX    72.0f
+#define GREMLIN_STEP_PX             8.0f
+#define GREMLIN_AIR_ROWS            2
+#define GREMLIN_GAP_MIN_COLS        16
+#define GREMLIN_GAP_MAX_COLS        28
+#define GREMLIN_EYE_SEEN_PX         34.0f   /* the amber eyes show this far past his light (draw_mine_glints.c) */
+#define SWOOPER_WIDTH               16.0f
+#define SWOOPER_HEIGHT              12.0f
+#define SWOOPER_TRIGGER_PX          64.0f   /* he passes beneath within this: it wakes */
+#define SWOOPER_ALERT_TIME          0.5f    /* the eyes flash this long before the dive (a squeak says so) */
+#define SWOOPER_DIVE_TIME           1.25f
+#define SWOOPER_DIVE_SPAN_PX        150.0f  /* the arc runs this far across, and ends back at the roof */
+#define SWOOPER_DIVE_MIN_DEPTH_PX   46.0f
+#define SWOOPER_DIVE_MAX_DEPTH_PX   150.0f
+#define SWOOPER_REST_TIME           1.6f    /* hanging again, it will not wake for this long */
+#define SWOOPER_GAP_MIN_COLS        22
+#define SWOOPER_GAP_MAX_COLS        40
+#define GOLEM_WIDTH                 22.0f
+#define GOLEM_HEIGHT                28.0f
+#define GOLEM_SPEED                 16.0f
+#define GOLEM_ACCEL                 160.0f
+#define GOLEM_PATROL_RADIUS_PX      40.0f
+#define GOLEM_HITS                  3       /* blows that land while its cracks pulse (the weak point) before it crumbles */
+#define GOLEM_WALK_TIME             2.2f    /* walks this long between slams */
+#define GOLEM_PULSE_TIME            0.9f    /* the cracks pulse brighter this long: the wind-up, and the only time a blow tells */
+#define GOLEM_SLAM_TIME             0.3f    /* the fist is down; the shockwave runs along the floor */
+#define GOLEM_RECOVER_TIME          0.55f
+#define GOLEM_SHOCK_REACH_PX        46.0f   /* the wave runs this far each way along the floor */
+#define GOLEM_SHOCK_HEIGHT_PX       8.0f
+#define GOLEM_STEP_PX               12.0f
+#define GOLEM_GAP_MIN_COLS          46
+#define GOLEM_GAP_MAX_COLS          78
+#define SWOOPER_SEEN_PX             36.0f   /* its eyes show this far past his light */
+#define ROCK_SEEN_PX                30.0f   /* a stalactite's wet tip shows this far past his light */
+#define GOLEM_SEEN_PX               40.0f   /* its cracks show this far past his light */
+#define MINE_CREATURE_START_MARGIN_COLS 14   /* nothing stands within this many columns of the start */
+/* Rockfall (world/rockfall.h): stalactites that drop as he passes beneath, cave-in zones (pebbles, then rocks on a rhythm) and boulders that roll down the cavern's ramp. */
+#define MAX_ROCKS                    48
+#define MAX_CAVEIN_ZONES             8
+#define STALACTITE_WIDTH_PX          8.0f
+#define STALACTITE_LENGTH_PX         14.0f
+#define STALACTITE_DROP_PERCENT      60     /* of them fall when he passes (rolled once, at spawn) */
+#define STALACTITE_TRIGGER_PX        22.0f
+#define STALACTITE_SHAKE_TIME        0.6f   /* it creaks and sheds dust this long before it lets go */
+#define STALACTITE_GAP_MIN_COLS      11
+#define STALACTITE_GAP_MAX_COLS      20
+#define ROCK_GRAVITY                 820.0f
+#define ROCK_SHATTER_TIME           0.9f   /* a rock that hits the ground bursts into pieces that fly, bounce and settle this long, harmless, then are gone (a pebble: at once) (the user, 2026-12-18) */
+#define CAVEIN_ZONE_MIN_COLS         9
+#define CAVEIN_ZONE_MAX_COLS         14
+#define CAVEIN_PERCENT_OF_TUNNELS    4      /* cave-in zones: one in every this many tunnel stretches... (at most MAX_CAVEIN_ZONES) */
+#define CAVEIN_PEBBLE_TIME           1.6f   /* inside a zone, pebbles patter this long (dust and a creak: the warning)... */
+#define CAVEIN_PEBBLE_GAP            0.28f
+#define CAVEIN_ROCK_GAP              1.5f   /* ...then a larger rock falls this often (the rhythm) */
+#define CAVEIN_ROCK_WARN             0.6f   /* each is announced by dust over its column this long before it comes down */
+#define ROCK_SIZE_PX                 10.0f
+#define PEBBLE_SIZE_PX               3.0f
+#define BOULDER_SIZE_PX              14.0f
+#define BOULDER_SPEED_PX             62.0f
+#define BOULDER_GAP                  3.6f   /* a boulder is let go this often while he is on the ramp's way */
+#define BOULDER_TRIGGER_PX           200.0f
+#define MINE_MINER_EDGE_COLS        9       /* the five trapped miners stand this far in from the gallery's ends (the drops in are at 4 and 5 columns in) */
+#define MINE_MINER_LIGHT_PX         34.0f   /* the lamp on each miner's helmet lights this far */
+#define MINE_LAMP_LIGHT_POWER       0.95f   /* how hard a mine lamp's flame burns (render/draw_flame_light.h; times its own flicker, about 0.9) */
+#define MINE_LAMP_BLOOM             0.30f   /* how white-hot a lamp's heart is (1 = a bare flame's): its cage must stay readable */
+#define MINE_LAMP_EMBERS            2       /* sparks that climb off a lamp */
+#define MINE_EXIT_LIGHT_PX          120.0f  /* the surface light round the lift cage at the pole: it lifts the dark over the whole of the way out (was 96) */
+#define MINE_OPENING_COLS           9       /* the way out: an arch this many columns wide behind the pole (render/draw_mine_opening.h) */
+#define MINE_SPIKE_START_COLS       40      /* the first rusted spike bed is this far from the start, and none within MINE_SPIKE_END_COLS of the exit */
+#define MINE_SPIKE_END_COLS         10
+#define MINE_CRUMBLE_MAX_PERCENT    8       /* of the tunnels' ground, at most this many columns are crumbling timber (the user, 2026-12-18: "fewer holes"; measured 2-6%, was 8-13%; a test pins it) */
+#define MINE_CART_SPEED_SCALE       1.3f    /* the cart runs this many times his pace */
+#define MINE_CRACK_EVERY            6       /* about one rock tile in this many has a hairline gold crack (fixed by its place) */
+#define MINE_RAIL_FROM_SHARE        0.27f   /* the Rail Run begins at the first flat after this share of the level (Timber Tunnels are what come before) */
+#define MINE_RAIL_COLS              96      /* a runaway ride: this many columns of track (the torch's bay comes after it) */
+#define MINE_RAIL_BOARD_COLS        8       /* the flat where the cart waits and he climbs aboard */
+#define MINE_RAIL_BAY_COLS          12      /* the bay at the end where the cart stops and the Miner's Torch hangs from its bracket */
+#define MINE_GILDED_AFTER_COLS      14      /* the Gilded Cavern follows the rail run after this many columns of tunnel */
+#define MINE_GILDED_ELEVATION       5       /* the Gilded Cavern's raised floor, in rows over the base: the Flooded Gallery runs under it */
+#define MINE_GILDED_STEP_COLS       3       /* the ramp up to it climbs a row every 3 columns (and down again after it) */
+#define MINE_GILDED_COLS            60      /* its flat span (the ramps are on top) */
+#define MINE_GALLERY_ROWS           3       /* the gallery's height under the raised floor (a slab of MINE_SLAB_ROWS lies over it) */
+#define MINE_SLAB_ROWS              2
+#define MINE_HATCH_COLS             2       /* a drop into the gallery: a hole this wide in the slab */
+#define MINE_GALLERY_EDGE_COLS      3       /* solid floor this many columns at each end of the span (the gallery's walls) */
+#define MINE_SHAFT_LEAD_COLS        46      /* the Deep Shaft: tiers of scaffold climb the pit from the base to the surface; it is laid when this many columns of tunnel (and no more) would be left before it */
+#define MINE_SHAFT_BANK_COLS        5       /* the near bank at the base before the pit */
+#define MINE_SHAFT_TIERS            6       /* one row higher each */
+#define MINE_SHAFT_TIER_COLS        3
+#define MINE_SHAFT_GAP_COLS         2
+#define MINE_SHAFT_TOP_ROW          5       /* the surface bank's floor row: the cage and the pole stand on it */
+#define MINE_EXIT_COLS              22      /* the surface bank to the end of the level (the generator stops MINE_EXIT_COLS from the end) */
+
+/* ---- The earthquake: Abandoned Mine's surprise (the user, 2026-12-18: "every 30 seconds, make the whole screen shake like an earthquake. make it a big one. it should interfere with Bernie's movement like a real one") ---- */
+#define MINE_QUAKE_INTERVAL         30.0f   /* seconds from the start of one quake to the start of the next (the first comes this long after the level begins) */
+#define QUAKE_DURATION              6.0f    /* seconds a quake lasts, builds and dies away included... */
+#define QUAKE_ATTACK_TIME           1.2f    /* ...it takes this long to reach its full strength (a deep rumble first, then the floor goes)... */
+#define QUAKE_RELEASE_TIME          2.0f    /* ...and this long to die away */
+#define QUAKE_SHAKE_X_PX            8.0f    /* the whole picture jolts this far sideways at full strength... */
+#define QUAKE_SHAKE_Y_PX            6.0f    /* ...and this far up and down */
+#define QUAKE_PUSH_PX               140.0f  /* the floor throws him sideways: a target-velocity offset like the wind's (his own run is 100), swinging both ways a few times a second, out of step with the heaves */
+#define QUAKE_HOP_HZ                3.0f    /* the ground heaves this many times a second... */
+#define QUAKE_HOP_MIN_STRENGTH      0.45f   /* ...and above this strength each heave bounces whoever stands on it... */
+#define QUAKE_HOP_SPEED_PX          75.0f   /* ...this fast upward (about 3.5 px: never a jump, enough to lose his footing and his aim) */
+#define QUAKE_RUMBLE_GAP            2.4f    /* seconds between one rumble sound and the next while it lasts (each sound is a little longer) */
+#define QUAKE_LAMP_SWING_PX         5.0f    /* the lamps on their chains swing this far at full strength */
 
 #endif /* BERNIE_TUNING_H */

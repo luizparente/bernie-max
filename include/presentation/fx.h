@@ -43,6 +43,9 @@ typedef struct Flake {
     int layer;      /* 0 far .. FX_FLAKE_LAYERS-1 near */
 } Flake;
 
+/* px/s^2: a splinter of ice falls much harder than a fleck of snow (260); fx_icicles.c times a splinter's life by it. */
+#define FX_SHARD_GRAVITY 520.0f
+
 typedef enum ParticleKind {
     PARTICLE_PUFF,      /* a ball of snow dust that swells and fades */
     PARTICLE_BREATH,    /* a pale vapour puff in the cold air */
@@ -50,7 +53,8 @@ typedef enum ParticleKind {
     PARTICLE_FLECK,     /* a bit of snow thrown by a burst; falls */
     PARTICLE_SMOKE,     /* a faint wisp off a floating present, in its colour */
     PARTICLE_EMBER,     /* a glowing speck of fire that drifts up and cools: yellow, orange, red, gone */
-    PARTICLE_CONTRAIL   /* a faint white puff of the biplane's smoke: it swells from 7 to 9 px and thins away over about a second (the plane's own) */
+    PARTICLE_CONTRAIL,  /* a faint white puff of the biplane's smoke: it swells from 7 to 9 px and thins away over about a second (the plane's own) */
+    PARTICLE_SHARD      /* a splinter of ice from a shattered icicle: it tumbles, falls hard, glints and is gone in under a second */
 } ParticleKind;
 
 /* What colour a sparkle takes; the renderer owns the actual values. */

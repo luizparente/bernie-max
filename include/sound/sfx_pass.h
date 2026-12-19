@@ -1,6 +1,6 @@
 /*
  * sfx_pass.[ch] - What is heard on Blizzard Pass: the wind that never stops (a loop, rising as a gust comes and the howl that warns of it), the giant snowballs (rumble, roll in, burst,
- * thrown by a sled, landing), icicles, crumbling ledges, the three skeletons' every verb, the arrows that stick, the Winter Staff, the frozen travelers and the
+ * thrown by a sled, landing), crumbling ledges, the three skeletons' every verb, the arrows that stick, the Winter Staff, the frozen travelers and the
  * snowbank tunnels. Listens only (sfx.h); the pass's skeleton freezes sound in sfx_ice.c with every other creature's.
  */
 #ifndef BERNIE_SFX_PASS_H

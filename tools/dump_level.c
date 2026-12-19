@@ -7,6 +7,7 @@
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=village   (Gingerbread Village: waffle ledges '=', iron ':')
   *   make dump SEED=7 DIFFICULTY=0.5 THEME=workshop  (the Elf Workshop: conveyor belts '>')
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=pass      (Blizzard Pass: the slope, the graveyard and its route)
+ *   make dump SEED=7 DIFFICULTY=0.5 THEME=wreck     (the Icebound Wreck: the bay, the deck, the hold, the stern)
  *
  * Legend: '.' empty  '#' ground  'B' brick  'X' present  'P' start  'F' goal.
  * The level is cut into chunks of --width columns so it fits a terminal.
@@ -80,7 +81,9 @@ int main(int argc, char **argv)
     const bool village = argc > 4 && strcmp(argv[4], "village") == 0;
     const bool workshop = argc > 4 && strcmp(argv[4], "workshop") == 0;
     const bool pass = argc > 4 && strcmp(argv[4], "pass") == 0;
-    const LevelParams params = level_params_for_theme(pass ? LEVEL_THEME_PASS : workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
+    const bool wreck = argc > 4 && strcmp(argv[4], "wreck") == 0;
+    const bool mine = argc > 4 && strcmp(argv[4], "mine") == 0;
+    const LevelParams params = level_params_for_theme(mine ? LEVEL_THEME_MINE : wreck ? LEVEL_THEME_WRECK : pass ? LEVEL_THEME_PASS : workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
                                                       difficulty);
     Level level;
     if (width <= 0 || !level_generate(&level, &params, (uint32_t)seed)) {
@@ -108,6 +111,28 @@ int main(int argc, char **argv)
                q->layout.ravine_first, q->layout.slope_first, q->layout.slope_last, q->layout.graveyard_first, q->layout.graveyard_last, q->layout.summit_first, q->layout.exit_first,
                q->layout.staff_col, wanderers_count(&q->wanderers), swordsmen_count(&q->swordsmen), archers_count(&q->archers), icicles_count(&q->icicles), drifts_count(&q->drifts),
                q->avalanche.sled_count, q->avalanche.zone_count, q->wind.shelter_count, villagers_count(&level.villagers));
+    }
+    if (wreck) {
+        const Wreck *w = &level.wreck;
+        int buried = 0;
+        int second = 0;
+        const float half = (float)(((3 + SCUTTLER_START_MARGIN_COLS) + (w->layout.exit_first - SCUTTLER_END_MARGIN_COLS)) / 2 * TILE_SIZE);
+        for (int i = 0; i < MAX_SCUTTLERS; i++) {
+            const Scuttler *c = &w->scuttlers.items[i];
+            buried += c->active && c->state == SCUTTLER_BURIED ? 1 : 0;
+            second += c->active && c->home_x >= half ? 1 : 0;
+        }
+        printf("wreck: gangway %d deck %d wheel %d hold %d-%d (%d spans) stern %d exit %d | gaps %d | scuttlers %d (buried %d, second half %d) parrots %d cannoneers %d | props %d deckhands %d bow %d\n",
+               w->layout.gangway_first, w->layout.deck_first, w->layout.wheel_col, w->layout.hold_first, w->layout.hold_last, w->layout.hold_spans, w->layout.stern_first,
+               w->layout.exit_first, w->layout.gap_count, scuttlers_count(&w->scuttlers), buried, second, parrots_count(&w->parrots), cannoneers_count(&w->cannoneers),
+               w->props.count, villagers_count(&level.villagers), level.lantern.bow && level.lantern.active ? 1 : 0);
+    }
+    if (mine) {
+        const MineLayout *m = &level.mine.layout;
+        printf("mine: rail %d-%d (bay %d, torch %d) gilded %d-%d gallery %d-%d shaft %d-%d exit %d\n",
+               m->rail_first, m->rail_last, m->bay_first, m->torch_col, m->gilded_first, m->gilded_last, m->gallery_first, m->gallery_last, m->shaft_first, m->shaft_last, m->exit_first);
+        printf("mine: gremlins %d swoopers %d golems %d lamps %d\n", gremlins_count(&level.mine.gremlins), swoopers_count(&level.mine.swoopers), golems_count(&level.mine.golems),
+               mine_lamps_count(&level.mine.lamps));
     }
     level_free(&level);
     return EXIT_SUCCESS;

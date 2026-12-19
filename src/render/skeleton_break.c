@@ -101,7 +101,9 @@ static void fly(const Template *t, int index, uint32_t seed, float time, float *
     float a = unit(seed, index, 5u) * 0.8f;
     const int ticks = (int)(time * (float)TICKS_PER_SECOND);
     for (int tick = 0; tick < ticks; tick++) {
-        px = clampf(px + vx * TICK_DT, maxf(t->x - SPREAD_PX, -REACH_PX), minf(t->x + SPREAD_PX, REACH_PX));
+        const float next_x = clampf(px + vx * TICK_DT, maxf(t->x - SPREAD_PX, -REACH_PX), minf(t->x + SPREAD_PX, REACH_PX));
+        vx = next_x == px + vx * TICK_DT ? vx : 0.0f;                                  /* a piece that reaches the edge of where it may lie stops there: it does not slide on against it */
+        px = next_x;
         py += vy * TICK_DT;
         vy -= GRAVITY * TICK_DT;
         a += spin * TICK_DT;
@@ -114,8 +116,9 @@ static void fly(const Template *t, int index, uint32_t seed, float time, float *
             }
             vx *= FRICTION;
             spin = t->shape == SHAPE_SKULL ? -vx / (3.3f * PIECE_SCALE) : spin * 0.55f;                      /* the skull rolls where it goes; the rest stop turning */
-            if (vy == 0.0f && fabsf(vx) < 14.0f) {
-                const float flat = roundf(a / (PI_F * 0.5f)) * (PI_F * 0.5f);                  /* settles on a face: a quarter turn */
+            if (fabsf(vy) < 60.0f && fabsf(vx) < 14.0f) {                                          /* (a piece that hops in place on its last bounces settles too) */
+                const float face = t->shape == SHAPE_SWORD ? PI_F : PI_F * 0.5f;               /* a sword is drawn along x: a quarter turn would stand it on its point */
+                const float flat = roundf(a / face) * face;                                    /* settles on a face: a quarter turn (a half for the sword) */
                 a += (flat - a) * 0.3f;
                 vx *= 0.8f;
             }

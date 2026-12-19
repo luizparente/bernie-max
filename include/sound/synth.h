@@ -219,6 +219,72 @@ typedef enum SoundId {
     SOUND_SLIDE_RUMBLE,       /* the avalanche begins: a deep growl that swells from the far side of the mountain */
     SOUND_SLIDE_CRASH,       /* the wall of snow crashes into the ramp: a colossal boom, a roar of snow and ice coming down */
     SOUND_SLIDE_FINISH,       /* he flashes through the finish: a skidding whoosh and a two-note bell at the pole */
+    SOUND_LIST_CREAK,       /* the ship groans as it settles on the ice: a long, low wooden creak with a slow wobble and a faint far crack */
+    SOUND_LIST_SHIFT,       /* the ice shifts under the hull and the deck lurches: a deep thud, a grinding slide and a sharp crack of ice */
+    SOUND_BARREL_RUMBLE,       /* cargo is coming loose up the deck: a low rolling rumble of hollow wood that swells, with the clack of staves */
+    SOUND_BARREL_BOUNCE,       /* a cask hops a step as it rolls: a hollow wooden knock */
+    SOUND_BARREL_BURST,       /* a cask, crate or cannonball bursts: a splintering crash of staves and a rattle of loose iron hoops */
+    SOUND_SCUTTLER_SKITTER,       /* a barnacle scuttler scuttles along the planks: a quick run of tiny hard clicks */
+    SOUND_SCUTTLER_TUCK,       /* the scuttler tucks its legs into its cannonball shell: a fast stuttering rattle of iron */
+    SOUND_SCUTTLER_HIT,       /* a scuttler is struck: a clank on its iron shell and the crunch of a crab flung away */
+    SOUND_PARROT_SQUAWK,       /* a ghost parrot squawks its warning: a hollow, wavering screech with an eerie echo behind it */
+    SOUND_PARROT_DIVE,       /* the ghost parrot swoops: a falling whoosh that rises again, with a thin keen riding it */
+    SOUND_PARROT_FLAP,       /* a ghost parrot beats its wings: a soft airy flutter */
+    SOUND_PARROT_HIT,       /* a ghost parrot is struck: a startled ghostly squeak and a puff of cold air */
+    SOUND_CANNONEER_FUSE,       /* the frozen gunner lights the fuse: a hissing, spitting sizzle that quickens */
+    SOUND_CANNONEER_FIRE,       /* the deck cannon fires: a huge low boom, a flash of noise and the iron ringing after it */
+    SOUND_CANNONEER_HURT,       /* a Frozen Cannoneer is hit once and reels: the ice on him cracks and a muffled grunt rings out of it */
+    SOUND_CANNONEER_HIT,       /* a Frozen Cannoneer is thrown by the last blow: ice shattering and the clang of his cannon */
+    SOUND_CANNONBALL_BURST,       /* a cannonball lands: a heavy thud, splintering planks and a spray of ice */
+    SOUND_BOW_PICKUP,           /* he takes the Ghost Bow: a breathy rising shimmer of three ghostly tones */
+    SOUND_BOW_LOOSE,            /* the arrow leaves the string: a low plucked twang and a thin whistle of air */
+    SOUND_BOW_HIT,              /* the arrow strikes a creature: a wooden thwack and a ghostly wail that falls away */
+    SOUND_BOW_THUNK,            /* the arrow sticks in a wall: a dull thud, the shaft humming */
+    SOUND_SHIP_BELL,       /* a ship's bell rings as he passes: a deep brass bong that rings on for a while */
+    SOUND_DECKHAND_CRACK,       /* the frozen net round a trapped deckhand cracks: a creaking of stiff rope and a sharp snap */
+    SOUND_DECKHAND_FREED,       /* a deckhand breaks out of the net: ice and rope bursting and a hearty low "hoy" horn */
+    SOUND_DECKHAND_CHEER,       /* a freed deckhand cheers: two warm rising brass notes */
+    SOUND_SCUTTLER_TREMBLE,     /* the snow over a buried crab heaves: a low grinding rumble with small ice crackles */
+    SOUND_SCUTTLER_BURST,       /* a buried crab bursts out of the floor: a crunching crack of ice and planks and an iron clack */
+    SOUND_DECKHANDS_FREED,       /* all five deckhands are free: a wide, warm rising shanty chord of brass and bells, as coins fall */
+    SOUND_GREMLIN_SKITTER,       /* a Coal Gremlin's scrabbling step: two quick dry claw ticks, mild because it is frequent */
+    SOUND_GREMLIN_HISS,       /* a Coal Gremlin turns at a ledge and hisses: a short breath of soot */
+    SOUND_GREMLIN_HIT,       /* a Coal Gremlin is knocked away: a thin squeal that climbs and flies off */
+    SOUND_SWOOPER_SQUEAK,       /* a Gravebat Swooper wakes: a high, nervous squeak with a flutter, the warning of its dive */
+    SOUND_SWOOPER_DIVE,       /* a Swooper lets go of the roof: a falling rush of air with a dropping whine */
+    SOUND_SWOOPER_FLAP,       /* a Swooper's wingbeat: a soft leathery flap, mild because it is frequent */
+    SOUND_SWOOPER_PERCH,       /* a Swooper catches hold of the roof again: a tiny claw tick and a fold of wings */
+    SOUND_SWOOPER_HIT,       /* a Swooper is knocked out of the air: a squeak that falls away */
+    SOUND_GOLEM_STEP,       /* a Stone Golem's plod: a heavy dull thud with a grit of gravel */
+    SOUND_GOLEM_PULSE,       /* a Golem's cracks begin to glow: a low rising hum with a crackle, the warning of the slam */
+    SOUND_GOLEM_SLAM,       /* the Golem's fists hit the floor: a deep boom and a rattle of stone */
+    SOUND_GOLEM_CLINK,       /* a blow rings off the Golem's stone: a hard bright clink that tells him to wait for the glow */
+    SOUND_GOLEM_HIT,       /* a blow lands on the glowing weak point: a crack of stone */
+    SOUND_GOLEM_CRUMBLE,       /* the last blow: the Golem is thrown off in a grinding rumble of stone */
+    SOUND_TORCH_PICKUP,       /* he pulls the Miner's Torch from its bracket: three warm rising notes over a crackle of flame */
+    SOUND_TORCH_THROW,       /* the Torch's flame ball leaves his hand: a soft fiery whoosh */
+    SOUND_TORCH_LAND,       /* the flame ball comes down and the ground catches: a whump and a crackle of embers */
+    SOUND_TORCH_STREAM,       /* the held Torch sends a stream of flame: a long, low roar */
+    SOUND_TORCH_HIT,       /* the Torch's fire catches an enemy: a sizzle and a pop */
+    SOUND_ROCK_CREAK,       /* timber and stone complain overhead: a groan with a wobble, the warning of falling rock */
+    SOUND_ROCK_LAND,       /* a rock hits the floor and breaks: a crash of stone */
+    SOUND_ROCK_PATTER,       /* a pebble falls from the roof: a dry tick, mild because there are many */
+    SOUND_BOULDER_ROLL,       /* a boulder is let go and rolls: a rumble that wobbles with the turn */
+    SOUND_MINE_DRIP,       /* a drop of water falls somewhere in the dark: a clear 'plink' that falls in pitch */
+    SOUND_TIMBER_CRACK,       /* old timber gives way under him: a snap and a long splintering creak */
+    SOUND_LEVER_CLUNK,       /* a switch lever is thrown: a heavy iron clunk and a click */
+    SOUND_MINER_CHEER,       /* a trapped miner is free: three rising, hearty 'hoo' notes */
+    SOUND_CART_CLATTER,       /* the minecart's wheels cross a rail joint: a double knock */
+    SOUND_CAGE_HAUL,       /* the lift cage hauls him up into the light: a rattle of chain that rises and a bright bell at the top */
+    SOUND_SPIKE_RUST,       /* he is pricked by a rusted spike: a grating scrape and a sharp 'tchk' */
+    SOUND_SWING_CREAK,       /* a lantern platform sways on its chain: a slow squeak of iron */
+    SOUND_DRILL_WHINE,       /* a drill-bit platform spins up: a metallic whine with a buzz */
+    SOUND_BARREL_ENTER,       /* he dives into a barrel tunnel: a hollow wooden boom and a roll */
+    SOUND_CHEST_OPEN,       /* an ore chest breaks open in the wall: a crack of stone and a shower of coins */
+    SOUND_MINER_HOORAY,       /* a freed miner waves his pick for joy: two quick bright 'hey' notes */
+    SOUND_QUAKE_RUMBLE,       /* the earth groans under the mine: a long deep swell with stone crackling in it */
+    SOUND_QUAKE_HEAVE,       /* the ground heaves under his feet: a low thud that drops, and grit */
+    SOUND_MINERS_FREED,       /* all five miners are free: a warm, hearty rising chord and a shower of coin chimes */
     SOUND_COUNT
 } SoundId;
 

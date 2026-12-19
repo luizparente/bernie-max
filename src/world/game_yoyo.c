@@ -6,13 +6,6 @@
 #include "player/player_lantern.h"
 #include "player/player_punch.h"
 
-/* His fist: where the tether is tied. */
-static Vec2 hand_of(const Player *player)
-{
-    const Vec2 origin = player_lantern_origin(player);
-    return (Vec2){ origin.x + FIREBALL_SIZE / 2.0f, origin.y + FIREBALL_SIZE / 2.0f };
-}
-
 void game_update_yoyo(Game *game, const Input *input)
 {
     Player *player = &game->player;
@@ -22,7 +15,7 @@ void game_update_yoyo(Game *game, const Input *input)
         player->yoyo_throw = false;
         return;
     }
-    const Vec2 hand = hand_of(player);
+    const Vec2 hand = player_lantern_hand(player);
     yoyo->events = 0;
     if (player->yoyo_throw) {
         player->yoyo_throw = false;
