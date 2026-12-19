@@ -1205,6 +1205,7 @@ int main(void)
     RUN(test_the_ice_shards_and_ground_tops_drawn);
     RUN(test_the_mine_drawn);
     RUN(test_the_flame_light_drawn);
+    RUN(test_the_ground_is_drawn_the_same_before_and_after_the_blocks_on_it_are_broken);
     RUN(test_the_tumble_drawn);
     RUN(test_claire_drawn);
     RUN(test_bernie_as_the_icon);

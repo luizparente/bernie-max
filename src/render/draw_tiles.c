@@ -251,7 +251,7 @@ static void set_moonlight(const SpriteSheet *sheet, bool on, bool earth)
     SDL_SetTextureColorMod(sheet->atlas, on ? 150 : 255, on ? 172 : 255, on ? 236 : 255);
 }
 
-static SpriteId themed_tile_sprite(const TileMap *map, int col, int row, LevelTheme theme)
+SpriteId themed_tile_sprite(const TileMap *map, int col, int row, LevelTheme theme)
 {
     switch (theme) {
     case LEVEL_THEME_WORKSHOP:

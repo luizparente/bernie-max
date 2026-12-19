@@ -1524,6 +1524,7 @@
 #define WRECK_NET_ROWS_MAX          5
 #define WRECK_YARDARM_COLS_MIN      6
 #define WRECK_YARDARM_COLS_MAX      9
+#define WRECK_HOIST_BODY_PX         10      /* how far a hoist's crate hangs under the planks he stands on: at the bottom of its travel the crate's bottom rests ON the floor, not in it (the user, 2026-12-19) */
 #define WRECK_RIGGING_GAP_MIN_COLS  34
 #define WRECK_RIGGING_GAP_MAX_COLS  54
 #define WRECK_LIFT_GAP_MIN_COLS     50

@@ -260,7 +260,7 @@ static void lay_rigging(Level *level, uint32_t seed)
         }
         if (hoist) {
             const float x = (float)(col * TILE_SIZE);
-            (void)movers_add(&level->workshop.movers, MOVER_LIFT, (Vec2){ x, (float)(surface * TILE_SIZE) }, (Vec2){ x, (float)(top * TILE_SIZE) },
+            (void)movers_add(&level->workshop.movers, MOVER_LIFT, (Vec2){ x, (float)(surface * TILE_SIZE) - MOVER_THICK - (float)WRECK_HOIST_BODY_PX }, (Vec2){ x, (float)(top * TILE_SIZE) },     /* (rests with its crate's bottom ON the floor) */
                              (float)(MOVER_LIFT_COLS * TILE_SIZE), rng_float(&rng, 0.0f, MOVER_LIFT_PERIOD));
         } else {
             for (int row = top - 1; row < surface; row++) {

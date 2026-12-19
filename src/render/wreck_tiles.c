@@ -30,15 +30,32 @@ static bool shelf_floats(const TileMap *map, int col)
     return is_open(map, col, map->rows - 1);
 }
 
+/* The bay's surface row, ground that open air lies over: is it the plate a deck's hatch opens onto (a run of such ground with a ship's column at each end), rather than the bay's ice? */
+static bool is_hatch_plate(const TileMap *map, int col)
+{
+    int left = col;
+    int right = col;
+    while (left >= 0 && tilemap_get(map, left, BASE_SURFACE_ROW) == TILE_GROUND && !tile_type_is_solid(tilemap_get(map, left, BASE_SURFACE_ROW - 1))) {
+        left--;
+    }
+    while (right < map->cols && tilemap_get(map, right, BASE_SURFACE_ROW) == TILE_GROUND && !tile_type_is_solid(tilemap_get(map, right, BASE_SURFACE_ROW - 1))) {
+        right++;
+    }
+    return left >= 0 && right < map->cols && wreck_column_is_ship(map, left) && wreck_column_is_ship(map, right);
+}
+
 /*
- * Ground that is the surface shows its top, the deck's snowy planks or the bay's ice, never the hull or the deep ice under it: ground a block or a box stands on (a crate, a chest, in the bay or on
- * the deck), and ground on the deck's own level with open air over it (where the generator lays ground under blocks that hang a tile up). Ground in the bay's rows with open air over it is the wall of
- * a gap in the ice: that stays deep ice.
+ * Ground that is the surface shows its top, the deck's snowy planks or the bay's ice, never the hull or the deep ice under it. Which ground is the surface depends on its ROW and never on what stands
+ * on it (the user, 2026-12-19, twice: "uniformity is key", after he broke the crates that stood on bay ground, and under crates that hang a tile up): on the deck's own level, and on the bay's
+ * (BASE_SURFACE_ROW) whether a crate, a chest or only air is over it, so a crate that is broken leaves the ice exactly as it was. The one ground in those rows that is not a top is the plate a hatch
+ * opens onto (ground on the bay's row between two ship columns): that stays deep. Ground under ground is the hull or the deep ice.
  */
 static bool shows_its_top(const TileMap *map, int col, int row)
 {
     const TileType above = tilemap_get(map, col, row - 1);
-    return above == TILE_BRICK || above == TILE_PRESENT || (row <= BASE_SURFACE_ROW - WRECK_DECK_ELEVATION && !tile_type_is_solid(above));
+    const bool free_above = !tile_type_is_solid(above) || above == TILE_BRICK || above == TILE_PRESENT;       /* (a crate or a chest, or air: the same, so breaking one changes nothing) */
+    const bool surface_row = row <= BASE_SURFACE_ROW - WRECK_DECK_ELEVATION || (row == BASE_SURFACE_ROW && !wreck_column_is_ship(map, col) && !is_hatch_plate(map, col));
+    return free_above && surface_row;
 }
 
 SpriteId wreck_tile_sprite(const TileMap *map, int col, int row)

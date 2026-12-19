@@ -18,9 +18,11 @@ static bool ladder_above(const TileMap *map, int col, int row)
 {
     return tilemap_get(map, col, row - 1) == TILE_LADDER || (tilemap_get(map, col, row - 1) == TILE_SHELF && ladder_plank(map, col, row - 1));
 }
+
+/* Open air, or a chest: what stands on the ground is not part of it, so the ground reads the same before and after he breaks it (the user, 2026-12-19: "uniformity is key"). */
 static bool is_open(const TileMap *map, int col, int row)
 {
-    return !tile_type_is_solid(tilemap_get(map, col, row));
+    return !tile_type_is_solid(tilemap_get(map, col, row)) || tilemap_get(map, col, row) == TILE_PRESENT;
 }
 
 SpriteId mine_tile_sprite(const TileMap *map, int col, int row)

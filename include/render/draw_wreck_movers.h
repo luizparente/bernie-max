@@ -8,10 +8,11 @@
 
 #include <SDL.h>
 
+#include "core/tuning.h"
 #include "render/sprites.h"
 #include "world/game.h"
 
-#define WRECK_MOVER_BODY_PX 10      /* how far a hoist's crate hangs under the planks he stands on */
+#define WRECK_MOVER_BODY_PX WRECK_HOIST_BODY_PX      /* how far a hoist's crate hangs under the planks he stands on (tuning.h: the generator needs it too) */
 
 void draw_wreck_movers(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int origin_x, int view_w, float time);
 

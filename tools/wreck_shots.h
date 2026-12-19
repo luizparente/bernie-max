@@ -13,6 +13,7 @@
 #include "render/draw_scuttlers.h"
 #include "render/draw_util.h"
 #include "render/draw_wreck_props.h"
+#include "render/wreck_tiles.h"
 
 static bool wreck_scene(Scene *scene, int view_w, uint32_t seed)
 {
@@ -202,6 +203,17 @@ static bool shoot_wreck_views(const char *dir)
             }
         }
     }
+    /* A hoist at the bottom of its travel: its crate rests ON the floor (the user, 2026-12-19: it went into the ground). */
+    for (int i = 0; i < MAX_MOVERS; i++) {
+        Mover *m = &scene.game.workshop.movers.items[i];
+        if (m->active && m->kind == MOVER_LIFT) {
+            wreck_stand_at(&scene, (int)(m->from.x / (float)TILE_SIZE) - 3);
+            scene_ticks(&scene, 0, 10);
+            m->pos = m->from;
+            ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "359_wreck_hoist_at_rest");
+            break;
+        }
+    }
     /* A stalactite that lets go and blows up in pieces: the moment after it hits the deck, and a little later when the splinters are falling. */
     IcicleField *icicles = &scene.game.wreck.icicles;
     for (int i = 0; i < MAX_ICICLES; i++) {
@@ -233,6 +245,24 @@ static bool shoot_wreck_views(const char *dir)
             wreck_stand_at(&scene, col - 4);
             scene_ticks(&scene, 0, 30);
             ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "354_wreck_crates_hung_over_the_deck");
+            break;
+        }
+    }
+    /* Crates over the bay's ice, before and after he breaks them: the ground under them is the same ground (the user, 2026-12-19: "uniformity is key"). */
+    for (int col = 0; col < scene.game.map.cols; col++) {
+        if (tilemap_get(&scene.game.map, col, SCREEN_H / TILE_SIZE - 3) == TILE_BRICK && !wreck_column_is_ship(&scene.game.map, col)) {
+            wreck_stand_at(&scene, col - 4);
+            scene_ticks(&scene, 0, 10);
+            ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "360_wreck_bay_crates");
+            for (int c = 0; c < scene.game.map.cols; c++) {
+                for (int r = 0; r < scene.game.map.rows; r++) {
+                    const TileType type = tilemap_get(&scene.game.map, c, r);
+                    if (type == TILE_BRICK || type == TILE_PRESENT) {
+                        tilemap_set(&scene.game.map, c, r, TILE_EMPTY);
+                    }
+                }
+            }
+            ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "361_wreck_bay_crates_broken");
             break;
         }
     }

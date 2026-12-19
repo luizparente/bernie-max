@@ -5,6 +5,7 @@
  */
 #include <stdint.h>
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "core/config.h"
@@ -434,6 +435,56 @@ static void test_the_tiles_read_as_a_ship_and_the_bay(void)
     tilemap_free(&map);
 }
 
+/* The user, 2026-12-19 (twice): "the ground changed after I broke some boxes... uniformity is key". The ground's picture depends on where it is, never on what stands on it. */
+static void test_breaking_a_crate_or_chest_never_changes_the_ground_under_it(void)
+{
+    TileMap map;
+    CHECK(tilemap_init(&map, 10, 14));
+    for (int col = 0; col < 10; col++) {
+        tilemap_set(&map, col, 12, TILE_ICE);
+        tilemap_set(&map, col, 13, TILE_GROUND);
+    }
+    for (int col = 0; col < 10; col += 9) {                                      /* a ship at each end... */
+        for (int c = col; c < col + 1; c++) {
+            tilemap_set(&map, c, 10, TILE_ICE);
+            tilemap_set(&map, c, 11, TILE_GROUND);
+        }
+    }
+    for (int col = 2; col < 8; col++) {                                          /* ...bay ground a block stands on (or hangs over) in the middle... */
+        tilemap_set(&map, col, 12, TILE_GROUND);
+    }
+    tilemap_set(&map, 3, 11, TILE_BRICK);
+    tilemap_set(&map, 4, 11, TILE_PRESENT);
+    tilemap_set(&map, 5, 9, TILE_BRICK);                                         /* (hanging a tile up) */
+    SpriteId before[10][14];
+    for (int col = 0; col < 10; col++) {
+        for (int row = 0; row < 14; row++) {
+            before[col][row] = wreck_tile_sprite(&map, col, row);
+        }
+    }
+    for (int col = 2; col < 8; col++) {                                          /* the bay's ground, whatever is over it, is the bay's ice on top and deep ice under it */
+        CHECK(before[col][12] >= SPRITE_LAKE_ICE_0 && before[col][12] < SPRITE_LAKE_DEEP_0 && before[col][13] >= SPRITE_LAKE_DEEP_0);
+    }
+    tilemap_set(&map, 3, 11, TILE_EMPTY);                                        /* he breaks them */
+    tilemap_set(&map, 4, 11, TILE_EMPTY);
+    tilemap_set(&map, 5, 9, TILE_EMPTY);
+    for (int col = 0; col < 10; col++) {
+        for (int row = 12; row < 14; row++) {
+            CHECK(wreck_tile_sprite(&map, col, row) == before[col][row]);
+        }
+    }
+    /* A hatch is the exception: the plate under a deck's opening, between two ship columns, stays deep ice. */
+    CHECK(wreck_column_is_ship(&map, 0) && wreck_column_is_ship(&map, 9));
+    for (int col = 1; col < 9; col++) {
+        tilemap_set(&map, col, 12, TILE_GROUND);
+    }
+    CHECK(wreck_tile_sprite(&map, 4, 12) >= SPRITE_LAKE_DEEP_0);
+    tilemap_set(&map, 8, 12, TILE_ICE);                                          /* (ice at one end: a patch, not a hatch) */
+    tilemap_set(&map, 9, 12, TILE_ICE);
+    CHECK(wreck_tile_sprite(&map, 4, 12) >= SPRITE_LAKE_ICE_0 && wreck_tile_sprite(&map, 4, 12) < SPRITE_LAKE_DEEP_0);
+    tilemap_free(&map);
+}
+
 /* On the real levels: no ground that is a surface is drawn as hull or as deep ice (a dark block with no snow on it): hull only has ground or ice (or the hold's walls) over it. */
 static void test_no_surface_of_a_generated_wreck_is_bare_hull(void)
 {
@@ -464,6 +515,46 @@ static void test_no_surface_of_a_generated_wreck_is_bare_hull(void)
         game_free(&game);
     }
     CHECK(surfaces > 100);
+}
+
+/* On the real levels, the same: take every crate and chest out of the map and not one ground, ice or plate tile is drawn differently (what he sees after breaking them is what he saw before). */
+static void test_every_block_of_every_generated_wreck_can_go_without_changing_a_tile_of_ground(void)
+{
+    const StageList stages = stage_list();
+    const Stage *stage = stage_at(&stages, stage_find(&stages, "icebound-wreck"));
+    int under_blocks = 0;
+    for (uint32_t seed = 1; seed <= 12; seed++) {
+        Game game;
+        CHECK(game_init_stage(&game, BIG_W, stage, seed));
+        TileMap *map = &game.map;
+        SpriteId *before = (SpriteId *)malloc((size_t)(map->cols * map->rows) * sizeof *before);
+        CHECK(before != NULL);
+        for (int col = 0; col < map->cols; col++) {
+            for (int row = 0; row < map->rows; row++) {
+                before[col * map->rows + row] = wreck_tile_sprite(map, col, row);
+            }
+        }
+        for (int col = 0; col < map->cols; col++) {
+            for (int row = 0; row < map->rows; row++) {
+                const TileType type = tilemap_get(map, col, row);
+                if (type == TILE_BRICK || type == TILE_PRESENT) {
+                    tilemap_set(map, col, row, TILE_EMPTY);
+                }
+            }
+        }
+        for (int col = 0; col < map->cols; col++) {
+            for (int row = 1; row < map->rows; row++) {
+                const TileType type = tilemap_get(map, col, row);
+                if (type == TILE_GROUND || type == TILE_ICE || type == TILE_THIN_ICE) {
+                    CHECK(wreck_tile_sprite(map, col, row) == before[col * map->rows + row]);
+                    under_blocks++;
+                }
+            }
+        }
+        free(before);
+        game_free(&game);
+    }
+    CHECK(under_blocks > 1000);
 }
 
 static void test_the_whole_stage_is_painted_with_its_hold_creatures_and_props_in_view(void)
@@ -501,6 +592,8 @@ void test_the_wreck_drawn(void)
     test_the_hoists_the_booms_and_the_icicles_are_painted_where_he_stands_on_them();
     test_the_held_bow_sits_a_pixel_nearer_his_body_than_his_hand();
     test_the_tiles_read_as_a_ship_and_the_bay();
+    test_breaking_a_crate_or_chest_never_changes_the_ground_under_it();
+    test_every_block_of_every_generated_wreck_can_go_without_changing_a_tile_of_ground();
     test_no_surface_of_a_generated_wreck_is_bare_hull();
     test_the_whole_stage_is_painted_with_its_hold_creatures_and_props_in_view();
 }

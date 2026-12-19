@@ -486,6 +486,37 @@ static void test_the_stage_exists_and_every_level_has_its_parts_in_order(void)
     }
 }
 
+/* The user, 2026-12-19: a hoist's crate went into the ground at the bottom of its travel. Its bottom rests ON the floor, never in it, and it still rises to the yardarm's level. */
+static void test_a_hoist_rests_on_the_floor_with_its_crate_above_it_and_rises_to_its_yardarm(void)
+{
+    int hoists = 0;
+    for (int d = 0; d < 3; d++) {
+        for (uint32_t seed = 1; seed <= 24; seed++) {
+            LevelParams params = level_params_for_theme(LEVEL_THEME_WRECK, (float)d * 0.5f);
+            Level level;
+            CHECK(level_generate(&level, &params, seed));
+            for (int i = 0; i < MAX_MOVERS; i++) {
+                const Mover *m = &level.workshop.movers.items[i];
+                if (!m->active || m->kind != MOVER_LIFT) {
+                    continue;
+                }
+                hoists++;
+                const int col = (int)(m->from.x / (float)TILE_SIZE);
+                const float bottom = m->from.y + MOVER_THICK + (float)WRECK_HOIST_BODY_PX;           /* the crate's bottom edge at rest */
+                CHECK_NEAR(bottom - fmodf(bottom, (float)TILE_SIZE), bottom, 0.001f);                 /* on a tile line: the floor's top */
+                for (int dc = 0; dc < MOVER_LIFT_COLS; dc++) {
+                    const int row = (int)(bottom / (float)TILE_SIZE);
+                    CHECK(tilemap_is_solid(&level.map, col + dc, row));                               /* the floor is right under it... */
+                    CHECK(!tilemap_is_solid(&level.map, col + dc, row - 1));                          /* ...and none of the crate is inside it */
+                }
+                CHECK(m->to.y < m->from.y && fmodf(m->to.y, (float)TILE_SIZE) == 0.0f);              /* it still rises to a row: the yardarm's */
+            }
+            level_free(&level);
+        }
+    }
+    CHECK(hoists >= 5);
+}
+
 static void test_the_same_seed_makes_the_same_ship(void)
 {
     LevelParams params = level_params_for_theme(LEVEL_THEME_WRECK, 0.5f);
@@ -520,5 +551,6 @@ void test_wreck(void)
     test_a_cannonball_that_reaches_him_is_counted_and_one_on_a_wall_bursts();
     test_props_are_scattered_on_the_floor_and_a_bell_rings_when_he_comes_near_and_again_after_he_leaves();
     test_the_stage_exists_and_every_level_has_its_parts_in_order();
+    test_a_hoist_rests_on_the_floor_with_its_crate_above_it_and_rises_to_its_yardarm();
     test_the_same_seed_makes_the_same_ship();
 }
