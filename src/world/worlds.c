@@ -35,8 +35,8 @@ static const MapNode k_nodes_north_pole[] = {
     N(5, 162, 143),     /*  6: 6 Elf Workshop */
     N(BEND, 197, 143),  /*  7: ...and down to 7 */
     N(6, 197, 172),     /*  8: 7 Blizzard Pass */
-    N(7, 232, 172),     /*  9: 8 Icebound Wreck */
-    N(8, 232, 143),     /* 10: 9 Abandoned Mine */
+    N(7, 232, 172),     /*  9: 8 Abandoned Mine (stage.c's eighth row since 2026-12-18) */
+    N(8, 232, 143),     /* 10: 9 Icebound Wreck */
     N(9, 232, 114),     /* 11: 10 Glacier Slide */
     N(10, 232, 85),     /* 12: 11 Reindeer Stables */
     N(11, 232, 56),     /* 13: 12 Snow Fort */

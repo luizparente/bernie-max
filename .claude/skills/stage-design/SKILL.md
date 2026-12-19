@@ -146,6 +146,21 @@ A stage is judged on whether it plays and looks like a different place.
 - **A stage following another is one `stage.c` row**: `stage_next` chains it; add a test in `test_worlds.c` (the previous stage's next is this one) and a `--stage` run in `tests/sdl/test_sdl.c`.
 - **Brief-vs-project conflicts** (the art pack's light from the upper left) are reported, the project rule wins.
 
+## 2e. What Abandoned Mine (stage 8, 2026-12-18) added
+
+- **A new creature gets the Icy Sword's cue too**: `sfx_ice.c` has a freeze/thaw sound per creature kind and the mine's three had none until a test found it. Every new creature joins `sfx_ice` and its `FROZEN`/`THAWED` events.
+- **A diving creature's reach is a number against Bernie's standing height** (the swooper's dive could not touch him: `SWOOPER_DIVE_MAX_DEPTH_PX` 120 -> 150). Test that every attacker can hit a standing Bernie at its trigger distance.
+- **A ladder through a floor stands one tile above it** (the user, 2026-12-18: "the ladders dont come all the way up, so Bernie ends up trapped"): `ladder_top_feet` ends at the bottom of the topmost ladder tile, so the top tile sits over the floor row; a one-way plank may lie in the ladder's column. Climb it in a test with real physics at every end.
+- **Lights never hang over the player**: a stage's lamps hang from the roof and are drawn behind him and the creatures; their pool still cuts the dark away, so they show.
+- **A stage's floor feel is a stage rule** (no sliding in the mine: no `TILE_ICE` there); a hazard share is a named ceiling (`MINE_CRUMBLE_MAX_PERCENT`) pinned by a test over 40 seeds x 3 difficulties.
+- **The way in is scenery of the stage before** (`draw_mine_mouth` past the pass's pole) plus the `stage_next` row; both, not one.
+- **Light for a per-pixel creature is in screen space**: build the shape in the creature's own frame, light it with the frame mirrored about each form's middle when it faces left (`draw_golems.c` `lit`), so the light is from the upper right either way.
+- **Anything spawned starts in free air** (the user, 2026-12-18: coins from the freed miners "enter through the ceiling and stay inside it"): a burst's start goes through `coins_free_centre`, and a coin found inside solid is moved out or expired (`unstick`); a new spawner under a low roof gets a test with the real level (`test_mine_level.c`).
+- **Every rider gets the vehicle** (2026-12-18: "both Bernie and Claire must get on the wagon"): a ride (the mine cart) is drawn and moved for Claire too (`game_cart_claire_riding`, `ClaireSenses.cart`, her own tub a tub's length behind), never only for him.
+- **One ladder is one ladder**: a plank inside a ladder's column is drawn as a rung (`mine_tiles.c` `ladder_plank`), not as a shelf with a cap; test the drawn column for gaps.
+- **A surprise that shoves him** (the earthquake, 2026-12-18) rides the existing `Player.wind_push` and a hop, ends when the stage is cleared (a lift viewport would cancel the shake), and its clock is disabled in the bot test (`quake.interval = 0`); detune its frequencies from the hop rate or it drifts him (the first values sent him 140 px into a pit).
+- **The way out of a stage shows the next one** (`draw_mine_opening`: a rock arch with the next stage's backdrop through it, like the caverns' `draw_cave_exit`); the way in is the previous stage's scenery, big enough to read from the pole (`draw_mine_mouth`, with a MINE sign).
+
 ## 3. Fairness and playability checks (do them, then report the numbers)
 
 - The bot finishes every generated level at difficulty 0, 0.5, 1 (`test_levelgen.c`), cave and forest.

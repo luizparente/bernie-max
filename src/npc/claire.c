@@ -213,7 +213,10 @@ void claire_think(Claire *claire, const TileMap *map, const ClaireSenses *senses
 
     /* Otherwise she walks after him, and stops beside him. */
     claire->following = claire->dashing || fabsf(dx) > (claire->following ? CLAIRE_FOLLOW_STOP_PX : CLAIRE_FOLLOW_START_PX);
-    const int dir = dx < 0.0f ? -1 : 1;
+    if (senses->cart) {
+        claire->following = fabsf(dx) >= CLAIRE_CART_GAP_PX;                   /* in her cart she runs the one way the rails go and keeps a tub's length from his (closer, she lets him pull away) */
+    }
+    const int dir = (dx < 0.0f && !senses->cart) ? -1 : 1;
     if (claire->following) {
         claire->held |= dir < 0 ? BUTTON_LEFT : BUTTON_RIGHT;
         const bool moving = fabsf(me->body.vel.x) > 4.0f;

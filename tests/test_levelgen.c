@@ -718,7 +718,7 @@ static bool solid_at(const TileMap *map, float x, int row)
 static bool ground_below(const TileMap *map, float x, int row, int depth)
 {
     for (int r = row; r <= row + depth; r++) {
-        if (solid_at(map, x, r)) {
+        if (tilemap_is_support(map, (int)floorf(x / (float)TILE_SIZE), r)) {        /* (a one-way plank holds him too: the mine's scaffolds and ladder tops) */
             return true;
         }
     }
@@ -819,6 +819,11 @@ static BotRun bot_play_theme(uint32_t seed, float difficulty, LevelTheme theme)
     archers_clear(&game.pass.archers);
     icicles_clear(&game.pass.icicles);
     game.pass.avalanche.zone_count = 0;
+    gremlins_clear(&game.mine.gremlins);            /* (nor Abandoned Mine's gremlins, swoopers, golems and falling rock: he does not dodge; the dark, the cart and the crumbling timber stay) */
+    swoopers_clear(&game.mine.swoopers);
+    golems_clear(&game.mine.golems);
+    rockfall_clear(&game.mine.rockfall, 0u);
+    game.quake.interval = 0.0f;                     /* (nor the mine's earthquake, every 30 s: it throws him about, and the bot only proves the way across) */
     cogs_clear(&game.workshop.cogs);                /* (nor the wall gears teeth that shove him; the tinsel only slows him, so it stays: the bot must still get through it) */
 
     Input input = { 0, 0, 0 };
@@ -874,6 +879,22 @@ static void test_a_simple_bot_finishes_every_cave_level(void)
             if (!run.completed) {
                 fprintf(stderr, "  cave bot, seed %u, difficulty %.1f: %s after %d ticks\n",
                         (unsigned)i * 6007u, (double)difficulties[d], run.why, run.ticks);
+            }
+            CHECK(run.completed);
+        }
+    }
+}
+
+/* The mine: the dark, the runaway cart (his controls are the cart's), crumbling timber, the cavern with its gallery under it, and the shaft's staircase of scaffolds up to the surface. */
+static void test_a_simple_bot_finishes_every_mine_level(void)
+{
+    const float difficulties[] = { 0.0f, 0.5f, 1.0f };
+    for (size_t d = 0; d < sizeof difficulties / sizeof difficulties[0]; d++) {
+        for (int i = 1; i <= 8; i++) {
+            const BotRun run = bot_play_theme((uint32_t)i * 9011u, difficulties[d], LEVEL_THEME_MINE);
+            if (!run.completed) {
+                fprintf(stderr, "  mine bot, seed %u, difficulty %.1f: %s after %d ticks\n",
+                        (unsigned)i * 9011u, (double)difficulties[d], run.why, run.ticks);
             }
             CHECK(run.completed);
         }
@@ -1016,6 +1037,7 @@ void test_levelgen(void)
     test_a_simple_bot_finishes_every_workshop_level();
     test_a_simple_bot_finishes_every_pass_level();
     test_a_simple_bot_finishes_every_lake_level();
+    test_a_simple_bot_finishes_every_mine_level();
     test_a_simple_bot_reaches_the_arena_of_every_village_level();
     test_a_terrace_cannot_be_forced_where_there_is_no_ground_to_build_on();
     test_with_no_hazard_wanted_the_level_is_flat_and_still_ends();

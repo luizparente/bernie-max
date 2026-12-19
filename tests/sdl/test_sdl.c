@@ -228,6 +228,18 @@ static void test_a_stage_is_played_alone_to_test_it(void)
     CHECK(play(pass_run, COUNT(pass_run), 1500, 2, pass) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
+    /* Abandoned Mine: the dark tunnels, the darkness pass, lamps, creatures and the cart's music, played for a while (runs, jumps, punches, casts) */
+    const char *const mine[] = { "--stage", "abandoned-mine" };
+    const Step mine_run[] = {
+        { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 100, STEP_TAP, SDL_SCANCODE_Z },
+        { 200, STEP_TAP, SDL_SCANCODE_X },
+        { 400, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 600, STEP_QUIT, 0 },
+    };
+    CHECK(play(mine_run, COUNT(mine_run), 1500, 2, mine) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
     /* The Elf Workshop: the toy factory, its belts, backdrop, tiles and music, played for a while */
     const char *const workshop[] = { "--stage", "elf-workshop" };
     const Step workshop_run[] = {
@@ -1175,6 +1187,8 @@ int main(void)
     RUN(test_the_village_drawn);
     RUN(test_the_workshop_drawn);
     RUN(test_the_pass_drawn);
+    RUN(test_the_mine_drawn);
+    RUN(test_the_flame_light_drawn);
     RUN(test_the_tumble_drawn);
     RUN(test_claire_drawn);
     RUN(test_bernie_as_the_icon);

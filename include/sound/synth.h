@@ -197,6 +197,44 @@ typedef enum SoundId {
     SOUND_SNOWBANK_ENTER,       /* he dives into a snowbank tunnel: a soft whump and a slide of snow */
     SOUND_SNOWBANK_EXIT,       /* he pops out of a snowbank in a spray of coins: a puff of snow and a bright pop */
     SOUND_BELL_DEFLECT,       /* the staff's bubble stops an arrow: a glassy 'tink' and a falling shimmer */
+    SOUND_GREMLIN_SKITTER,       /* a Coal Gremlin's scrabbling step: two quick dry claw ticks, mild because it is frequent */
+    SOUND_GREMLIN_HISS,       /* a Coal Gremlin turns at a ledge and hisses: a short breath of soot */
+    SOUND_GREMLIN_HIT,       /* a Coal Gremlin is knocked away: a thin squeal that climbs and flies off */
+    SOUND_SWOOPER_SQUEAK,       /* a Gravebat Swooper wakes: a high, nervous squeak with a flutter, the warning of its dive */
+    SOUND_SWOOPER_DIVE,       /* a Swooper lets go of the roof: a falling rush of air with a dropping whine */
+    SOUND_SWOOPER_FLAP,       /* a Swooper's wingbeat: a soft leathery flap, mild because it is frequent */
+    SOUND_SWOOPER_PERCH,       /* a Swooper catches hold of the roof again: a tiny claw tick and a fold of wings */
+    SOUND_SWOOPER_HIT,       /* a Swooper is knocked out of the air: a squeak that falls away */
+    SOUND_GOLEM_STEP,       /* a Stone Golem's plod: a heavy dull thud with a grit of gravel */
+    SOUND_GOLEM_PULSE,       /* a Golem's cracks begin to glow: a low rising hum with a crackle, the warning of the slam */
+    SOUND_GOLEM_SLAM,       /* the Golem's fists hit the floor: a deep boom and a rattle of stone */
+    SOUND_GOLEM_CLINK,       /* a blow rings off the Golem's stone: a hard bright clink that tells him to wait for the glow */
+    SOUND_GOLEM_HIT,       /* a blow lands on the glowing weak point: a crack of stone */
+    SOUND_GOLEM_CRUMBLE,       /* the last blow: the Golem is thrown off in a grinding rumble of stone */
+    SOUND_TORCH_PICKUP,       /* he pulls the Miner's Torch from its bracket: three warm rising notes over a crackle of flame */
+    SOUND_TORCH_THROW,       /* the Torch's flame ball leaves his hand: a soft fiery whoosh */
+    SOUND_TORCH_LAND,       /* the flame ball comes down and the ground catches: a whump and a crackle of embers */
+    SOUND_TORCH_STREAM,       /* the held Torch sends a stream of flame: a long, low roar */
+    SOUND_TORCH_HIT,       /* the Torch's fire catches an enemy: a sizzle and a pop */
+    SOUND_ROCK_CREAK,       /* timber and stone complain overhead: a groan with a wobble, the warning of falling rock */
+    SOUND_ROCK_LAND,       /* a rock hits the floor and breaks: a crash of stone */
+    SOUND_ROCK_PATTER,       /* a pebble falls from the roof: a dry tick, mild because there are many */
+    SOUND_BOULDER_ROLL,       /* a boulder is let go and rolls: a rumble that wobbles with the turn */
+    SOUND_MINE_DRIP,       /* a drop of water falls somewhere in the dark: a clear 'plink' that falls in pitch */
+    SOUND_TIMBER_CRACK,       /* old timber gives way under him: a snap and a long splintering creak */
+    SOUND_LEVER_CLUNK,       /* a switch lever is thrown: a heavy iron clunk and a click */
+    SOUND_MINER_CHEER,       /* a trapped miner is free: three rising, hearty 'hoo' notes */
+    SOUND_CART_CLATTER,       /* the minecart's wheels cross a rail joint: a double knock */
+    SOUND_CAGE_HAUL,       /* the lift cage hauls him up into the light: a rattle of chain that rises and a bright bell at the top */
+    SOUND_SPIKE_RUST,       /* he is pricked by a rusted spike: a grating scrape and a sharp 'tchk' */
+    SOUND_SWING_CREAK,       /* a lantern platform sways on its chain: a slow squeak of iron */
+    SOUND_DRILL_WHINE,       /* a drill-bit platform spins up: a metallic whine with a buzz */
+    SOUND_BARREL_ENTER,       /* he dives into a barrel tunnel: a hollow wooden boom and a roll */
+    SOUND_CHEST_OPEN,       /* an ore chest breaks open in the wall: a crack of stone and a shower of coins */
+    SOUND_MINER_HOORAY,       /* a freed miner waves his pick for joy: two quick bright 'hey' notes */
+    SOUND_QUAKE_RUMBLE,       /* the earth groans under the mine: a long deep swell with stone crackling in it */
+    SOUND_QUAKE_HEAVE,       /* the ground heaves under his feet: a low thud that drops, and grit */
+    SOUND_MINERS_FREED,       /* all five miners are free: a warm, hearty rising chord and a shower of coin chimes */
     SOUND_COUNT
 } SoundId;
 

@@ -30,6 +30,7 @@ typedef struct Builder {
     int elevation;      /* ground height above the base floor, in tiles */
     WorkshopLayout layout;      /* the workshop's: where its hall has been laid (the zones read it while the floor is built) */
     PassLayout pass_layout;     /* Blizzard Pass's: where its slope and graveyard have been laid (the zones read it while the floor is built) */
+    MineLayout mine_layout;     /* Abandoned Mine's: where its rail run, cavern and shaft have been laid (the zones read it while the floor is built) */
 } Builder;
 
 int surface_row(const Builder *b);

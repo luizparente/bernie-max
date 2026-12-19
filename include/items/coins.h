@@ -50,7 +50,13 @@ void coins_pool_clear(CoinPool *pool);
  */
 int coins_burst(CoinPool *pool, Vec2 centre);
 
-/* Advances every coin by one tick against `map`. */
+/*
+ * Where a burst may start: `centre` lowered, a pixel at a time, until a coin's box fits in the air there (never lower than `lowest_y`). A burst called for
+ * over his head in a low gallery would otherwise start inside the ceiling (the user, 2026-12-18).
+ */
+Vec2 coins_free_centre(const TileMap *map, Vec2 centre, float lowest_y);
+
+/* Advances every coin by one tick against `map`. A coin found inside solid ground is first pushed down out of it (COIN_UNSTICK_MAX_PX) or, if that is not enough, removed. */
 void coins_pool_update(CoinPool *pool, const TileMap *map);
 
 /*

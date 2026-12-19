@@ -13,6 +13,7 @@
 #include "render/backdrop_cave.h"
 #include "render/backdrop_lake.h"
 #include "render/backdrop_pass.h"
+#include "render/backdrop_mine.h"
 #include "render/backdrop_village.h"
 #include "render/backdrop_workshop.h"
 #include "render/backdrop_sky.h"
@@ -59,6 +60,9 @@ enum {
     WORKSHOP_PIPE_PIECES = 3,   /* a brass pipe ladder: two stretches, then its top */
     PASS_ICEWALL_PIECES = 3,    /* Blizzard Pass's climbable ice wall: two stretches, then its snow-capped top */
     PASS_BRANCH_PIECES = 3,     /* a snow-covered dead-tree branch: a left end, a middle, a right end */
+    MINE_PLANK_PIECES = 3,      /* Abandoned Mine's scaffold board: a left end, a middle, a right end */
+    MINE_TIMBER_LOOKS = 2,      /* crumbling timber floor: two patterns */
+    MINE_CHEST_LOOKS = 2,       /* an ore chest set in gold-cracked rock: two patterns */
     CLAIRE_FRAMES = 32,         /* Claire's drawn poses (sprite_claire.c) */
     VILLAGE_IRON_LOOKS = 2,     /* the foundry's iron: two looks, each with its lower row lit by the embers */
 
@@ -200,7 +204,12 @@ typedef enum SpriteId {
     SPRITE_PASS_ICEWALL_0 = SPRITE_WORKSHOP_PIPE_0 + WORKSHOP_PIPE_PIECES,
     SPRITE_PASS_BRANCH_0 = SPRITE_PASS_ICEWALL_0 + PASS_ICEWALL_PIECES,
 
-    SPRITE_CLAIRE_0 = SPRITE_PASS_BRANCH_0 + PASS_BRANCH_PIECES,   /* his sister's frames, in the order of sprite_claire.c */
+    /* Abandoned Mine's tiles (sprite_mine_tiles.c): the scaffold board, the crumbling timber and the ore chest (the rock, the blocks and the ladders are the cave's and the forest's, in the dark). */
+    SPRITE_MINE_PLANK_0 = SPRITE_PASS_BRANCH_0 + PASS_BRANCH_PIECES,
+    SPRITE_MINE_TIMBER_0 = SPRITE_MINE_PLANK_0 + MINE_PLANK_PIECES,
+    SPRITE_MINE_CHEST_0 = SPRITE_MINE_TIMBER_0 + MINE_TIMBER_LOOKS,
+
+    SPRITE_CLAIRE_0 = SPRITE_MINE_CHEST_0 + MINE_CHEST_LOOKS,   /* his sister's frames, in the order of sprite_claire.c */
 
     SPRITE_COUNT = SPRITE_CLAIRE_0 + CLAIRE_FRAMES
 } SpriteId;
@@ -317,6 +326,7 @@ typedef struct SpriteSheet {
     CaveBackdrop cave_backdrop; /* the cave's wall and rock formations */
     LakeBackdrop lake_backdrop; /* the lake's sunny day: sky, clouds, mountains, pines, yetis */
     WorkshopBackdrop workshop_backdrop; /* the Elf Workshop: the hall at night, machines, cogs, pipes, warming toward the boiler hall */
+    MineBackdrop mine_backdrop; /* Abandoned Mine: the black of a cavern, a ceiling lost in the dark, timber frames and rails, dark rock pillars hung with stalactites */
     PassBackdrop pass_backdrop; /* Blizzard Pass: a moonlit mountain pass, a huge moon, aurora, peaks, snow walls and a ruined watchtower, icy cliffs */
     VillageBackdrop village_backdrop;   /* Gingerbread Village's golden hour: houses, gumdrop trees, the foundry at the end */
     SkyBackdrop sky_backdrop;   /* Aurora Ridge's: sunny blue, clouds, a sea of cloud and peaks below, a mild aurora */

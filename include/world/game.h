@@ -53,6 +53,7 @@
 #include "player/projectile.h"
 #include "world/house.h"
 #include "world/plane.h"
+#include "world/quake.h"
 #include "world/tilemap.h"
 #include "world/workshop.h"
 
@@ -128,6 +129,8 @@ typedef struct Game {
     float syrup_x;
     VillageLayout village;      /* Gingerbread Village: where its tunnel, gate and arena stand (levelgen.h) */
     Pass pass;                  /* Blizzard Pass: its layout, wind, snowballs, creatures and scenery (pass.h) */
+    Quake quake;                /* the mine's earthquake clock (quake.h): interval 0 in every other stage */
+    Mine mine;                  /* Abandoned Mine: its layout, lights, machines, creatures and scenery (mine.h) */
     BellRing bell_ring;         /* the Winter Staff's ring while it spreads (bell_staff.h, game_bell.h) */
     Workshop workshop;          /* the Elf Workshop's layout, belts, machines and creatures (workshop.h) */
     bool warp_requested;        /* he has dropped into a toy-chute pipe (game_warps.h): the fade takes him to its exit... */

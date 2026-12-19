@@ -11,12 +11,16 @@
 #include "sound/music_house.h"
 #include "sound/music_lake.h"
 #include "sound/music_map.h"
+#include "sound/music_mine.h"
+#include "sound/music_mine_rail.h"
+#include "sound/music_mine_warm.h"
 #include "sound/music_pass.h"
 #include "sound/music_pass_roll.h"
 #include "sound/music_sky.h"
 #include "sound/music_village.h"
 #include "sound/music_workshop.h"
 #include "world/game_boiler.h"
+#include "world/game_cart.h"
 #include "world/game_foundry.h"
 
 typedef struct TrackRow {
@@ -37,6 +41,9 @@ static const TrackRow k_tracks[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_BOILER] = { "Boiler Room", music_boiler_render },
     [MUSIC_TRACK_PASS] = { "Moonlit Pass", music_pass_render },
     [MUSIC_TRACK_PASS_ROLL] = { "Avalanche", music_pass_roll_render },
+    [MUSIC_TRACK_MINE] = { "Deep Quiet", music_mine_render },
+    [MUSIC_TRACK_MINE_RAIL] = { "Runaway", music_mine_rail_render },
+    [MUSIC_TRACK_MINE_WARM] = { "Lamplight", music_mine_warm_render },
 };
 
 bool music_track_render(MusicTrack track, Music *out)
@@ -76,6 +83,9 @@ MusicTrack music_track_for_game(const Game *game)
     }
     if (game->params.theme == LEVEL_THEME_WORKSHOP) {      /* the carol goes industrial as he nears the boiler hall */
         return game_in_boiler(game) ? MUSIC_TRACK_BOILER : MUSIC_TRACK_WORKSHOP;
+    }
+    if (game->mine.present) {                              /* sparse and tense; the cart's rattle on the Rail Run; a warmer line once the torch is his */
+        return game->mine.torch_found ? MUSIC_TRACK_MINE_WARM : (game_cart_riding(game) ? MUSIC_TRACK_MINE_RAIL : MUSIC_TRACK_MINE);
     }
     if (game->pass.present) {                              /* the beat builds only when snowballs are coming */
         return avalanche_warning(&game->pass.avalanche) > 0.0f || avalanche_rolling(&game->pass.avalanche) > 0 ? MUSIC_TRACK_PASS_ROLL : MUSIC_TRACK_PASS;

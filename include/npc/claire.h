@@ -57,6 +57,7 @@ typedef struct ClaireSenses {
     bool leader_out;            /* he is out of the game for now (a fall): she waits */
     float view_left;            /* the screen's left and right edges in the world (view_right <= view_left: no screen is known, she hops in beside him)... */
     float view_right;           /* ...she runs in from the one she is off, if she is off the screen and there is floor to run from */
+    bool cart;                  /* she is in her minecart on the Rail Run (game_cart.h): she runs right, jumping what is in the way, whatever he does... */
     int foe_dir;                /* -1 / +1: a creature is within her reach on that side; 0 = none */
     bool coin;                  /* a coin she may run after is near (claire_coin_wanted)... */
     Vec2 coin_at;               /* ...and its middle */

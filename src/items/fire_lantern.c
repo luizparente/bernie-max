@@ -32,7 +32,7 @@ bool fire_lantern_pickup_place(FireLanternPickup *item, const TileMap *map, uint
 
 void fire_lantern_pickup_set(FireLanternPickup *item, Vec2 base)
 {
-    *item = (FireLanternPickup){ .active = true, .base = base, .yoyo = item->yoyo, .cannon = item->cannon, .bell = item->bell };      /* which one it is stays with the place */
+    *item = (FireLanternPickup){ .active = true, .base = base, .yoyo = item->yoyo, .cannon = item->cannon, .bell = item->bell, .torch = item->torch };      /* which one it is stays with the place */
 }
 
 Rect fire_lantern_pickup_rect(const FireLanternPickup *item)

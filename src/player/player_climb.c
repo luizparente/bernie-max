@@ -34,13 +34,17 @@ static bool solid_under_middle(const Player *player, const TileMap *map)
 /*
  * The highest his feet may climb: the bottom edge of the ladder's topmost
  * tile, which is level with the ledge it leads to (the ladder stands one tile
- * above the ledge, as ladders do).
+ * above the ledge, as ladders do). A plank in the ladder's column does not end it.
  */
 static float ladder_top_feet(const TileMap *map, int col, float feet)
 {
     int row = (int)floorf((feet - 0.5f) / (float)TILE_SIZE);
-    while (tilemap_get(map, col, row - 1) == TILE_LADDER) {
-        row--;
+    for (;;) {
+        const bool plank = tilemap_get(map, col, row - 1) == TILE_SHELF && tilemap_get(map, col, row - 2) == TILE_LADDER;     /* a ladder through a floor: a one-way plank lies in it (the mine's gallery) and he climbs on through */
+        if (tilemap_get(map, col, row - 1) != TILE_LADDER && !plank) {
+            break;
+        }
+        row -= plank ? 2 : 1;
     }
     return (float)((row + 1) * TILE_SIZE);
 }

@@ -62,10 +62,40 @@ int coins_burst(CoinPool *pool, Vec2 centre)
     return made;
 }
 
+Vec2 coins_free_centre(const TileMap *map, Vec2 centre, float lowest_y)
+{
+    while (centre.y < lowest_y &&
+           tilemap_rect_is_blocked(map, (Rect){ centre.x - COIN_SIZE / 2.0f, centre.y - COIN_SIZE / 2.0f, COIN_SIZE, COIN_SIZE })) {
+        centre.y += 1.0f;
+    }
+    return centre;
+}
+
+/* Out of the ground it is in, downward (a ceiling is above a coin, never below it); false when there is no way out. */
+static bool unstick(Body *body, const TileMap *map)
+{
+    float moved = 0.0f;
+    while (tilemap_rect_is_blocked(map, body_rect(body))) {
+        if (moved >= COIN_UNSTICK_MAX_PX) {
+            return false;
+        }
+        body->pos.y += 1.0f;
+        moved += 1.0f;
+    }
+    if (moved > 0.0f) {
+        body->vel.y = 0.0f;
+    }
+    return true;
+}
+
 static void update_one(Coin *coin, const TileMap *map)
 {
     coin->age += TICK_DT;
     Body *body = &coin->body;
+    if (!unstick(body, map)) {
+        coin->age = COIN_STAY_TIME + COIN_BLINK_TIME;    /* (gone next tick, as one that timed out: never shown stuck) */
+        return;
+    }
     body->vel.y += GRAVITY * TICK_DT;
     const Vec2 arriving = body->vel;
 

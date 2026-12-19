@@ -8,6 +8,7 @@
 #include "core/mathutil.h"
 #include "presentation/fx_fireball.h"
 #include "render/draw_cannon.h"
+#include "render/draw_miner_torch.h"
 #include "render/draw_util.h"
 
 /* The tail cools as it ages: yellow, orange, red-orange, deep red. */
@@ -23,6 +24,9 @@ void draw_fireball(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game 
     const Fireball *ball = &game->fireball;
     if (!fireball_present(ball)) {
         return;
+    }
+    if (draw_torch_fire(renderer, sheet, ball, origin_x, time)) {
+        return;                                                            /* the Miner's Torch's own */
     }
     if (ball->kind != FIREBALL_FLAME) {
         draw_cannon_shot(renderer, sheet, game, fx, origin_x, time);       /* the Pop Cannon's own */

@@ -26,6 +26,12 @@ typedef enum GlowKind {
     GLOW_FIRE,      /* the Fire Lantern's fireball and what it lights: bright, orange-gold */
     GLOW_LAVA,      /* a lake of lava: wide, red-orange */
     GLOW_SPIRIT,    /* the Winter Staff's smouldering light: cyan, wide, soft */
+    GLOW_LAMP_OUTER, /* a small flame's light (draw_flame_light), the radius the old lamp glow had: an ember-red rim... */
+    GLOW_LAMP_MID,   /* ...an amber body... */
+    GLOW_LAMP_CORE,  /* ...and a white-gold heart (eight brightness steps each, finer than the others) */
+    GLOW_TORCH_OUTER, /* the same three layers at the torch's radius (the old fire glow's) */
+    GLOW_TORCH_MID,
+    GLOW_TORCH_CORE,
     GLOW_COUNT
 } GlowKind;
 

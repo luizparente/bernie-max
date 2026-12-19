@@ -3,6 +3,8 @@
  */
 #include "items/fireball.h"
 
+#include <math.h>
+
 #include "core/config.h"
 #include "core/tuning.h"
 #include "player/player_punch.h"
@@ -19,17 +21,21 @@ bool fireball_present(const Fireball *fireball)
 
 bool fireball_flying(const Fireball *fireball)
 {
-    return fireball->state == FIREBALL_FLYING;
+    return fireball->state == FIREBALL_FLYING || fireball->state == FIREBALL_BURN;
 }
 
 bool fireball_launch_kind(Fireball *fireball, Vec2 origin, int dir, FireballKind kind)
 {
-    if (fireball_present(fireball)) {
+    const bool torch = kind == FIREBALL_TORCH || kind == FIREBALL_STREAM;
+    if (fireball_present(fireball) && !(torch && fireball->state == FIREBALL_BURN)) {            /* a burning patch of the torch's does not hold the next throw back */
         return false;
     }
     const float grow = kind == FIREBALL_SWIRL ? (CANNON_SWIRL_SIZE - FIREBALL_SIZE) / 2.0f : 0.0f;
     *fireball = (Fireball){ .state = FIREBALL_FLYING, .kind = kind, .dir = dir < 0 ? -1 : 1, .pos = { origin.x - grow, origin.y - grow },
-                            .fresh = true, .events = FIREBALL_EVENT_LAUNCHED };
+                            .fresh = true, .events = FIREBALL_EVENT_LAUNCHED, .vy = kind == FIREBALL_TORCH ? -TORCH_BALL_RISE : 0.0f };
+    if (kind == FIREBALL_STREAM && fireball->dir < 0) {
+        fireball->pos.x -= TORCH_STREAM_LEN_PX - FIREBALL_SIZE;      /* the jet runs out from his fist: to the left, its box starts that much further back */
+    }
     return true;
 }
 
@@ -40,6 +46,12 @@ bool fireball_launch(Fireball *fireball, Vec2 origin, int dir)
 
 Rect fireball_rect(const Fireball *fireball)
 {
+    if (fireball->kind == FIREBALL_STREAM) {
+        return (Rect){ fireball->pos.x, fireball->pos.y - (TORCH_STREAM_H_PX - FIREBALL_SIZE) / 2.0f, TORCH_STREAM_LEN_PX, TORCH_STREAM_H_PX };
+    }
+    if (fireball->state == FIREBALL_BURN) {
+        return (Rect){ fireball->pos.x + FIREBALL_SIZE / 2.0f - TORCH_BURN_W / 2.0f, fireball->pos.y + FIREBALL_SIZE - TORCH_BURN_H, TORCH_BURN_W, TORCH_BURN_H };
+    }
     const float size = fireball->kind == FIREBALL_SWIRL ? CANNON_SWIRL_SIZE : FIREBALL_SIZE;
     return (Rect){ fireball->pos.x, fireball->pos.y, size, size };
 }
@@ -58,7 +70,49 @@ void fireball_update(Fireball *fireball, TileMap *map, DebrisPool *debris, float
         }
         return;
     }
+    if (fireball->state == FIREBALL_BURN) {
+        fireball->age += TICK_DT;
+        if (fireball->age >= TORCH_BURN_TIME) {
+            fireball_clear(fireball);
+        }
+        return;
+    }
     if (fireball->state != FIREBALL_FLYING) {
+        return;
+    }
+    if (fireball->kind == FIREBALL_STREAM) {
+        fireball->age += TICK_DT;                                         /* a jet stays where it was shot, and burns presents in it, until it is spent */
+        if (player_break_tiles(map, fireball_rect(fireball), debris) > 0) {
+            fireball->events |= FIREBALL_EVENT_BURNED;
+        }
+        if (fireball->age >= TORCH_STREAM_TIME) {
+            fireball_clear(fireball);
+            fireball->events = FIREBALL_EVENT_GONE;
+        }
+        return;
+    }
+    if (fireball->kind == FIREBALL_TORCH) {
+        fireball->pos.x += (float)fireball->dir * TORCH_BALL_SPEED * TICK_DT;
+        fireball->vy += TORCH_BALL_GRAVITY * TICK_DT;
+        fireball->pos.y += fireball->vy * TICK_DT;
+        fireball->age += TICK_DT;
+        if (player_break_tiles(map, fireball_rect(fireball), debris) > 0) {
+            fireball->events |= FIREBALL_EVENT_BURNED;
+        }
+        if (tilemap_rect_is_blocked(map, fireball_rect(fireball))) {
+            fireball->pos.y = floorf((fireball->pos.y + FIREBALL_SIZE) / (float)TILE_SIZE) * (float)TILE_SIZE - FIREBALL_SIZE;        /* down on the floor it hit (or beside a wall, fallen to the floor at its foot) */
+            while (tilemap_rect_is_blocked(map, fireball_rect(fireball)) && fireball->pos.y > 0.0f) {
+                fireball->pos.y -= (float)TILE_SIZE;
+            }
+            fireball->state = FIREBALL_BURN;
+            fireball->age = 0.0f;
+            fireball->vy = 0.0f;
+            fireball->events |= FIREBALL_EVENT_LANDED;
+        } else if (fireball->pos.x + FIREBALL_SIZE < screen_left - FIREBALL_EXIT_MARGIN_PX || fireball->pos.x > screen_right + FIREBALL_EXIT_MARGIN_PX ||
+                   fireball->pos.y > (float)SCREEN_H) {
+            fireball_clear(fireball);
+            fireball->events = FIREBALL_EVENT_GONE;
+        }
         return;
     }
 

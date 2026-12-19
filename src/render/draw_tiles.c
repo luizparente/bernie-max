@@ -7,6 +7,7 @@
 
 #include "core/config.h"
 #include "render/draw_util.h"
+#include "render/mine_tiles.h"
 #include "render/pass_tiles.h"
 #include "render/sprite_cave_tiles.h"
 #include "render/paint.h"
@@ -259,6 +260,8 @@ static SpriteId themed_tile_sprite(const TileMap *map, int col, int row, LevelTh
         return lake_tile_sprite(map, col, row);
     case LEVEL_THEME_PASS:
         return pass_tile_sprite(map, col, row);
+    case LEVEL_THEME_MINE:
+        return mine_tile_sprite(map, col, row);
     default:
         return tile_sprite(map, col, row);
     }
@@ -272,6 +275,7 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
     const bool lake = theme == LEVEL_THEME_LAKE;
     const bool workshop = theme == LEVEL_THEME_WORKSHOP;
     const bool pass = theme == LEVEL_THEME_PASS;
+    const bool mine = theme == LEVEL_THEME_MINE;
     int first = (int)floorf((float)(-origin_x) / (float)TILE_SIZE);
     int last = (int)floorf((float)(view_w - origin_x - 1) / (float)TILE_SIZE);
     first = first < 0 ? 0 : first;
@@ -301,12 +305,22 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
             if (brick) {
                 SDL_SetTextureColorMod(sheet->atlas, 238, 176, 124);      /* the ice-blue bricks are stone here: brown */
             }
+            const bool rock = mine && id >= SPRITE_CAVE_TOP_0 && id < SPRITE_CAVE_CRACK_0;      /* the mine's rock is the cave's, gone cool and grey in the dark */
+            const bool block = mine && id >= SPRITE_TILE_BRICK_0 && id < SPRITE_TILE_PRESENT_0;
+            if (rock) {
+                SDL_SetTextureColorMod(sheet->atlas, 150, 162, 184);
+            } else if (block) {
+                SDL_SetTextureColorMod(sheet->atlas, 176, 184, 204);
+            }
             draw_sprite(renderer, sheet, id, x, y, false);
             if (earth || moonlit) {
                 set_depth_tint(sheet, 0);
             }
-            if (brick) {
+            if (brick || rock || block) {
                 SDL_SetTextureColorMod(sheet->atlas, 255, 255, 255);
+            }
+            if (mine) {
+                continue;                                   /* (no cracks of lava, no glints of snow: the gold of the mine is drawn over the dark, draw_mine_glints.c) */
             }
             if (cave) {
                 draw_crack(renderer, sheet, id, col, row, x, y, time);

@@ -225,6 +225,26 @@ static bool shoot_pass_views(const char *dir)
     return ok;
 }
 
+/* The way on past the pole: the mouth of the Abandoned Mine, at the screen's width (a scene of its own, a moment after he stands there: nothing is near to hurt him). */
+static bool shoot_pass_mine_mouth(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    Scene scene;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    if (!pass_scene(&scene, view.width, 21u)) {
+        canvas_destroy(&canvas);
+        return false;
+    }
+    pass_stand_at(&scene, scene.game.goal_col - 9);
+    const bool ok = save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "308_pass_mine_mouth");
+    game_free(&scene.game);
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 /* The things that move, mid-action, at the screen's width: balls (one with bones, one bursting), the warning, a gust, the bell in his hand and its ring, the calm bubble, a falling icicle. */
 static bool shoot_pass_action(const char *dir)
 {
@@ -276,7 +296,7 @@ static bool shoot_pass(const char *dir)
     }
     const bool ok = shoot_pass_creatures(&canvas, dir) && shoot_pass_collapse(&canvas, dir);
     canvas_destroy(&canvas);
-    return ok && shoot_pass_props(dir) && shoot_pass_views(dir) && shoot_pass_action(dir);
+    return ok && shoot_pass_props(dir) && shoot_pass_views(dir) && shoot_pass_mine_mouth(dir) && shoot_pass_action(dir);
 }
 
 #endif /* BERNIE_PASS_SHOTS_H */

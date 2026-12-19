@@ -9,6 +9,7 @@
 #include "world/level_cave.h"
 #include "world/level_hazards.h"
 #include "world/level_lake.h"
+#include "world/level_mine.h"
 #include "world/level_sky.h"
 #include "world/level_terraces.h"
 #include "world/level_village.h"
@@ -60,6 +61,20 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
             pass_emit_graveyard(&b, &b.pass_layout);            /* the Frozen Graveyard's flat floor, once, then a landing */
             emit_flat(&b, p.flat_min_cols, false);
         }
+        if (p.theme == LEVEL_THEME_MINE && mine_rail_due(&b, &b.mine_layout, limit)) {
+            mine_emit_rail_start(&b, &b.mine_layout);           /* the Rail Run begins: the flat where the cart waits */
+        }
+        if (p.theme == LEVEL_THEME_MINE && mine_bay_due(&b, &b.mine_layout)) {
+            mine_emit_bay(&b, &b.mine_layout);                  /* ...and ends in the torch's bay, then a landing */
+            emit_flat(&b, p.flat_min_cols, false);
+        }
+        if (p.theme == LEVEL_THEME_MINE && mine_gilded_due(&b, &b.mine_layout, limit)) {
+            mine_emit_gilded(&b, &b.mine_layout);              /* the Gilded Cavern: a raised floor, once, then a landing */
+            emit_flat(&b, p.flat_min_cols, false);
+        }
+        if (p.theme == LEVEL_THEME_MINE && mine_shaft_due(&b, &b.mine_layout, limit)) {
+            mine_emit_shaft(&b, &b.mine_layout);                /* the Deep Shaft: a pit and the surface bank after it */
+        }
         const Hazard h = plan_hazard(&b);
         if (h.kind == HAZARD_NONE ||
             b.col + h.cols + p.flat_min_cols > limit) {
@@ -79,6 +94,9 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     if (p.theme == LEVEL_THEME_PASS) {
         pass_emit_exit(&b, &b.pass_layout);                     /* the last run: a stair up to the crest, where the pole stands */
         level->pass.layout = b.pass_layout;
+    }
+    if (p.theme == LEVEL_THEME_MINE) {
+        level->mine.layout = b.mine_layout;
     }
     emit_flat(&b, p.length_cols - b.col, false);
 
@@ -105,6 +123,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     }
     if (p.theme == LEVEL_THEME_PASS) {
         carve_pass(level, &p, seed);        /* moonlit snow, bones and wind: no pines, no canes, no snowmen */
+        return true;
+    }
+    if (p.theme == LEVEL_THEME_MINE) {
+        carve_mine(level, &p, seed);        /* darkness, rails and gold: no pines, no canes, no snowmen */
         return true;
     }
     carve_terraces(level, &p, seed);

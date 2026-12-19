@@ -8,11 +8,17 @@
 #include "world/game_coins.h"
 #include "world/game_movers.h"
 #include "world/game_workshop.h"
+#include "world/game_mine.h"
 #include "world/game_pass.h"
+#include "world/game_rockfall.h"
 #include "world/game_yoyo.h"
 #include "world/game_fall.h"
 #include "world/game_bats.h"
+#include "world/game_cart.h"
+#include "world/game_golems.h"
+#include "world/game_gremlins.h"
 #include "world/game_grunts.h"
+#include "world/game_swoopers.h"
 #include "world/game_crushers.h"
 #include "world/game_spikes.h"
 #include "world/game_springs.h"
@@ -34,6 +40,7 @@
 #include "world/game_lava.h"
 #include "world/game_penguins.h"
 #include "world/game_player.h"
+#include "world/game_quake.h"
 #include "world/game_snowballs.h"
 #include "world/game_syrup.h"
 #include "world/game_stage_clear.h"
@@ -64,6 +71,7 @@ static void reset_run(Game *game)
     coins_pool_clear(&game->coins);
     fireball_clear(&game->fireball);
     lava_spits_clear(&game->lava_spits, game->seed);
+    quake_init(&game->quake, game->mine.present ? MINE_QUAKE_INTERVAL : 0.0f);      /* (a surprise: the first one comes half a minute in) */
     game->level_ticks = 0;
     game->clear_ticks = 0;
     game->respawn_ticks = 0;
@@ -119,8 +127,9 @@ static bool load_generated_level(Game *game)
     game->village = level.village;
     game->workshop = level.workshop;
     game->pass = level.pass;
+    game->mine = level.mine;
     bell_ring_clear(&game->bell_ring);
-    if (level.pass.present) {
+    if (level.pass.present || level.mine.present) {
         thin_ice_set_seconds(&game->thin_ice, CRUMBLE_SECONDS);      /* the pass's ledges crumble faster than the lake's ice */
     }
     game->has_goal = level.theme != LEVEL_THEME_VILLAGE;       /* (the village has no pole: its boss ends it; every other stage ends at one, the workshop's standing on its last belt) */
@@ -271,12 +280,15 @@ void game_update(Game *game, const Input *input)
     /* Once the pole is touched his hands are off the controls (see game_stage_clear.h). */
     const bool cleared = game_stage_cleared(game);
     const Input finish = game_clear_input(game);
-    const Input *pressed = cleared ? &finish : input;
+    const Input cart = game_cart_input(input);                   /* the Rail Run: the cart carries him on (nothing elsewhere) */
+    const Input *pressed = cleared ? &finish : (game_cart_riding(game) ? &cart : input);
+    game_cart_set_pace(game);
     game_show_screen_to_penguins(game);
     /* No snow in the house, the cave or the toy factory: nothing to scoop, no snowball to throw. */
-    game->player.snowless = game->indoors || game->params.theme == LEVEL_THEME_CAVE || game->params.theme == LEVEL_THEME_WORKSHOP;
+    game->player.snowless = game->indoors || game->params.theme == LEVEL_THEME_CAVE || game->params.theme == LEVEL_THEME_WORKSHOP || game->params.theme == LEVEL_THEME_MINE;
     const float fall_before = game->player.body.vel.y;      /* a landing zeroes it: the springs need to know he was falling */
     game_update_pass_wind(game);                /* the wind's push on him and Claire (nothing outside Blizzard Pass) */
+    game_update_quake(game);                    /* the mine's earthquake: the same kind of push, and the heaves (nothing elsewhere) */
     if (!down) {
         player_update(&game->player, pressed, &game->map, &game->canes,
                       &game->boomerang_item, &game->lantern_item, &game->penguins,
@@ -307,6 +319,11 @@ void game_update(Game *game, const Input *input)
     game_update_tank(game);
     game_update_villagers(game);
     game_update_pass(game);                     /* Blizzard Pass: the staff's ring, skeletons, snowballs, icicles, snowbank tunnels (nothing elsewhere) */
+    game_update_gremlins(game);                 /* Abandoned Mine: the Coal Gremlins, the Gravebat Swoopers, the Stone Golems (nothing elsewhere) */
+    game_update_swoopers(game);
+    game_update_golems(game);
+    game_update_rockfall(game);
+    game_update_mine(game);                     /* Abandoned Mine: the light round him (nothing elsewhere) */
     game_update_workshop(game);                 /* the Elf Workshop: belts, machines, rolling toys, tin soldiers, jack-in-the-boxes, chuggers (nothing elsewhere) */
     if (!down) {
         game_update_springs(game, fall_before);
@@ -344,6 +361,10 @@ void game_update(Game *game, const Input *input)
         game_shove_player_from_lava_spits(game);
         game_shove_player_from_workshop(game);
         game_shove_player_from_pass(game);
+        game_shove_player_from_gremlins(game);
+        game_shove_player_from_swoopers(game);
+        game_shove_player_from_golems(game);
+        game_shove_player_from_rockfall(game);
     }
     debris_pool_update(&game->debris);
     game_drop_coins_from_presents(game);

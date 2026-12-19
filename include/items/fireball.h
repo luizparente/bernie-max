@@ -21,13 +21,16 @@
 typedef enum FireballKind {
     FIREBALL_FLAME = 0,
     FIREBALL_DISC,
-    FIREBALL_SWIRL
+    FIREBALL_SWIRL,
+    FIREBALL_TORCH,         /* the Miner's Torch's ball of flame: it flies an arc, lands, and burns where it lands (FIREBALL_BURN) */
+    FIREBALL_STREAM         /* ...and its held, longer jet of fire: level, bright, for TORCH_STREAM_TIME */
 } FireballKind;
 
 typedef enum FireballState {
     FIREBALL_NONE = 0,      /* there is none */
     FIREBALL_FLYING,
-    FIREBALL_FLARE          /* it has met a wall: a flash, harmless */
+    FIREBALL_FLARE,         /* it has met a wall: a flash, harmless */
+    FIREBALL_BURN           /* the torch's ball has landed: a patch of fire on the ground that burns TORCH_BURN_TIME (it hurts like the ball did) */
 } FireballState;
 
 /* What happened to it in the last tick (bits of Fireball.events); 0 at rest. */
@@ -37,7 +40,8 @@ enum {
     FIREBALL_EVENT_STRUCK = 4,      /* it knocked an enemy out (set by game_fireball.c) */
     FIREBALL_EVENT_FLARED = 8,      /* it met something that cannot be broken */
     FIREBALL_EVENT_GONE = 16,       /* it left the screen */
-    FIREBALL_EVENT_BOUNCED = 32     /* the disc met a wall and came back */
+    FIREBALL_EVENT_BOUNCED = 32,    /* the disc met a wall and came back */
+    FIREBALL_EVENT_LANDED = 64      /* the torch's ball has come down: the ground burns */
 };
 
 typedef struct Fireball {
@@ -49,6 +53,7 @@ typedef struct Fireball {
     uint8_t events;         /* FIREBALL_EVENT_* of the last update */
     FireballKind kind;      /* flame (the lantern's), disc or swirl (the cannon's) */
     int bounces;            /* walls the disc has bounced off so far */
+    float vy;               /* the torch's ball: px/s, down positive */
 } Fireball;
 
 void fireball_clear(Fireball *fireball);
@@ -56,7 +61,7 @@ void fireball_clear(Fireball *fireball);
 /* Does one exist, flying or flaring? (The one-at-a-time rule.) */
 bool fireball_present(const Fireball *fireball);
 
-/* Is it flying (it can still hurt something)? */
+/* Is it flying, or burning where it landed (it can still hurt something)? */
 bool fireball_flying(const Fireball *fireball);
 
 /* Casts it from `origin` (its top-left corner) toward `dir` (-1 or +1). False, and nothing changes, when one exists. */

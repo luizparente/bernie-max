@@ -80,7 +80,8 @@ int main(int argc, char **argv)
     const bool village = argc > 4 && strcmp(argv[4], "village") == 0;
     const bool workshop = argc > 4 && strcmp(argv[4], "workshop") == 0;
     const bool pass = argc > 4 && strcmp(argv[4], "pass") == 0;
-    const LevelParams params = level_params_for_theme(pass ? LEVEL_THEME_PASS : workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
+    const bool mine = argc > 4 && strcmp(argv[4], "mine") == 0;
+    const LevelParams params = level_params_for_theme(mine ? LEVEL_THEME_MINE : pass ? LEVEL_THEME_PASS : workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
                                                       difficulty);
     Level level;
     if (width <= 0 || !level_generate(&level, &params, (uint32_t)seed)) {
@@ -108,6 +109,13 @@ int main(int argc, char **argv)
                q->layout.ravine_first, q->layout.slope_first, q->layout.slope_last, q->layout.graveyard_first, q->layout.graveyard_last, q->layout.summit_first, q->layout.exit_first,
                q->layout.staff_col, wanderers_count(&q->wanderers), swordsmen_count(&q->swordsmen), archers_count(&q->archers), icicles_count(&q->icicles), drifts_count(&q->drifts),
                q->avalanche.sled_count, q->avalanche.zone_count, q->wind.shelter_count, villagers_count(&level.villagers));
+    }
+    if (mine) {
+        const MineLayout *m = &level.mine.layout;
+        printf("mine: rail %d-%d (bay %d, torch %d) gilded %d-%d gallery %d-%d shaft %d-%d exit %d\n",
+               m->rail_first, m->rail_last, m->bay_first, m->torch_col, m->gilded_first, m->gilded_last, m->gallery_first, m->gallery_last, m->shaft_first, m->shaft_last, m->exit_first);
+        printf("mine: gremlins %d swoopers %d golems %d lamps %d\n", gremlins_count(&level.mine.gremlins), swoopers_count(&level.mine.swoopers), golems_count(&level.mine.golems),
+               mine_lamps_count(&level.mine.lamps));
     }
     level_free(&level);
     return EXIT_SUCCESS;
