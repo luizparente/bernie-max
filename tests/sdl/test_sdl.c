@@ -8,6 +8,8 @@
  * start-up step fail in turn to run the "could not" paths a healthy machine never
  * takes. `make coverage` runs it; it is part of the 100% rule (CLAUDE.md).
  */
+#define _POSIX_C_SOURCE 200809L      /* setenv(): -std=c11 hides it on a strict libc (GitHub's runner), not on every machine */
+
 #include <errno.h>
 #include <math.h>
 #include <stdio.h>
