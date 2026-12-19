@@ -769,6 +769,13 @@
 #define TAKEOFF_NOSE_STEPS        3
 #define TAKEOFF_NOSE_SECONDS      0.25f /* ...the nose coming up over this long */
 #define TAKEOFF_LEAVE_SECONDS     1.80f /* from the finish to the dithered fade into the sky (it must leave before the plain fade of STAGE_CLEAR_* would begin) */
+#define SLEDGE_OFF_PARKED_PX     44.0f  /* the Icebound Wreck's finish (the user, 2026-12-19: "after Bernie and Claire cross the pole, they both jump right on the sledge and slide off to the right into the next stage"): the sledge waits this far past the pole (its middle)... */
+#define SLEDGE_OFF_BOARD_SECONDS  0.60f /* ...he hops from where he stood onto its seat in this long (an arc SLEDGE_OFF_HOP_PX high), she a moment later, landing together... */
+#define SLEDGE_OFF_HOP_PX        18.0f
+#define SLEDGE_OFF_CLAIRE_LAG     0.10f /* ...(she leaves this late and takes this much less time to land: the two arrive at once) */
+#define SLEDGE_OFF_SHOVE_SECONDS  0.25f /* they sit a moment, then the sledge is shoved off to the right... */
+#define SLEDGE_OFF_ACCEL        260.0f  /* ...and runs picking up this much speed a second a second (px/s^2) until it is off the screen */
+#define SLEDGE_OFF_SECONDS        3.00f /* the whole finish of that stage, from the pole to the cut into Glacier Slide (the plain STAGE_CLEAR_SECONDS is too short for a ride: the fade still takes STAGE_CLEAR_FADE_SECONDS) */
 #define PLANE_SCARF_WIND          0.42f /* px/tick^2 the propeller's wash and the air blow his scarf BACK, at rest (the user, 2026-12-10: "Bernie's scarf animated going backwards because of the wind")... */
 #define PLANE_SCARF_WIND_FAST     0.45f /* ...and more at full throttle (throttled back it eases to about half) */
 #define PLANE_SCARF_GUST          0.12f /* the gusts' share */
@@ -1393,6 +1400,127 @@
 #define PASS_PROP_FIRST_COLS        6
 /* The ending: the clouds part and the wind dies (presentation) */
 #define PASS_CALM_FROM_END_COLS     60
+
+/* ===== Glacier Slide (world/sledge.h, world/slide_course.h, world/game_slide.h) =====
+ * One world scale: 1 tile = 1 m = 16 px, g = 9.81 m/s^2 (the user's brief, 2026-12-18). The brief's dial: if it plays too fast scale every
+ * velocity by s and gravity by s^2 and every trajectory keeps its shape: SLIDE_SPEED_SCALE is s (it multiplies gravity by s^2, the hop's speed
+ * by s and the rest follows: terminal speeds are s times the brief's, the ramps' ranges and apexes unchanged). */
+#define SLIDE_MAP_COLS              64      /* the level's tile map is a stub: the run is not made of tiles (slide_course.h) */
+#define SLIDE_PX_PER_M              16.0f
+#define SLIDE_GRAVITY_M             9.81f
+#define SLIDE_SPEED_SCALE           1.0f
+#define SLIDE_FRICTION              0.05f   /* mu on packed snow */
+#define SLIDE_DRAG                  0.02f   /* k per metre: a = g(sin - mu cos) - k v^2 */
+#define SLIDE_ICE_FRICTION          0.012f  /* a blue ice patch: it cuts the friction... */
+#define SLIDE_ICE_DRAG              0.018f  /* ...and a touch of the drag, so it speeds him up */
+#define SLIDE_POWDER_FRICTION       0.16f   /* soft powder slows him slightly */
+#define SLIDE_POWDER_DRAG           0.032f
+#define SLIDE_CHUTE_FRICTION        0.01f   /* the final chute: a steep sheet of packed ice (about 25 m/s at 55 degrees) */
+#define SLIDE_CHUTE_DRAG            0.013f
+#define SLIDE_DISPLAY_SLOPE         0.5f    /* what is DRAWN is gentler than what is simulated: tan(shown) = this * tan(real), so the course ahead stays on a 224 px screen (a 55 degree slope drawn true would show only ~9 m of it) */
+#define SLIDE_HOP_SPEED_M           4.0f    /* m/s perpendicular to the slope */
+#define SLIDE_HOP_MARGIN            1.25f   /* an obstacle is authored at most 1/1.25 of the local hop's height: a well timed hop clears it with 25% to spare */
+#define SLIDE_COURSE_M              3400.0f /* arc length of the run, start to finish pole */
+#define SLIDE_RUNOUT_M              44.0f   /* slope that goes on past the finish pole, for the sledge to slide off on */
+#define SLIDE_STEP_PX               2       /* the ground is sampled every this many px */
+#define SLIDE_MAX_SAMPLES           32000
+#define SLIDE_START_PX              96.0f   /* where the sledge starts along the ground */
+#define SLIDE_MIN_SPEED_M           1.5f
+/* The sections, as shares of the course's arc length (the brief's times 20 / 35 / 40 / 40 / 35 / 40 s of 210) */
+#define SLIDE_PINE_FROM             0.095f
+#define SLIDE_ICEFALL_FROM          0.262f
+#define SLIDE_ALLEY_FROM            0.452f
+#define SLIDE_BOULDERS_FROM         0.642f
+#define SLIDE_AVALANCHE_FROM        0.809f
+#define SLIDE_CHUTE_FROM            0.905f  /* the last stretch is the packed-ice chute */
+/* The ramps */
+#define SLIDE_RAMP_SITES            6
+#define SLIDE_RAMP_MIN_PICKS        3
+#define SLIDE_RAMP_MAX_PICKS        5
+#define SLIDE_RAMP_MIN_APART_M      330.0f
+#define SLIDE_RAMP_BENCH_M          6.0f    /* the flattened bench... */
+#define SLIDE_RAMP_KICKER_M         7.0f    /* ...and the curved kicker after it */
+#define SLIDE_RAMP_BENCH_ANGLE      4.0f    /* degrees the bench still falls at its end */
+#define SLIDE_RAMP_LAND_LOWER       1.08f   /* the catch slope meets the path this much later than the same height as the lip (a little lower) */
+#define SLIDE_RAMP_CATCH_SLOPE      0.07f   /* the crevasse's far lip rises to the flight's path at this slope (about 4 degrees), not flat */
+#define SLIDE_RAMP_EASE_M           16.0f   /* the catch slope eases to the slope again over this length */
+#define SLIDE_RAMP_BANNER_LEAD_M    52.0f   /* the banner and the sparkling trail stand this far before the bench */
+#define SLIDE_RAMP_CLEAR_AFTER_M    46.0f   /* nothing stands this far past the catch slope's tangent point */
+#define SLIDE_RAMP_WINDOW_M         150.0f  /* the most arc a module takes from its start (bench to the end of the ease) */
+#define SLIDE_CREVASSE_MIN_PX       40.0f   /* how deep the crevasse is under the flight: 40 px plus... */
+#define SLIDE_CREVASSE_PER_APEX     0.55f   /* ...this share of the apex */
+#define SLIDE_CREVASSE_MAX_PX       150.0f
+#define SLIDE_LAUNCH_EASE           9.0f    /* m/s^2: the bench brings him to the kicker's design speed (no drag on it) */
+/* Hit and landing */
+#define SLIDE_LAND_CLEAN_DEG        10.0f   /* a landing within this of the slope's angle is clean */
+#define SLIDE_LAND_ROUGH_DEG        24.0f   /* up to this a bump; beyond it a hard one */
+#define SLIDE_HIT_SPEED_STONE       0.80f   /* what a blow leaves of his speed */
+#define SLIDE_HIT_SPEED_ROCK        0.58f
+#define SLIDE_HIT_SPEED_ICE         0.68f
+#define SLIDE_HIT_SPEED_SNOWMAN     0.66f
+#define SLIDE_HIT_TIME              0.55f   /* the reaction lasts this long... */
+#define SLIDE_INVULNERABLE_TIME     1.1f    /* ...and nothing hurts him again for this long */
+#define SLIDE_HIT_POP_M             2.6f    /* m/s: a blow throws him up a little */
+#define SLIDE_LAND_ROUGH_SPEED      0.90f
+#define SLIDE_LAND_HARD_SPEED       0.78f
+#define SLIDE_LAND_SQUASH_TIME      0.28f   /* the landing's compression */
+/* The sledge's body, for the obstacles */
+#define SLIDE_SLEDGE_HALF_M         1.0f
+#define SLIDE_SLEDGE_LIFT_M         0.35f   /* the underside of the riders stands this high over the runners: low obstacles touch only the runners */
+/* Obstacles (metres along the slope, heights vertical) */
+#define SLIDE_STONE_H_M             0.4f
+#define SLIDE_ROCK_MIN_H_M          0.8f
+#define SLIDE_ROCK_MAX_H_M          1.4f
+#define SLIDE_ICE_H_M               0.8f
+#define SLIDE_SNOWMAN_H_M           1.75f
+#define SLIDE_SNOWMAN_W_M           1.1f
+#define SLIDE_MAX_OBSTACLES         768
+#define SLIDE_MAX_COINS             900
+#define SLIDE_MAX_PROPS             1400
+#define SLIDE_MAX_ZONES             48
+#define SLIDE_MAX_RAMPS             8
+#define SLIDE_START_CLEAR_M         60.0f   /* nothing in the first metres: he is getting going */
+#define SLIDE_END_CLEAR_M           70.0f   /* ...nor in the last before the pole */
+#define SLIDE_DENSITY_PERCENT       100     /* the base: what the stage's difficulty scales */
+/* Snowballs: Bernie throws them forward, over the sledge's own speed */
+#define SLIDE_BALL_SPEED_M          14.0f   /* m/s added to the sledge's own along the slope */
+#define SLIDE_BALL_LIFT_M           0.8f    /* it leaves his hand this far over the snow... */
+#define SLIDE_BALL_UP_M             3.0f    /* ...with this much speed away from it, a lob */
+#define SLIDE_BALL_COOLDOWN         0.36f
+#define SLIDE_MAX_BALLS             6
+/* The avalanche: scripted on his progress, so the near miss reads the same on every run */
+#define SLIDE_AVALANCHE_GAP_FAR_S   1.7f    /* seconds behind its solid body when the rumble gives way to the wall... */
+#define SLIDE_AVALANCHE_GAP_NEAR_S  0.5f    /* ...closing to this by the chute (the brief: "1 to 2 seconds behind"; its billows reach SLIDE_AVALANCHE_PLUME_PX further ahead, so the wall can be seen on the left of the screen) */
+#define SLIDE_AVALANCHE_CRASH_LEAD  0.35f   /* seconds after the landing of the last ramp that the wall reaches its lip */
+#define SLIDE_AVALANCHE_RISE_M      90.0f   /* before the last ramp the wall falls this far back (it will crash into the ramp just after he lands)... */
+#define SLIDE_AVALANCHE_DECAY_M     55.0f   /* ...and closes the gap again over this much after the landing */
+#define SLIDE_AVALANCHE_AFTER_M     44.0f   /* past the pole it overtakes the camera's stand over this much ground */
+#define SLIDE_AVALANCHE_DUST_S      7.0f    /* the rumble's haze fills in over this long */
+#define SLIDE_AVALANCHE_LEAD_PX     30.0f   /* the camera lets him stand this much further in from the left once the wall is coming, so it can be seen */
+#define SLIDE_AVALANCHE_PLUME_PX    170.0f  /* the billows and dust ahead of the wall's body */
+#define SLIDE_AVALANCHE_WALL_PX     96.0f
+/* The camera */
+#define SLIDE_LEAD_PERCENT          27      /* the sledge stands this far in from the left edge of the screen... */
+#define SLIDE_LEAD_MIN_PX           52.0f   /* (never closer than this on a narrow screen) */
+#define SLIDE_LEAD_AIR_PX           64.0f   /* and the camera looks this much further ahead at the top of a flight */
+#define SLIDE_SCREEN_Y_PERCENT      34      /* the sledge stands this far down the screen... */
+#define SLIDE_CAM_FOLLOW            7.0f    /* how fast the camera's height catches up (per second) */
+#define SLIDE_CAM_PULL_BACK         0.55f   /* at the top of a flight the camera drops toward the ground below by this share */
+#define SLIDE_FINISH_HOLD_PX        140.0f  /* once past the pole the camera stays where the pole shows, and the sledge slides on out of the screen */
+/* The sledge's tilt follows the ground, or its path in the air, with a little lag */
+#define SLIDE_TILT_FOLLOW           12.0f
+/* Pickups */
+#define SLIDE_COIN_RADIUS_PX        15.0f
+#define SLIDE_GIFT_COINS            6
+#define SLIDE_COIN_TRAIL_GAP_M      1.7f
+#define SLIDE_MAX_FX                8       /* events a tick */
+/* Scenery */
+#define SLIDE_PINE_GAP_MIN_M        7.0f
+#define SLIDE_PINE_GAP_MAX_M        26.0f
+#define SLIDE_PINE_FACE_MIN         0.15f   /* a pine stands this far up the far hillside's face (0 = at the run's line, 1 = on its top edge)... */
+#define SLIDE_PINE_FACE_MAX         0.85f   /* ...to this: always in the snow, never above it (the user, 2026-12-19: nothing floats) */
+#define SLIDE_RIDER_LEAN            0.35f   /* the riders' bodies lean with the slope by this share of the legs' turn (the legs lie along the board; the body sits up, as in every other stage) */
+#define SLIDE_RIDER_LEAN_MAX_DEG    12      /* ...and never by more than this many degrees */
 
 /* ===== Icebound Wreck (stage 9, 2026-12-18): a pirate galleon frozen into a bay at a crooked angle; a list that slides him left, rolling barrels and cannon, a ghost crew, the Ghost Bow ===== */
 /* Where its parts stand, as shares of the level (world/level_wreck.h): the Frozen Bay, the gangway and the Listing Deck, the Rigging (with the Flooded Hold laid in under it), the Captain's Stern, the last stretch to the pole. */

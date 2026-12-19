@@ -11,6 +11,7 @@
 #include "world/level_lake.h"
 #include "world/level_mine.h"
 #include "world/level_sky.h"
+#include "world/level_slide.h"
 #include "world/level_terraces.h"
 #include "world/level_village.h"
 #include "world/level_pass.h"
@@ -31,6 +32,14 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
 
     if (p.theme == LEVEL_THEME_SKY) {
         carve_sky(level, &p, seed);               /* open sky: no ground to lay, nothing to hurdle */
+        return true;
+    }
+
+    if (p.theme == LEVEL_THEME_SLIDE) {
+        if (!carve_slide(level, &p, seed)) {      /* a mountain, not tiles */
+            tilemap_free(&level->map);
+            return false;
+        }
         return true;
     }
 
@@ -163,6 +172,8 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
 void level_free(Level *level)
 {
     tilemap_free(&level->map);
+    slide_course_free(level->slide);
+    level->slide = NULL;
 }
 
 uint32_t level_next_seed(uint32_t seed)

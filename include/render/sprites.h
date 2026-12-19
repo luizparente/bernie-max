@@ -18,6 +18,7 @@
 #include "render/backdrop_village.h"
 #include "render/backdrop_workshop.h"
 #include "render/backdrop_sky.h"
+#include "render/backdrop_slide.h"
 #include "render/lighting.h"
 #include "render/room_art.h"
 #include "player/player_frames.h"
@@ -67,6 +68,8 @@ enum {
     WRECK_SPAR_PIECES = 3,      /* a yardarm or a floating barrel: a left end, a middle, a right end */
     WRECK_NET_PIECES = 3,       /* a frozen rope net: two stretches, then its top */
     PASS_BRANCH_PIECES = 3,     /* a snow-covered dead-tree branch: a left end, a middle, a right end */
+    SLIDE_STONE_LOOKS = 4, SLIDE_ROCK_LOOKS = 3, SLIDE_ROCK_SIZES = 4, SLIDE_ICE_LOOKS = 3, SLIDE_SNOWMAN_LOOKS = 3, SLIDE_HATS = 3,   /* Glacier Slide's obstacles (sprite_slide.c) */
+    SEATED_RIDERS = 2, SEATED_LOOKS = 6, SEATED_TILTS = 19,   /* Bernie and Claire sitting on the sledge (sprite_seated.c): rider, look, tilt */
     MINE_PLANK_PIECES = 3,      /* Abandoned Mine's scaffold board: a left end, a middle, a right end */
     MINE_TIMBER_LOOKS = 2,      /* crumbling timber floor: two patterns */
     MINE_CHEST_LOOKS = 2,       /* an ore chest set in gold-cracked rock: two patterns */
@@ -211,9 +214,15 @@ typedef enum SpriteId {
     SPRITE_PASS_ICEWALL_0 = SPRITE_WORKSHOP_PIPE_0 + WORKSHOP_PIPE_PIECES,
     SPRITE_PASS_BRANCH_0 = SPRITE_PASS_ICEWALL_0 + PASS_ICEWALL_PIECES,
 
+    /* Glacier Slide's things in the way (sprite_slide.c): stones, rocks (by size class), ice blocks and snowmen (scarf * SLIDE_HATS + hat). Not polished: they carry their own outline. */
+    SPRITE_SLIDE_STONE_0 = SPRITE_PASS_BRANCH_0 + PASS_BRANCH_PIECES,
+    SPRITE_SLIDE_ROCK_0 = SPRITE_SLIDE_STONE_0 + SLIDE_STONE_LOOKS,
+    SPRITE_SLIDE_ICE_0 = SPRITE_SLIDE_ROCK_0 + SLIDE_ROCK_LOOKS * SLIDE_ROCK_SIZES,
+    SPRITE_SLIDE_SNOWMAN_0 = SPRITE_SLIDE_ICE_0 + SLIDE_ICE_LOOKS,
+
     /* The Icebound Wreck's tiles (sprite_wreck_tiles.c): the deck planks under their glaze and the hull planks under them (look * 4 + TILE_EDGE_* flags), cargo
      * crates (look * 2 + 1 when open above), treasure chests, a yardarm, a floating barrel and the frozen rope net. */
-    SPRITE_WRECK_DECK_0 = SPRITE_PASS_BRANCH_0 + PASS_BRANCH_PIECES,
+    SPRITE_WRECK_DECK_0 = SPRITE_SLIDE_SNOWMAN_0 + SLIDE_SNOWMAN_LOOKS * SLIDE_HATS,
     SPRITE_WRECK_HULL_0 = SPRITE_WRECK_DECK_0 + WRECK_DECK_LOOKS * 4,
     SPRITE_WRECK_CRATE_0 = SPRITE_WRECK_HULL_0 + WRECK_HULL_LOOKS * 4,
     SPRITE_WRECK_CHEST_0 = SPRITE_WRECK_CRATE_0 + WRECK_CRATE_LOOKS * 2,
@@ -228,7 +237,10 @@ typedef enum SpriteId {
 
     SPRITE_CLAIRE_0 = SPRITE_MINE_CHEST_0 + MINE_CHEST_LOOKS,   /* his sister's frames, in the order of sprite_claire.c */
 
-    SPRITE_COUNT = SPRITE_CLAIRE_0 + CLAIRE_FRAMES
+    /* The two of them sitting on Glacier Slide's sledge (sprite_seated.c): their own bitmaps, seated, one sprite for each rider, look and tilt of the slope. */
+    SPRITE_SEATED_0 = SPRITE_CLAIRE_0 + CLAIRE_FRAMES,
+
+    SPRITE_COUNT = SPRITE_SEATED_0 + SEATED_RIDERS * SEATED_LOOKS * SEATED_TILTS
 } SpriteId;
 
 /*
@@ -337,6 +349,13 @@ SpriteId sprite_boomerang_stand(float tilt, bool flipped);
 /* The coin sprite `turn` of a full turn round (0..1, wrapping; 0 shows its face). */
 SpriteId sprite_coin(float turn);
 
+/* Glacier Slide's obstacles: the stone of a look, the rock of a look whose height in px is nearest `height`, an ice block's look, and a snowman of a look (its scarf and hat). Each looks are wrapped. */
+SpriteId sprite_slide_stone(int look);
+SpriteId sprite_slide_rock(int look, float height);
+SpriteId sprite_slide_ice(int look);
+SpriteId sprite_slide_snowman(int look, int hat);
+float sprite_slide_rock_height(int size);
+
 typedef struct SpriteSheet {
     SDL_Texture *atlas;
     Backdrop backdrop;          /* sky, stars, aurora, parallax scenery */
@@ -347,6 +366,7 @@ typedef struct SpriteSheet {
     MineBackdrop mine_backdrop; /* Abandoned Mine: the black of a cavern, a ceiling lost in the dark, timber frames and rails, dark rock pillars hung with stalactites */
     PassBackdrop pass_backdrop; /* Blizzard Pass: a moonlit mountain pass, a huge moon, aurora, peaks, snow walls and a ruined watchtower, icy cliffs */
     VillageBackdrop village_backdrop;   /* Gingerbread Village's golden hour: houses, gumdrop trees, the foundry at the end */
+    SlideBackdrop slide_backdrop;   /* Glacier Slide's: a sunrise over the Alps, pink clouds, peaks, pine ridges */
     SkyBackdrop sky_backdrop;   /* Aurora Ridge's: sunny blue, clouds, a sea of cloud and peaks below, a mild aurora */
     Lighting lighting;          /* glows and the vignette */
     RoomArt rooms[HOUSE_ROOM_COUNT];   /* every room of the house, painted whole (see room_art.h) */

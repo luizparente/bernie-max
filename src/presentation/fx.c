@@ -25,6 +25,7 @@
 #include "presentation/fx_tank.h"
 #include "presentation/fx_villagers.h"
 #include "presentation/fx_pass.h"
+#include "presentation/fx_slide.h"
 #include "presentation/fx_icicles.h"
 #include "presentation/fx_quake.h"
 #include "presentation/fx_rockfall.h"
@@ -177,6 +178,7 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_claire(fx, game);
     fx_observe_villagers(fx, game);
     fx_observe_pass(fx, game);
+    fx_observe_slide(fx, game);
     fx_observe_icicles(fx, game);
     fx_observe_quake(fx, game);
     fx_observe_rockfall(fx, game);

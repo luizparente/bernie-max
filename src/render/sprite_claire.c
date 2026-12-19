@@ -497,3 +497,56 @@ void claire_sprites_define(SpriteDef *defs)
         defs[SPRITE_CLAIRE_0 + i] = k_claire_defs[i];
     }
 }
+
+/*
+ * Claire on the sledge, behind her brother: her own head, bangs, the pigtail behind her, dress, arms and legs (the standing ones, one turned a quarter and drawn in the far
+ * leg's colours) in new places, as his are (sprite_bernie.c). Her arm is the uppercut's, thrown up, in a hop. Offsets are from her hip.
+ */
+#define SEAT_LEG_X 5
+
+void claire_seated_grid(SeatedGrid grid, SeatedLook look, SeatedPart part)
+{
+    seated_clear(grid);
+    const bool up = look == SEAT_UP;
+    const bool tight = look == SEAT_WINCE;
+    const Bitmap *eye = look == SEAT_BLINK ? &c_eye_blink : (look == SEAT_YELL || up) ? &c_eye_wide : tight ? &c_eye_squint : &c_eye_open;
+    const Bitmap *mouth = (look == SEAT_YELL || up) ? &c_mouth_open : tight ? &c_mouth_grit : &c_mouth_smile;
+    const int tx = SEATED_HIP_X - 6;
+    const int ty = SEATED_HIP_Y - 5;
+    const int hy = ty - 11 + (up ? SEATED_UP_SHRUG : 0);
+
+    if (part == SEAT_PART_FAR_LEG) {
+        seated_put_leg(grid, &c_legs_stand, 0, 6, SEATED_HIP_X + SEAT_LEG_X - 1, SEATED_HIP_Y - 7, true);
+        /* Her thighs behind the dress: they turn with the legs about the hip and fill what opens between her dress and her leg on a slope. */
+        for (int col = SEATED_HIP_X - 1; col <= SEATED_HIP_X + 4; col++) {
+            grid[SEATED_HIP_Y - 4][col] = 's';
+            grid[SEATED_HIP_Y - 3][col] = 's';
+            grid[SEATED_HIP_Y - 2][col] = 's';
+            grid[SEATED_HIP_Y - 1][col] = 's';
+            grid[SEATED_HIP_Y][col] = 'K';
+        }
+    } else if (part == SEAT_PART_BODY) {
+        seated_put(grid, &c_pigtail, tx - 3, hy + 4);
+        seated_put(grid, up ? &c_torso_up : &c_torso_idle, tx, ty);
+        if (!up) {
+            /* The sleeves reach one row lower (dress where the hands were), so the arms hang from the shoulders into the hands. */
+            grid[ty + 2][tx + 1] = 'O';
+            grid[ty + 2][tx + 2] = 'P';
+            grid[ty + 2][tx + 9] = 'P';
+            grid[ty + 2][tx + 10] = 'Q';
+        }
+        seated_put(grid, &c_head, tx, hy);
+        seated_put(grid, eye, tx + 9, hy + 5);
+        seated_put(grid, mouth, tx + 9, hy + 8);
+        if (up) {
+            seated_put_arm_up(grid, &c_arm_up, tx + 2, ty - 8, ty + 3);         /* brought down level with her crown, the sleeve running on to the shoulder */
+        }
+    } else {
+        seated_put_leg(grid, &c_legs_stand, 6, 6, SEATED_HIP_X + SEAT_LEG_X, SEATED_HIP_Y - 5, false);
+        /* Her leg meets her dress with no dark bar between them: skin where the outline was, the outline moved above it. */
+        for (int col = SEATED_HIP_X + SEAT_LEG_X; col <= SEATED_HIP_X + SEAT_LEG_X + 1; col++) {
+            grid[SEATED_HIP_Y - 5][col] = 'K';
+            grid[SEATED_HIP_Y - 4][col] = 'S';
+        }
+    }
+}

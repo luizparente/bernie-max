@@ -17,6 +17,7 @@
 #include "render/draw_witch.h"
 #include "render/draw_goal.h"
 #include "render/draw_sky_gate.h"
+#include "render/draw_slide.h"
 #include "render/draw_wind_streaks.h"
 #include "render/draw_held_cane.h"
 #include "render/draw_lava.h"
@@ -84,6 +85,7 @@
 #include "render/draw_wreck_mine_exit.h"
 #include "render/draw_wreck_movers.h"
 #include "render/draw_wreck_props.h"
+#include "render/draw_wreck_slide_way.h"
 #include "render/draw_wreck_hold.h"
 #include "render/draw_deckhands.h"
 #include "render/draw_movers.h"
@@ -113,6 +115,8 @@
 #include "render/draw_trees.h"
 #include "render/draw_util.h"
 #include "world/game_flight.h"
+#include "world/game_slide.h"
+#include "world/game_sledge_off.h"
 #include "world/game_takeoff.h"
 #include "world/plane.h"
 
@@ -231,6 +235,10 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         render_flight(renderer, sheet, game, fx);
         return;
     }
+    if (game_sliding(game)) {
+        draw_slide(renderer, sheet, game, fx);       /* Glacier Slide: the mountain, the sledge, no tiles */
+        return;
+    }
 
     if (game->indoors) {
         /* Indoors: the room is the scenery (and the furniture), so no sky, no snow, no tiles. */
@@ -278,6 +286,10 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
             /* The way on: the mouth of the Abandoned Mine, past the pass's pole (scenery only; the user, 2026-12-18: "hook this stage to the end of Blizzard Pass"). */
             draw_mine_mouth(renderer, sheet, game, origin_x, view_w, time);
         }
+        if (game->wreck.present && !game->indoors) {
+            /* The way on: the foot of Glacier Slide, past the wreck's pole (the user, 2026-12-19: "hook this up to the tail of the last stage"; the sledge they ride off on). */
+            draw_wreck_slide_way(renderer, sheet, game, fx, origin_x, view_w, time);
+        }
     }
     draw_present_glows(renderer, sheet, fx, &game->map, origin_x, view_w);
     draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, false);
@@ -322,7 +334,8 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     }
     const bool down = game_player_down(game);      /* fallen: out of the game */
     const bool aboard = game_takeoff_aboard(game); /* the lake's plane is taking him away: he is in it, and the plane is the flying one */
-    if (!down && !aboard) {
+    const bool rides_off = game_sledge_off_aboard(game);   /* the wreck's sledge has them: they are painted on it (draw_wreck_slide_way), not on their own */
+    if (!down && !aboard && !rides_off) {
         draw_player_shadow(renderer, sheet, game, origin_x);
     }
     draw_penguins(renderer, sheet, game, fx, origin_x, view_w);
@@ -380,14 +393,16 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     if (game->mine.present) {
         draw_mine_cart_back(renderer, game, MINE_RIDER_CLAIRE, origin_x, time);       /* the cart his sister rides, behind her... */
     }
-    draw_claire(renderer, sheet, game, &fx->claire, origin_x);          /* his sister, behind him */
+    if (!rides_off) {
+        draw_claire(renderer, sheet, game, &fx->claire, origin_x);      /* his sister, behind him */
+    }
     if (game->mine.present) {
         draw_mine_cart_front(renderer, sheet, game, MINE_RIDER_CLAIRE, origin_x, time);       /* ...and in front of her */
         draw_mine_cart_back(renderer, game, MINE_RIDER_BERNIE, origin_x, time);       /* the cart he rides: its inside behind him... */
     }
     if (aboard) {
         draw_flight(renderer, sheet, game, fx, origin_x, time);
-    } else if (!blink) {
+    } else if (!blink && !rides_off) {
         lift_begin(renderer, ride, view_w);
         draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, true);
         draw_player(renderer, sheet, &game->player, &fx->bernie, origin_x);
@@ -425,7 +440,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_debris(renderer, sheet, &game->debris, fx, origin_x);
     draw_coins(renderer, sheet, game, fx, origin_x, view_w);
     /* The blade in his hand cuts through the pieces it has just made. */
-    if (!blink && !aboard) {
+    if (!blink && !aboard && !rides_off) {
         lift_begin(renderer, ride, view_w);
         draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, false);
         /* Always in front: of him, and of any cane drawn just before it. */

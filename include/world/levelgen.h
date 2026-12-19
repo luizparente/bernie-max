@@ -52,6 +52,7 @@
 #include "world/tree.h"
 #include "world/mine.h"
 #include "world/pass.h"
+#include "world/slide_course.h"
 #include "world/wreck.h"
 #include "world/workshop.h"
 
@@ -67,6 +68,7 @@ typedef enum LevelTheme {
     LEVEL_THEME_VILLAGE,        /* Gingerbread Village: a candy hamlet that darkens toward the Baron's foundry (level_village.h) */
     LEVEL_THEME_WORKSHOP,       /* the Elf Workshop: Santa's toy factory, taken over by the Baron's wind-up army (level_workshop.h) */
     LEVEL_THEME_PASS,           /* Blizzard Pass: a moonlit mountain pass, a headwind and a skeleton garrison (level_pass.h) */
+    LEVEL_THEME_SLIDE,          /* Glacier Slide: no walking, a sledge down a snow mountain (level_slide.h, slide_course.h, game_slide.h) */
     LEVEL_THEME_WRECK,          /* Icebound Wreck: a pirate galleon frozen into a bay at a crooked angle, at dawn (level_wreck.h) */
     LEVEL_THEME_MINE            /* Abandoned Mine: a dark, forgotten mine; he sees only a short way round him (level_mine.h) */
 } LevelTheme;
@@ -150,6 +152,9 @@ typedef struct LevelParams {
     int snowman_late_percent;       /* of the ones that sleep: they wake after Bernie passes */
     int snowman_contact_percent;    /* of those: they wake when he touches them, no timer */
     int snowman_mirrored_percent;
+
+    /* Glacier Slide (zero elsewhere): how thick its obstacles are, in percent of the base (the stage's difficulty sets it). */
+    int slide_density_percent;
 } LevelParams;
 
 /*
@@ -199,6 +204,7 @@ typedef struct Level {
     VillageLayout village;      /* Gingerbread Village: where its tunnel, gate and arena are */
     Workshop workshop;          /* the Elf Workshop: its layout, belts, machines and creatures (workshop.h) */
     Pass pass;                  /* Blizzard Pass: its layout, wind, snowballs, creatures and scenery (pass.h) */
+    SlideCourse *slide;         /* Glacier Slide: the mountain, a single allocation (NULL elsewhere; level_free releases it, a game takes it over) */
     Wreck wreck;                /* the Icebound Wreck: its layout, list, barrels, creatures, and scenery (wreck.h) */
     Mine mine;                  /* Abandoned Mine: its layout, lights, machines, creatures and scenery (mine.h) */
     Vec2 spawn;                 /* where Bernie's feet start (the sky: where the plane's middle starts) */

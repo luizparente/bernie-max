@@ -27,6 +27,7 @@ void test_the_creatures_drawn_from_shapes(void);
 void test_the_village_drawn(void);
 void test_the_workshop_drawn(void);
 void test_the_pass_drawn(void);
+void test_the_slide_drawn(void);
 void test_the_wreck_drawn(void);
 void test_the_ice_shards_and_ground_tops_drawn(void);
 void test_the_mine_drawn(void);

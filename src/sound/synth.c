@@ -27,6 +27,28 @@
 #include "sound/voice_dialog_next.h"
 #include "sound/voice_pass_wind.h"
 #include "sound/voice_wind_gust.h"
+#include "sound/voice_slide_runner.h"
+#include "sound/voice_slide_rumble_loop.h"
+#include "sound/voice_slide_hop.h"
+#include "sound/voice_slide_launch.h"
+#include "sound/voice_slide_land_soft.h"
+#include "sound/voice_slide_land_clean.h"
+#include "sound/voice_slide_land_rough.h"
+#include "sound/voice_slide_land_hard.h"
+#include "sound/voice_slide_hit_stone.h"
+#include "sound/voice_slide_hit_rock.h"
+#include "sound/voice_slide_ice_shatter.h"
+#include "sound/voice_slide_snowman_burst.h"
+#include "sound/voice_slide_snowman_popped.h"
+#include "sound/voice_slide_throw.h"
+#include "sound/voice_slide_splat.h"
+#include "sound/voice_slide_gift.h"
+#include "sound/voice_slide_surface_ice.h"
+#include "sound/voice_slide_surface_powder.h"
+#include "sound/voice_slide_banner.h"
+#include "sound/voice_slide_rumble.h"
+#include "sound/voice_slide_crash.h"
+#include "sound/voice_slide_finish.h"
 #include "sound/voice_snowball_rumble.h"
 #include "sound/voice_snowball_roll.h"
 #include "sound/voice_snowball_burst.h"
@@ -443,6 +465,28 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_SNOWBANK_ENTER] = { 0.5f, 0.5f, 233u, voice_snowbank_enter, false },
     [SOUND_SNOWBANK_EXIT] = { 0.55f, 0.5f, 234u, voice_snowbank_exit, false },
     [SOUND_BELL_DEFLECT] = { 0.4f, 0.5f, 235u, voice_bell_deflect, false },
+    [SOUND_SLIDE_RUNNER] = { 0.8f, 0.5f, 236u, voice_slide_runner, true },
+    [SOUND_SLIDE_RUMBLE_LOOP] = { 0.8f, 0.7f, 237u, voice_slide_rumble_loop, true },
+    [SOUND_SLIDE_HOP] = { 0.22f, 0.5f, 238u, voice_slide_hop, false },
+    [SOUND_SLIDE_LAUNCH] = { 0.55f, 0.6f, 239u, voice_slide_launch, false },
+    [SOUND_SLIDE_LAND_SOFT] = { 0.2f, 0.45f, 240u, voice_slide_land_soft, false },
+    [SOUND_SLIDE_LAND_CLEAN] = { 0.3f, 0.55f, 241u, voice_slide_land_clean, false },
+    [SOUND_SLIDE_LAND_ROUGH] = { 0.45f, 0.6f, 242u, voice_slide_land_rough, false },
+    [SOUND_SLIDE_LAND_HARD] = { 0.7f, 0.7f, 243u, voice_slide_land_hard, false },
+    [SOUND_SLIDE_HIT_STONE] = { 0.18f, 0.55f, 244u, voice_slide_hit_stone, false },
+    [SOUND_SLIDE_HIT_ROCK] = { 0.5f, 0.7f, 245u, voice_slide_hit_rock, false },
+    [SOUND_SLIDE_ICE_SHATTER] = { 0.6f, 0.6f, 246u, voice_slide_ice_shatter, false },
+    [SOUND_SLIDE_SNOWMAN_BURST] = { 0.5f, 0.6f, 247u, voice_slide_snowman_burst, false },
+    [SOUND_SLIDE_SNOWMAN_POPPED] = { 0.35f, 0.55f, 248u, voice_slide_snowman_popped, false },
+    [SOUND_SLIDE_THROW] = { 0.16f, 0.45f, 249u, voice_slide_throw, false },
+    [SOUND_SLIDE_SPLAT] = { 0.2f, 0.45f, 250u, voice_slide_splat, false },
+    [SOUND_SLIDE_GIFT] = { 0.7f, 0.55f, 251u, voice_slide_gift, false },
+    [SOUND_SLIDE_SURFACE_ICE] = { 0.4f, 0.45f, 252u, voice_slide_surface_ice, false },
+    [SOUND_SLIDE_SURFACE_POWDER] = { 0.45f, 0.45f, 253u, voice_slide_surface_powder, false },
+    [SOUND_SLIDE_BANNER] = { 0.6f, 0.5f, 254u, voice_slide_banner, false },
+    [SOUND_SLIDE_RUMBLE] = { 1.6f, 0.7f, 255u, voice_slide_rumble, false },
+    [SOUND_SLIDE_CRASH] = { 1.4f, 0.75f, 256u, voice_slide_crash, false },
+    [SOUND_SLIDE_FINISH] = { 0.9f, 0.6f, 257u, voice_slide_finish, false },
     [SOUND_LIST_CREAK] = { 1.1f, 0.55f, 300u, voice_list_creak, false },
     [SOUND_LIST_SHIFT] = { 0.8f, 0.7f, 301u, voice_list_shift, false },
     [SOUND_BARREL_RUMBLE] = { 1.2f, 0.6f, 302u, voice_barrel_rumble, false },

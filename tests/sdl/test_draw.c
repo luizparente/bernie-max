@@ -618,6 +618,16 @@ static bool build_sky_backdrop(SDL_Renderer *renderer, int view_w)
     return ok;
 }
 
+static bool build_slide_backdrop(SDL_Renderer *renderer, int view_w)
+{
+    SlideBackdrop backdrop;
+    const bool ok = backdrop_slide_create(&backdrop, renderer, view_w);
+    if (ok) {
+        backdrop_slide_destroy(&backdrop);
+    }
+    return ok;
+}
+
 static bool build_lighting(SDL_Renderer *renderer, int view_w)
 {
     Lighting lighting;
@@ -655,7 +665,7 @@ void test_the_screens_that_fail_to_build(void)
                                     FAULT_UPDATE_TEXTURE, FAULT_SDL_CALLOC, FAULT_MALLOC,
                                     FAULT_CALLOC, FAULT_MINI_PAINT };
     static const BuildFn builds[] = { build_menu_art, build_map_art, build_backdrop, build_cave_backdrop,
-                                      build_lake_backdrop, build_sky_backdrop, build_lighting };
+                                      build_lake_backdrop, build_sky_backdrop, build_slide_backdrop, build_lighting };
     for (int b = 0; b < COUNT(builds); b++) {
         for (int f = 0; f < COUNT(faults); f++) {
             fail_every_call(builds[b], r, view_w, faults[f]);
@@ -665,6 +675,7 @@ void test_the_screens_that_fail_to_build(void)
     CHECK(!build_cave_backdrop(r, 10));                 /* ...nor for the cave's */
     CHECK(!build_lake_backdrop(r, 10));                 /* ...nor for the lake's */
     CHECK(!build_sky_backdrop(r, 10));                  /* ...nor for the sky's */
+    CHECK(!build_slide_backdrop(r, 10));                /* ...nor for the slide's */
     SpriteSheet sheet;
     CHECK(!sprites_create(&sheet, r, 10));
     rig_close(&rig);

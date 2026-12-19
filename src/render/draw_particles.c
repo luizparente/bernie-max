@@ -33,7 +33,7 @@ static const uint32_t k_tint_rgb[TINT_COUNT] = {
 
 /* A puff that swells through the sizes `first` to `max_sizes - 1` of the dust balls as it ages, thinning to nothing. */
 static void draw_puff_from(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                           const Particle *p, int origin_x, int first, int max_sizes,
+                           const Particle *p, int origin_x, int origin_y, int first, int max_sizes,
                            int max_alpha)
 {
     const float t = particle_progress(p);
@@ -42,7 +42,7 @@ static void draw_puff_from(SDL_Renderer *renderer, const SpriteSheet *sheet,
                                                            : size);
     const SDL_Rect *src = &sheet->rects[id];
     const SDL_Rect dst = { origin_x + to_pixel(p->pos.x) - src->w / 2,
-                           to_pixel(p->pos.y) - src->h / 2, src->w, src->h };
+                           origin_y + to_pixel(p->pos.y) - src->h / 2, src->w, src->h };
     const int alpha = fade_alpha(t, max_alpha);
 
     if (alpha > 0) {
@@ -52,10 +52,10 @@ static void draw_puff_from(SDL_Renderer *renderer, const SpriteSheet *sheet,
 }
 
 static void draw_puff(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                      const Particle *p, int origin_x, int max_sizes,
+                      const Particle *p, int origin_x, int origin_y, int max_sizes,
                       int max_alpha)
 {
-    draw_puff_from(renderer, sheet, p, origin_x, 0, max_sizes, max_alpha);
+    draw_puff_from(renderer, sheet, p, origin_x, origin_y, 0, max_sizes, max_alpha);
 }
 
 /* The four turns of a splinter as it tumbles: each is four dots (dx, dy), the first on the shadow side, the last the lit tip. */
@@ -88,6 +88,12 @@ static void draw_shard(SDL_Renderer *renderer, int x, int y, int seed, float age
 void draw_particles(SDL_Renderer *renderer, const SpriteSheet *sheet,
                     const Fx *fx, int origin_x)
 {
+    draw_particles_over(renderer, sheet, fx, origin_x, 0);
+}
+
+void draw_particles_over(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                         const Fx *fx, int origin_x, int origin_y)
+{
     for (int i = 0; i < FX_MAX_PARTICLES; i++) {
         const Particle *p = &fx->particles[i];
         if (!p->active) {
@@ -95,26 +101,26 @@ void draw_particles(SDL_Renderer *renderer, const SpriteSheet *sheet,
         }
         const float t = particle_progress(p);
         const int x = origin_x + to_pixel(p->pos.x);
-        const int y = to_pixel(p->pos.y);
+        const int y = origin_y + to_pixel(p->pos.y);
 
         switch (p->kind) {
         case PARTICLE_PUFF:
-            draw_puff(renderer, sheet, p, origin_x, 3, 215);
+            draw_puff(renderer, sheet, p, origin_x, origin_y, 3, 215);
             break;
         case PARTICLE_BREATH:
-            draw_puff(renderer, sheet, p, origin_x, 3, 120);
+            draw_puff(renderer, sheet, p, origin_x, origin_y, 3, 120);
             break;
         case PARTICLE_SMOKE: {
             /* The white puff, tinted to the box it came off. */
             const uint32_t rgb = k_tint_rgb[p->tint];
             SDL_SetTextureColorMod(sheet->atlas, (Uint8)rgb_r(rgb),
                                    (Uint8)rgb_g(rgb), (Uint8)rgb_b(rgb));
-            draw_puff(renderer, sheet, p, origin_x, 3, 120);
+            draw_puff(renderer, sheet, p, origin_x, origin_y, 3, 120);
             SDL_SetTextureColorMod(sheet->atlas, 255, 255, 255);
             break;
         }
         case PARTICLE_CONTRAIL:
-            draw_puff_from(renderer, sheet, p, origin_x, 2, PUFF_SIZES, CONTRAIL_ALPHA);   /* from 7 px to 9 px across, thinning as it goes */
+            draw_puff_from(renderer, sheet, p, origin_x, origin_y, 2, PUFF_SIZES, CONTRAIL_ALPHA);   /* from 7 px to 9 px across, thinning as it goes */
             break;
         case PARTICLE_FLECK: {
             const int alpha = fade_alpha(t, 240);

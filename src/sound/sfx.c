@@ -53,6 +53,8 @@
 #include "sound/sfx_mine.h"
 #include "sound/sfx_quake.h"
 #include "sound/sfx_pass.h"
+#include "sound/sfx_sledge_off.h"
+#include "sound/sfx_slide.h"
 #include "sound/sfx_icicles.h"
 #include "sound/sfx_listing.h"
 #include "sound/sfx_barrels.h"
@@ -176,4 +178,6 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_mine(sfx, game);
     sfx_observe_quake(sfx, game);
     sfx_observe_pass(sfx, game);                /* last: it takes the Sfx.wind loop from the plane while the pass is played */
+    sfx_observe_slide(sfx, game);               /* and the slide takes both of the plane's loops while it is played */
+    sfx_observe_sledge_off(sfx, game);          /* the wreck's ride off to the slide: the slide's hop and launch voices */
 }

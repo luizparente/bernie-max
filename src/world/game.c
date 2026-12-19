@@ -39,6 +39,7 @@
 #include "world/game_meeting.h"
 #include "world/game_fireball.h"
 #include "world/game_flight.h"
+#include "world/game_slide.h"
 #include "world/game_lava.h"
 #include "world/game_penguins.h"
 #include "world/game_player.h"
@@ -46,6 +47,7 @@
 #include "world/game_snowballs.h"
 #include "world/game_syrup.h"
 #include "world/game_stage_clear.h"
+#include "world/game_sledge_off.h"
 #include "world/game_takeoff.h"
 #include "world/levels.h"
 #include "world/house.h"
@@ -67,6 +69,10 @@ static void reset_run(Game *game)
     if (game_flying(game)) {
         game_flight_seat_player(game);
     }
+    slide_reset(&game->slide, game->view_w);    /* (Glacier Slide: the sledge at the top of the mountain) */
+    if (game_sliding(game)) {
+        game_slide_seat_player(game);
+    }
     projectile_pool_clear(&game->projectiles);
     projectile_pool_clear(&game->foe_balls);
     debris_pool_clear(&game->debris);
@@ -83,6 +89,9 @@ static void reset_run(Game *game)
                 game->map.cols * TILE_SIZE);
     if (game_flying(game)) {
         game->camera.x = game->plane.scroll;                /* (the sky's screen starts at its start) */
+    }
+    if (game_sliding(game)) {
+        game->camera.x = game->slide.camera.x;
     }
     game_show_screen_to_penguins(game);
 }
@@ -129,13 +138,15 @@ static bool load_generated_level(Game *game)
     game->village = level.village;
     game->workshop = level.workshop;
     game->pass = level.pass;
+    slide_course_free(game->slide.course);                      /* (the mountain of the level before, if any) */
+    game->slide.course = level.slide;
     game->wreck = level.wreck;
     game->mine = level.mine;
     bell_ring_clear(&game->bell_ring);
     if (level.pass.present || level.mine.present) {
         thin_ice_set_seconds(&game->thin_ice, CRUMBLE_SECONDS);      /* the pass's ledges crumble faster than the lake's ice */
     }
-    game->has_goal = level.theme != LEVEL_THEME_VILLAGE;       /* (the village has no pole: its boss ends it; every other stage ends at one, the workshop's standing on its last belt) */
+    game->has_goal = level.theme != LEVEL_THEME_VILLAGE && level.theme != LEVEL_THEME_SLIDE;       /* (the village has no pole: its boss ends it; the slide has its own finish pole, game_slide.h; every other stage ends at one, the workshop's standing on its last belt) */
     return true;
 }
 
@@ -238,6 +249,8 @@ void game_init_blank(Game *game, int view_w, TileMap *map, Vec2 spawn)
 void game_free(Game *game)
 {
     tilemap_free(&game->map);
+    slide_course_free(game->slide.course);
+    game->slide.course = NULL;
 }
 
 float game_goal_x(const Game *game)
@@ -277,6 +290,10 @@ void game_update(Game *game, const Input *input)
     }
     if (game_flying(game)) {
         game_update_flight(game, input);        /* no ground, no walking rules: the plane flies */
+        return;
+    }
+    if (game_sliding(game)) {
+        game_update_slide(game, input);         /* no walking either: the sledge rides the mountain */
         return;
     }
     const bool down = game_player_down(game);
@@ -386,8 +403,10 @@ void game_update(Game *game, const Input *input)
     }
     const bool takes_off = game_taking_off(game);       /* the lake's plane takes him away: the camera goes with it */
     game_update_takeoff(game);
+    game_update_sledge_off(game);                       /* (the wreck's sledge: he and his sister hop on it and ride off)  */
+    const bool rides_off = game_sledge_off_aboard(game);
 
-    camera_follow(&game->camera, takes_off ? game->plane.pos.x : feet.x, game->view_w,
+    camera_follow(&game->camera, takes_off ? game->plane.pos.x : (rides_off ? game_sledge_off_pos(game).x : feet.x), game->view_w,
                   game->map.cols * TILE_SIZE);
     game_hold_arena_camera(game);
     projectile_pool_cull(&game->projectiles,
@@ -412,6 +431,7 @@ void game_update(Game *game, const Input *input)
         if (game->single_stage) {
             game_finish_stage(game);
             game_update_takeoff(game);              /* (the lake's plane: it is at its place for this very tick's observers) */
+            game_update_sledge_off(game);
         } else {
             handle_goal(game);
         }

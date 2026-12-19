@@ -80,6 +80,9 @@ static void game_body(void *arg, int failed)
         ok = game_init_test_room(&game, VIEW_W);
     } else if (kind == 3) {
         ok = game_init_room(&game, VIEW_W, HOUSE_LIVING_ROOM);
+    } else if (kind == 4) {                                         /* Glacier Slide: the whole course is one allocation */
+        const StageList list = stage_list();
+        ok = game_init_stage(&game, VIEW_W, stage_at(&list, stage_find(&list, "glacier-slide")), 5);
     } else {
         const StageList list = stage_list();
         ok = game_init_stage(&game, VIEW_W, stage_at(&list, 0), 5);
@@ -92,7 +95,7 @@ static void game_body(void *arg, int failed)
 
 static void test_a_game_that_cannot_be_built_is_refused_whole(void)
 {
-    for (int kind = 0; kind < 4; kind++) {
+    for (int kind = 0; kind < 5; kind++) {
         CHECK(alloc_sweep(game_body, &kind, 0) >= 1);
     }
     Game game;

@@ -177,6 +177,16 @@ static bool shoot_wreck_views(const char *dir)
         scene_ticks(&scene, 0, 40);
         ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, k_views[i].name);
     }
+    /* The way off: past the pole they hop on the sledge, and it runs off to the right into Glacier Slide (the user, 2026-12-19). */
+    wreck_stand_at(&scene, scene.game.goal_col - 1);
+    scene.game.claire.present = true;
+    scene_ticks(&scene, BUTTON_RIGHT, 40);
+    scene_ticks(&scene, 0, 20);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "362_wreck_ride_hop");
+    scene_ticks(&scene, 0, 30);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "363_wreck_ride_aboard");
+    scene_ticks(&scene, 0, 40);
+    ok = ok && save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "364_wreck_ride_off");
     /* The Ghost Bow in his hand, and the arrow it looses a moment later. */
     wreck_stand_at(&scene, lay->wheel_col + 4);
     scene.game.player.has_lantern = true;

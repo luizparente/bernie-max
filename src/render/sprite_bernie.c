@@ -863,3 +863,60 @@ void bernie_sprites_define(SpriteDef *defs)
                       SPRITE_PLAYER_SIZE, paint_somersault, i);
     }
 }
+
+/*
+ * Bernie on the sledge (Glacier Slide). Not a new drawing: his own torso, head, eyes, mouths, arms and legs (the near and the far one of the standing legs) in new
+ * places. The torso sits upright on the seat; the legs are the standing ones turned a quarter, stretched forward along the board; a throw is the throw's arm with the snowball in the fist, a hop the uppercut's arm thrown up. Offsets are from his hip, the middle of the torso's bottom edge.
+ */
+#define SEAT_LEG_X 5
+
+void bernie_seated_grid(SeatedGrid grid, SeatedLook look, SeatedPart part)
+{
+    seated_clear(grid);
+    const bool up = look == SEAT_UP;
+    const bool throwing = look == SEAT_THROW;
+    const bool tight = look == SEAT_WINCE || throwing;
+    const Bitmap *eye = look == SEAT_BLINK ? &k_eye_blink : (look == SEAT_YELL || up) ? &k_eye_wide : tight ? &k_eye_squint : &k_eye_open;
+    const Bitmap *mouth = (look == SEAT_YELL || up) ? &k_mouth_open : tight ? &k_mouth_grit : &k_mouth_smile;
+    const int tx = SEATED_HIP_X - 6;
+    const int ty = SEATED_HIP_Y - 6;
+    const int hy = ty - (SEATED_BERNIE_CROWN - 6) + (up ? SEATED_UP_SHRUG : 0);          /* the head shrugs into the shoulders with an arm up, as in the uppercut */
+
+    if (part == SEAT_PART_FAR_LEG) {
+        seated_put_leg(grid, &k_legs_stand, 1, 5, SEATED_HIP_X + SEAT_LEG_X - 1, SEATED_HIP_Y - 6, true);
+        /* A seat of trousers behind the torso: it turns with the legs about the hip and fills what opens between his waist and his thigh on a slope. */
+        for (int col = SEATED_HIP_X - 1; col <= SEATED_HIP_X + 4; col++) {
+            grid[SEATED_HIP_Y - 4][col] = 'U';
+            grid[SEATED_HIP_Y - 3][col] = 'U';
+            grid[SEATED_HIP_Y - 2][col] = 'U';
+            grid[SEATED_HIP_Y - 1][col] = 'U';
+            grid[SEATED_HIP_Y][col] = 'K';
+        }
+    } else if (part == SEAT_PART_BODY) {
+        seated_put(grid, up ? &k_torso_up : &k_torso_idle, tx, ty);
+        if (!up) {
+            /* The sleeves reach one row lower (shirt where the hands were), so the arms hang from the shoulders into the hands instead of floating beside the belt. */
+            grid[ty + 3][tx + 1] = 'n';
+            grid[ty + 3][tx + 2] = 'N';
+            grid[ty + 3][tx + 9] = 'N';
+            grid[ty + 3][tx + 10] = 'm';
+        }
+        seated_put(grid, &k_head, tx, hy);
+        seated_put(grid, eye, tx + 9, hy + 6);
+        seated_put(grid, mouth, tx + 9, hy + 9);
+        if (up) {
+            seated_put_arm_up(grid, &k_arm_up, tx + 2, ty - 9, ty + 2);         /* the arm is brought down so the fist is level with his crown, and the sleeve runs on to the shoulder */
+        } else if (throwing) {
+            seated_put(grid, &k_snowball, tx + 10, ty - 4);
+            seated_put(grid, &k_arm_throw, tx + 3, ty - 3);
+        }
+    } else {
+        seated_put_leg(grid, &k_legs_stand, 6, 5, SEATED_HIP_X + SEAT_LEG_X, SEATED_HIP_Y - 4, false);
+        /* The thigh runs back under his shirt: the hand and the outline that stood between the trousers and the leg are trousers (khaki), and the outline goes underneath them. */
+        for (int col = SEATED_HIP_X + 3; col <= SEATED_HIP_X + 4; col++) {
+            grid[SEATED_HIP_Y - 2][col] = 'T';
+            grid[SEATED_HIP_Y - 1][col] = 'T';
+            grid[SEATED_HIP_Y][col] = 'K';
+        }
+    }
+}

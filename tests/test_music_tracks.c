@@ -19,6 +19,8 @@
 #include "sound/music_foundry.h"
 #include "sound/music_mine_score.h"
 #include "sound/music_pass_score.h"
+#include "sound/music_slide.h"
+#include "world/game_slide_music.h"
 #include "sound/music_workshop.h"
 #include "sound/music_wreck.h"
 #include "sound/music_wreck_guns.h"
@@ -60,6 +62,9 @@ static const int k_frames[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_BOILER] = MUSIC_BOILER_FRAMES,
     [MUSIC_TRACK_PASS] = MUSIC_PASS_FRAMES,
     [MUSIC_TRACK_PASS_ROLL] = MUSIC_PASS_FRAMES,
+    [MUSIC_TRACK_SLIDE] = MUSIC_SLIDE_FRAMES,
+    [MUSIC_TRACK_SLIDE_STEEP] = MUSIC_SLIDE_FRAMES,
+    [MUSIC_TRACK_SLIDE_AVALANCHE] = MUSIC_SLIDE_FRAMES,
     [MUSIC_TRACK_WRECK] = MUSIC_WRECK_FRAMES,
     [MUSIC_TRACK_WRECK_GUNS] = MUSIC_WRECK_FRAMES,
     [MUSIC_TRACK_MINE] = MUSIC_MINE_FRAMES,
@@ -80,6 +85,7 @@ static void test_every_loop_is_a_whole_number_of_bars(void)
     CHECK(MUSIC_WORKSHOP_FRAMES == 1344000);                /* 16 bars at 126 BPM: 30.5 s */
     CHECK(MUSIC_BOILER_FRAMES == 1209600);                  /* 16 bars at 140 BPM: 27.4 s */
     CHECK(MUSIC_PASS_FRAMES == 2352000);                    /* 12 bars at 54 BPM: 53.3 s */
+    CHECK(MUSIC_SLIDE_FRAMES == 1128960);                   /* 16 bars at 150 BPM: 25.6 s */
     CHECK(MUSIC_WRECK_FRAMES == 1568000);                   /* 16 bars of 6/8 at 54 BPM: 35.6 s */
     for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
         const Music *music = soundtrack((MusicTrack)t);
@@ -372,6 +378,8 @@ static void test_the_registry_names_and_refuses(void)
     CHECK(strcmp(music_track_name(MUSIC_TRACK_BOILER), "Boiler Room") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_PASS), "Moonlit Pass") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_PASS_ROLL), "Avalanche") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_SLIDE), "Downhill Rush") == 0);
+    CHECK(strlen(music_track_name(MUSIC_TRACK_SLIDE_STEEP)) > 0 && strlen(music_track_name(MUSIC_TRACK_SLIDE_AVALANCHE)) > 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_WRECK), "Frozen Shanty") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_WRECK_GUNS), "Guns Awake") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_COUNT), "") == 0);
@@ -410,6 +418,57 @@ static void test_the_pass_is_haunting_in_b_minor_and_the_beat_is_the_difference(
     }
     CHECK(on[1] > on[0] * 1.2);                                             /* the rolling track hits harder on the beat... */
     CHECK(on[1] / off[1] > on[0] / off[0]);                                 /* ...and the beat stands out more from what is between */
+}
+
+/* The slide's three intensities: one score in D major, the same length, each louder in the low end and on the beat than the one before. */
+static double low_share(const Music *music)
+{
+    double low = 0.0;
+    double all = 0.0;
+    float state = 0.0f;
+    for (int i = 0; i < music->frames; i++) {
+        const float x = sample_at(music, i, 0);
+        state += 0.0141f * (x - state);                         /* a one-pole low-pass near 100 Hz */
+        low += (double)(state * state);
+        all += (double)(x * x);
+    }
+    return low / all;
+}
+
+static void test_the_slide_is_one_score_in_d_major_at_three_intensities(void)
+{
+    const Music *calm = soundtrack(MUSIC_TRACK_SLIDE);
+    const Music *steep = soundtrack(MUSIC_TRACK_SLIDE_STEEP);
+    const Music *avalanche = soundtrack(MUSIC_TRACK_SLIDE_AVALANCHE);
+    CHECK(calm->frames == steep->frames && steep->frames == avalanche->frames);          /* one can follow the other while the loop goes on */
+    CHECK(memcmp(calm->data, steep->data, 4096) != 0 && memcmp(steep->data, avalanche->data, 4096) != 0);
+    CHECK(pitch_share(calm, D) > 0.05 && pitch_share(calm, A) > 0.03);                  /* D major: the tonic and the fifth... */
+    CHECK(pitch_share(calm, FS) > 0.02);                                                /* ...the major third... */
+    CHECK(pitch_share(calm, EB) < 0.02 && pitch_share(calm, AB) < 0.02);                /* ...nothing outside the scale */
+    CHECK(low_share(avalanche) > low_share(calm) * 1.3);                                /* the sub-bass and the rumble join in the avalanche */
+    CHECK(low_share(steep) > low_share(calm));                                          /* the kick joins from the Icefall */
+    Music music;
+    CHECK(!music_slide_render(&music, -1) && music.data == NULL && music.frames == 0);
+    CHECK(!music_slide_render(&music, 3) && music.data == NULL);
+}
+
+static void test_the_slide_music_follows_where_he_is_on_the_mountain(void)
+{
+    StageList list = stage_list();
+    const Stage *slide = stage_at(&list, stage_find(&list, "glacier-slide"));
+    Game game;
+    CHECK(game_init_stage(&game, 480, slide, 7u));
+    const SlideCourse *course = game.slide.course;
+    static const struct { SlideSection section; MusicTrack track; } k_rows[SLIDE_SECTION_COUNT] = {
+        { SLIDE_SUMMIT, MUSIC_TRACK_SLIDE }, { SLIDE_PINE_RIDGE, MUSIC_TRACK_SLIDE }, { SLIDE_ICEFALL, MUSIC_TRACK_SLIDE_STEEP },
+        { SLIDE_ALLEY, MUSIC_TRACK_SLIDE_STEEP }, { SLIDE_BOULDERS, MUSIC_TRACK_SLIDE_STEEP }, { SLIDE_AVALANCHE_RUN, MUSIC_TRACK_SLIDE_AVALANCHE },
+    };
+    for (int i = 0; i < SLIDE_SECTION_COUNT; i++) {
+        game.slide.sledge.pos.x = course->section_x[k_rows[i].section] + 5.0f;
+        CHECK(music_track_for_game(&game) == k_rows[i].track);
+        CHECK(slide_music_level(&game) == (k_rows[i].track == MUSIC_TRACK_SLIDE ? 0 : k_rows[i].track == MUSIC_TRACK_SLIDE_STEEP ? 1 : 2));
+    }
+    game_free(&game);
 }
 
 /* Abandoned Mine: sparse and tense in E minor; the cart's rattle and the warm line are the only differences between its three tracks. */
@@ -518,6 +577,8 @@ static void test_the_music_follows_the_place(void)
 
 void test_music_tracks(void)
 {
+    test_the_slide_is_one_score_in_d_major_at_three_intensities();
+    test_the_slide_music_follows_where_he_is_on_the_mountain();
     test_every_loop_is_a_whole_number_of_bars();
     test_every_loop_is_healthy_and_never_clips();
     test_every_loop_joins_without_a_click();

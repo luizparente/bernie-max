@@ -53,6 +53,7 @@
 #include "player/projectile.h"
 #include "world/house.h"
 #include "world/plane.h"
+#include "world/slide.h"
 #include "world/quake.h"
 #include "world/tilemap.h"
 #include "world/workshop.h"
@@ -104,6 +105,7 @@ typedef struct Game {
     Dialog dialog;              /* the talk open now, if any (dialog.h, game_meeting.h): the world stands still while it is */
     int meeting;                /* MEETING_*: whether he has yet to meet his sister (carry_apply arms it in the Elf Workshop) */
     Claire claire;              /* his sister, who goes along in the Elf Workshop (claire.h, game_claire.h) */
+    Slide slide;                /* Glacier Slide: the mountain, the sledge and what rides on it (slide.h, game_slide.h); its course is NULL elsewhere */
     Plane plane;                /* the red biplane he flies in a level of the sky (plane.h, game_flight.h): his body sits in its cockpit */
     ProjectilePool projectiles;
     ProjectilePool foe_balls;   /* snowballs the snowmen have thrown at him */
@@ -142,6 +144,7 @@ typedef struct Game {
     const struct Stage *stage;  /* which one (NULL when it is not a stage: the endless run, the test room, a room of the house) */
     int clear_ticks;            /* 0 while playing; counts up from the goal pole */
     Vec2 clear_pos;             /* where his body stood when the stage was won (the lake's plane takes him from there: game_takeoff.h) */
+    Vec2 clear_claire_pos;      /* ...and where his sister stood (the wreck's sledge takes both: game_sledge_off.h) */
 
     int respawn_ticks;          /* ticks left of the wait after a fall; 0 = playing */
     Vec2 respawn_feet;          /* where he will land (feet) once it is over */

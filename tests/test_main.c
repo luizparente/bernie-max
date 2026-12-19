@@ -42,6 +42,7 @@ int main(void)
     RUN_SUITE(test_plane_hit);
     RUN_SUITE(test_witch);
     RUN_SUITE(test_takeoff);
+    RUN_SUITE(test_sledge_off);
     RUN_SUITE(test_gull);
     RUN_SUITE(test_village);
     RUN_SUITE(test_village_presentation);
@@ -70,6 +71,9 @@ int main(void)
     RUN_SUITE(test_wreck);
     RUN_SUITE(test_wreck_game);
     RUN_SUITE(test_dialog);
+    RUN_SUITE(test_slide_course);
+    RUN_SUITE(test_slide_game);
+    RUN_SUITE(test_slide_presentation);
     RUN_SUITE(test_workshop_new);
     RUN_SUITE(test_sealion);
     RUN_SUITE(test_icy_sword);

@@ -21,6 +21,7 @@
 #include "items/coins.h"
 #include "world/game_cart.h"
 #include "world/game_flight.h"
+#include "world/game_slide.h"
 #include "world/game_player.h"
 #include "world/roller.h"
 
@@ -107,7 +108,7 @@ static bool coin_wanted(const Game *game, Vec2 *at)
 
 void game_claire_take_coins(Game *game)
 {
-    if (game->claire.present && !game_flying(game)) {
+    if (game->claire.present && !game_flying(game) && !game_sliding(game)) {
         game->money += COIN_VALUE * coins_collect(&game->coins, body_rect(&game->claire.player.body));
     }
 }
@@ -115,7 +116,7 @@ void game_claire_take_coins(Game *game)
 void game_update_claire(Game *game, uint32_t her_pad)
 {
     Claire *claire = &game->claire;
-    if (!claire->present || game_flying(game)) {      /* (the plane has one seat: she waits on the ground and hops in beside him when he lands) */
+    if (!claire->present || game_flying(game) || game_sliding(game)) {      /* (the plane has one seat: she waits on the ground and hops in beside him when he lands; on the sledge she rides behind him, drawn there) */
         return;
     }
     ClaireSenses senses = senses_of_him(game);

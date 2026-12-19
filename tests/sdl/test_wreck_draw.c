@@ -27,6 +27,9 @@
 #include "player/player_lantern.h"
 #include "render/draw_wreck_movers.h"
 #include "render/draw_wreck_props.h"
+#include "render/draw_sledge.h"
+#include "render/draw_wreck_slide_way.h"
+#include "world/game_sledge_off.h"
 #include "render/render.h"
 #include "render/shape_canvas.h"
 #include "render/sprites.h"
@@ -283,6 +286,49 @@ static void test_the_mine_exit_stands_at_the_far_left_and_is_not_cut_off(void)
     big_clear(&b);
     draw_wreck_mine_exit(b.renderer, &b.sheet, &b.game, -400, BIG_W, 0.0f);     /* he has walked far on: nothing */
     CHECK(big_ink(&b) == 0);
+    big_close(&b);
+}
+
+/* The user, 2026-12-19: the wreck ends with the sledge. Standing past the pole: the post, the drift, the grooves and the parked sledge, in their boxes at every moment, gone when out of sight;
+ * once the stage is won the sledge is where game_sledge_off.h has it, with the two of them on it when they have hopped on. */
+static void test_the_sledge_stands_past_the_pole_and_they_ride_off_on_it(void)
+{
+    Big b;
+    CHECK(big_open(&b));
+    Fx fx;
+    fx_init(&fx, BIG_W, 1u);
+    const int pole = BIG_W / 2;
+    const int origin = pole - (int)game_goal_x(&b.game);
+    const int floor_y = b.game.goal_row * TILE_SIZE;
+    for (int step = 0; step < 6; step++) {                                      /* the rag waves: every phase stays in the post's box (+ the sledge's own) */
+        big_clear(&b);
+        draw_wreck_slide_way(b.renderer, &b.sheet, &b.game, &fx, origin, BIG_W, 0.4f * (float)step);
+        CHECK(big_ink(&b) > 1200);
+        const int right = pole + (SLIDE_WAY_LEFT_DX + SLIDE_WAY_WIDTH > (int)SLEDGE_OFF_PARKED_PX + SLEDGE_PICTURE_RADIUS ? SLIDE_WAY_LEFT_DX + SLIDE_WAY_WIDTH : (int)SLEDGE_OFF_PARKED_PX + SLEDGE_PICTURE_RADIUS);
+        CHECK(big_ink_outside(&b, pole, floor_y - SLIDE_WAY_HEIGHT, right - 1, floor_y + 2) == 0);      /* the post, the drift, the grooves and the sledge: nothing else */
+    }
+    big_clear(&b);
+    draw_wreck_slide_way(b.renderer, &b.sheet, &b.game, &fx, origin + 5000, BIG_W, 0.0f);   /* off to one side... */
+    CHECK(big_ink(&b) == 0);
+    draw_wreck_slide_way(b.renderer, &b.sheet, &b.game, &fx, origin - 5000, BIG_W, 0.0f);   /* ...and the other */
+    CHECK(big_ink(&b) == 0);
+
+    /* The ride: empty while they hop on, then with both on it (more ink: Bernie and Claire), then further right and gone off the screen. */
+    b.game.claire.present = true;
+    b.game.clear_ticks = 1;
+    big_clear(&b);
+    draw_wreck_slide_way(b.renderer, &b.sheet, &b.game, &fx, origin, BIG_W, 0.0f);
+    const int empty = big_ink(&b);
+    b.game.clear_ticks = (int)(SLEDGE_OFF_BOARD_SECONDS * (float)TICKS_PER_SECOND) + 4;
+    CHECK(game_sledge_off_aboard(&b.game));
+    big_clear(&b);
+    draw_wreck_slide_way(b.renderer, &b.sheet, &b.game, &fx, origin, BIG_W, 0.0f);
+    CHECK(big_ink(&b) > empty + 150);
+    b.game.clear_ticks = (int)(SLEDGE_OFF_SECONDS * (float)TICKS_PER_SECOND);
+    big_clear(&b);
+    draw_wreck_slide_way(b.renderer, &b.sheet, &b.game, &fx, origin, BIG_W, 0.0f);
+    CHECK(big_ink_outside(&b, pole + SLIDE_WAY_LEFT_DX, floor_y - SLIDE_WAY_HEIGHT, pole + SLIDE_WAY_LEFT_DX + SLIDE_WAY_WIDTH - 1, floor_y) == 0);   /* nothing of the sledge is left in view */
+    CHECK(game_sledge_off_pos(&b.game).x + (float)origin > (float)(BIG_W + SLEDGE_PICTURE_RADIUS));
     big_close(&b);
 }
 
@@ -588,6 +634,7 @@ void test_the_wreck_drawn(void)
     test_every_prop_the_deckhands_and_the_cargo_leave_ink();
     test_the_bow_is_drawn_held_flying_stuck_and_as_the_pickup();
     test_the_mine_exit_stands_at_the_far_left_and_is_not_cut_off();
+    test_the_sledge_stands_past_the_pole_and_they_ride_off_on_it();
     test_a_barrel_about_to_roll_paints_nothing_at_the_screen_edge();
     test_the_hoists_the_booms_and_the_icicles_are_painted_where_he_stands_on_them();
     test_the_held_bow_sits_a_pixel_nearer_his_body_than_his_hand();
