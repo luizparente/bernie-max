@@ -65,7 +65,8 @@ bool game_claire_foe_in(const Game *game, Rect zone)
            wanderers_touching(&game->pass.wanderers, zone) >= 0 || swordsmen_touching(&game->pass.swordsmen, zone) >= 0 ||
            archers_touching(&game->pass.archers, zone) >= 0 || scuttlers_touching(&game->wreck.scuttlers, zone) >= 0 ||
            parrots_touching(&game->wreck.parrots, zone) >= 0 || cannoneers_touching(&game->wreck.cannoneers, zone) >= 0 ||
-           gremlins_touching(&game->mine.gremlins, zone) >= 0 || swoopers_touching(&game->mine.swoopers, zone) >= 0 || golems_touching(&game->mine.golems, zone) >= 0;
+           gremlins_touching(&game->mine.gremlins, zone) >= 0 || swoopers_touching(&game->mine.swoopers, zone) >= 0 || golems_touching(&game->mine.golems, zone) >= 0 ||
+           scarecrows_touching(&game->stables.scarecrows, zone) >= 0 || crows_touching(&game->stables.crows, zone) >= 0 || brutes_touching(&game->stables.brutes, zone) >= 0;
 }
 
 /* The creature within her reach, as the side it is on: the one she is facing first, else the other; 0 for none. */

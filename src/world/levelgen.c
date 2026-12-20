@@ -11,6 +11,7 @@
 #include "world/level_lake.h"
 #include "world/level_mine.h"
 #include "world/level_sky.h"
+#include "world/level_stables.h"
 #include "world/level_slide.h"
 #include "world/level_terraces.h"
 #include "world/level_village.h"
@@ -79,6 +80,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
             wreck_emit_hold(&b, &b.wreck_layout);               /* the Flooded Hold under the rigging's deck: once, then a landing */
             emit_flat(&b, p.flat_min_cols, false);
         }
+        if (p.theme == LEVEL_THEME_STABLES && stables_loft_due(&b, &b.stables_layout, limit)) {
+            stables_emit_loft(&b, &b.stables_layout);           /* the Hayloft Climb's stretch of floor: once, then a landing */
+            emit_flat(&b, p.flat_min_cols, false);
+        }
         if (p.theme == LEVEL_THEME_MINE && mine_rail_due(&b, &b.mine_layout, limit)) {
             mine_emit_rail_start(&b, &b.mine_layout);           /* the Rail Run begins: the flat where the cart waits */
         }
@@ -120,6 +125,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     if (p.theme == LEVEL_THEME_MINE) {
         level->mine.layout = b.mine_layout;
     }
+    if (p.theme == LEVEL_THEME_STABLES) {
+        stables_emit_exit(&b, &b.stables_layout);               /* the last run to the paddock gates and the pole */
+        level->stables.layout = b.stables_layout;
+    }
     emit_flat(&b, p.length_cols - b.col, false);
 
     level->spawn = (Vec2){ ((float)SPAWN_COL + 0.5f) * (float)TILE_SIZE,
@@ -149,6 +158,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     }
     if (p.theme == LEVEL_THEME_WRECK) {
         carve_wreck(level, &p, seed);       /* planks, ice and ghosts: no pines, no canes, no snowmen */
+        return true;
+    }
+    if (p.theme == LEVEL_THEME_STABLES) {
+        carve_stables(level, &p, seed);     /* timber, hay and lantern light: no pines, no canes, no snowmen */
         return true;
     }
     if (p.theme == LEVEL_THEME_MINE) {

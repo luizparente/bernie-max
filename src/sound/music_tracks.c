@@ -26,6 +26,9 @@
 #include "world/game_cart.h"
 #include "world/game_foundry.h"
 #include "world/game_slide_music.h"
+#include "world/game_stables_music.h"
+#include "sound/music_stables.h"
+#include "sound/music_stables_tense.h"
 
 typedef struct TrackRow {
     const char *name;
@@ -53,6 +56,8 @@ static const TrackRow k_tracks[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_MINE] = { "Deep Quiet", music_mine_render },
     [MUSIC_TRACK_MINE_RAIL] = { "Runaway", music_mine_rail_render },
     [MUSIC_TRACK_MINE_WARM] = { "Lamplight", music_mine_warm_render },
+    [MUSIC_TRACK_STABLES] = { "Hay and Lanterns", music_stables_render },
+    [MUSIC_TRACK_STABLES_TENSE] = { "Hayloft Gallop", music_stables_tense_render },
 };
 
 bool music_track_render(MusicTrack track, Music *out)
@@ -102,6 +107,9 @@ MusicTrack music_track_for_game(const Game *game)
     }
     if (game->pass.present) {                              /* the beat builds only when snowballs are coming */
         return avalanche_warning(&game->pass.avalanche) > 0.0f || avalanche_rolling(&game->pass.avalanche) > 0 ? MUSIC_TRACK_PASS_ROLL : MUSIC_TRACK_PASS;
+    }
+    if (game->stables.present) {                           /* a warm jig in the yard and the hall; the beat drives from the hayloft on */
+        return game_in_stables_loft(game) ? MUSIC_TRACK_STABLES_TENSE : MUSIC_TRACK_STABLES;
     }
     if (game->wreck.present) {                             /* the rhythm sharpens when a fuse burns or cargo rolls */
         return cannoneers_fuse_lit(&game->wreck.cannoneers) || barrels_warning(&game->wreck.barrels) > 0.0f || barrels_rolling(&game->wreck.barrels) > 0 ? MUSIC_TRACK_WRECK_GUNS : MUSIC_TRACK_WRECK;

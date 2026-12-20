@@ -7,6 +7,7 @@
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=village   (Gingerbread Village: waffle ledges '=', iron ':')
   *   make dump SEED=7 DIFFICULTY=0.5 THEME=workshop  (the Elf Workshop: conveyor belts '>')
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=pass      (Blizzard Pass: the slope, the graveyard and its route)
+ *   make dump SEED=7 DIFFICULTY=0.5 THEME=stables   (Reindeer Stables: the yard, the hall, the hayloft, the paddock)
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=wreck     (the Icebound Wreck: the bay, the deck, the hold, the stern)
  *
  * Legend: '.' empty  '#' ground  'B' brick  'X' present  'P' start  'F' goal.
@@ -70,6 +71,16 @@ static void print_chunk(const Level *level, int first, int last)
     putchar('\n');
 }
 
+/* How many columns of the floor are rotted boards (thin ice). */
+static int rotted_columns(const TileMap *map)
+{
+    int n = 0;
+    for (int col = 0; col < map->cols; col++) {
+        n += tilemap_get(map, col, map->rows - 1) == TILE_THIN_ICE ? 1 : 0;
+    }
+    return n;
+}
+
 int main(int argc, char **argv)
 {
     const unsigned long seed = argc > 1 ? strtoul(argv[1], NULL, 0) : 1ul;
@@ -83,7 +94,8 @@ int main(int argc, char **argv)
     const bool pass = argc > 4 && strcmp(argv[4], "pass") == 0;
     const bool wreck = argc > 4 && strcmp(argv[4], "wreck") == 0;
     const bool mine = argc > 4 && strcmp(argv[4], "mine") == 0;
-    const LevelParams params = level_params_for_theme(mine ? LEVEL_THEME_MINE : wreck ? LEVEL_THEME_WRECK : pass ? LEVEL_THEME_PASS : workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
+    const bool stables = argc > 4 && strcmp(argv[4], "stables") == 0;
+    const LevelParams params = level_params_for_theme(stables ? LEVEL_THEME_STABLES : mine ? LEVEL_THEME_MINE : wreck ? LEVEL_THEME_WRECK : pass ? LEVEL_THEME_PASS : workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
                                                       difficulty);
     Level level;
     if (width <= 0 || !level_generate(&level, &params, (uint32_t)seed)) {
@@ -126,6 +138,11 @@ int main(int argc, char **argv)
                w->layout.gangway_first, w->layout.deck_first, w->layout.wheel_col, w->layout.hold_first, w->layout.hold_last, w->layout.hold_spans, w->layout.stern_first,
                w->layout.exit_first, w->layout.gap_count, scuttlers_count(&w->scuttlers), buried, second, parrots_count(&w->parrots), cannoneers_count(&w->cannoneers),
                w->props.count, villagers_count(&level.villagers), level.lantern.bow && level.lantern.active ? 1 : 0);
+    }
+    if (stables) {
+        const StablesLayout *s = &level.stables.layout;
+        printf("stables: hall %d loft %d-%d paddock %d exit %d reins %d (%s) rings %d calves %d scarecrows %d crows %d brutes %d rotted-columns %d\n", s->hall_first, s->loft_first, s->loft_last, s->paddock_first, s->exit_first, s->reins_col,
+               level.lantern.reins && level.lantern.active ? "placed" : "none", level.stables.rings.count, villagers_count(&level.villagers), scarecrows_count(&level.stables.scarecrows), crows_count(&level.stables.crows), brutes_count(&level.stables.brutes), rotted_columns(&level.map));
     }
     if (mine) {
         const MineLayout *m = &level.mine.layout;

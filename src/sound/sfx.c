@@ -59,6 +59,7 @@
 #include "sound/sfx_listing.h"
 #include "sound/sfx_barrels.h"
 #include "sound/sfx_scuttlers.h"
+#include "sound/sfx_stables.h"
 #include "sound/sfx_parrots.h"
 #include "sound/sfx_cannoneers.h"
 #include "sound/sfx_ship_bells.h"
@@ -171,6 +172,7 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_listing(sfx, game);
     sfx_observe_barrels(sfx, game);
     sfx_observe_scuttlers(sfx, game);
+    sfx_observe_stables(sfx, game);
     sfx_observe_parrots(sfx, game);
     sfx_observe_cannoneers(sfx, game);
     sfx_observe_ship_bells(sfx, game);

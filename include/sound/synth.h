@@ -285,6 +285,29 @@ typedef enum SoundId {
     SOUND_QUAKE_RUMBLE,       /* the earth groans under the mine: a long deep swell with stone crackling in it */
     SOUND_QUAKE_HEAVE,       /* the ground heaves under his feet: a low thud that drops, and grit */
     SOUND_MINERS_FREED,       /* all five miners are free: a warm, hearty rising chord and a shower of coin chimes */
+    SOUND_SCARECROW_RUSTLE,       /* the scarecrow shuffles: a dry rustle of straw, a soft scuff */
+    SOUND_SCARECROW_RAISE,       /* the scarecrow cocks the pitchfork back: a rising wooden creak and a thin glint of iron */
+    SOUND_SCARECROW_LUNGE,       /* the scarecrow stabs: a fast whoosh of air and a hollow wooden thud */
+    SOUND_SCARECROW_HIT,       /* a scarecrow is struck: a burst of dry straw and a limp wooden clatter */
+    SOUND_CROW_CAW,       /* the crow ruffles up and caws: a harsh, cocky croak falling in pitch */
+    SOUND_CROW_FLAP,       /* a crow beats its wings: a soft double flutter of feathers */
+    SOUND_CROW_DROP,       /* the crow lets the horseshoe go: a small iron clink and a thin whistle falling away */
+    SOUND_CROW_CLANG,       /* the horseshoe lands: a bright ringing clang of iron on boards */
+    SOUND_CROW_HIT,       /* a crow is struck: a startled squawk and a flutter of black feathers */
+    SOUND_BRUTE_STEP,       /* the brute plods: a heavy boot on timber and the drag of a chain */
+    SOUND_BRUTE_WHIRL,       /* the brute whirls the hook on its chain over its head: a rising whirring of links and air */
+    SOUND_BRUTE_SWING,       /* the hook comes down: a heavy whoosh and an iron clang on the floor */
+    SOUND_BRUTE_HURT,       /* a blow staggers the brute: a gruff grunt and the rattle of its chain */
+    SOUND_BRUTE_HIT,       /* the brute is thrown by the last blow: a roaring bellow, a crash of iron and a long clatter */
+    SOUND_REINS_PICKUP,       /* he takes the Golden Reins: a warm rising run of three golden bells and a leather creak */
+    SOUND_REINS_LASH,       /* the lasso is thrown: a leather whip-crack, a quick whistle of rope and a snap at the end */
+    SOUND_REINS_HOOK,       /* the lasso catches an iron ring: a bright iron clink, a rope pulling tight and a short creak */
+    SOUND_REINS_LET_GO,       /* he lets go of the rope: a quick rope slither and a soft whoosh as he flies off */
+    SOUND_REINS_HIT,       /* the lasso snaps round a foe: a sharp leather slap and a low thump */
+    SOUND_CALF_CRACK,       /* a stall gate cracks under the blow: splintering timber and a startled little bleat */
+    SOUND_CALF_FREED,       /* the stall gate bursts open: a clatter of boards and a happy rising bleat */
+    SOUND_CALF_BLEAT,       /* a freed calf bleats for joy as it hops: a short, high, wobbling bleat */
+    SOUND_CALVES_FREED,       /* all five calves are free: a bright jingle of sleigh bells running up and a chorus of bleats, as the coins rain */
     SOUND_COUNT
 } SoundId;
 

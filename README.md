@@ -77,6 +77,8 @@ A USB controller works in any port with nothing to set up. It has one attack but
 7. **Blizzard Pass**: a mountain pass at midnight, with a headwind, rolling snowballs, a skeleton garrison and the Winter Staff.
 8. **Abandoned Mine**: a pitch-dark mine lit only by his own lamp, a runaway cart, falling rock, gremlins, bats and golems, with the Miner's Torch.
 9. **Icebound Wreck**: a pirate galleon frozen in a bay and listing to one side, with rolling cargo, ghost parrots and cannoneers, and a ghostly bow and arrow.
+10. **Glacier Slide**: Bernie and Claire ride a sledge down a snow mountain, ahead of an avalanche.
+11. **Reindeer Stables**: a lantern-lit timber stable with scarecrows, crows and stablehands, rotted floorboards, five trapped reindeer calves to free, and the Golden Reins to lasso iron rings and swing across the paddock.
 
 Finishing a stage starts the next one at once. The map is in the pause menu.
 

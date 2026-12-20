@@ -133,6 +133,7 @@ typedef struct Game {
     Wreck wreck;                /* the Icebound Wreck: its layout, list, barrels, creatures, and scenery (wreck.h) */
     Pass pass;                  /* Blizzard Pass: its layout, wind, snowballs, creatures and scenery (pass.h) */
     Quake quake;                /* the mine's earthquake clock (quake.h): interval 0 in every other stage */
+    Stables stables;            /* Reindeer Stables: its layout, creatures, hazards and scenery (stables.h) */
     Mine mine;                  /* Abandoned Mine: its layout, lights, machines, creatures and scenery (mine.h) */
     BellRing bell_ring;         /* the Winter Staff's ring while it spreads (bell_staff.h, game_bell.h) */
     Workshop workshop;          /* the Elf Workshop's layout, belts, machines and creatures (workshop.h) */

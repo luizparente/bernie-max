@@ -78,16 +78,23 @@
 #include "render/draw_elves.h"
 #include "render/draw_yoyo.h"
 #include "render/draw_scuttlers.h"
+#include "render/draw_scarecrows.h"
+#include "render/draw_crows.h"
+#include "render/draw_brutes.h"
 #include "render/draw_parrots.h"
 #include "render/draw_cannoneers.h"
 #include "render/draw_barrels.h"
 #include "render/draw_bow.h"
+#include "render/draw_reins.h"
+#include "render/draw_rings.h"
+#include "render/draw_stables_lamps.h"
 #include "render/draw_wreck_mine_exit.h"
 #include "render/draw_wreck_movers.h"
 #include "render/draw_wreck_props.h"
 #include "render/draw_wreck_slide_way.h"
 #include "render/draw_wreck_hold.h"
 #include "render/draw_deckhands.h"
+#include "render/draw_calves.h"
 #include "render/draw_movers.h"
 #include "render/draw_steam.h"
 #include "render/draw_presses.h"
@@ -196,6 +203,12 @@ static void render_wreck_dawn(SDL_Renderer *renderer, const SpriteSheet *sheet, 
     backdrop_wreck_draw(renderer, &sheet->wreck_backdrop, &sheet->lighting, camera_px, fx->time);
 }
 
+/* The stables at midnight: the valley, the barns with their windows lit, the posts and lanterns near. */
+static void render_stables_night(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx, int camera_px)
+{
+    backdrop_stables_draw(renderer, &sheet->stables_backdrop, &sheet->lighting, camera_px, fx->time);
+}
+
 static void render_pass_night(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx, int camera_px)
 {
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -263,6 +276,8 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_pass_fog(renderer, game, camera_px, sheet->view_w, fx->time);       /* the banks of mist, under the tiles and everything that matters */
     } else if (game->wreck.present) {
         render_wreck_dawn(renderer, sheet, fx, camera_px);
+    } else if (game->stables.present) {
+        render_stables_night(renderer, sheet, fx, camera_px);
     } else if (game->params.theme == LEVEL_THEME_MINE) {
         render_mine_cavern(renderer, sheet, fx, camera_px);
         draw_mine_opening(renderer, sheet, game, origin_x, camera_px, time);      /* the way out at the end: the day outside, a peek at the stage to come */
@@ -360,6 +375,8 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_travelers(renderer, sheet, game, origin_x, view_w, time);
     } else if (game->wreck.present) {
         draw_deckhands(renderer, sheet, game, origin_x, view_w, time);
+    } else if (game->stables.present) {
+        draw_calves(renderer, sheet, game, origin_x, view_w, time);
     } else {
         draw_villagers(renderer, sheet, game, origin_x, view_w, time);
     }
@@ -372,6 +389,12 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_wanderers(renderer, sheet, game, origin_x, view_w);
         draw_swordsmen(renderer, sheet, game, origin_x, view_w);
         draw_archers(renderer, sheet, game, origin_x, view_w);
+    }
+    if (game->stables.present) {
+        draw_rings(renderer, sheet, game, origin_x, view_w, time);
+        draw_scarecrows(renderer, sheet, game, origin_x, view_w);
+        draw_brutes(renderer, sheet, game, origin_x, view_w);
+        draw_crows(renderer, sheet, game, origin_x, view_w);
     }
     if (game->wreck.present) {
         draw_scuttlers(renderer, sheet, game, origin_x, view_w);
@@ -451,6 +474,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_yoyo(renderer, sheet, game, origin_x, time);
         draw_held_bell(renderer, sheet, &game->player, origin_x, time);
         draw_held_bow(renderer, sheet, &game->player, origin_x, time);
+        draw_held_reins(renderer, sheet, &game->player, origin_x, time, (game->fireball.kind == FIREBALL_LASSO && fireball_present(&game->fireball)) || game->player.swinging);
         draw_held_torch(renderer, sheet, &game->player, origin_x, time);
         lift_end(renderer, ride);
     }
@@ -465,12 +489,14 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_yoyo_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     draw_bell_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     draw_bow_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
+    draw_reins_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     draw_torch_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     /*
      * Trees in front go over everything of his, the cane in his hand and the
      * pieces his blows make included: all of it is behind the tree with him.
      */
     draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, true);
+    draw_stables_lamps(renderer, sheet, game, origin_x, view_w);                      /* the stable's lamp posts: in front of everything of his, on the floor */
     if (game->indoors && fx->front_over_him) {
         draw_room_front(renderer, sheet, game->room, camera_px);           /* up on the stairs: over him */
     }

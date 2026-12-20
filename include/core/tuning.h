@@ -1811,4 +1811,126 @@
 #define QUAKE_RUMBLE_GAP            2.4f    /* seconds between one rumble sound and the next while it lasts (each sound is a little longer) */
 #define QUAKE_LAMP_SWING_PX         5.0f    /* the lamps on their chains swing this far at full strength */
 
+/* ---- Reindeer Stables (stage 11, the user's brief of 2026-12-20): a timber stable at the edge of the North Pole, lantern-lit, with a barn's yard, hall, hayloft and paddock ---- */
+#define STABLES_YARD_TO_SHARE       0.14f   /* the Stable Yard: the snowy courtyard, from the start to here... */
+#define STABLES_HALL_TO_SHARE       0.58f   /* ...the Main Stall Hall to here (the barn's other great doors: the floor is timber, in the barn's lantern light, from the yard's end to here, the hayloft inside it)... */
+#define STABLES_LOFT_FROM_SHARE     0.47f   /* ...the Hayloft Climb is laid in once, from here (its STABLES_LOFT_COLS follow, and the barn always has room for it before STABLES_HALL_TO_SHARE: tested)... */
+#define STABLES_EXIT_COLS           24      /* ...and the last open run to the paddock gates and the pole (the generator stops this far from the end) */
+#define STABLES_LOFT_COLS           44      /* the hayloft: a stretch of the hall's floor with a loft deck laid over it... */
+#define STABLES_LOFT_ROWS           4       /* ...this many rows over the floor (a ladder climbs to it)... */
+#define STABLES_LOFT_LADDER_GAP     14      /* ...with a ladder up every this many columns */
+#define STABLES_LOFT_MARGIN_COLS    3       /* the deck starts and ends this far inside the stretch */
+#define STABLES_LOFT_BALE_GAP_MIN   5       /* hay-bale stacks on the deck: a block one row high, this many to this many columns apart */
+#define STABLES_LOFT_BALE_GAP_MAX   9
+#define STABLES_PROP_FIRST_COLS     4       /* scenery starts this far from the spawn */
+
+/* Stable Hand Brutes (npc/brute.h): a hulking stablehand with a hay hook on a chain; tough (BRUTE_HITS blows), slow, and it whirls the chain half a second before every swing. */
+#define MAX_BRUTES                  32
+#define BRUTE_WIDTH                 20.0f
+#define BRUTE_HEIGHT                36.0f
+#define BRUTE_SPEED                 24.0f
+#define BRUTE_ACCEL                 140.0f
+#define BRUTE_PATROL_RADIUS_PX      72.0f   /* it plods this far each way about the place it began... */
+#define BRUTE_STEP_PX               13.0f   /* ...one heavy step this often */
+#define BRUTE_NOTICE_PX             120.0f  /* it turns on him and winds up when he is this near in front of it (and within BRUTE_NOTICE_LEVEL_PX of its floor) */
+#define BRUTE_NOTICE_LEVEL_PX       44.0f
+#define BRUTE_COOLDOWN              1.0f    /* seconds of plodding after a swing before it will wind up again */
+#define BRUTE_WINDUP_TIME           0.5f    /* the brief's half-second: the chain whirls over its head */
+#define BRUTE_SWING_TIME            0.35f   /* the hook comes down in a wide overhead arc: harmful for this long */
+#define BRUTE_RECOVER_TIME          0.9f    /* it pauses, the hook dragging, before the next one: his time to move in */
+#define BRUTE_HOOK_REACH_PX         24.0f   /* the hook's arc covers this far ahead of its front... */
+#define BRUTE_HOOK_UP_PX            44.0f   /* ...and this high above its feet */
+#define BRUTE_HITS                  3       /* blows to fling it: tough */
+#define BRUTE_HURT_TIME             0.35f
+#define BRUTE_GAP_MIN_COLS          34
+#define BRUTE_GAP_MAX_COLS          52
+#define BRUTE_START_MARGIN_COLS     30      /* none in the yard's first screens: the first one is in the hall */
+#define BRUTE_END_MARGIN_COLS       6
+#define BRUTE_AIR_ROWS              3
+#define BRUTE_RADIUS                56      /* the picture box: this far either side of its middle (border-tested) */
+
+/* Straw Scarecrows (npc/scarecrow.h): a tall, lopsided scarecrow that shuffles along with a pitchfork held out in front; one blow flings it. */
+#define MAX_SCARECROWS              96
+#define SCARECROW_WIDTH             14.0f
+#define SCARECROW_HEIGHT            30.0f
+#define SCARECROW_SPEED             28.0f
+#define SCARECROW_ACCEL             200.0f
+#define SCARECROW_PATROL_RADIUS_PX  60.0f
+#define SCARECROW_STEP_PX           9.0f
+#define SCARECROW_NOTICE_PX         62.0f   /* it lunges when he is this near in front of it (and about its own level)... */
+#define SCARECROW_NOTICE_LEVEL_PX   30.0f
+#define SCARECROW_TELEGRAPH_TIME    0.4f    /* ...after raising the fork this long (the tines glint): the warning... */
+#define SCARECROW_LUNGE_TIME        0.22f   /* ...then it stabs forward and lurches this long: harmful... */
+#define SCARECROW_LUNGE_SPEED       110.0f
+#define SCARECROW_FORK_REACH_PX     22.0f   /* ...the fork reaching this far ahead of its front */
+#define SCARECROW_RECOVER_TIME      0.6f
+#define SCARECROW_COOLDOWN          1.4f    /* seconds of shuffling between one lunge and the next wind-up */
+#define SCARECROW_VARIANTS          3       /* hat and patches: rolled once at spawn */
+#define SCARECROW_GAP_MIN_COLS      10
+#define SCARECROW_GAP_MAX_COLS      17
+#define SCARECROW_START_MARGIN_COLS 11      /* the first one is in sight of the first screen (the brief: "enemies in position from the first screen") */
+#define SCARECROW_END_MARGIN_COLS   4
+#define SCARECROW_AIR_ROWS          3
+#define SCARECROW_RADIUS            38      /* the picture box (border-tested: the fork, held out, reaches 31 px from the middle) */
+
+/* Horseshoe Crows (npc/crow.h): a glossy black crow on a rafter that ruffles, flaps along the beam above him and drops an iron horseshoe. */
+#define MAX_CROWS                   64
+#define CROW_WIDTH                  14.0f
+#define CROW_HEIGHT                 12.0f
+#define CROW_NOTICE_PX              150.0f  /* it notices him when he is this near sideways (and below it, within CROW_NOTICE_BELOW_PX)... */
+#define CROW_NOTICE_BELOW_PX        120.0f
+#define CROW_RUFFLE_TIME            0.5f    /* ...ruffles its feathers for this long (the brief's half second)... */
+#define CROW_FLY_SPEED              70.0f   /* ...then flaps along the rafter line toward him at this speed... */
+#define CROW_LIFT_PX                9.0f    /* ...a little above its perch... */
+#define CROW_RANGE_PX               130.0f  /* ...never farther than this from its perch */
+#define CROW_DROP_ALIGN_PX          10.0f   /* it lets the horseshoe go when it is this near over him */
+#define CROW_FLIGHT_MAX_TIME        4.0f    /* a flight that finds nothing to drop on ends after this long */
+#define CROW_RETURN_SPEED           80.0f
+#define CROW_COOLDOWN               2.2f    /* seconds on the perch before it notices him again */
+#define CROW_SHOE_GRAVITY           420.0f
+#define CROW_SHOE_SIZE              7.0f
+#define CROW_SHOE_SPIN_RATE         14.0f   /* radians a second (the painter) */
+#define CROW_GAP_MIN_COLS           14
+#define CROW_GAP_MAX_COLS           24
+#define CROW_START_MARGIN_COLS      40
+#define CROW_END_MARGIN_COLS        6
+#define CROW_PERCH_MIN_ROWS_UP      3       /* a perch is at least this many rows over the base floor... */
+#define CROW_AIR_ROWS               5       /* ...with this much open air over it */
+#define CROW_RADIUS                 20      /* the picture box (border-tested) */
+
+
+/* The Golden Reins (items/fire_lantern.h `reins`; Reindeer Stables, the brief: "a lasso whip... hook onto iron rings to swing across gaps... unlimited ammo with a short cooldown"). It fills the lantern's slot: a cast throws ONE lasso at a time
+ * (the fireball's one-at-a-time rule: FIREBALL_LASSO), level and short, through every creature on its line, opening any present in its way. Toward an iron ring ahead and above it flies up to it and HOOKS: he swings. */
+#define REINS_LASSO_SPEED         300.0f  /* px/s */
+#define REINS_LASSO_RANGE_PX      120.0f  /* it is spent (and drawn back) after flying this far */
+#define REINS_LASSO_W             16.0f   /* the lasso's hit box: the loop at its tip */
+#define REINS_LASSO_H             8.0f
+#define REINS_RING_REACH_X_PX     112.0f  /* a ring this far ahead (or nearer) draws the lasso up to it... */
+#define REINS_RING_REACH_UP_PX    150.0f  /* ...and this far above his hand (or less) */
+#define REINS_RING_REACH_DOWN_PX  24.0f   /* ...or this far below it */
+#define MAX_RINGS                 24
+#define RING_HIT_RADIUS_PX        10.0f   /* the lasso's middle this near a ring's middle hooks it */
+#define RING_ROPE_MIN_PX          40.0f   /* the rope's length is how far he was from the ring when it hooked, kept between these */
+#define RING_ROPE_MAX_PX          112.0f
+#define SWING_GRAVITY             620.0f  /* px/s^2 along the pendulum */
+#define SWING_DAMP                0.18f   /* the share of its speed a swing loses each second */
+#define SWING_PUMP                2.6f    /* rad/s^2 of swing he adds by holding the way he is going */
+#define SWING_MAX_ANGLE           1.30f   /* rad from straight down: the rope never goes slack */
+#define SWING_RELEASE_BOOST       1.10f   /* the speed he leaves the rope at, a share of the swing's */
+#define SWING_RELEASE_HOP_PX_S    80.0f   /* and a hop up on top of it */
+#define SWING_HOOK_COOLDOWN       0.45f   /* seconds before any ring can be hooked again after he lets go */
+#define STABLES_PIT_MIN_COLS      3       /* the stables' gaps are this wide at least... */
+#define STABLES_PIT_MAX_COLS      5       /* ...and at most this (the generator clamps it to what he can jump) */
+#define STABLES_RING_PIT_MIN_COLS 3       /* a ring hangs over every gap in the paddock at least this wide... */
+#define STABLES_RING_HEIGHT_ROWS  9       /* ...its middle this many rows over the floor... */
+#define STABLES_RING_POST_TOP_PX  8.0f    /* ...on an arm that stands this far above it */
+
+/* The five trapped calves (the villagers' machinery, npc/villager.h: any blow opens a stall gate, the Golden Reins' lasso too; all five = the coin shower). */
+#define STABLES_CALF_FIRST_MARGIN_COLS 10   /* the first one is this far into the hall... */
+#define STABLES_CALF_LAST_MARGIN_COLS  8    /* ...and the last this far before the hayloft */
+
+/* Rotted floorboards: the hall's floor always has at least STABLES_ROTTEN_MIN_COLS columns of them (the generator's roll gave some levels none): fields of the lake's patch-and-rib shape laid on flat floor in the hall. */
+#define STABLES_ROTTEN_MIN_COLS    16
+#define STABLES_ROTTEN_FIELD_COLS  10       /* a field: patch, rib, patch (LAKE_THIN_PATCH_COLS + LAKE_THIN_RIB_COLS + LAKE_THIN_PATCH_COLS) */
+
 #endif /* BERNIE_TUNING_H */

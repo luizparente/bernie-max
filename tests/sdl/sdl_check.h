@@ -25,6 +25,7 @@ extern int g_failures;
 void test_draw_states(void);
 void test_the_creatures_drawn_from_shapes(void);
 void test_the_village_drawn(void);
+void test_the_stables_drawn(void);
 void test_the_workshop_drawn(void);
 void test_the_pass_drawn(void);
 void test_the_slide_drawn(void);

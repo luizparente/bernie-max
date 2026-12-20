@@ -9,7 +9,7 @@ void fx_observe_villagers(Fx *fx, const Game *game)
 {
     static const Tint icing[2][3] = { { TINT_SNOW, TINT_ICE, TINT_SNOW }, { TINT_COCOA, TINT_DIRT, TINT_GOLD } };     /* the village's icing; the workshop's toy-crate wood */
     static const Tint joy[3] = { TINT_CANDY, TINT_GOLD, TINT_MINT };
-    const Tint *wrap = icing[game->params.theme == LEVEL_THEME_WORKSHOP ? 1 : 0];
+    const Tint *wrap = icing[game->params.theme == LEVEL_THEME_WORKSHOP || game->stables.present ? 1 : 0];       /* (the stalls' gates are timber too) */
     for (int i = 0; i < MAX_VILLAGERS; i++) {
         const Villager *villager = &game->villagers.items[i];
         if (!villager->active || villager->events == 0) {

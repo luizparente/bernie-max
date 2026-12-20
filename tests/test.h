@@ -94,6 +94,8 @@ void test_workshop_strikers(void);
 void test_claire(void);
 void test_wreck(void);
 void test_wreck_game(void);
+void test_stables_creatures(void);
+void test_stables_game(void);
 void test_dialog(void);
 void test_slide_course(void);
 void test_slide_game(void);

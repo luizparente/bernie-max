@@ -24,7 +24,8 @@ typedef enum FireballKind {
     FIREBALL_SWIRL,
     FIREBALL_ARROW,         /* the Ghost Bow's ghost arrow: fast, long and thin, through every creature, stuck in the first wall (BOW_ARROW_*) */
     FIREBALL_TORCH,         /* the Miner's Torch's ball of flame: it flies an arc, lands, and burns where it lands (FIREBALL_BURN) */
-    FIREBALL_STREAM         /* ...and its held, longer jet of fire: level, bright, for TORCH_STREAM_TIME */
+    FIREBALL_STREAM,        /* ...and its held, longer jet of fire: level, bright, for TORCH_STREAM_TIME */
+    FIREBALL_LASSO          /* the Golden Reins' lasso: short, through every creature on its line, drawn back after REINS_LASSO_RANGE_PX; toward a ring it climbs to it (`vy`) */
 } FireballKind;
 
 typedef enum FireballState {
@@ -54,7 +55,7 @@ typedef struct Fireball {
     uint8_t events;         /* FIREBALL_EVENT_* of the last update */
     FireballKind kind;      /* flame (the lantern's), disc or swirl (the cannon's) */
     int bounces;            /* walls the disc has bounced off so far */
-    float vy;               /* the torch's ball: px/s, down positive */
+    float vy;               /* the torch's ball, or the lasso climbing to a ring: px/s, down positive */
 } Fireball;
 
 void fireball_clear(Fireball *fireball);

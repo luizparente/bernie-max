@@ -6,6 +6,29 @@
 
 #include "core/mathutil.h"
 #include "core/tuning.h"
+#include "sound/voice_calf_crack.h"
+#include "sound/voice_calf_freed.h"
+#include "sound/voice_calf_bleat.h"
+#include "sound/voice_calves_freed.h"
+#include "sound/voice_reins_pickup.h"
+#include "sound/voice_reins_lash.h"
+#include "sound/voice_reins_hook.h"
+#include "sound/voice_reins_let_go.h"
+#include "sound/voice_reins_hit.h"
+#include "sound/voice_scarecrow_rustle.h"
+#include "sound/voice_scarecrow_raise.h"
+#include "sound/voice_scarecrow_lunge.h"
+#include "sound/voice_scarecrow_hit.h"
+#include "sound/voice_crow_caw.h"
+#include "sound/voice_crow_flap.h"
+#include "sound/voice_crow_drop.h"
+#include "sound/voice_crow_clang.h"
+#include "sound/voice_crow_hit.h"
+#include "sound/voice_brute_step.h"
+#include "sound/voice_brute_whirl.h"
+#include "sound/voice_brute_swing.h"
+#include "sound/voice_brute_hurt.h"
+#include "sound/voice_brute_hit.h"
 #include "sound/voice_arena_door_shut.h"
 #include "sound/voice_belt_halt.h"
 #include "sound/voice_belt_flip.h"
@@ -552,7 +575,30 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_MINER_HOORAY] = { 0.45f, 0.45f, 271u, voice_miner_hooray, false },
     [SOUND_MINERS_FREED] = { 1.3f, 0.65f, 272u, voice_miners_freed, false },
     [SOUND_QUAKE_RUMBLE] = { 3.0f, 0.7f, 273u, voice_quake_rumble, false },
-    [SOUND_QUAKE_HEAVE] = { 0.25f, 0.55f, 274u, voice_quake_heave, false }
+    [SOUND_QUAKE_HEAVE] = { 0.25f, 0.55f, 274u, voice_quake_heave, false },
+    [SOUND_SCARECROW_RUSTLE] = { 0.16f, 0.35f, 401u, voice_scarecrow_rustle, false },
+    [SOUND_SCARECROW_RAISE] = { 0.4f, 0.4f, 402u, voice_scarecrow_raise, false },
+    [SOUND_SCARECROW_LUNGE] = { 0.3f, 0.55f, 403u, voice_scarecrow_lunge, false },
+    [SOUND_SCARECROW_HIT] = { 0.4f, 0.6f, 404u, voice_scarecrow_hit, false },
+    [SOUND_CROW_CAW] = { 0.5f, 0.5f, 405u, voice_crow_caw, false },
+    [SOUND_CROW_FLAP] = { 0.2f, 0.3f, 406u, voice_crow_flap, false },
+    [SOUND_CROW_DROP] = { 0.7f, 0.4f, 407u, voice_crow_drop, false },
+    [SOUND_CROW_CLANG] = { 0.5f, 0.6f, 408u, voice_crow_clang, false },
+    [SOUND_CROW_HIT] = { 0.35f, 0.55f, 409u, voice_crow_hit, false },
+    [SOUND_BRUTE_STEP] = { 0.22f, 0.6f, 410u, voice_brute_step, false },
+    [SOUND_BRUTE_WHIRL] = { 0.5f, 0.5f, 411u, voice_brute_whirl, false },
+    [SOUND_BRUTE_SWING] = { 0.55f, 0.7f, 412u, voice_brute_swing, false },
+    [SOUND_BRUTE_HURT] = { 0.4f, 0.6f, 413u, voice_brute_hurt, false },
+    [SOUND_BRUTE_HIT] = { 0.7f, 0.65f, 414u, voice_brute_hit, false },
+    [SOUND_REINS_PICKUP] = { 0.7f, 0.55f, 415u, voice_reins_pickup, false },
+    [SOUND_REINS_LASH] = { 0.32f, 0.55f, 416u, voice_reins_lash, false },
+    [SOUND_REINS_HOOK] = { 0.45f, 0.6f, 417u, voice_reins_hook, false },
+    [SOUND_REINS_LET_GO] = { 0.3f, 0.45f, 418u, voice_reins_let_go, false },
+    [SOUND_REINS_HIT] = { 0.25f, 0.6f, 419u, voice_reins_hit, false },
+    [SOUND_CALF_CRACK] = { 0.35f, 0.55f, 420u, voice_calf_crack, false },
+    [SOUND_CALF_FREED] = { 0.5f, 0.6f, 421u, voice_calf_freed, false },
+    [SOUND_CALF_BLEAT] = { 0.3f, 0.4f, 422u, voice_calf_bleat, false },
+    [SOUND_CALVES_FREED] = { 1.0f, 0.6f, 423u, voice_calves_freed, false }
 };
 
 static bool known(SoundId id)

@@ -20,6 +20,10 @@
 #include "sound/music_mine_score.h"
 #include "sound/music_pass_score.h"
 #include "sound/music_slide.h"
+#include "sound/music_stables.h"
+#include "sound/music_stables_score.h"
+#include "sound/music_stables_tense.h"
+#include "world/game_stables_music.h"
 #include "world/game_slide_music.h"
 #include "sound/music_workshop.h"
 #include "sound/music_wreck.h"
@@ -70,6 +74,8 @@ static const int k_frames[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_MINE] = MUSIC_MINE_FRAMES,
     [MUSIC_TRACK_MINE_RAIL] = MUSIC_MINE_FRAMES,
     [MUSIC_TRACK_MINE_WARM] = MUSIC_MINE_FRAMES,
+    [MUSIC_TRACK_STABLES] = MUSIC_STABLES_FRAMES,
+    [MUSIC_TRACK_STABLES_TENSE] = MUSIC_STABLES_FRAMES,
 };
 
 static void test_every_loop_is_a_whole_number_of_bars(void)
@@ -87,6 +93,7 @@ static void test_every_loop_is_a_whole_number_of_bars(void)
     CHECK(MUSIC_PASS_FRAMES == 2352000);                    /* 12 bars at 54 BPM: 53.3 s */
     CHECK(MUSIC_SLIDE_FRAMES == 1128960);                   /* 16 bars at 150 BPM: 25.6 s */
     CHECK(MUSIC_WRECK_FRAMES == 1568000);                   /* 16 bars of 6/8 at 54 BPM: 35.6 s */
+    CHECK(MUSIC_STABLES_FRAMES == 1568000);                 /* 16 bars of 4/4 at 108 BPM: 35.6 s */
     for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
         const Music *music = soundtrack((MusicTrack)t);
         CHECK(music->data != NULL);
@@ -382,6 +389,8 @@ static void test_the_registry_names_and_refuses(void)
     CHECK(strlen(music_track_name(MUSIC_TRACK_SLIDE_STEEP)) > 0 && strlen(music_track_name(MUSIC_TRACK_SLIDE_AVALANCHE)) > 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_WRECK), "Frozen Shanty") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_WRECK_GUNS), "Guns Awake") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_STABLES), "Hay and Lanterns") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_STABLES_TENSE), "Hayloft Gallop") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_COUNT), "") == 0);
     CHECK(strcmp(music_track_name((MusicTrack)-1), "") == 0);
     Music music;
@@ -573,6 +582,30 @@ static void test_the_music_follows_the_place(void)
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_WINTER);
     game_free(&game);
     CHECK(music_track_for_game(NULL) == MUSIC_TRACK_WINTER);
+    static StageList stables_list;
+    stables_list = stage_list();
+    CHECK(game_init_stage(&game, 480, stage_at(&stables_list, stage_find(&stables_list, "reindeer-stables")), 7u));
+    CHECK(!game_in_stables_loft(NULL) && !game_in_stables_loft(&game));
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_STABLES);                  /* the stables: fiddles and sleigh bells... */
+    game.player.body.pos.x = (float)(game.stables.layout.loft_first * TILE_SIZE + 4);
+    CHECK(game_in_stables_loft(&game) && music_track_for_game(&game) == MUSIC_TRACK_STABLES_TENSE);   /* ...and a driving beat from the hayloft on */
+    game_free(&game);
+    CHECK(game_init_stage(&game, 480, forest, 7u));
+    CHECK(!game_in_stables_loft(&game));
+    game_free(&game);
+}
+
+/* Reindeer Stables: folk in G major, fiddle and bells; the tense track is the same score with a beat under it (more low energy, the same length so one follows the other). */
+static void test_the_stables_are_folk_in_g_major_and_the_loft_adds_a_beat(void)
+{
+    const Music *calm = soundtrack(MUSIC_TRACK_STABLES);
+    const Music *tense = soundtrack(MUSIC_TRACK_STABLES_TENSE);
+    CHECK(calm->frames == tense->frames);
+    CHECK(pitch_share(calm, G) > 0.08 && pitch_share(calm, D) > 0.1 && pitch_share(calm, B) > 0.08);     /* G major: tonic, fifth, major third */
+    CHECK(pitch_share(calm, BB) < 0.02);                                                                  /* never the minor third */
+    CHECK(pitch_share(tense, G) > 0.07);
+    CHECK(low_share(tense) > low_share(calm));
+    CHECK(memcmp(calm->data, tense->data, 4096 * sizeof *calm->data) != 0);
 }
 
 void test_music_tracks(void)
@@ -595,6 +628,7 @@ void test_music_tracks(void)
     test_the_sky_is_rock_in_e_minor();
     test_the_sky_hits_a_backbeat_on_every_beat();
     test_the_house_is_calmer_than_the_map();
+    test_the_stables_are_folk_in_g_major_and_the_loft_adds_a_beat();
     test_the_registry_names_and_refuses();
     test_the_music_follows_the_place();
 }

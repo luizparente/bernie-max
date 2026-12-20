@@ -102,7 +102,7 @@ void player_lantern_advance(Player *player, Fireball *fireball)
         } else if (player->lantern_is_yoyo) {
             player->yoyo_throw = true;             /* the yo-yo leaves his fist (game_yoyo.h) */
         } else if (fireball != NULL) {
-            FireballKind kind = player->lantern_is_bow ? FIREBALL_ARROW : !player->lantern_is_cannon ? FIREBALL_FLAME : (player->cannon_swirl ? FIREBALL_SWIRL : FIREBALL_DISC);
+            FireballKind kind = player->lantern_is_reins ? FIREBALL_LASSO : player->lantern_is_bow ? FIREBALL_ARROW : !player->lantern_is_cannon ? FIREBALL_FLAME : (player->cannon_swirl ? FIREBALL_SWIRL : FIREBALL_DISC);
             if (player->lantern_is_torch) {
                 kind = player->cannon_swirl ? FIREBALL_STREAM : FIREBALL_TORCH;
                 player->torch_cooldown = TORCH_COOLDOWN;
