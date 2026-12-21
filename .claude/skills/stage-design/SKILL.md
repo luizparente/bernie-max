@@ -53,6 +53,19 @@ scenery rules, `character-design`, `items-and-weapons`, `music-track`, `sound-fx
 work and the list of things that were forgotten or refused the first time.** Read it before the first line of a new stage, and read the
 "What the user rejected" table: each row cost a round of the user's time.
 
+## Art first, approved before anything is built (2026-12-21, the user)
+
+The order for a new stage is **art -> the user's OK -> behaviour**. Do not write levels, AI, sounds or music until the art is approved.
+
+1. Set the stage's row and theme in `world/stage.c`.
+2. For every creature, prop, pickup and captive write only what is needed to paint it: the struct and `*_add` it takes to stand one up, and its painter.
+3. Register them: `tests/foes.[ch]` (enum, `k_foes`, the put/struck cases), `tests/checks/painters.c`, `tests/checks/catalogue.c`.
+4. `make art-sheet STAGE=<key>` writes `build/art/<key>.bmp`: the approved art on top (penguin, bat, bird, pine, Bernie), the new art below, each at 3x on a light and a dark ground.
+5. Look at it yourself and fix what you would be told to fix (two rounds, `first-try-quality` gate B). Then give the user the sheet's full path, name the one or two weakest pieces, and **stop until they say OK**.
+6. After the OK the art is frozen: build the rest, and `make checks` must pass with no new line in `known_failures.txt`.
+
+The sheet shows each thing alone, still. Animation, scenery and how it reads in the level still need shots (`verify-visuals`).
+
 ## 0. Before building: write the stage down (in the plan, then the report)
 
 One line each, no gaps: the **key and name** (kebab-case key, ALL-CAPS name on the map; the user renames: `crystal-cave` became `ember-caverns`, check the README
@@ -94,7 +107,7 @@ A stage is judged on whether it plays and looks like a different place.
    Clearing it saves by key and **starts the next built stage at once** (`stage_next`; the map only from the pause menu or after the last built stage).
 9. **What he carries**: money is **always kept** (across stages, the map and sessions: `Carry`, the save file's `"money"`), his hand's item rides in `Carry`; a fall
    puts back what he lost (a Lantern lost in lava goes on the bank beside the pit; the forest's pit puts things back where found). Add a new held item to `Carry`.
-10. **Docs and skills in the same change**: README (only the stage list), memory note (mechanics), CLAUDE.md (module tables, stage notes), the skills this touched,
+10. **Docs and skills in the same change**: README (only the stage list), memory note (mechanics), `docs/stages/<key>.md` (stage notes and decisions), `docs/layout.md` (module tables), the skills this touched,
    memory (decisions with dates and the judgement calls). Superseded rules are replaced, not kept beside the new ones.
 
 ## 2. What the user rejected (each is now a rule)

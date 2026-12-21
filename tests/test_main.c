@@ -60,6 +60,7 @@ int main(void)
     RUN_SUITE(test_villagers);
     RUN_SUITE(test_constructs);
     RUN_SUITE(test_village_snowballs);
+    RUN_SUITE(test_stage_snowballs);
     RUN_SUITE(test_village_sky);
     RUN_SUITE(test_workshop_machines);
     RUN_SUITE(test_workshop_creatures);

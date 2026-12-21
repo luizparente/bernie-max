@@ -14,7 +14,10 @@ unless the scripts' one-liners change), build commands, the controls, the list o
 
 ## CLAUDE.md and skills (`.claude/skills/*/SKILL.md`)
 
-- When the user gives a **new standing preference or corrects a mistake**, add it to CLAUDE.md "How the user works" or the "Mistakes made
+- **CLAUDE.md holds only what every session needs** and `make checks` fails past 32,000 bytes. A stage's history, decisions and unbuilt list go in `docs/stages/<key>.md`; past mistakes in `docs/mistakes.md`; layout detail in `docs/layout.md`.
+- A class rule that can be asked of every creature or prop becomes a check in `tests/checks/`, not only a sentence.
+
+- When the user gives a **new standing preference or corrects a mistake**, add it to CLAUDE.md "How the user works" or `docs/mistakes.md` ("Mistakes made
   before" table (one line: what went wrong → rule) and to the relevant skill.
 - When files or modules move/appear, update the CLAUDE.md "Source layout" table, every skill's "Where it goes" table,
   and the Makefile header comment in the same change.
@@ -58,7 +61,7 @@ judgement calls to confirm; nothing about process.
 ## The skills audit after a session (the user asks for it: "recap... check if skills need updating", 2026-12-08, 2026-12-10, 2026-12-10)
 
 1. List the user's messages **including the ones typed mid-turn** (the transcript's queued messages) and group them by *class of defect*, not by topic.
-2. For each class ask: which gate would have caught it before the user saw it? Put the gate in `first-try-quality` (cross-cutting) and the specific rule in the owning skill; add one line to CLAUDE.md "Mistakes made before".
+2. For each class ask: which gate would have caught it before the user saw it? Put the gate in `first-try-quality` (cross-cutting) and the specific rule in the owning skill; add one line to `docs/mistakes.md`.
 3. A user-stated rule for one thing becomes a class rule (`first-try-quality` D): record it in `stage-design` "Standing class rules" and CLAUDE.md.
 4. Grep the skills for statements that are now untrue (old names, superseded rules) and replace them.
 5. Save a `feedback-*` memory for any new working preference, with **Why** and **How to apply**.

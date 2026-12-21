@@ -17,6 +17,9 @@
 #include "world/game_wreck.h"
 #include "world/game_stables.h"
 #include "world/game_stables_snowballs.h"
+#include "world/game_lake_snowballs.h"
+#include "world/game_pass_snowballs.h"
+#include "world/game_falls_snowballs.h"
 #include "world/game_rings.h"
 #include "world/game_listing.h"
 #include "world/game_fall.h"
@@ -388,6 +391,9 @@ void game_update(Game *game, const Input *input)
     game_strike_village_with_projectiles(game);
     game_strike_fort_with_projectiles(game);
     game_strike_stables_with_projectiles(game);       /* Reindeer Stables: scarecrows, crows and brutes (nothing elsewhere) */
+    game_strike_lake_with_projectiles(game);          /* Glimmer Lake: gulls and sealions */
+    game_strike_pass_with_projectiles(game);          /* Blizzard Pass: the three skeletons (nothing elsewhere) */
+    game_strike_falls_with_projectiles(game);         /* Arctic Falls: troopers, piranhas, walruses (nothing elsewhere) */
     if (!down && !cleared) {
         game_shove_player_from_penguins(game);
         game_shove_player_from_bats(game);

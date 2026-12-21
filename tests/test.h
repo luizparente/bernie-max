@@ -84,6 +84,7 @@ void test_tank(void);
 void test_villagers(void);
 void test_constructs(void);
 void test_village_snowballs(void);
+void test_stage_snowballs(void);
 void test_village_sky(void);
 void test_workshop_machines(void);
 void test_workshop_creatures(void);

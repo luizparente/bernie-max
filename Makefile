@@ -7,6 +7,8 @@
 #   make stage      build the game (no gate) and start it in one stage, to test it (STAGE=house, the whole house
 #                   stitched together, from the playroom, the default; or STAGE=frozen-forest; later one per stage)
 #   make test       build and run the engine unit tests (no display needed)
+#   make checks     the class rules asked of every creature, prop and pickup at once (tests/checks/); part of the gate
+#   make art-sheet  STAGE=key: that stage's art beside approved art, to be OK'd before the stage is built -> build/art/
 #   make shots      render reference screenshots to build/shots/ (no display)
 #   make sounds     write every sound effect as a WAV to build/sounds/
 #   make dump       print a generated level as ASCII (SEED=n DIFFICULTY=0..1)
@@ -111,6 +113,7 @@ PLATFORM_SRC += src/render/harpoon_art.c
 PLATFORM_SRC += src/render/trooper_art.c src/render/walrus_art.c src/render/sprite_falls_ledge.c      # Arctic Falls' hand-pixelled creatures
 APP_SRC   := src/main.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 TEST_SRC  := $(wildcard tests/*.c) $(KEYMAP_SRC) $(ENGINE_SRC)
+CHECKS_SRC := $(wildcard tests/checks/*.c) tests/foes.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 SHOTS_SRC := tools/render_shots.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 ICON_SRC  := tools/make_icon.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)       # writes Bernie's icon (render/draw_icon.c) as a Windows .ico
 DUMP_SRC  := tools/dump_level.c $(ENGINE_SRC)
@@ -134,18 +137,22 @@ SHOTS_BIN := $(BUILD)/render-shots
 ICON_BIN  := $(BUILD)/make-icon
 DUMP_BIN  := $(BUILD)/dump-level
 SOUNDS_BIN := $(BUILD)/render-sounds
+CHECKS_BIN := $(BUILD)/checks/run-checks
 # The headless game test sits in a folder of its own: the save file is kept beside the executable, so the test must not share (or wipe) the one the player plays with.
 SDLTEST_BIN := $(BUILD)/sdltest/run-sdl-tests
 SEED       ?= 1
 DIFFICULTY ?= 0.5
 
-.PHONY: all gate run stage test sdltest shots sounds dump coverage cov-run clean
+SHEET_DIR  := $(BUILD)/art
+
+.PHONY: all gate run stage test checks art-sheet sdltest shots sounds dump coverage cov-run clean
 all: $(APP_BIN) gate
 
 # The rule made a build failure: a game that does not pass all its tests, or does not have every
 # line covered by them, is not a build. (Only the plain binary target, build/bernie-max, does not wait for it.)
 gate: $(APP_BIN)
 	$(MAKE) --no-print-directory test
+	$(MAKE) --no-print-directory checks
 	$(MAKE) --no-print-directory coverage
 
 # `make run` builds, passes THE GATE, then plays. `make run NO_TESTS=1` skips the gate and plays the current code at once
@@ -161,6 +168,18 @@ stage: $(APP_BIN)
 
 test: $(TEST_BIN)
 	./$(TEST_BIN)
+
+# The class rules (tests/checks/checks.h). Run from the repository's root; quiet unless something is new, fixed or stale.
+checks: $(CHECKS_BIN)
+	@SDL_VIDEODRIVER=dummy ./$(CHECKS_BIN)
+
+art-sheet: $(CHECKS_BIN)
+	@mkdir -p $(SHEET_DIR)
+	@SDL_VIDEODRIVER=dummy ./$(CHECKS_BIN) --sheet $(STAGE) $(SHEET_DIR)
+
+$(CHECKS_BIN): $(call obj,$(CHECKS_SRC))
+	@mkdir -p $(dir $@)
+	$(CC) $(LDFLAGS) $^ -o $@ $(SDL_LIBS) $(LDLIBS)
 
 sdltest: $(SDLTEST_BIN)
 	./$(SDLTEST_BIN)

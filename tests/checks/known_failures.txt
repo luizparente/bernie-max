@@ -1,0 +1,42 @@
+# Rules of `make checks` that fail today. A new failure fails the build; so does a line here that now passes, so this list only gets shorter.
+# Never add a line to turn a new failure green: OPEN lines are defects found on 2026-12-21 and waiting to be fixed, MEANT lines are deliberate art.
+
+# ---- OPEN ----
+# Painted 1-3 rows into the floor.
+picture:sealion:floor
+picture:grunt:floor
+picture:snowling:floor
+picture:crow:floor
+# Something floats: a skull beside the pass's dead tree, the wreck's bell off its frame, the snow cap over the falls' fish rack.
+prop:pass:dead-tree:one-piece
+prop:wreck:bell:one-piece
+prop:falls:rack:one-piece
+# The torch's head is a row above its haft (the bracket under it is meant to be apart: check by eye when the row is fixed).
+prop:pickup:torch:one-piece
+# Unsure: the bell frame's posts run 3 rows into the planks, and the toy wheel's hub does not touch its rim.
+prop:wreck:bell:floor
+picture:roller:one-piece
+
+# ---- MEANT ----
+# Crumbs of dirt, wisps of straw, footprints, chimney smoke, the snow he scoops.
+picture:burrower:one-piece
+picture:scarecrow:one-piece
+prop:fort:footprints:one-piece
+prop:pass:footprints:one-piece
+prop:falls:hut:one-piece
+bernie:33:one-piece
+# Pickups hover over their patch, with sparkles, wisps, a pointer or a pillar of light; the boomerang is planted in the snow.
+prop:pickup:fire-lantern:one-piece
+prop:pickup:fire-lantern:floor
+prop:pickup:cannon:one-piece
+prop:pickup:cannon:floor
+prop:pickup:yoyo:one-piece
+prop:pickup:yoyo:floor
+prop:pickup:winter-staff:one-piece
+prop:pickup:bow:one-piece
+prop:pickup:bow:floor
+prop:pickup:harpoon:one-piece
+prop:pickup:torch:floor
+prop:pickup:shield:one-piece
+prop:pickup:whip:one-piece
+prop:pickup:boomerang:floor

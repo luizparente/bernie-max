@@ -34,6 +34,10 @@ The table quotes the user, so a gate is never "taste".
    new item -> respawn where he fell, `Carry`, every key.
 4. The report answers by the same numbers; the unconfirmed readings are listed one line each, with the knob.
 
+## Gate M: the user approves art before it is built (2026-12-21)
+
+Any new stage, creature, item or prop set, and any redesign: run gate B, then `make art-sheet STAGE=<key>`, give the user the file's full path and **wait for their OK** before writing anything that depends on the art (`stage-design`, "Art first"). `make checks` must also pass: it catches what gate B's eye misses (a part detached by one row, a snowball going through a new creature).
+
 ## Gate B: the design loop (any sprite, creature, scene, room piece, backdrop; "wow", "AAA", "no slop" demand the same loop, only with more rounds)
 
 The user's refusals were about **silhouette and concept**, not polish. So:
