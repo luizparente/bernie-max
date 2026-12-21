@@ -43,6 +43,10 @@ static char glyph(TileType type)
         return '=';
     case TILE_BELT:
         return '>';
+    case TILE_CRACKED:
+        return 'x';
+    case TILE_GATE:
+        return '#';
     default:
         return '.';
     }
@@ -83,7 +87,8 @@ int main(int argc, char **argv)
     const bool pass = argc > 4 && strcmp(argv[4], "pass") == 0;
     const bool wreck = argc > 4 && strcmp(argv[4], "wreck") == 0;
     const bool mine = argc > 4 && strcmp(argv[4], "mine") == 0;
-    const LevelParams params = level_params_for_theme(mine ? LEVEL_THEME_MINE : wreck ? LEVEL_THEME_WRECK : pass ? LEVEL_THEME_PASS : workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
+    const bool fort = argc > 4 && strcmp(argv[4], "fort") == 0;
+    const LevelParams params = level_params_for_theme(fort ? LEVEL_THEME_FORT : mine ? LEVEL_THEME_MINE : wreck ? LEVEL_THEME_WRECK : pass ? LEVEL_THEME_PASS : workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
                                                       difficulty);
     Level level;
     if (width <= 0 || !level_generate(&level, &params, (uint32_t)seed)) {
@@ -126,6 +131,14 @@ int main(int argc, char **argv)
                w->layout.gangway_first, w->layout.deck_first, w->layout.wheel_col, w->layout.hold_first, w->layout.hold_last, w->layout.hold_spans, w->layout.stern_first,
                w->layout.exit_first, w->layout.gap_count, scuttlers_count(&w->scuttlers), buried, second, parrots_count(&w->parrots), cannoneers_count(&w->cannoneers),
                w->props.count, villagers_count(&level.villagers), level.lantern.bow && level.lantern.active ? 1 : 0);
+    }
+    if (fort) {
+        const FortLayout *f = &level.fort.layout;
+        printf("fort: courtyard %d shield %d stair %d maze %d-%d (%d spans) battlement %d keep %d exit %d | gaps %d\n", f->courtyard_first, f->shield_col, f->stair_first, f->maze_first, f->maze_last,
+               f->maze_spans, f->battlement_first, f->keep_first, f->exit_first, f->gap_count);
+        printf("fort creatures: %d snowlings, %d knights, %d kites; shield %d\n", snowlings_count(&level.fort.snowlings), ice_knights_count(&level.fort.knights), kite_scouts_count(&level.fort.kites), level.lantern.shield && level.lantern.active ? 1 : 0);
+        printf("fort hazards: %d icicle clusters, %d spike rows, %d drawbridges, %d sliders, %d portcullises, %d catapults, %d pups\n", icicles_count(&level.fort.icicles), spikes_count(&level.spikes),
+               drawbridges_count(&level.fort.bridges), movers_count(&level.workshop.movers), portcullises_count(&level.fort.gates), catapults_count(&level.fort.catapults), villagers_count(&level.villagers));
     }
     if (mine) {
         const MineLayout *m = &level.mine.layout;

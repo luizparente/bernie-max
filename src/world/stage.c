@@ -21,7 +21,7 @@ static const Stage k_stages[] = {
     { "icebound-wreck",      "ICEBOUND WRECK",      0.50f, false, LEVEL_THEME_WRECK },
     { "glacier-slide",       "GLACIER SLIDE",       0.50f, false, LEVEL_THEME_SLIDE },
     { "reindeer-stables",    "REINDEER STABLES",    0.50f, true, LEVEL_THEME_FOREST },
-    { "snow-fort",           "SNOW FORT",           0.50f, true, LEVEL_THEME_FOREST },
+    { "snow-fort",           "SNOW FORT",           0.50f, false, LEVEL_THEME_FORT },      /* built 2026-12-20; no stage chains to it yet (reindeer-stables before it is still coming_soon: the user will say where it is hooked) */
     { "frozen-falls",        "FROZEN FALLS",        0.50f, true, LEVEL_THEME_FOREST },
     { "clocktower",          "CLOCKTOWER",          0.50f, true, LEVEL_THEME_FOREST },
     { "hot-springs",         "HOT SPRINGS",         0.50f, true, LEVEL_THEME_FOREST },

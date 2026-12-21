@@ -824,6 +824,21 @@ static BotRun bot_play_theme(uint32_t seed, float difficulty, LevelTheme theme)
     golems_clear(&game.mine.golems);
     rockfall_clear(&game.mine.rockfall, 0u);
     game.quake.interval = 0.0f;                     /* (nor the mine's earthquake, every 30 s: it throws him about, and the bot only proves the way across) */
+    snowlings_clear(&game.fort.snowlings);          /* (nor the Snow Fort's snowlings, kite scouts, knights, icicles and catapults: he does not dodge; the bridges are let down for him (he has no fist for the levers); the portcullises stay: he waits at them) */
+    kite_scouts_clear(&game.fort.kites);
+    ice_knights_clear(&game.fort.knights);
+    icicles_clear(&game.fort.icicles);
+    catapults_clear(&game.fort.catapults);
+    drawbridges_lower_all(&game.fort.bridges, &game.map);
+    for (int g = 0; theme == LEVEL_THEME_FORT && g < game.fort.layout.gap_count; g++) {   /* (a sliding block is a matter of timing the plain bot cannot do: its moat gets a footbridge here, and test_fort.c walks a block across for real) */
+        const FortGap *gap = &game.fort.layout.gaps[g];
+        for (int c = 0; gap->kind == FORT_GAP_SLIDER && c < gap->cols; c++) {
+            tilemap_set(&game.map, gap->first_col + c, gap->surface_row, TILE_SHELF);
+        }
+        for (int c = 0; gap->kind == FORT_GAP_HATCH && c < gap->cols; c++) {         /* (the plain bot walks off a three-row step into the dungeon: its hatches are shut for it, and test_fort.c jumps one and climbs out of one for real) */
+            tilemap_set(&game.map, gap->first_col + c, gap->surface_row, TILE_GROUND);
+        }
+    }
     cogs_clear(&game.workshop.cogs);                /* (nor the wall gears teeth that shove him; the tinsel only slows him, so it stays: the bot must still get through it) */
 
     Input input = { 0, 0, 0 };
@@ -950,6 +965,22 @@ static void test_a_simple_bot_finishes_every_workshop_level(void)
     }
 }
 
+/* The Snow Fort: ramparts with moats (floes, crumbling ledges, drawbridges let down, sliding ice blocks), the courtyard, the maze with its hatches and gates, the battlements, the keep and its tiers. */
+static void test_a_simple_bot_finishes_every_fort_level(void)
+{
+    const float difficulties[] = { 0.0f, 0.5f, 1.0f };
+    for (size_t d = 0; d < sizeof difficulties / sizeof difficulties[0]; d++) {
+        for (int i = 1; i <= 8; i++) {
+            const BotRun run = bot_play_theme((uint32_t)i * 11003u, difficulties[d], LEVEL_THEME_FORT);
+            if (!run.completed) {
+                fprintf(stderr, "  fort bot, seed %u, difficulty %.1f: %s after %d ticks\n",
+                        (unsigned)i * 11003u, (double)difficulties[d], run.why, run.ticks);
+            }
+            CHECK(run.completed);
+        }
+    }
+}
+
 /* Blizzard Pass: the headwind (he is slowed, never stopped), drifts, crumbling ledges, rope bridges, crevasses and the climb out to the pole. */
 static void test_a_simple_bot_finishes_every_pass_level(void)
 {
@@ -1036,6 +1067,7 @@ void test_levelgen(void)
     test_a_simple_bot_finishes_every_cave_level();
     test_a_simple_bot_finishes_every_workshop_level();
     test_a_simple_bot_finishes_every_pass_level();
+    test_a_simple_bot_finishes_every_fort_level();
     test_a_simple_bot_finishes_every_lake_level();
     test_a_simple_bot_finishes_every_mine_level();
     test_a_simple_bot_reaches_the_arena_of_every_village_level();

@@ -4,6 +4,7 @@
  *   hover comes from Fx.
  */
 #include "render/draw_tiles.h"
+#include "render/fort_tiles.h"
 
 #include "core/config.h"
 #include "render/draw_util.h"
@@ -268,6 +269,8 @@ SpriteId themed_tile_sprite(const TileMap *map, int col, int row, LevelTheme the
         return wreck_tile_sprite(map, col, row);
     case LEVEL_THEME_MINE:
         return mine_tile_sprite(map, col, row);
+    case LEVEL_THEME_FORT:
+        return fort_tile_sprite(map, col, row);
     default:
         return tile_sprite(map, col, row);
     }
@@ -279,7 +282,7 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
 {
     const bool cave = theme == LEVEL_THEME_CAVE;
     const bool lake = theme == LEVEL_THEME_LAKE;
-    const bool workshop = theme == LEVEL_THEME_WORKSHOP || theme == LEVEL_THEME_WRECK;       /* (no snow-glints on wood and iron) */
+    const bool workshop = theme == LEVEL_THEME_WORKSHOP || theme == LEVEL_THEME_WRECK || theme == LEVEL_THEME_FORT;       /* (no snow-glints on wood and iron) */
     const bool pass = theme == LEVEL_THEME_PASS;
     const bool mine = theme == LEVEL_THEME_MINE;
     int first = (int)floorf((float)(-origin_x) / (float)TILE_SIZE);

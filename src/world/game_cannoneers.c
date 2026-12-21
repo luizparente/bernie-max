@@ -1,6 +1,7 @@
 /*
  * game_cannoneers.[ch] - The Frozen Cannoneers and the world (see game_cannoneers.h).
  */
+#include "player/player_shield.h"
 #include "world/game_cannoneers.h"
 
 #include "world/game_blows.h"
@@ -24,7 +25,7 @@ void game_update_cannoneers(Game *game)
     if (hits > 0 && !game_player_down(game) && !game_stage_cleared(game)) {
         for (int i = 0; i < MAX_CANNONBALLS; i++) {                     /* the ball that hit him throws him the way it was going */
             if ((field->balls[i].events & CANNONBALL_EVENT_HIT) != 0u) {
-                (void)player_bump(&game->player, field->balls[i].vel.x < 0.0f ? -1 : 1);
+                (void)player_bump_projectile(&game->player, field->balls[i].vel.x < 0.0f ? -1 : 1);
             }
         }
     }

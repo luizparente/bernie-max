@@ -22,6 +22,8 @@ typedef enum TileType {
     TILE_ICE,       /* solid and slippery: the lake's floor (level_lake.h); never has snow on it */
     TILE_THIN_ICE,  /* ice that breaks 5 s after the first step on it (world/thin_ice.h): solid until then, then a hole */
     TILE_BELT,      /* solid floor that carries whatever stands on it along (world/belt.h): the Elf Workshop's conveyor belts */
+    TILE_CRACKED,   /* solid, cannot be punched: a cracked snow-brick wall of the Snow Fort that only the Holly Shield's dash breaks (world/game_cracked.h) */
+    TILE_GATE,      /* solid, cannot be punched: the Snow Fort's closed portcullis (world/portcullis.h turns its cells to this and back to nothing) */
     TILE_TYPE_COUNT
 } TileType;
 
@@ -99,6 +101,9 @@ bool tilemap_rect_is_blocked(const TileMap *map, Rect rect);
  */
 int tilemap_break_in_rect(TileMap *map, Rect rect, TileCell *broken,
                           int capacity);
+
+/* Like tilemap_break_in_rect, but for the Snow Fort's cracked snow-brick walls (TILE_CRACKED), which no fist breaks: only the Holly Shield's dash does. */
+int tilemap_smash_cracked_in_rect(TileMap *map, Rect rect, TileCell *broken, int capacity);
 
 /* Map height in pixels (used to detect falling out of the world). */
 float tilemap_pixel_height(const TileMap *map);

@@ -255,6 +255,18 @@ static void test_a_stage_is_played_alone_to_test_it(void)
     CHECK(play(wreck_run, COUNT(wreck_run), 1500, 2, wreck) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
+    /* The Snow Fort: the ramparts, the gates, the maze, its creatures, the machines, backdrop, props and music, played for a while (runs, jumps, punches, raises the shield) */
+    const char *const fort[] = { "--stage", "snow-fort" };
+    const Step fort_run[] = {
+        { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 100, STEP_TAP, SDL_SCANCODE_Z },
+        { 200, STEP_TAP, SDL_SCANCODE_X },
+        { 400, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 600, STEP_QUIT, 0 },
+    };
+    CHECK(play(fort_run, COUNT(fort_run), 1500, 2, fort) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
     /* Abandoned Mine: the dark tunnels, the darkness pass, lamps, creatures and the cart's music, played for a while (runs, jumps, punches, casts) */
     const char *const mine[] = { "--stage", "abandoned-mine" };
     const Step mine_run[] = {
@@ -1216,6 +1228,7 @@ int main(void)
     RUN(test_the_pass_drawn);
     RUN(test_the_slide_drawn);
     RUN(test_the_wreck_drawn);
+    RUN(test_the_fort_drawn);
     RUN(test_the_ice_shards_and_ground_tops_drawn);
     RUN(test_the_mine_drawn);
     RUN(test_the_flame_light_drawn);

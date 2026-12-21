@@ -78,16 +78,26 @@
 #include "render/draw_elves.h"
 #include "render/draw_yoyo.h"
 #include "render/draw_scuttlers.h"
+#include "render/draw_snowlings.h"
+#include "render/draw_kite_scouts.h"
+#include "render/draw_ice_knights.h"
 #include "render/draw_parrots.h"
 #include "render/draw_cannoneers.h"
 #include "render/draw_barrels.h"
 #include "render/draw_bow.h"
+#include "render/draw_holly_shield.h"
 #include "render/draw_wreck_mine_exit.h"
 #include "render/draw_wreck_movers.h"
 #include "render/draw_wreck_props.h"
 #include "render/draw_wreck_slide_way.h"
 #include "render/draw_wreck_hold.h"
 #include "render/draw_deckhands.h"
+#include "render/draw_catapults.h"
+#include "render/draw_drawbridges.h"
+#include "render/draw_fort_movers.h"
+#include "render/draw_fort_props.h"
+#include "render/draw_portcullises.h"
+#include "render/draw_pups.h"
 #include "render/draw_movers.h"
 #include "render/draw_steam.h"
 #include "render/draw_presses.h"
@@ -191,6 +201,11 @@ static void render_village_day(SDL_Renderer *renderer, const SpriteSheet *sheet,
 }
 
 /* The toy factory at night, warming toward the boiler hall: how far along the level the camera is sets the heat. */
+static void render_fort_twilight(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx, int camera_px)
+{
+    backdrop_fort_draw(renderer, &sheet->fort_backdrop, &sheet->lighting, camera_px, fx->time);
+}
+
 static void render_wreck_dawn(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx, int camera_px)
 {
     backdrop_wreck_draw(renderer, &sheet->wreck_backdrop, &sheet->lighting, camera_px, fx->time);
@@ -263,6 +278,8 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_pass_fog(renderer, game, camera_px, sheet->view_w, fx->time);       /* the banks of mist, under the tiles and everything that matters */
     } else if (game->wreck.present) {
         render_wreck_dawn(renderer, sheet, fx, camera_px);
+    } else if (game->fort.present) {
+        render_fort_twilight(renderer, sheet, fx, camera_px);
     } else if (game->params.theme == LEVEL_THEME_MINE) {
         render_mine_cavern(renderer, sheet, fx, camera_px);
         draw_mine_opening(renderer, sheet, game, origin_x, camera_px, time);      /* the way out at the end: the day outside, a peek at the stage to come */
@@ -299,8 +316,15 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         }
         draw_wreck_hold(renderer, sheet, game, origin_x, view_w);                                  /* the hold is black inside: under the tiles */
         draw_tiles(renderer, sheet, fx, &game->map, origin_x, view_w, time, game->params.theme);
-        if (game->params.theme == LEVEL_THEME_LAKE || game->wreck.present) {
+        if (game->params.theme == LEVEL_THEME_LAKE || game->wreck.present || game->fort.present) {
             draw_thin_cracks(renderer, game, origin_x, view_w, time);
+        }
+        if (game->fort.present) {
+            draw_fort_props(renderer, sheet, game, origin_x, view_w, time);                      /* the scenery: ground detail, standards, lamp posts (behind him) */
+            draw_icicle_field(renderer, &game->fort.icicles, origin_x, view_w);                  /* the maze's icicles: they shake, fall and shove him */
+            draw_drawbridges(renderer, sheet, game, origin_x, view_w, time);
+            draw_portcullises(renderer, sheet, game, origin_x, view_w, time);
+            draw_catapults(renderer, sheet, game, origin_x, view_w, time);
         }
         if (game->wreck.present) {
             draw_wreck_mine_exit(renderer, sheet, game, origin_x, view_w, time);                   /* where he has come from: the mine's mouth at the far left */
@@ -360,6 +384,8 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_travelers(renderer, sheet, game, origin_x, view_w, time);
     } else if (game->wreck.present) {
         draw_deckhands(renderer, sheet, game, origin_x, view_w, time);
+    } else if (game->fort.present) {
+        draw_pups(renderer, sheet, game, origin_x, view_w, time);
     } else {
         draw_villagers(renderer, sheet, game, origin_x, view_w, time);
     }
@@ -377,6 +403,11 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_scuttlers(renderer, sheet, game, origin_x, view_w);
         draw_cannoneers(renderer, sheet, game, origin_x, view_w);
         draw_parrots(renderer, sheet, game, origin_x, view_w);
+    }
+    if (game->fort.present) {
+        draw_snowlings(renderer, sheet, game, origin_x, view_w);
+        draw_ice_knights(renderer, sheet, game, origin_x, view_w);
+        draw_kite_scouts(renderer, sheet, game, origin_x, view_w);
     }
     draw_tank(renderer, sheet, game, origin_x, view_w, time);
     draw_bats(renderer, sheet, game, origin_x, view_w);
@@ -421,9 +452,12 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_barrels(renderer, sheet, game, origin_x, view_w, time);             /* the cargo rolls over the planks in front of the props */
         draw_wreck_props(renderer, sheet, game, origin_x, view_w, time, true);   /* the flag and the bell: in front of him */
     }
-    if ((game->params.theme == LEVEL_THEME_LAKE || game->wreck.present) && !game->indoors) {
+    if ((game->params.theme == LEVEL_THEME_LAKE || game->wreck.present || game->fort.present) && !game->indoors) {
         /* In front of him, so he is seen to go under it (and what falls in with him). */
         draw_water(renderer, sheet, &game->map, origin_x, view_w, time);
+    }
+    if (game->fort.present && !game->indoors) {
+        draw_fort_movers(renderer, sheet, game, origin_x, view_w, time);        /* the sliding blocks he rides, floating ON the moat's water (the water is in front of him, not of them) */
     }
     if (game->params.theme == LEVEL_THEME_VILLAGE && !game->indoors) {
         draw_syrup(renderer, sheet, &game->map, origin_x, view_w, time);     /* in front of him, so he is seen to go under it */
@@ -451,6 +485,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_yoyo(renderer, sheet, game, origin_x, time);
         draw_held_bell(renderer, sheet, &game->player, origin_x, time);
         draw_held_bow(renderer, sheet, &game->player, origin_x, time);
+        draw_held_shield(renderer, sheet, &game->player, origin_x, time);
         draw_held_torch(renderer, sheet, &game->player, origin_x, time);
         lift_end(renderer, ride);
     }
@@ -465,6 +500,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_yoyo_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     draw_bell_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     draw_bow_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
+    draw_shield_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     draw_torch_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     /*
      * Trees in front go over everything of his, the cane in his hand and the

@@ -285,6 +285,36 @@ typedef enum SoundId {
     SOUND_QUAKE_RUMBLE,       /* the earth groans under the mine: a long deep swell with stone crackling in it */
     SOUND_QUAKE_HEAVE,       /* the ground heaves under his feet: a low thud that drops, and grit */
     SOUND_MINERS_FREED,       /* all five miners are free: a warm, hearty rising chord and a shower of coin chimes */
+    SOUND_SNOWLING_CLANK,       /* a snowling's bucket helm clanks on a step: a short tin ring with a tick */
+    SOUND_SNOWLING_WINDUP,       /* a snowling draws its wooden spoon back: a rising creak of dry wood */
+    SOUND_SNOWLING_JAB,       /* a snowling thrusts its spoon: a quick whoosh and a dry wooden knock */
+    SOUND_SNOWLING_HIT,       /* a snowling is struck: its bucket flies off with three falling clanks and a puff of snow */
+    SOUND_KITE_FLAP,       /* a kite scout's cloth snaps at the end of a sweep: two quick taut snaps */
+    SOUND_KITE_ROCK,       /* a kite scout rocks before it drops its bomb: the kite's frame creaks and the cloth rustles */
+    SOUND_KITE_DROP,       /* a kite scout lets its snowball bomb go: a rustle of the pouch, a fuse hiss and a falling whistle */
+    SOUND_KITE_BOMB_BURST,       /* a snowball bomb bursts: a soft poof, a low thump and a long fine hiss of snow */
+    SOUND_KITE_HIT,       /* a kite scout is struck: a rip of cloth and a thin squeal as it is flung away */
+    SOUND_KNIGHT_STEP,       /* an ice knight takes a step: a heavy thud of the greaves and a clink of plate */
+    SOUND_KNIGHT_SCRAPE,       /* an ice knight lowers its shield: a long rising scrape of ice on ice */
+    SOUND_KNIGHT_CHARGE,       /* an ice knight charges: a deep roar of the rush with an armoured gallop under it */
+    SOUND_KNIGHT_CRACK,       /* an ice knight's shield cracks on the first blow: a sharp crack, a low thump and tinkling splinters */
+    SOUND_KNIGHT_HIT,       /* an ice knight falls to the second blow: a ringing clang, a heavy crash and a rain of ice shards */
+    SOUND_SHIELD_PICKUP,       /* he takes up the Holly Shield: a wooden knock and a bright three-note holly-bell arpeggio */
+    SOUND_SHIELD_RAISE,       /* he raises the shield: a short wooden creak and a dull thud */
+    SOUND_SHIELD_GLANCE,       /* a projectile glances off the shield: a bright metallic ting with a spark of crackle */
+    SOUND_SHIELD_DASH,       /* the shield dash: a rushing whoosh with a heavy wooden thump behind it */
+    SOUND_FORT_LEVER,       /* a lever box thrown: an iron click, then a hollow thunk of the mechanism */
+    SOUND_BRIDGE_LOWER,       /* a drawbridge lowers: a long rattle of chain links on a slowing winch, then the leaf's heavy thud and a puff of snow */
+    SOUND_GATE_CHAIN,       /* a portcullis rises or drops on its chain: a quick ratchet of clanks that speeds up */
+    SOUND_GATE_SLAM,       /* a portcullis slams shut: a ringing iron crash and a deep boom */
+    SOUND_CATAPULT_CREAK,       /* a catapult's arm is wound back: a long wooden groan that climbs, with the click of a ratchet */
+    SOUND_CATAPULT_LAUNCH,       /* a catapult lets go: a snap of the arm and a whump as the snowball leaves */
+    SOUND_CATAPULT_LAND,       /* a catapulted snowball bursts: a dull thump and a hiss of snow */
+    SOUND_PUP_BARK,       /* a sled-dog pup yaps twice: a high, eager bark */
+    SOUND_PUP_FREE,       /* a pup's cell opens: bars clatter and a happy yip rises */
+    SOUND_SLIDER_SCRAPE,       /* a sliding ice block turns at the end of its rail: a grinding scrape and a dull knock */
+    SOUND_BANNER_SHATTER,       /* the Baron's banner shatters at the keep's top: a glassy crash of ice and a bright shimmer */
+    SOUND_SHIELD_SMASH,       /* the shield smashes a cracked snow-brick wall: a hard crack, a deep thump and a rattle of falling bricks */
     SOUND_COUNT
 } SoundId;
 

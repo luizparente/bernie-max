@@ -7,6 +7,7 @@
 #include "core/tuning.h"
 #include "world/level_boomerang.h"
 #include "world/level_cave.h"
+#include "world/level_fort.h"
 #include "world/level_hazards.h"
 #include "world/level_lake.h"
 #include "world/level_mine.h"
@@ -79,6 +80,13 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
             wreck_emit_hold(&b, &b.wreck_layout);               /* the Flooded Hold under the rigging's deck: once, then a landing */
             emit_flat(&b, p.flat_min_cols, false);
         }
+        if (p.theme == LEVEL_THEME_FORT && fort_maze_due(&b, &b.fort_layout, limit)) {
+            fort_emit_maze(&b, &b.fort_layout);                 /* the Ice Maze Corridors: a stair up, a roofed lid over the dungeon, once, then a landing */
+            emit_flat(&b, p.flat_min_cols, false);
+        }
+        if (p.theme == LEVEL_THEME_FORT && fort_keep_due(&b, &b.fort_layout, limit)) {
+            fort_emit_keep(&b, &b.fort_layout, limit);          /* the Keep Ascent: down into the inner ward and up three tiers to the roof, to the limit */
+        }
         if (p.theme == LEVEL_THEME_MINE && mine_rail_due(&b, &b.mine_layout, limit)) {
             mine_emit_rail_start(&b, &b.mine_layout);           /* the Rail Run begins: the flat where the cart waits */
         }
@@ -117,6 +125,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
         wreck_emit_exit(&b, &b.wreck_layout);                   /* the last run to the pole */
         level->wreck.layout = b.wreck_layout;
     }
+    if (p.theme == LEVEL_THEME_FORT) {
+        fort_emit_exit(&b, &b.fort_layout);                     /* the last run to the pole on the roof */
+        level->fort.layout = b.fort_layout;
+    }
     if (p.theme == LEVEL_THEME_MINE) {
         level->mine.layout = b.mine_layout;
     }
@@ -149,6 +161,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     }
     if (p.theme == LEVEL_THEME_WRECK) {
         carve_wreck(level, &p, seed);       /* planks, ice and ghosts: no pines, no canes, no snowmen */
+        return true;
+    }
+    if (p.theme == LEVEL_THEME_FORT) {
+        carve_fort(level, &p, seed);        /* packed snow, ice and a sneering baron: no pines, no canes, no snowmen */
         return true;
     }
     if (p.theme == LEVEL_THEME_MINE) {

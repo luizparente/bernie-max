@@ -30,4 +30,7 @@ void game_update_icy_sword(Game *game)
     (void)gremlins_freeze(&game->mine.gremlins, blade);
     (void)swoopers_freeze(&game->mine.swoopers, blade);
     (void)golems_freeze(&game->mine.golems, blade);
+    (void)snowlings_freeze(&game->fort.snowlings, blade);
+    (void)kite_scouts_freeze(&game->fort.kites, blade);
+    (void)ice_knights_freeze(&game->fort.knights, blade);
 }

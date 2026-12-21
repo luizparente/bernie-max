@@ -28,6 +28,8 @@ static const TileProps k_tile_props[TILE_TYPE_COUNT] = {
     [TILE_ICE]     = { true,  false, false },
     [TILE_THIN_ICE] = { true, false, false },
     [TILE_BELT]    = { true,  false, false },
+    [TILE_CRACKED] = { true,  false, false },
+    [TILE_GATE]    = { true,  false, false },
 };
 
 int tile_first_overlapped(float lo)
@@ -245,6 +247,28 @@ int tilemap_break_in_rect(TileMap *map, Rect rect, TileCell *broken,
             }
             if (broken != NULL && count < capacity) {
                 broken[count] = (TileCell){ col, row, type };
+            }
+            tilemap_set(map, col, row, TILE_EMPTY);
+            count++;
+        }
+    }
+    return count;
+}
+
+int tilemap_smash_cracked_in_rect(TileMap *map, Rect rect, TileCell *broken, int capacity)
+{
+    const int col_lo = tile_first_overlapped(rect.x);
+    const int col_hi = tile_last_overlapped(rect.x + rect.w);
+    const int row_lo = tile_first_overlapped(rect.y);
+    const int row_hi = tile_last_overlapped(rect.y + rect.h);
+    int count = 0;
+    for (int row = row_lo; row <= row_hi; row++) {
+        for (int col = col_lo; col <= col_hi; col++) {
+            if (tilemap_get(map, col, row) != TILE_CRACKED) {
+                continue;
+            }
+            if (broken != NULL && count < capacity) {
+                broken[count] = (TileCell){ col, row, TILE_CRACKED };
             }
             tilemap_set(map, col, row, TILE_EMPTY);
             count++;

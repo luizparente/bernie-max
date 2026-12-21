@@ -131,6 +131,7 @@ typedef struct Game {
     float syrup_x;
     VillageLayout village;      /* Gingerbread Village: where its tunnel, gate and arena stand (levelgen.h) */
     Wreck wreck;                /* the Icebound Wreck: its layout, list, barrels, creatures, and scenery (wreck.h) */
+    Fort fort;                  /* the Snow Fort: its layout, creatures, machines and scenery (fort.h) */
     Pass pass;                  /* Blizzard Pass: its layout, wind, snowballs, creatures and scenery (pass.h) */
     Quake quake;                /* the mine's earthquake clock (quake.h): interval 0 in every other stage */
     Mine mine;                  /* Abandoned Mine: its layout, lights, machines, creatures and scenery (mine.h) */

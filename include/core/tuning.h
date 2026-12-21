@@ -1811,4 +1811,163 @@
 #define QUAKE_RUMBLE_GAP            2.4f    /* seconds between one rumble sound and the next while it lasts (each sound is a little longer) */
 #define QUAKE_LAMP_SWING_PX         5.0f    /* the lamps on their chains swing this far at full strength */
 
+/* ---- The Snow Fort (stage 11 in the list: the user's "Level: Snow Fort" brief, 2026-12-20; built, and not hooked to the end of any stage yet: they will say where) ---- */
+#define FORT_COURTYARD_FROM_SHARE   0.15f   /* the Outer Ramparts end and the Gatehouse Courtyard begins at this share of the level's columns... */
+#define FORT_MAZE_FROM_SHARE        0.30f   /* ...the Ice Maze Corridors are laid in once from here (a roofed run over the dungeon cells)... */
+#define FORT_BATTLEMENT_FROM_SHARE  0.58f   /* ...the Battlement Run from here... */
+#define FORT_KEEP_FROM_SHARE        0.80f   /* ...and the Keep Ascent from here to the pole on the roof */
+#define FORT_EXIT_COLS              26      /* the last flat run to the pole (the generator stops here) */
+#define FORT_LID_ELEVATION          3       /* the maze's floor, its "lid" over the dungeon, and the battlements, stand this many rows over the base */
+#define FORT_STAIR_STEP_COLS        3       /* a stair of one row is this wide (up into the maze, down into the inner ward) */
+#define FORT_MAZE_COLS              104     /* the Ice Maze Corridors: the roofed run laid in once */
+#define FORT_MAZE_EDGE_COLS         8       /* the lid is whole this far in from each end of the maze */
+#define FORT_MAZE_SPAN_MIN_COLS     9       /* the lid between two hatches is this long at the least... */
+#define FORT_MAZE_SPAN_MAX_COLS     14      /* ...and this long at the most */
+#define FORT_HATCH_COLS             3       /* a hatch in the lid: three columns open onto the dungeon, a rope ladder up at its left edge */
+#define FORT_ROOF_ABOVE_ROWS        5       /* the maze's roof row stands this many rows over its floor: four open rows, tight but he can jump under it */
+#define MAX_FORT_SPANS              16      /* stretches of the maze's lid between its hatches */
+#define FORT_KEEP_RISE_ROWS         2       /* each tier of the keep stands this many rows over the one before */
+#define FORT_KEEP_TIERS             3       /* the keep has this many tiers: the roof stands FORT_KEEP_RISE_ROWS * FORT_KEEP_TIERS over the inner ward */
+#define FORT_KEEP_TIER_COLS         14      /* a tier's landing is this wide before the next wall */
+#define FORT_PLATE_COLS             2       /* a floe or a crumbling ledge is this wide */
+#define FORT_PLATE_GAP_MIN_COLS     2
+#define FORT_PLATE_GAP_MAX_COLS     3
+#define FORT_MOAT_MIN_COLS          7       /* a moat is this wide at the least (more than a jump)... */
+#define FORT_MOAT_MAX_COLS          11      /* ...and at the most */
+#define FORT_CRUMBLE_SECONDS        0.6f    /* a crumbling ledge falls this long after the first step on it (the brief's number: CRUMBLE_SECONDS') */
+#define FORT_GLAZE_MIN_COLS         5       /* the ice-glazed ramparts: a patch of slick walkway is this long at the least... */
+#define FORT_GLAZE_MAX_COLS         10
+#define FORT_GLAZE_PERCENT          45      /* ...and this share of the battlement run's stretches are glazed (of its walkway's columns, about this) */
+#define FORT_GLAZE_GAP_MIN_COLS     4
+#define FORT_GLAZE_GAP_MAX_COLS     12
+#define MAX_FORT_GAPS               96      /* gaps in the floor a level records (moat gaps, tower gaps, hatches) */
+
+/* ---- The Snow Fort's creatures (the user's brief, 2026-12-20) ---- */
+/* Bucket-Helm Snowling: the basic walker. */
+#define MAX_SNOWLINGS               80
+#define SNOWLING_VARIANTS           3       /* scarf colour and bucket dents: rolled once at spawn */
+#define SNOWLING_WIDTH              14.0f
+#define SNOWLING_HEIGHT             16.0f
+#define SNOWLING_RADIUS             28      /* the picture box covers the farthest pixel of the worst pose (the spoon at full thrust) + 2: border-tested */
+#define SNOWLING_SPEED              34.0f   /* a stiff, determined march */
+#define SNOWLING_ACCEL              260.0f
+#define SNOWLING_PATROL_PX          64.0f   /* it marches this far either side of the place it began */
+#define SNOWLING_STEP_PX            9.0f    /* a step: the bucket rattles once */
+#define SNOWLING_PAUSE_TIME         0.7f    /* it stops at the end of its patrol and its bucket rattles, then it turns */
+#define SNOWLING_JAB_TRIGGER_PX     30.0f   /* he is this close ahead of it (and level with it): it plants its feet and draws the spoon back... */
+#define SNOWLING_JAB_LEVEL_PX       14.0f
+#define SNOWLING_JAB_WINDUP         0.35f   /* ...for this long (the telegraph)... */
+#define SNOWLING_JAB_THRUST         0.18f   /* ...then the spoon is out this long, reaching SNOWLING_JAB_REACH_PX past its front... */
+#define SNOWLING_JAB_REACH_PX       12.0f
+#define SNOWLING_JAB_COOLDOWN       1.2f    /* ...and it does not jab again before this */
+#define SNOWLING_GAP_MIN_COLS       13
+#define SNOWLING_GAP_MAX_COLS       24
+#define SNOWLING_AIR_ROWS           3
+#define SNOWLING_START_MARGIN_COLS  18
+#define SNOWLING_END_MARGIN_COLS    14
+/* Kite Scout: the flyer. */
+#define MAX_KITE_SCOUTS             40
+#define MAX_KITE_BOMBS              32
+#define KITE_VARIANTS               3       /* the kite's patch colours */
+#define KITE_WIDTH                  30.0f   /* the box: the kite over his head... */
+#define KITE_HEIGHT                 30.0f   /* ...and the little soldier hung under it */
+#define KITE_RADIUS                 34      /* the picture box (the tail ribbons at their longest and the rock's tilt included) + 2: border-tested */
+#define KITE_SPEED                  38.0f   /* a smooth sweep */
+#define KITE_SWEEP_PX               110.0f  /* it sweeps this far either side of its place */
+#define KITE_ALTITUDE_PX            50.0f   /* the bottom of its box rides this far over the floor under its place (a jump's punch reaches it)... */
+#define KITE_BOB_PX                 7.0f    /* ...and bobs this much */
+#define KITE_ROCK_TIME              0.5f    /* it stops and rocks for this long (the brief's) before it drops a bomb */
+#define KITE_DROP_GAP_MIN           2.6f    /* seconds between one bomb and the next, at the least... */
+#define KITE_DROP_GAP_MAX           4.2f    /* ...and at the most (rolled again after every drop) */
+#define KITE_DROP_REACH_PX          150.0f  /* it only drops when he is within this far across, and under it */
+#define KITE_BOMB_SIZE              8.0f
+#define KITE_BOMB_PUFF_TIME         0.4f    /* the puff of snow a burst bomb leaves lasts this long (it is harmless once it has burst) */
+#define KITE_GAP_MIN_COLS           30
+#define KITE_GAP_MAX_COLS           50
+#define KITE_AIR_ROWS               6
+#define KITE_START_MARGIN_COLS      24
+#define KITE_END_MARGIN_COLS        10
+/* Ice Knight: the tough, charging one. */
+#define MAX_ICE_KNIGHTS             40
+#define KNIGHT_WIDTH                20.0f
+#define KNIGHT_HEIGHT               34.0f
+#define KNIGHT_RADIUS               38      /* the picture box (the lance at full charge, the plume, the mist) + 2: border-tested */
+#define KNIGHT_HITS                 2       /* tough: the first blow cracks its shield and staggers it, the second flings it */
+#define KNIGHT_MARCH_SPEED          22.0f   /* its slow, imposing march about its post */
+#define KNIGHT_PATROL_PX            48.0f
+#define KNIGHT_SIGHT_PX             150.0f  /* he is this close (and level with it, KNIGHT_SIGHT_LEVEL_PX): it turns to him and plants its feet... */
+#define KNIGHT_SIGHT_LEVEL_PX       36.0f
+#define KNIGHT_WINDUP_TIME            0.7f    /* ...and lowers the shield for this long with a scraping sound (the brief's)... */
+#define KNIGHT_CHARGE_SPEED         170.0f  /* ...then it charges in a long, powerful rush... */
+#define KNIGHT_CHARGE_MAX_TIME          1.0f    /* ...for at the most this long (a wall or a ledge ends it sooner: it never charges off an edge)... */
+#define KNIGHT_RECOVER_TIME         0.9f    /* ...and stands panting this long, harmless to nothing: still armoured, still shoves */
+#define KNIGHT_STAGGER_TIME         0.5f    /* a first blow: it reels this long (no charge) */
+#define KNIGHT_GAP_MIN_COLS         44
+#define KNIGHT_GAP_MAX_COLS         70
+#define KNIGHT_AIR_ROWS             4
+#define KNIGHT_START_MARGIN_COLS    40
+#define KNIGHT_END_MARGIN_COLS      12
+
+/* ---- The Holly Shield (the Snow Fort's item) ---- */
+#define SHIELD_DASH_TIME            0.22f   /* a dash (hold + a fresh press of forward) lasts this long... */
+#define SHIELD_DASH_SPEED           250.0f  /* ...at this speed (px/s: a charge, about 2.3x his run)... */
+#define SHIELD_DASH_COOLDOWN        0.45f   /* ...and he needs this long to recover before the next one (the brief's short recovery) */
+#define SHIELD_DASH_REACH_PX        10.0f   /* the bash: the box in front of him during a dash (it flings what it meets and smashes cracked walls) */
+#define SHIELD_GLANCE_TIME          0.18f   /* the spark of a glanced projectile shows this long */
+
+#define FORT_SHIELD_FROM_STAIR_COLS 6       /* the Holly Shield's rack stands this far before the stair into the maze (or on the last flat floor before that)... */
+#define FORT_SHIELD_CLEAR_COLS      8       /* ...and no creature has its post within this many columns of it */
+
+#define FORT_SPIKE_START_COLS       60      /* the frozen stakes begin this far from the start (spikes.h) */
+
+/* ---- Snow Fort hazards: drawbridges, portcullises, catapults, pups (world/drawbridge.h, portcullis.h, catapult.h) ---- */
+#define MAX_DRAWBRIDGES             12
+#define FORT_LEVER_W                14      /* a lever box: this wide and tall... */
+#define FORT_LEVER_H                16
+#define FORT_LEVER_BEFORE_COLS      2       /* ...and stands this far before the edge of the gap it works */
+#define FORT_BRIDGE_LOWER_TIME      1.0f    /* seconds a drawbridge takes to come down once its lever is struck */
+#define MAX_PORTCULLISES            12
+#define PORTCULLIS_OPEN_TIME        3.5f    /* a portcullis stays up this long... */
+#define PORTCULLIS_WARN_TIME        0.7f    /* ...then shudders (its chain rattles) this long... */
+#define PORTCULLIS_SHUT_TIME        2.4f    /* ...and stays down this long (a lever box beside it holds it up for good) */
+#define PORTCULLIS_RISE_TIME        0.55f   /* the shut bars slide up into the roof over this long (the user, 2026-12-20: "it shouldnt vanish, it should retract back up towards the ceiling") */
+#define PORTCULLIS_CLEAR_PX         6.0f    /* it never drops while he is within this many px of its bars */
+#define FORT_PORTCULLIS_PER_SPAN    60      /* percent of the maze's spans that have a portcullis across them */
+#define MAX_CATAPULTS               10
+#define CATAPULT_TERRACE_COLS       3       /* a catapult stands on a block of snow brick this wide... */
+#define CATAPULT_TERRACE_ROWS       2       /* ...and this tall */
+#define CATAPULT_GAP_COLS           34      /* catapults stand about this many columns apart along the battlement run and the keep (before the crowd's ramp) */
+#define CATAPULT_RANGE_PX           260     /* it fires at him from this far before it (and not after he has passed)... */
+#define CATAPULT_MIN_RANGE_PX       70      /* ...to this near */
+#define CATAPULT_CREAK_TIME         0.8f    /* the arm creaks and a puff of snow shows this long before it lets go */
+#define CATAPULT_FLIGHT_TIME        1.1f    /* the ball is in the air this long: the landing marker shows for all of it */
+#define CATAPULT_GAP_MIN_S          3.2f    /* it fires again after this... */
+#define CATAPULT_GAP_MAX_S          4.6f    /* ...to this many seconds (rolled at each shot) */
+#define CATAPULT_BURST_RADIUS_PX    20      /* the burst where it lands shoves him inside this radius... */
+#define CATAPULT_BURST_TIME         0.4f    /* ...for this long */
+#define CATAPULT_BALL_SIZE          14      /* the ball's box: a big snowball (Bernie's, drawn at twice its size, 16 px) */
+#define CATAPULT_BALL_FREE_TIME     0.15f   /* the ball ignores walls this long after it leaves the arm (it starts beside its own terrace) */
+#define CATAPULT_WIDTH              34      /* the machine's box: this wide... */
+#define CATAPULT_HEIGHT             20      /* ...and this tall */
+#define FORT_PUPS                   5       /* sled-dog pups in ice-barred cells under the maze's lid (all five freed = the coin shower: lives were declined) */
+#define FORT_SLIDER_COLS            3       /* a sliding ice block is this wide... */
+#define FORT_SLIDER_BODY_PX         10      /* ...and its body hangs this far under the slab he stands on (the whole block, slab and body, stays inside the moat: it never touches the banks, the user 2026-12-20) */
+#define FORT_SLIDER_PERIOD          6.5f    /* seconds for a there-and-back */
+#define FORT_COIN_POCKETS           3       /* cracked-brick walls hide this many pockets of coins in the dungeon */
+
+#define MAX_FORT_PROPS              420     /* the fort's scenery in one level (ground detail, wall hangings, torches) */
+#define FORT_TORCH_CLEAR_COLS       7       /* a wall torch marks a calm stretch: no icicle cluster, catapult, spike row, pit or moat within this many columns of it */
+#define FORT_TORCH_GAP_MIN_COLS     16
+#define FORT_TORCH_GAP_MAX_COLS     26
+#define FORT_GROUND_PROP_GAP_MIN    9       /* the ground detail (snowballs, shovels, buckets, sleds, sculptures) lies this many columns apart at the least... */
+#define FORT_GROUND_PROP_GAP_MAX    22      /* ...and this many at the most, each kind from a stream of its own */
+#define FORT_PROP_APART_COLS        3       /* no two props of the fort stand closer than this many columns (a flag never covers a lamp, a sled never lies on a bucket: the user, 2026-12-20) */
+#define FORT_STANDARD_GAP_MIN_COLS  30
+#define FORT_STANDARD_GAP_MAX_COLS  46
+#define FORT_DUMMY_COUNT_MIN        3       /* the courtyard's training dummies... */
+#define FORT_RACK_GAP_MIN_COLS      14      /* ...and its weapon racks */
+#define FORT_RACK_GAP_MAX_COLS      24
+#define FORT_TALLY_GAP_MIN_COLS     6       /* tally marks on the dungeon wall between its cells */
+#define FORT_TALLY_GAP_MAX_COLS     11
+
 #endif /* BERNIE_TUNING_H */

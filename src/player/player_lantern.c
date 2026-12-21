@@ -79,6 +79,8 @@ void player_lantern_try_cast(Player *player, const Input *input, const Fireball 
     if (!player->has_lantern) {
         player->cannon_charging = false;
         player->cannon_charge = 0.0f;
+    } else if (player->lantern_is_shield) {
+        return;                                     /* the shield casts nothing: it is raised and dashed with (player_shield.h) */
     } else if (player->lantern_is_cannon || player->lantern_is_bell || player->lantern_is_torch) {
         cannon_try_cast(player, input, fireball);
     } else if (input_was_pressed(input, BUTTON_FIRE) && may_cast(player, fireball)) {

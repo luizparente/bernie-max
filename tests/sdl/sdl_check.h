@@ -29,6 +29,7 @@ void test_the_workshop_drawn(void);
 void test_the_pass_drawn(void);
 void test_the_slide_drawn(void);
 void test_the_wreck_drawn(void);
+void test_the_fort_drawn(void);
 void test_the_ice_shards_and_ground_tops_drawn(void);
 void test_the_mine_drawn(void);
 void test_the_flame_light_drawn(void);

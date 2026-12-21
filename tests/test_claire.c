@@ -779,7 +779,7 @@ static void test_nothing_hurts_her_and_a_soldier_on_her_shoves_nobody(void)
 
 /* ---- The forest's, the cave's, the lake's and the village's creatures ------------------------------------------------------------------------------------------------- */
 
-enum { FOE_PENGUIN, FOE_BAT, FOE_BURROWER, FOE_GULL, FOE_SEALION, FOE_GRUNT, FOE_SNIPER, FOE_CRUSHER, FOE_WANDERER, FOE_SWORDSMAN, FOE_ARCHER, FOE_SCUTTLER, FOE_PARROT, FOE_CANNONEER, FOE_GREMLIN, FOE_SWOOPER, FOE_GOLEM, FOE_KINDS };
+enum { FOE_PENGUIN, FOE_BAT, FOE_BURROWER, FOE_GULL, FOE_SEALION, FOE_GRUNT, FOE_SNIPER, FOE_CRUSHER, FOE_WANDERER, FOE_SWORDSMAN, FOE_ARCHER, FOE_SCUTTLER, FOE_PARROT, FOE_CANNONEER, FOE_GREMLIN, FOE_SWOOPER, FOE_GOLEM, FOE_SNOWLING, FOE_KITE, FOE_KNIGHT, FOE_KINDS };
 
 /* The creature of kind `kind` where her fist is, in a state in which she can be hurt by it... and it by her. */
 static void put_foe_under_fist(Game *game, int kind, Rect fist)
@@ -837,6 +837,13 @@ static void put_foe_under_fist(Game *game, int kind, Rect fist)
         CHECK(golems_add(&game->mine.golems, feet, FACING_LEFT));
         game->mine.golems.items[0].state = GOLEM_PULSING;                   /* (only the glowing weak point takes a blow) */
         break;
+    case FOE_SNOWLING: CHECK(snowlings_add(&game->fort.snowlings, feet, FACING_LEFT, 3u)); break;
+    case FOE_KITE:
+        CHECK(kite_scouts_add(&game->fort.kites, middle.x, middle.y + KITE_ALTITUDE_PX + KITE_HEIGHT / 2.0f, 3u));
+        game->fort.kites.items[0].phase = 0.0f;                  /* (it sweeps about its place: begin in the middle of the sweep, level) */
+        game->fort.kites.items[0].body.pos = (Vec2){ middle.x - KITE_WIDTH / 2.0f, middle.y - KITE_HEIGHT / 2.0f };
+        break;
+    case FOE_KNIGHT: CHECK(ice_knights_add(&game->fort.knights, feet, FACING_LEFT)); break;
     default: CHECK(crushers_add(&game->crushers, feet, FACING_LEFT)); break;
     }
 }
@@ -861,6 +868,9 @@ static bool foe_struck(const Game *game, int kind)
     case FOE_GREMLIN: return game->mine.gremlins.items[0].state == GREMLIN_FLUNG;
     case FOE_SWOOPER: return game->mine.swoopers.items[0].state == SWOOPER_FLUNG;
     case FOE_GOLEM: return game->mine.golems.items[0].hits == 1;
+    case FOE_SNOWLING: return game->fort.snowlings.items[0].state == SNOWLING_FLUNG;
+    case FOE_KITE: return game->fort.kites.items[0].state == KITE_FLUNG;
+    case FOE_KNIGHT: return game->fort.knights.items[0].state == KNIGHT_STAGGERED;                  /* (the first blow cracks its shield; the second flings it) */
     default: return game->crushers.items[0].hp < CRUSHER_HP || game->crushers.items[0].state == CRUSHER_FLUNG;
     }
 }
@@ -888,6 +898,10 @@ static void test_her_fist_strikes_every_creature_of_every_stage_and_she_sees_the
         gremlins_clear(&game.mine.gremlins);
         swoopers_clear(&game.mine.swoopers);
         golems_clear(&game.mine.golems);
+        snowlings_clear(&game.fort.snowlings);
+        kite_scouts_clear(&game.fort.kites);
+        ice_knights_clear(&game.fort.knights);
+        game.fort.present = kind >= FOE_SNOWLING && kind <= FOE_KNIGHT;      /* (the fort's three only there) */
         game.pass.present = kind >= FOE_WANDERER && kind <= FOE_ARCHER;     /* (Blizzard Pass's three are only alive there) */
         game.wreck.present = kind >= FOE_SCUTTLER && kind <= FOE_CANNONEER;   /* (the wreck's three only there) */
         for (int col = 0; col < game.map.cols; col++) {

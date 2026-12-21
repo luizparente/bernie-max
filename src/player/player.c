@@ -14,6 +14,7 @@
 #include "player/player_punch.h"
 #include "player/player_lantern.h"
 #include "player/player_run.h"
+#include "player/player_shield.h"
 #include "player/player_snow.h"
 
 float player_stand_height(const Player *player)
@@ -122,6 +123,7 @@ void player_update(Player *player, const Input *input, TileMap *map,
     /* Reeling from a shove he cannot steer: the momentum carries him. */
     player_update_horizontal(player, input, player->stagger_timer > 0.0f ? 0 : dir);
     player_update_jump(player, input, map);
+    player_shield_update(player, input);
     kick_gravity(player, TICK_DT / 2.0f);
 
     /* A falling somersault smashes what is under it before he would land. */

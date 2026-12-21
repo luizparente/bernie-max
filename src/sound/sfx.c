@@ -55,10 +55,15 @@
 #include "sound/sfx_pass.h"
 #include "sound/sfx_sledge_off.h"
 #include "sound/sfx_slide.h"
+#include "sound/sfx_fort_works.h"
 #include "sound/sfx_icicles.h"
 #include "sound/sfx_listing.h"
 #include "sound/sfx_barrels.h"
 #include "sound/sfx_scuttlers.h"
+#include "sound/sfx_shield.h"
+#include "sound/sfx_snowlings.h"
+#include "sound/sfx_kite_scouts.h"
+#include "sound/sfx_ice_knights.h"
 #include "sound/sfx_parrots.h"
 #include "sound/sfx_cannoneers.h"
 #include "sound/sfx_ship_bells.h"
@@ -174,7 +179,12 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_parrots(sfx, game);
     sfx_observe_cannoneers(sfx, game);
     sfx_observe_ship_bells(sfx, game);
+    sfx_observe_shield(sfx, game);
+    sfx_observe_snowlings(sfx, game);
+    sfx_observe_kite_scouts(sfx, game);
+    sfx_observe_ice_knights(sfx, game);
     sfx_observe_icicles(sfx, game);
+    sfx_observe_fort_works(sfx, game);
     sfx_observe_mine(sfx, game);
     sfx_observe_quake(sfx, game);
     sfx_observe_pass(sfx, game);                /* last: it takes the Sfx.wind loop from the plane while the pass is played */

@@ -104,4 +104,16 @@ void sfx_observe_ice(Sfx *sfx, const Game *game)
         const Golem *g = &game->mine.golems.items[i];
         freeze_cue(sfx, game, g->body.pos.x, g->events & GOLEM_EVENT_FROZEN, g->events & GOLEM_EVENT_THAWED);
     }
+    for (int i = 0; i < MAX_SNOWLINGS; i++) {
+        const Snowling *s = &game->fort.snowlings.items[i];
+        freeze_cue(sfx, game, s->body.pos.x, s->events & SNOWLING_EVENT_FROZEN, s->events & SNOWLING_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_KITE_SCOUTS; i++) {
+        const KiteScout *k = &game->fort.kites.items[i];
+        freeze_cue(sfx, game, k->body.pos.x, k->events & KITE_EVENT_FROZEN, k->events & KITE_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_ICE_KNIGHTS; i++) {
+        const IceKnight *k = &game->fort.knights.items[i];
+        freeze_cue(sfx, game, k->body.pos.x, k->events & KNIGHT_EVENT_FROZEN, k->events & KNIGHT_EVENT_THAWED);
+    }
 }

@@ -6,6 +6,7 @@
 #include <stddef.h>
 
 #include "sound/music_cave.h"
+#include "sound/music_fort.h"
 #include "sound/music_boiler.h"
 #include "sound/music_foundry.h"
 #include "sound/music_house.h"
@@ -25,6 +26,7 @@
 #include "world/game_boiler.h"
 #include "world/game_cart.h"
 #include "world/game_foundry.h"
+#include "world/game_fort_music.h"
 #include "world/game_slide_music.h"
 
 typedef struct TrackRow {
@@ -53,6 +55,9 @@ static const TrackRow k_tracks[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_MINE] = { "Deep Quiet", music_mine_render },
     [MUSIC_TRACK_MINE_RAIL] = { "Runaway", music_mine_rail_render },
     [MUSIC_TRACK_MINE_WARM] = { "Lamplight", music_mine_warm_render },
+    [MUSIC_TRACK_FORT] = { "Gates of Frost", music_fort_march_render },
+    [MUSIC_TRACK_FORT_TENSE] = { "Gates of Frost (battlements)", music_fort_tense_render },
+    [MUSIC_TRACK_FORT_FANFARE] = { "Gates of Frost (keep)", music_fort_fanfare_render },
 };
 
 bool music_track_render(MusicTrack track, Music *out)
@@ -96,6 +101,10 @@ MusicTrack music_track_for_game(const Game *game)
     }
     if (game->params.theme == LEVEL_THEME_WORKSHOP) {      /* the carol goes industrial as he nears the boiler hall */
         return game_in_boiler(game) ? MUSIC_TRACK_BOILER : MUSIC_TRACK_WORKSHOP;
+    }
+    if (game->fort.present) {                              /* the march, tense along the battlements, a fanfare from the keep's stair on */
+        static const MusicTrack k_by_level[3] = { MUSIC_TRACK_FORT, MUSIC_TRACK_FORT_TENSE, MUSIC_TRACK_FORT_FANFARE };
+        return k_by_level[fort_music_level(game)];
     }
     if (game->mine.present) {                              /* sparse and tense; the cart's rattle on the Rail Run; a warmer line once the torch is his */
         return game->mine.torch_found ? MUSIC_TRACK_MINE_WARM : (game_cart_riding(game) ? MUSIC_TRACK_MINE_RAIL : MUSIC_TRACK_MINE);
