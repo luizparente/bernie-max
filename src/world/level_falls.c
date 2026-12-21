@@ -59,7 +59,7 @@ static void hang_ledge(Builder *b)
 {
     const int row = surface_row(b) - FALLS_STEP_LEDGE_ROWS;
     for (int dc = 0; dc < FALLS_STEP_LEDGE_COLS; dc++) {
-        tilemap_set(b->map, b->col - 2 - FALLS_STEP_LEDGE_COLS + dc, row, TILE_SHELF);
+        tilemap_set(b->map, b->col - FALLS_STEP_LEDGE_COLS + dc, row, TILE_SHELF);
     }
 }
 

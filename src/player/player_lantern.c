@@ -80,6 +80,8 @@ void player_lantern_try_cast(Player *player, const Input *input, const Fireball 
     if (!player->has_lantern) {
         player->cannon_charging = false;
         player->cannon_charge = 0.0f;
+    } else if (player->lantern_is_shield) {
+        return;                                     /* the shield casts nothing: it is raised and dashed with (player_shield.h) */
     } else if (player->lantern_is_cannon || player->lantern_is_bell || player->lantern_is_torch || player->lantern_is_harpoon) {
         cannon_try_cast(player, input, fireball);
     } else if (input_was_pressed(input, BUTTON_FIRE) && may_cast(player, fireball)) {
@@ -103,7 +105,7 @@ void player_lantern_advance(Player *player, Fireball *fireball)
         } else if (player->lantern_is_yoyo) {
             player->yoyo_throw = true;             /* the yo-yo leaves his fist (game_yoyo.h) */
         } else if (fireball != NULL) {
-            FireballKind kind = player->lantern_is_bow ? FIREBALL_ARROW : !player->lantern_is_cannon ? FIREBALL_FLAME : (player->cannon_swirl ? FIREBALL_SWIRL : FIREBALL_DISC);
+            FireballKind kind = player->lantern_is_reins ? FIREBALL_LASSO : player->lantern_is_bow ? FIREBALL_ARROW : !player->lantern_is_cannon ? FIREBALL_FLAME : (player->cannon_swirl ? FIREBALL_SWIRL : FIREBALL_DISC);
             if (player->lantern_is_torch) {
                 kind = player->cannon_swirl ? FIREBALL_STREAM : FIREBALL_TORCH;
                 player->torch_cooldown = TORCH_COOLDOWN;

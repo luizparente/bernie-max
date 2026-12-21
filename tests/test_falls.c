@@ -486,14 +486,14 @@ static const Stage *falls_stage(void)
     return stage_at(&list, stage_find(&list, "arctic-falls"));
 }
 
-static void test_the_stage_exists_and_is_not_hooked_after_any_other(void)
+static void test_the_stage_exists_and_is_the_tail_after_the_fort(void)
 {
     CHECK(falls_stage() != NULL && falls_stage()->theme == LEVEL_THEME_FALLS);
     StageList list = stage_list();
-    CHECK(stage_unlinked(falls_stage()) && !stage_unlinked(stage_at(&list, 0)) && !stage_unlinked(NULL));
     for (int i = 0; i < list.count; i++) {
-        const Stage *next = stage_next(&list, stage_at(&list, i));
-        CHECK(next == NULL || strcmp(next->key, "arctic-falls") != 0);          /* nothing leads to it yet */
+        const Stage *from = stage_at(&list, i);
+        const Stage *next = from->coming_soon ? NULL : stage_next(&list, from);
+        CHECK((next == falls_stage()) == (strcmp(from->key, "snow-fort") == 0));       /* the user, 2026-12-21: hooked to the tail of the Snow Fort, and only there */
     }
     CHECK(stage_next(&list, falls_stage()) == NULL);
 }
@@ -764,7 +764,7 @@ void test_falls(void)
     test_the_shove_of_the_first_blow_stops_at_the_edge_of_the_floor();
     test_walruses_are_placed_far_apart();
     test_a_geyser_rests_bubbles_then_erupts_and_only_the_eruption_shoves();
-    test_the_stage_exists_and_is_not_hooked_after_any_other();
+    test_the_stage_exists_and_is_the_tail_after_the_fort();
     test_every_level_has_its_parts_in_order_the_five_seals_and_the_sled();
     test_the_same_seed_makes_the_same_falls();
     test_the_music_is_the_calm_cascade_until_the_rapids_and_urgent_after();

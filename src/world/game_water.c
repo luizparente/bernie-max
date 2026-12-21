@@ -19,7 +19,7 @@ bool water_in_column(const TileMap *map, int col)
 
 bool game_in_water(const Game *game)
 {
-    if ((game->params.theme != LEVEL_THEME_LAKE && game->params.theme != LEVEL_THEME_WRECK && game->params.theme != LEVEL_THEME_FALLS) ||
+    if ((game->params.theme != LEVEL_THEME_LAKE && game->params.theme != LEVEL_THEME_WRECK && game->params.theme != LEVEL_THEME_FORT && game->params.theme != LEVEL_THEME_FALLS) ||
         game->player.body.pos.y <= WATER_SURFACE_Y + WATER_SINK_MARGIN_PX) {
         return false;
     }

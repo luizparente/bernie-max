@@ -10,6 +10,7 @@
 #include "presentation/fx_boomerang.h"
 #include "presentation/fx_bats.h"
 #include "presentation/fx_birds.h"
+#include "presentation/fx_stables.h"
 #include "presentation/fx_bow.h"
 #include "presentation/fx_burrowers.h"
 #include "presentation/fx_scuttlers.h"
@@ -31,6 +32,7 @@
 #include "presentation/fx_villagers.h"
 #include "presentation/fx_pass.h"
 #include "presentation/fx_slide.h"
+#include "presentation/fx_fort_works.h"
 #include "presentation/fx_icicles.h"
 #include "presentation/fx_quake.h"
 #include "presentation/fx_rockfall.h"
@@ -167,6 +169,7 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_boomerang(fx, game);
     fx_observe_fireball(fx, game);
     fx_observe_bow(fx, game);
+    fx_observe_stables(fx, game);
     fx_observe_bats(fx, game);
     fx_observe_burrowers(fx, game);
     fx_observe_scuttlers(fx, game);
@@ -190,6 +193,7 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_pass(fx, game);
     fx_observe_slide(fx, game);
     fx_observe_icicles(fx, game);
+    fx_observe_fort_works(fx, game);
     fx_observe_quake(fx, game);
     fx_observe_rockfall(fx, game);
     fx_observe_constructs(fx, game);

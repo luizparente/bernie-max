@@ -243,6 +243,19 @@ static void test_a_stage_is_played_alone_to_test_it(void)
     CHECK(play(slide_run, COUNT(slide_run), 1500, 2, slide) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
+    /* Reindeer Stables: the yard, played for a while (running, jumping, punching, snow thrown, the backdrop, the creatures, the music) */
+    const char *const stables[] = { "--stage", "reindeer-stables" };
+    const Step stables_run[] = {
+        { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 90, STEP_TAP, SDL_SCANCODE_UP },
+        { 200, STEP_TAP, SDL_SCANCODE_Z },
+        { 300, STEP_TAP, SDL_SCANCODE_X },
+        { 700, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 800, STEP_QUIT, 0 },
+    };
+    CHECK(play(stables_run, COUNT(stables_run), 1500, 2, stables) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
     /* The Icebound Wreck: the frozen bay and the galleon, its list, backdrop, tiles and music, played for a while (runs, jumps, punches, looses the bow) */
     const char *const wreck[] = { "--stage", "icebound-wreck" };
     const Step wreck_run[] = {
@@ -255,7 +268,16 @@ static void test_a_stage_is_played_alone_to_test_it(void)
     CHECK(play(wreck_run, COUNT(wreck_run), 1500, 2, wreck) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
-    /* Arctic Falls: the frozen river, the camp, the creatures and the waterfall's backdrop, music and spray, played for a while (runs, jumps, punches, casts), started by its key since nothing leads to it yet */
+    /* The Snow Fort: the ramparts, the gates, the maze, its creatures, the machines, backdrop, props and music, played for a while (runs, jumps, punches, raises the shield) */
+    const char *const fort[] = { "--stage", "snow-fort" };
+    const Step fort_run[] = {
+        { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 100, STEP_TAP, SDL_SCANCODE_Z },
+        { 200, STEP_TAP, SDL_SCANCODE_X },
+        { 400, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 600, STEP_QUIT, 0 },
+    };
+    /* Arctic Falls: the frozen river, the camp, the creatures and the waterfall's backdrop, music and spray, played for a while (runs, jumps, punches, casts) (also what the fort leads into) */
     const char *const falls[] = { "--stage", "arctic-falls" };
     const Step falls_run[] = {
         { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
@@ -265,6 +287,7 @@ static void test_a_stage_is_played_alone_to_test_it(void)
         { 600, STEP_QUIT, 0 },
     };
     CHECK(play(falls_run, COUNT(falls_run), 1500, 2, falls) == EXIT_SUCCESS);
+    CHECK(play(fort_run, COUNT(fort_run), 1500, 2, fort) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
     /* Abandoned Mine: the dark tunnels, the darkness pass, lamps, creatures and the cart's music, played for a while (runs, jumps, punches, casts) */
@@ -1224,11 +1247,13 @@ int main(void)
     RUN(test_draw_states);
     RUN(test_the_creatures_drawn_from_shapes);
     RUN(test_the_village_drawn);
+    RUN(test_the_stables_drawn);
     RUN(test_the_workshop_drawn);
     RUN(test_the_pass_drawn);
     RUN(test_the_slide_drawn);
     RUN(test_the_wreck_drawn);
     RUN(test_the_falls_drawn);
+    RUN(test_the_fort_drawn);
     RUN(test_the_ice_shards_and_ground_tops_drawn);
     RUN(test_the_mine_drawn);
     RUN(test_the_flame_light_drawn);

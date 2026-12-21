@@ -285,6 +285,59 @@ typedef enum SoundId {
     SOUND_QUAKE_RUMBLE,       /* the earth groans under the mine: a long deep swell with stone crackling in it */
     SOUND_QUAKE_HEAVE,       /* the ground heaves under his feet: a low thud that drops, and grit */
     SOUND_MINERS_FREED,       /* all five miners are free: a warm, hearty rising chord and a shower of coin chimes */
+    SOUND_SNOWLING_CLANK,       /* a snowling's bucket helm clanks on a step: a short tin ring with a tick */
+    SOUND_SNOWLING_WINDUP,       /* a snowling draws its wooden spoon back: a rising creak of dry wood */
+    SOUND_SNOWLING_JAB,       /* a snowling thrusts its spoon: a quick whoosh and a dry wooden knock */
+    SOUND_SNOWLING_HIT,       /* a snowling is struck: its bucket flies off with three falling clanks and a puff of snow */
+    SOUND_KITE_FLAP,       /* a kite scout's cloth snaps at the end of a sweep: two quick taut snaps */
+    SOUND_KITE_ROCK,       /* a kite scout rocks before it drops its bomb: the kite's frame creaks and the cloth rustles */
+    SOUND_KITE_DROP,       /* a kite scout lets its snowball bomb go: a rustle of the pouch, a fuse hiss and a falling whistle */
+    SOUND_KITE_BOMB_BURST,       /* a snowball bomb bursts: a soft poof, a low thump and a long fine hiss of snow */
+    SOUND_KITE_HIT,       /* a kite scout is struck: a rip of cloth and a thin squeal as it is flung away */
+    SOUND_KNIGHT_STEP,       /* an ice knight takes a step: a heavy thud of the greaves and a clink of plate */
+    SOUND_KNIGHT_SCRAPE,       /* an ice knight lowers its shield: a long rising scrape of ice on ice */
+    SOUND_KNIGHT_CHARGE,       /* an ice knight charges: a deep roar of the rush with an armoured gallop under it */
+    SOUND_KNIGHT_CRACK,       /* an ice knight's shield cracks on the first blow: a sharp crack, a low thump and tinkling splinters */
+    SOUND_KNIGHT_HIT,       /* an ice knight falls to the second blow: a ringing clang, a heavy crash and a rain of ice shards */
+    SOUND_SHIELD_PICKUP,       /* he takes up the Holly Shield: a wooden knock and a bright three-note holly-bell arpeggio */
+    SOUND_SHIELD_RAISE,       /* he raises the shield: a short wooden creak and a dull thud */
+    SOUND_SHIELD_GLANCE,       /* a projectile glances off the shield: a bright metallic ting with a spark of crackle */
+    SOUND_SHIELD_DASH,       /* the shield dash: a rushing whoosh with a heavy wooden thump behind it */
+    SOUND_FORT_LEVER,       /* a lever box thrown: an iron click, then a hollow thunk of the mechanism */
+    SOUND_BRIDGE_LOWER,       /* a drawbridge lowers: a long rattle of chain links on a slowing winch, then the leaf's heavy thud and a puff of snow */
+    SOUND_GATE_CHAIN,       /* a portcullis rises or drops on its chain: a quick ratchet of clanks that speeds up */
+    SOUND_GATE_SLAM,       /* a portcullis slams shut: a ringing iron crash and a deep boom */
+    SOUND_CATAPULT_CREAK,       /* a catapult's arm is wound back: a long wooden groan that climbs, with the click of a ratchet */
+    SOUND_CATAPULT_LAUNCH,       /* a catapult lets go: a snap of the arm and a whump as the snowball leaves */
+    SOUND_CATAPULT_LAND,       /* a catapulted snowball bursts: a dull thump and a hiss of snow */
+    SOUND_PUP_BARK,       /* a sled-dog pup yaps twice: a high, eager bark */
+    SOUND_PUP_FREE,       /* a pup's cell opens: bars clatter and a happy yip rises */
+    SOUND_SLIDER_SCRAPE,       /* a sliding ice block turns at the end of its rail: a grinding scrape and a dull knock */
+    SOUND_BANNER_SHATTER,       /* the Baron's banner shatters at the keep's top: a glassy crash of ice and a bright shimmer */
+    SOUND_SHIELD_SMASH,       /* the shield smashes a cracked snow-brick wall: a hard crack, a deep thump and a rattle of falling bricks */
+    SOUND_SCARECROW_RUSTLE,       /* the scarecrow shuffles: a dry rustle of straw, a soft scuff */
+    SOUND_SCARECROW_RAISE,       /* the scarecrow cocks the pitchfork back: a rising wooden creak and a thin glint of iron */
+    SOUND_SCARECROW_LUNGE,       /* the scarecrow stabs: a fast whoosh of air and a hollow wooden thud */
+    SOUND_SCARECROW_HIT,       /* a scarecrow is struck: a burst of dry straw and a limp wooden clatter */
+    SOUND_CROW_CAW,       /* the crow ruffles up and caws: a harsh, cocky croak falling in pitch */
+    SOUND_CROW_FLAP,       /* a crow beats its wings: a soft double flutter of feathers */
+    SOUND_CROW_DROP,       /* the crow lets the horseshoe go: a small iron clink and a thin whistle falling away */
+    SOUND_CROW_CLANG,       /* the horseshoe lands: a bright ringing clang of iron on boards */
+    SOUND_CROW_HIT,       /* a crow is struck: a startled squawk and a flutter of black feathers */
+    SOUND_BRUTE_STEP,       /* the brute plods: a heavy boot on timber and the drag of a chain */
+    SOUND_BRUTE_WHIRL,       /* the brute whirls the hook on its chain over its head: a rising whirring of links and air */
+    SOUND_BRUTE_SWING,       /* the hook comes down: a heavy whoosh and an iron clang on the floor */
+    SOUND_BRUTE_HURT,       /* a blow staggers the brute: a gruff grunt and the rattle of its chain */
+    SOUND_BRUTE_HIT,       /* the brute is thrown by the last blow: a roaring bellow, a crash of iron and a long clatter */
+    SOUND_REINS_PICKUP,       /* he takes the Golden Reins: a warm rising run of three golden bells and a leather creak */
+    SOUND_REINS_LASH,       /* the lasso is thrown: a leather whip-crack, a quick whistle of rope and a snap at the end */
+    SOUND_REINS_HOOK,       /* the lasso catches an iron ring: a bright iron clink, a rope pulling tight and a short creak */
+    SOUND_REINS_LET_GO,       /* he lets go of the rope: a quick rope slither and a soft whoosh as he flies off */
+    SOUND_REINS_HIT,       /* the lasso snaps round a foe: a sharp leather slap and a low thump */
+    SOUND_CALF_CRACK,       /* a stall gate cracks under the blow: splintering timber and a startled little bleat */
+    SOUND_CALF_FREED,       /* the stall gate bursts open: a clatter of boards and a happy rising bleat */
+    SOUND_CALF_BLEAT,       /* a freed calf bleats for joy as it hops: a short, high, wobbling bleat */
+    SOUND_CALVES_FREED,       /* all five calves are free: a bright jingle of sleigh bells running up and a chorus of bleats, as the coins rain */
     /* Arctic Falls: the Narwhal Harpoon, the three creatures, the geysers, the floes and the seal pups (net new, 2026-12-20) */
     SOUND_HARPOON_PICKUP,  /* he takes the Narwhal Harpoon: three icy bell tones rising, a shimmer of frost over them */
     SOUND_HARPOON_THROW,  /* the harpoon leaves his hand: a hard whoosh and a low thwip as the tether pays out */

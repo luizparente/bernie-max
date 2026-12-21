@@ -14,6 +14,8 @@
 #include "render/sprite_village_tiles.h"
 #include "render/sprite_pass_tiles.h"
 #include "render/sprite_wreck_tiles.h"
+#include "render/sprite_fort_tiles.h"
+#include "render/sprite_stables_tiles.h"
 #include "render/sprite_workshop_tiles.h"
 #include "render/sprite_lake_tiles.h"
 #include "render/sprite_coin.h"
@@ -52,6 +54,8 @@ static void define_sprites(void)
     workshop_tiles_sprites_define(g_defs);
     pass_tiles_sprites_define(g_defs);
     wreck_tiles_sprites_define(g_defs);
+    fort_tiles_sprites_define(g_defs);
+    stables_tiles_sprites_define(g_defs);
     mine_tiles_sprites_define(g_defs);
     falls_ledge_sprites_define(g_defs);
     present_sprites_define(g_defs);
@@ -303,6 +307,8 @@ bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
         !backdrop_falls_create(&sheet->falls_backdrop, renderer, view_w) ||
         !backdrop_pass_create(&sheet->pass_backdrop, renderer, view_w) ||
         !backdrop_wreck_create(&sheet->wreck_backdrop, renderer, view_w) ||
+        !backdrop_fort_create(&sheet->fort_backdrop, renderer, view_w) ||
+        !backdrop_stables_create(&sheet->stables_backdrop, renderer, view_w) ||
         !backdrop_mine_create(&sheet->mine_backdrop, renderer, view_w) ||
         !backdrop_village_create(&sheet->village_backdrop, renderer, view_w) ||
         !backdrop_workshop_create(&sheet->workshop_backdrop, renderer, view_w) ||
@@ -334,6 +340,8 @@ void sprites_destroy(SpriteSheet *sheet)
     backdrop_falls_destroy(&sheet->falls_backdrop);
     backdrop_pass_destroy(&sheet->pass_backdrop);
     backdrop_wreck_destroy(&sheet->wreck_backdrop);
+    backdrop_fort_destroy(&sheet->fort_backdrop);
+    backdrop_stables_destroy(&sheet->stables_backdrop);
     backdrop_mine_destroy(&sheet->mine_backdrop);
     backdrop_village_destroy(&sheet->village_backdrop);
     backdrop_workshop_destroy(&sheet->workshop_backdrop);

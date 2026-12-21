@@ -829,6 +829,24 @@ static BotRun bot_play_theme(uint32_t seed, float difficulty, LevelTheme theme)
     golems_clear(&game.mine.golems);
     rockfall_clear(&game.mine.rockfall, 0u);
     game.quake.interval = 0.0f;                     /* (nor the mine's earthquake, every 30 s: it throws him about, and the bot only proves the way across) */
+    snowlings_clear(&game.fort.snowlings);          /* (nor the Snow Fort's snowlings, kite scouts, knights, icicles and catapults: he does not dodge; the bridges are let down for him (he has no fist for the levers); the portcullises stay: he waits at them) */
+    kite_scouts_clear(&game.fort.kites);
+    ice_knights_clear(&game.fort.knights);
+    icicles_clear(&game.fort.icicles);
+    catapults_clear(&game.fort.catapults);
+    drawbridges_lower_all(&game.fort.bridges, &game.map);
+    for (int g = 0; theme == LEVEL_THEME_FORT && g < game.fort.layout.gap_count; g++) {   /* (a sliding block is a matter of timing the plain bot cannot do: its moat gets a footbridge here, and test_fort.c walks a block across for real) */
+        const FortGap *gap = &game.fort.layout.gaps[g];
+        for (int c = 0; gap->kind == FORT_GAP_SLIDER && c < gap->cols; c++) {
+            tilemap_set(&game.map, gap->first_col + c, gap->surface_row, TILE_SHELF);
+        }
+        for (int c = 0; gap->kind == FORT_GAP_HATCH && c < gap->cols; c++) {         /* (the plain bot walks off a three-row step into the dungeon: its hatches are shut for it, and test_fort.c jumps one and climbs out of one for real) */
+            tilemap_set(&game.map, gap->first_col + c, gap->surface_row, TILE_GROUND);
+        }
+    }
+    scarecrows_clear(&game.stables.scarecrows);     /* (nor the stables' scarecrows, crows and brutes: they shove him, and he does not dodge; the rotted boards and the paddock's wide gaps stay) */
+    crows_clear(&game.stables.crows);
+    brutes_clear(&game.stables.brutes);
     cogs_clear(&game.workshop.cogs);                /* (nor the wall gears teeth that shove him; the tinsel only slows him, so it stays: the bot must still get through it) */
 
     Input input = { 0, 0, 0 };
@@ -906,6 +924,22 @@ static void test_a_simple_bot_finishes_every_mine_level(void)
     }
 }
 
+/* The stables: the hall's rotted boards (they fall 0.6 s after he steps on them, the ribs hold), wide gaps in the paddock, the loft's deck, creatures that do not matter to a bot that only runs and jumps. */
+static void test_a_simple_bot_finishes_every_stables_level(void)
+{
+    const float difficulties[] = { 0.0f, 0.5f, 1.0f };
+    for (size_t d = 0; d < sizeof difficulties / sizeof difficulties[0]; d++) {
+        for (int i = 1; i <= 8; i++) {
+            const BotRun run = bot_play_theme((uint32_t)i * 8101u, difficulties[d], LEVEL_THEME_STABLES);
+            if (!run.completed) {
+                fprintf(stderr, "  stables bot, seed %u, difficulty %.1f: %s after %d ticks\n",
+                        (unsigned)i * 8101u, (double)difficulties[d], run.why, run.ticks);
+            }
+            CHECK(run.completed);
+        }
+    }
+}
+
 /* Arctic Falls: the shelf, the camp, the two walls of the climb (a ledge hung at the foot of each), the drop, the rapids' gaps (slabs, cracked plates, floes) and the far shore. */
 static void test_a_simple_bot_finishes_every_falls_level(void)
 {
@@ -967,6 +1001,22 @@ static void test_a_simple_bot_finishes_every_workshop_level(void)
             }
             CHECK(run.completed);
             CHECK(run.claire_rejoins <= 20 && run.claire_far_ticks <= 5 * TICKS_PER_SECOND);      /* his sister keeps up with a bot that never waits: she hops in now and then, never lost for long */
+        }
+    }
+}
+
+/* The Snow Fort: ramparts with moats (floes, crumbling ledges, drawbridges let down, sliding ice blocks), the courtyard, the maze with its hatches and gates, the battlements, the keep and its tiers. */
+static void test_a_simple_bot_finishes_every_fort_level(void)
+{
+    const float difficulties[] = { 0.0f, 0.5f, 1.0f };
+    for (size_t d = 0; d < sizeof difficulties / sizeof difficulties[0]; d++) {
+        for (int i = 1; i <= 8; i++) {
+            const BotRun run = bot_play_theme((uint32_t)i * 11003u, difficulties[d], LEVEL_THEME_FORT);
+            if (!run.completed) {
+                fprintf(stderr, "  fort bot, seed %u, difficulty %.1f: %s after %d ticks\n",
+                        (unsigned)i * 11003u, (double)difficulties[d], run.why, run.ticks);
+            }
+            CHECK(run.completed);
         }
     }
 }
@@ -1057,9 +1107,11 @@ void test_levelgen(void)
     test_a_simple_bot_finishes_every_cave_level();
     test_a_simple_bot_finishes_every_workshop_level();
     test_a_simple_bot_finishes_every_pass_level();
+    test_a_simple_bot_finishes_every_fort_level();
     test_a_simple_bot_finishes_every_lake_level();
     test_a_simple_bot_finishes_every_falls_level();
     test_a_simple_bot_finishes_every_mine_level();
+    test_a_simple_bot_finishes_every_stables_level();
     test_a_simple_bot_reaches_the_arena_of_every_village_level();
     test_a_terrace_cannot_be_forced_where_there_is_no_ground_to_build_on();
     test_with_no_hazard_wanted_the_level_is_flat_and_still_ends();

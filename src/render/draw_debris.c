@@ -15,6 +15,10 @@ static SpriteId debris_sprite(TileType type, int present_look)
         return SPRITE_TILE_PRESENT_0 + present_look;
     case TILE_BRICK:
         return SPRITE_TILE_BRICK_0;
+    case TILE_CRACKED:
+        return SPRITE_FORT_CRACKED_0;
+    case TILE_GATE:
+        return SPRITE_FORT_GATE;
     default:
         return SPRITE_TILE_EARTH_0;
     }

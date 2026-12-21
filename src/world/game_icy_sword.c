@@ -32,6 +32,12 @@ void game_update_icy_sword(Game *game)
     froze += gremlins_freeze(&game->mine.gremlins, blade);
     froze += swoopers_freeze(&game->mine.swoopers, blade);
     froze += golems_freeze(&game->mine.golems, blade);
+    froze += snowlings_freeze(&game->fort.snowlings, blade);
+    froze += kite_scouts_freeze(&game->fort.kites, blade);
+    froze += ice_knights_freeze(&game->fort.knights, blade);
+    froze += scarecrows_freeze(&game->stables.scarecrows, blade);
+    froze += crows_freeze(&game->stables.crows, blade);
+    froze += brutes_freeze(&game->stables.brutes, blade);
     froze += troopers_freeze(&game->falls.troopers, blade);
     froze += piranhas_freeze(&game->falls.piranhas, blade);
     froze += walruses_freeze(&game->falls.walruses, blade);

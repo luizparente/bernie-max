@@ -24,6 +24,8 @@ typedef enum TileType {
     TILE_BELT,      /* solid floor that carries whatever stands on it along (world/belt.h): the Elf Workshop's conveyor belts */
     TILE_FROST_WALL,/* solid, a thin cracked wall of ice with a glimmer behind it (Arctic Falls): no fist breaks it, only the Narwhal Harpoon's charged throw (items/harpoon.h) */
     TILE_HARPOON_STEP,/* one-way, the step a stuck Narwhal Harpoon makes for HARPOON_STEP_TIME seconds (items/harpoon_steps.h): drawn by draw_harpoon_steps.c, never by the tile painters */
+    TILE_CRACKED,   /* solid, cannot be punched: a cracked snow-brick wall of the Snow Fort that only the Holly Shield's dash breaks (world/game_cracked.h) */
+    TILE_GATE,      /* solid, cannot be punched: the Snow Fort's closed portcullis (world/portcullis.h turns its cells to this and back to nothing) */
     TILE_TYPE_COUNT
 } TileType;
 
@@ -101,6 +103,9 @@ bool tilemap_rect_is_blocked(const TileMap *map, Rect rect);
  */
 int tilemap_break_in_rect(TileMap *map, Rect rect, TileCell *broken,
                           int capacity);
+
+/* Like tilemap_break_in_rect, but for the Snow Fort's cracked snow-brick walls (TILE_CRACKED), which no fist breaks: only the Holly Shield's dash does. */
+int tilemap_smash_cracked_in_rect(TileMap *map, Rect rect, TileCell *broken, int capacity);
 
 /* Map height in pixels (used to detect falling out of the world). */
 float tilemap_pixel_height(const TileMap *map);

@@ -84,6 +84,18 @@ void sfx_observe_ice(Sfx *sfx, const Game *game)
         const Scuttler *s = &game->wreck.scuttlers.items[i];
         freeze_cue(sfx, game, s->body.pos.x, s->events & SCUTTLER_EVENT_FROZEN, s->events & SCUTTLER_EVENT_THAWED);
     }
+    for (int i = 0; i < MAX_SCARECROWS; i++) {
+        const Scarecrow *s = &game->stables.scarecrows.items[i];
+        freeze_cue(sfx, game, s->body.pos.x, s->events & SCARECROW_EVENT_FROZEN, s->events & SCARECROW_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_CROWS; i++) {
+        const Crow *c = &game->stables.crows.items[i];
+        freeze_cue(sfx, game, c->body.pos.x, c->events & CROW_EVENT_FROZEN, c->events & CROW_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_BRUTES; i++) {
+        const Brute *b = &game->stables.brutes.items[i];
+        freeze_cue(sfx, game, b->body.pos.x, b->events & BRUTE_EVENT_FROZEN, b->events & BRUTE_EVENT_THAWED);
+    }
     for (int i = 0; i < MAX_PARROTS; i++) {
         const Parrot *p = &game->wreck.parrots.items[i];
         freeze_cue(sfx, game, p->body.pos.x, p->events & PARROT_EVENT_FROZEN, p->events & PARROT_EVENT_THAWED);
@@ -115,5 +127,17 @@ void sfx_observe_ice(Sfx *sfx, const Game *game)
     for (int i = 0; i < MAX_GOLEMS; i++) {
         const Golem *g = &game->mine.golems.items[i];
         freeze_cue(sfx, game, g->body.pos.x, g->events & GOLEM_EVENT_FROZEN, g->events & GOLEM_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_SNOWLINGS; i++) {
+        const Snowling *s = &game->fort.snowlings.items[i];
+        freeze_cue(sfx, game, s->body.pos.x, s->events & SNOWLING_EVENT_FROZEN, s->events & SNOWLING_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_KITE_SCOUTS; i++) {
+        const KiteScout *k = &game->fort.kites.items[i];
+        freeze_cue(sfx, game, k->body.pos.x, k->events & KITE_EVENT_FROZEN, k->events & KITE_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_ICE_KNIGHTS; i++) {
+        const IceKnight *k = &game->fort.knights.items[i];
+        freeze_cue(sfx, game, k->body.pos.x, k->events & KNIGHT_EVENT_FROZEN, k->events & KNIGHT_EVENT_THAWED);
     }
 }

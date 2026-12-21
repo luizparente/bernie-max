@@ -18,7 +18,7 @@
 #define WELL_LIGHT  0x9ee2fa
 #define FROST       0xf4fdff
 
-#define SLAB_PX (2 * TILE_SIZE)         /* the ice is two tiles thick */
+#define SLAB_TILES_SOLID_BELOW 2        /* a patch with ground under it is two tiles thick in the picture (the lake's ice), a ledge with air under it one */
 #define CRACKS_BASE 3                   /* cracks in a patch, and this many more for every column */
 #define CRACK_MAX_LEN 34
 
@@ -69,16 +69,16 @@ static void put_crack_pixel(SDL_Renderer *renderer, int px, int py, float progre
 }
 
 /* Walks `count` pixels of a crack from its start, forking once or twice (the forks are shorter and open a little later). */
-static void walk_crack(SDL_Renderer *renderer, int left_px, int top_px, const Crack *c, int count, float progress, int depth)
+static void walk_crack(SDL_Renderer *renderer, int left_px, int top_px, int slab_px, const Crack *c, int count, float progress, int depth)
 {
     int x = c->x;
-    int y = c->y;
-    for (int i = 0; i < count && y < SLAB_PX - 1; i++) {
+    int y = c->horizontal ? clampi(c->y, 6, slab_px - 8) : c->y;
+    for (int i = 0; i < count && y < slab_px - 1; i++) {
         put_crack_pixel(renderer, left_px + x, top_px + y, progress, c->dir);
         const uint32_t h = hash2(i, (int)c->seed, 0xc4adu);
         if (c->horizontal) {
             x += c->dir;
-            y = clampi(y + (h % 6u == 0 ? 1 : (h % 6u == 1 ? -1 : 0)), 6, SLAB_PX - 8);
+            y = clampi(y + (h % 6u == 0 ? 1 : (h % 6u == 1 ? -1 : 0)), 6, slab_px - 8);
         } else {
             x += h % 4u == 0 ? c->dir : (h % 9u == 0 ? -c->dir : 0);
             y += h % 4u == 0 ? 0 : 1;
@@ -91,7 +91,7 @@ static void walk_crack(SDL_Renderer *renderer, int left_px, int top_px, const Cr
             fork.horizontal = !c->horizontal;
             fork.length = c->length / 2;
             fork.seed = c->seed + 977u;
-            walk_crack(renderer, left_px, top_px, &fork, (count - i) * 2 / 3, progress, depth + 1);
+            walk_crack(renderer, left_px, top_px, slab_px, &fork, (count - i) * 2 / 3, progress, depth + 1);
         }
     }
 }
@@ -127,7 +127,7 @@ static void draw_welling(SDL_Renderer *renderer, int left_px, int surface_y, int
     }
 }
 
-static void draw_patch(SDL_Renderer *renderer, const ThinPatch *patch, int surface_row, int origin_x, float time)
+static void draw_patch(SDL_Renderer *renderer, const ThinPatch *patch, int surface_row, int slab_px, int origin_x, float time)
 {
     const float progress = thin_ice_progress(patch);
     const int left_px = origin_x + patch->col * TILE_SIZE;
@@ -146,6 +146,10 @@ static void draw_patch(SDL_Renderer *renderer, const ThinPatch *patch, int surfa
     /* The last second: the whole patch shudders a pixel each way. */
     const int shudder = progress > 0.8f ? (int)floorf(1.4f * sinf(time * 55.0f)) : 0;
     const int epicenter_px = (patch->origin_col - patch->col) * TILE_SIZE + TILE_SIZE / 2;
+    /* Everything stays inside the slab itself: a crack never runs past its sides or down out of its underside (the user, 2026-12-20: "the cracks go beyond the object itself"). */
+    const int lip = slab_px > TILE_SIZE ? 1 : 0;                  /* the lake's ice lets its welling water lie one row over the surface; a ledge has no such lip */
+    const SDL_Rect slab = { origin_x + patch->col * TILE_SIZE, top_px - lip, width_px, slab_px + lip };
+    SDL_RenderSetClipRect(renderer, &slab);
     draw_frost(renderer, left_px, top_px, epicenter_px, progress);
     const int count = CRACKS_BASE + patch->cols * 2;
     for (int k = 0; k < count; k++) {
@@ -153,10 +157,11 @@ static void draw_patch(SDL_Renderer *renderer, const ThinPatch *patch, int surfa
         const float open = clampf((progress - c.opens) / 0.30f, 0.0f, 1.0f);
         const int shown = (int)(open * (float)c.length);
         if (shown > 0) {
-            walk_crack(renderer, left_px + shudder, top_px, &c, shown, progress, 0);
+            walk_crack(renderer, left_px + shudder, top_px, slab_px, &c, shown, progress, 0);
         }
     }
     draw_welling(renderer, left_px, top_px, width_px, progress, time);
+    SDL_RenderSetClipRect(renderer, NULL);
 }
 
 void draw_thin_cracks(SDL_Renderer *renderer, const Game *game, int origin_x, int view_w, float time)
@@ -172,6 +177,7 @@ void draw_thin_cracks(SDL_Renderer *renderer, const Game *game, int origin_x, in
         while (row < game->map.rows - 1 && tilemap_get(&game->map, patch->col, row) != TILE_THIN_ICE) {
             row++;
         }
-        draw_patch(renderer, patch, row, origin_x, time);
+        const int slab_px = (tilemap_is_solid(&game->map, patch->col, row + 1) ? SLAB_TILES_SOLID_BELOW : 1) * TILE_SIZE;
+        draw_patch(renderer, patch, row, slab_px, origin_x, time);
     }
 }

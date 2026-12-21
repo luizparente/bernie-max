@@ -27,5 +27,6 @@ void sfx_observe_icicles(Sfx *sfx, const Game *game)
 {
     field(sfx, game, &game->pass.icicles);
     field(sfx, game, &game->wreck.icicles);
+    field(sfx, game, &game->fort.icicles);
     field(sfx, game, &game->falls.icicles);
 }

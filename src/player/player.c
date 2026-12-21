@@ -14,6 +14,7 @@
 #include "player/player_punch.h"
 #include "player/player_lantern.h"
 #include "player/player_run.h"
+#include "player/player_shield.h"
 #include "player/player_snow.h"
 
 float player_stand_height(const Player *player)
@@ -106,6 +107,12 @@ void player_update(Player *player, const Input *input, TileMap *map,
     const int dir = input_axis_x(input);
 
     tick_timers(player, input);
+    if (player->swinging) {
+        if (dir != 0) {
+            player_update_facing(player, dir);
+        }
+        return;                                 /* on a rope: the swing moves him (game_rings.h) */
+    }
     player_update_ducking(player, input, map);
     if (player_update_climb(player, input, map)) {
         return;
@@ -122,6 +129,7 @@ void player_update(Player *player, const Input *input, TileMap *map,
     /* Reeling from a shove he cannot steer: the momentum carries him. */
     player_update_horizontal(player, input, player->stagger_timer > 0.0f ? 0 : dir);
     player_update_jump(player, input, map);
+    player_shield_update(player, input);
     kick_gravity(player, TICK_DT / 2.0f);
 
     /* A falling somersault smashes what is under it before he would land. */

@@ -134,8 +134,10 @@ typedef struct Game {
     Wreck wreck;                /* the Icebound Wreck: its layout, list, barrels, creatures, and scenery (wreck.h) */
     Falls falls;
     HarpoonSteps harpoon_steps;     /* the steps the Narwhal Harpoon has made in walls (Arctic Falls) */                /* Arctic Falls: its layout, creatures, machines and scenery (falls.h) */
+    Fort fort;                  /* the Snow Fort: its layout, creatures, machines and scenery (fort.h) */
     Pass pass;                  /* Blizzard Pass: its layout, wind, snowballs, creatures and scenery (pass.h) */
     Quake quake;                /* the mine's earthquake clock (quake.h): interval 0 in every other stage */
+    Stables stables;            /* Reindeer Stables: its layout, creatures, hazards and scenery (stables.h) */
     Mine mine;                  /* Abandoned Mine: its layout, lights, machines, creatures and scenery (mine.h) */
     BellRing bell_ring;         /* the Winter Staff's ring while it spreads (bell_staff.h, game_bell.h) */
     Workshop workshop;          /* the Elf Workshop's layout, belts, machines and creatures (workshop.h) */

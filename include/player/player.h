@@ -114,9 +114,17 @@ typedef struct Player {
     bool bell_ring;                /* the arm has come forward on a bell cast: the game rings it (game_bell.h) and clears this */
     float wind_push;               /* px/s the wind pushes him now, signed (negative leftward): set by the game each tick (game_wind.h), 0 outside the pass */
     bool in_drift;                 /* he stands in a deep snow drift: he wades at DRIFT_SPEED_PERCENT of his pace (drift.h) */
+    bool lantern_is_reins;         /* ...or it is the Golden Reins (Reindeer Stables'): a cast throws a lasso (a FIREBALL_LASSO), and one that finds an iron ring hooks it: he swings (ring.h) */
+    bool swinging;                 /* he hangs on a ring's rope: player_update leaves his body to game_rings.h */
     bool lantern_is_bow;           /* ...or it is the Ghost Bow (the Icebound Wreck's): a cast looses a ghost arrow (a FIREBALL_ARROW), fast, level, through every creature on its line, stuck in the first wall */
     bool lantern_is_harpoon;       /* ...or it is the Narwhal Harpoon (Arctic Falls'): a tap throws it (a FIREBALL_HARPOON) that sticks in ice as a step, a hold of HARPOON_CHARGE_TIME a long one that opens a cracked wall (harpoon.h) */
     float harpoon_cooldown;        /* seconds until the harpoon may be thrown again (HARPOON_COOLDOWN) */
+    bool lantern_is_shield;        /* ...or it is the Holly Shield (the Snow Fort's): holding fire raises it (frontal projectiles glance off), holding it and pressing forward dashes (player_shield.h) */
+    bool shield_up;                /* the shield is raised now */
+    float shield_dash;             /* seconds of dash left (SHIELD_DASH_TIME), 0 = not dashing */
+    float shield_cooldown;         /* seconds until he may dash again (SHIELD_DASH_COOLDOWN) */
+    unsigned shield_events;        /* what happened this tick (SHIELD_EVENT_*), cleared at the start of each: the sound and the sparks read them */
+    float shield_glance;           /* seconds of the glance's spark left */
     bool yoyo_throw;               /* the arm has come forward on a yo-yo cast: the game throws it (game_yoyo.h) and clears this */
     bool cannon_charging;          /* the cannon: fire is held and charging... */
     float cannon_charge;           /* ...seconds so far (CANNON_CHARGE_TIME is a full charge) */

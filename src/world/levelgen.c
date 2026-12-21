@@ -7,11 +7,13 @@
 #include "core/tuning.h"
 #include "world/level_boomerang.h"
 #include "world/level_cave.h"
+#include "world/level_fort.h"
 #include "world/level_falls.h"
 #include "world/level_hazards.h"
 #include "world/level_lake.h"
 #include "world/level_mine.h"
 #include "world/level_sky.h"
+#include "world/level_stables.h"
 #include "world/level_slide.h"
 #include "world/level_terraces.h"
 #include "world/level_village.h"
@@ -80,6 +82,17 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
             wreck_emit_hold(&b, &b.wreck_layout);               /* the Flooded Hold under the rigging's deck: once, then a landing */
             emit_flat(&b, p.flat_min_cols, false);
         }
+        if (p.theme == LEVEL_THEME_FORT && fort_maze_due(&b, &b.fort_layout, limit)) {
+            fort_emit_maze(&b, &b.fort_layout);                 /* the Ice Maze Corridors: a stair up, a roofed lid over the dungeon, once, then a landing */
+            emit_flat(&b, p.flat_min_cols, false);
+        }
+        if (p.theme == LEVEL_THEME_FORT && fort_keep_due(&b, &b.fort_layout, limit)) {
+            fort_emit_keep(&b, &b.fort_layout, limit);          /* the Keep Ascent: down into the inner ward and up three tiers to the roof, to the limit */
+        }
+        if (p.theme == LEVEL_THEME_STABLES && stables_loft_due(&b, &b.stables_layout, limit)) {
+            stables_emit_loft(&b, &b.stables_layout);           /* the Hayloft Climb's stretch of floor: once, then a landing */
+            emit_flat(&b, p.flat_min_cols, false);
+        }
         if (p.theme == LEVEL_THEME_FALLS && falls_climb_due(&b, &b.falls_layout, limit)) {
             falls_emit_climb(&b, &b.falls_layout);              /* the Cascade Climb: two walls of frozen waterfall, once, then a landing */
             emit_flat(&b, p.flat_min_cols, false);
@@ -122,8 +135,16 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
         wreck_emit_exit(&b, &b.wreck_layout);                   /* the last run to the pole */
         level->wreck.layout = b.wreck_layout;
     }
+    if (p.theme == LEVEL_THEME_FORT) {
+        fort_emit_exit(&b, &b.fort_layout);                     /* the last run to the pole on the roof */
+        level->fort.layout = b.fort_layout;
+    }
     if (p.theme == LEVEL_THEME_MINE) {
         level->mine.layout = b.mine_layout;
+    }
+    if (p.theme == LEVEL_THEME_STABLES) {
+        stables_emit_exit(&b, &b.stables_layout);               /* the last run to the paddock gates and the pole */
+        level->stables.layout = b.stables_layout;
     }
     if (p.theme == LEVEL_THEME_FALLS) {
         falls_emit_exit(&b, &b.falls_layout);                   /* the last run to the pole */
@@ -158,6 +179,14 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     }
     if (p.theme == LEVEL_THEME_WRECK) {
         carve_wreck(level, &p, seed);       /* planks, ice and ghosts: no pines, no canes, no snowmen */
+        return true;
+    }
+    if (p.theme == LEVEL_THEME_FORT) {
+        carve_fort(level, &p, seed);        /* packed snow, ice and a sneering baron: no pines, no canes, no snowmen */
+        return true;
+    }
+    if (p.theme == LEVEL_THEME_STABLES) {
+        carve_stables(level, &p, seed);     /* timber, hay and lantern light: no pines, no canes, no snowmen */
         return true;
     }
     if (p.theme == LEVEL_THEME_FALLS) {

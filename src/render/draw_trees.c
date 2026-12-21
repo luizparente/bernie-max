@@ -45,14 +45,12 @@ static void redraw_snow_pixel_column(SDL_Renderer *renderer,
     }
 }
 
-static void plant_tree_in_snow(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                               const TileMap *map, const Tree *tree,
-                               int origin_x)
+void draw_plant_in_snow(SDL_Renderer *renderer, const SpriteSheet *sheet,
+                        const TileMap *map, int row, int centre_x, int half,
+                        int origin_x)
 {
-    const int row = (int)floorf(tree->base.y / (float)TILE_SIZE);
-    const int half = (tree_width(tree->size) - 1) / 2 - TREE_SNOW_INSET;
-    const int left = to_pixel(tree->base.x) - half;
-    const int right = to_pixel(tree->base.x) + half + 1;     /* exclusive */
+    const int left = centre_x - half;
+    const int right = centre_x + half + 1;     /* exclusive */
 
     /* Solid cover over the boughs, a tile at a time. */
     for (int col = left / TILE_SIZE - (left < 0 ? 1 : 0);
@@ -104,7 +102,9 @@ void draw_trees(SDL_Renderer *renderer, const SpriteSheet *sheet,
                     to_pixel(tree->base.y) - (src->h - TREE_PAD_BELOW),
                     tree->mirrored);
         if (front) {
-            plant_tree_in_snow(renderer, sheet, map, tree, origin_x);
+            const int row = (int)floorf(tree->base.y / (float)TILE_SIZE);
+            draw_plant_in_snow(renderer, sheet, map, row, to_pixel(tree->base.x),
+                               (tree_width(tree->size) - 1) / 2 - TREE_SNOW_INSET, origin_x);
         }
     }
 }

@@ -54,7 +54,7 @@ CORE_SRC   := src/core/rng.c src/core/input.c src/core/padmap.c src/core/camera.
 GAME_SRC   := $(wildcard src/world/game_*.c)               # the rules between things
 LEVEL_SRC  := $(wildcard src/world/level_*.c)              # the parts of the level generator
 ROOMDATA_SRC := $(wildcard src/world/room_*.c)             # the rooms of the house, one file each
-WORLD_SRC  := src/world/tilemap.c src/world/dialog.c src/world/plane.c src/world/sledge.c src/world/slide_course.c src/world/game_slide_music.c src/world/lava_spit.c src/world/thin_ice.c src/world/spring.c src/world/spikes.c src/world/belt.c src/world/warp.c src/world/cog.c src/world/tinsel.c src/world/attic.c src/world/mover.c src/world/steam.c src/world/press.c src/world/valve.c src/world/roller.c src/world/wind.c src/world/avalanche.c src/world/icicle.c src/world/drift.c src/world/pass_props.c src/world/mine_lamp.c src/world/quake.c src/world/rockfall.c src/world/mine_light.c src/world/physics.c src/world/levels.c \
+WORLD_SRC  := src/world/tilemap.c src/world/ring.c src/world/dialog.c src/world/plane.c src/world/sledge.c src/world/slide_course.c src/world/game_slide_music.c src/world/lava_spit.c src/world/thin_ice.c src/world/spring.c src/world/spikes.c src/world/belt.c src/world/warp.c src/world/cog.c src/world/tinsel.c src/world/attic.c src/world/mover.c src/world/steam.c src/world/press.c src/world/valve.c src/world/roller.c src/world/wind.c src/world/avalanche.c src/world/icicle.c src/world/drift.c src/world/pass_props.c src/world/mine_lamp.c src/world/quake.c src/world/rockfall.c src/world/mine_light.c src/world/physics.c src/world/levels.c \
               src/world/levelgen.c src/world/game.c src/world/tree.c src/world/debris.c \
               src/world/house.c src/world/housewalk.c src/world/livingroom.c src/world/carry.c $(ROOMDATA_SRC) src/world/stage.c src/world/worlds.c src/world/progress.c src/world/savefile.c \
               $(LEVEL_SRC) $(GAME_SRC)
@@ -67,7 +67,10 @@ VOICE_SRC  := src/sound/chip.c $(wildcard src/sound/voice_*.c)   # one file per 
 SFX_SRC    := $(wildcard src/sound/sfx_*.c)                 # one file per thing that is heard
 MUSIC_SRC  := src/sound/music.c src/sound/music_kit.c src/sound/music_tracks.c \
               src/sound/music_house.c src/sound/music_map.c src/sound/music_cave.c src/sound/music_lake.c src/sound/music_sky.c src/sound/music_village.c src/sound/music_foundry.c src/sound/music_workshop.c src/sound/music_boiler.c src/sound/music_pass_score.c src/sound/music_pass.c src/sound/music_pass_roll.c src/sound/music_slide.c src/sound/music_mine_score.c src/sound/music_mine.c src/sound/music_mine_rail.c src/sound/music_mine_warm.c   # the six soundtracks + their kit
-MUSIC_SRC  += src/sound/music_wreck_score.c src/sound/music_wreck.c src/sound/music_wreck_guns.c src/sound/music_falls.c      # the Icebound Wreck's two tracks
+MUSIC_SRC  += src/sound/music_stables_score.c src/sound/music_stables.c src/sound/music_stables_tense.c      # Reindeer Stables' two tracks
+MUSIC_SRC  += src/sound/music_wreck_score.c src/sound/music_wreck.c src/sound/music_wreck_guns.c      # the Icebound Wreck's two tracks
+MUSIC_SRC  += src/sound/music_fort.c      # the Snow Fort's three tracks
+MUSIC_SRC  += src/sound/music_falls.c      # Arctic Falls' two tracks
 SOUND_SRC  := src/sound/synth.c $(MUSIC_SRC) src/sound/sfx.c $(VOICE_SRC) $(SFX_SRC)
 FX_SRC     := $(wildcard src/presentation/fx_*.c)          # one file per thing that has effects
 PRESENTATION_SRC := src/presentation/fx.c src/presentation/bernie_anim.c src/presentation/wind_down.c \
@@ -75,7 +78,11 @@ PRESENTATION_SRC := src/presentation/fx.c src/presentation/bernie_anim.c src/pre
 # Icebound Wreck (stage 9): its own files, listed apart so that they sit beside, not inside, the long lists above.
 WORLD_SRC  += src/world/listing.c src/world/barrel.c src/world/wreck_props.c
 WORLD_SRC  += src/world/level_falls.c src/world/geyser.c src/world/falls_props.c    # Arctic Falls
-NPC_SRC    += src/npc/scuttler.c src/npc/parrot.c src/npc/cannoneer.c src/npc/trooper.c src/npc/piranha.c src/npc/walrus.c
+NPC_SRC    += src/npc/scuttler.c src/npc/parrot.c src/npc/cannoneer.c
+WORLD_SRC  += src/world/drawbridge.c src/world/portcullis.c src/world/catapult.c src/world/fort_props.c      # the Snow Fort's machines
+NPC_SRC    += src/npc/snowling.c src/npc/kite_scout.c src/npc/ice_knight.c      # the Snow Fort's creatures
+NPC_SRC    += src/npc/scarecrow.c src/npc/crow.c src/npc/brute.c        # Reindeer Stables' creatures
+NPC_SRC    += src/npc/trooper.c src/npc/piranha.c src/npc/walrus.c      # Arctic Falls' creatures
 
 ENGINE_SRC := $(CORE_SRC) $(WORLD_SRC) $(PLAYER_SRC) $(NPC_SRC) $(ITEMS_SRC) \
               $(UI_SRC) $(SOUND_SRC) $(PRESENTATION_SRC)
@@ -96,7 +103,11 @@ PLATFORM_SRC := src/platform/platform.c src/platform/gamepad.c src/platform/audi
 # can cover them without linking SDL.
 KEYMAP_SRC := src/platform/keymap.c
 
-PLATFORM_SRC += src/render/parrot_art.c src/render/bow_art.c src/render/harpoon_art.c src/render/deckhand_art.c src/render/wreck_tiles.c src/render/wreck_art.c src/render/shape_art.c src/render/cannoneer_art.c src/render/scuttler_art.c src/render/backdrop_wreck.c      # the Icebound Wreck's scenery
+PLATFORM_SRC += src/render/calf_art.c src/render/scarecrow_art.c src/render/brute_art.c src/render/whip_art.c      # Reindeer Stables' hand-shaded creature frames (generated by tools/stables_art.py)
+PLATFORM_SRC += src/render/parrot_art.c src/render/bow_art.c src/render/deckhand_art.c src/render/wreck_tiles.c src/render/wreck_art.c src/render/shape_art.c src/render/cannoneer_art.c src/render/scuttler_art.c src/render/backdrop_wreck.c      # the Icebound Wreck's scenery
+PLATFORM_SRC += src/render/backdrop_fort.c src/render/fort_tiles.c src/render/snowling_art.c src/render/kite_art.c src/render/knight_art.c      # the Snow Fort's scenery and creature art
+PLATFORM_SRC += src/render/stables_tiles.c src/render/backdrop_stables.c src/render/backdrop_stables_parts.c      # Reindeer Stables' scenery
+PLATFORM_SRC += src/render/harpoon_art.c
 PLATFORM_SRC += src/render/trooper_art.c src/render/walrus_art.c src/render/sprite_falls_ledge.c      # Arctic Falls' hand-pixelled creatures
 APP_SRC   := src/main.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 TEST_SRC  := $(wildcard tests/*.c) $(KEYMAP_SRC) $(ENGINE_SRC)
@@ -111,8 +122,8 @@ SDLTEST_WRAPS := SDL_Init SDL_InitSubSystem SDL_CreateWindow SDL_CreateRenderer 
     mini_bernie_paint menu_init menu_art_create worldmap_art_create worldmap_init game_init game_init_stage game_init_room \
     sprites_create audio_init save_store world_get stage_at SDL_GetPerformanceCounter SDL_Delay \
     SDL_GetKeyboardState SDL_RenderPresent game_update carry_apply SDL_GetRendererOutputSize SDL_JoystickOpen
-SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_creature_draw.c tests/sdl/test_village_draw.c tests/sdl/test_workshop_draw.c tests/sdl/test_pass_draw.c tests/sdl/test_slide_draw.c tests/sdl/test_wreck_draw.c tests/sdl/test_falls_draw.c tests/sdl/test_ice_draw.c tests/sdl/test_mine_draw.c tests/sdl/test_flame_light_draw.c tests/sdl/test_tile_uniformity.c tests/sdl/test_tumble_draw.c tests/sdl/test_claire_draw.c tests/sdl/test_icon.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
-SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c $(MUSIC_SRC) $(VOICE_SRC) src/core/rng.c src/world/game_foundry.c src/world/game_rapids.c src/world/game_slide_music.c src/world/slide_course.c src/world/sledge.c src/world/game_boiler.c src/world/game_cart.c src/world/game_player.c src/world/avalanche.c src/world/barrel.c src/npc/cannoneer.c src/npc/bone_ground.c src/npc/enemy_ramp.c src/npc/fling.c src/npc/freeze.c src/world/listing.c src/world/physics.c src/world/tilemap.c
+SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_creature_draw.c tests/sdl/test_village_draw.c tests/sdl/test_workshop_draw.c tests/sdl/test_pass_draw.c tests/sdl/test_slide_draw.c tests/sdl/test_wreck_draw.c tests/sdl/test_fort_draw.c tests/sdl/test_stables_draw.c tests/sdl/test_ice_draw.c tests/sdl/test_mine_draw.c tests/sdl/test_flame_light_draw.c tests/sdl/test_tile_uniformity.c tests/sdl/test_tumble_draw.c tests/sdl/test_claire_draw.c tests/sdl/test_icon.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC) tests/sdl/test_falls_draw.c
+SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c $(MUSIC_SRC) $(VOICE_SRC) src/core/rng.c src/world/game_foundry.c src/world/game_fort_music.c src/world/game_stables_music.c src/world/game_slide_music.c src/world/slide_course.c src/world/sledge.c src/world/game_boiler.c src/world/game_cart.c src/world/game_player.c src/world/avalanche.c src/world/barrel.c src/npc/cannoneer.c src/npc/bone_ground.c src/npc/enemy_ramp.c src/npc/fling.c src/npc/freeze.c src/world/listing.c src/world/physics.c src/world/tilemap.c src/world/game_rapids.c
 
 comma := ,
 obj = $(patsubst %.c,$(BUILD)/obj/%.o,$(1))

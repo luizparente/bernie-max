@@ -7,6 +7,7 @@
 
 #include "sound/music_cave.h"
 #include "sound/music_falls.h"
+#include "sound/music_fort.h"
 #include "sound/music_boiler.h"
 #include "sound/music_foundry.h"
 #include "sound/music_house.h"
@@ -27,7 +28,11 @@
 #include "world/game_cart.h"
 #include "world/game_foundry.h"
 #include "world/game_rapids.h"
+#include "world/game_fort_music.h"
 #include "world/game_slide_music.h"
+#include "world/game_stables_music.h"
+#include "sound/music_stables.h"
+#include "sound/music_stables_tense.h"
 
 typedef struct TrackRow {
     const char *name;
@@ -55,6 +60,11 @@ static const TrackRow k_tracks[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_MINE] = { "Deep Quiet", music_mine_render },
     [MUSIC_TRACK_MINE_RAIL] = { "Runaway", music_mine_rail_render },
     [MUSIC_TRACK_MINE_WARM] = { "Lamplight", music_mine_warm_render },
+    [MUSIC_TRACK_FORT] = { "Gates of Frost", music_fort_march_render },
+    [MUSIC_TRACK_FORT_TENSE] = { "Gates of Frost (battlements)", music_fort_tense_render },
+    [MUSIC_TRACK_FORT_FANFARE] = { "Gates of Frost (keep)", music_fort_fanfare_render },
+    [MUSIC_TRACK_STABLES] = { "Hay and Lanterns", music_stables_render },
+    [MUSIC_TRACK_STABLES_TENSE] = { "Hayloft Gallop", music_stables_tense_render },
     [MUSIC_TRACK_FALLS] = { "Cascade", music_falls_render },
     [MUSIC_TRACK_FALLS_RAPIDS] = { "Rapids", music_falls_rapids_render },
 };
@@ -101,6 +111,10 @@ MusicTrack music_track_for_game(const Game *game)
     if (game->params.theme == LEVEL_THEME_WORKSHOP) {      /* the carol goes industrial as he nears the boiler hall */
         return game_in_boiler(game) ? MUSIC_TRACK_BOILER : MUSIC_TRACK_WORKSHOP;
     }
+    if (game->fort.present) {                              /* the march, tense along the battlements, a fanfare from the keep's stair on */
+        static const MusicTrack k_by_level[3] = { MUSIC_TRACK_FORT, MUSIC_TRACK_FORT_TENSE, MUSIC_TRACK_FORT_FANFARE };
+        return k_by_level[fort_music_level(game)];
+    }
     if (game->mine.present) {                              /* sparse and tense; the cart's rattle on the Rail Run; a warmer line once the torch is his */
         return game->mine.torch_found ? MUSIC_TRACK_MINE_WARM : (game_cart_riding(game) ? MUSIC_TRACK_MINE_RAIL : MUSIC_TRACK_MINE);
     }
@@ -109,6 +123,9 @@ MusicTrack music_track_for_game(const Game *game)
     }
     if (game->pass.present) {                              /* the beat builds only when snowballs are coming */
         return avalanche_warning(&game->pass.avalanche) > 0.0f || avalanche_rolling(&game->pass.avalanche) > 0 ? MUSIC_TRACK_PASS_ROLL : MUSIC_TRACK_PASS;
+    }
+    if (game->stables.present) {                           /* a warm jig in the yard and the hall; the beat drives from the hayloft on */
+        return game_in_stables_loft(game) ? MUSIC_TRACK_STABLES_TENSE : MUSIC_TRACK_STABLES;
     }
     if (game->wreck.present) {                             /* the rhythm sharpens when a fuse burns or cargo rolls */
         return cannoneers_fuse_lit(&game->wreck.cannoneers) || barrels_warning(&game->wreck.barrels) > 0.0f || barrels_rolling(&game->wreck.barrels) > 0 ? MUSIC_TRACK_WRECK_GUNS : MUSIC_TRACK_WRECK;

@@ -43,5 +43,6 @@ void fx_observe_icicles(Fx *fx, const Game *game)
 {
     field(fx, &game->pass.icicles);
     field(fx, &game->wreck.icicles);
+    field(fx, &game->fort.icicles);
     field(fx, &game->falls.icicles);
 }

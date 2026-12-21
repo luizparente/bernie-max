@@ -6,6 +6,29 @@
 
 #include "core/mathutil.h"
 #include "core/tuning.h"
+#include "sound/voice_calf_crack.h"
+#include "sound/voice_calf_freed.h"
+#include "sound/voice_calf_bleat.h"
+#include "sound/voice_calves_freed.h"
+#include "sound/voice_reins_pickup.h"
+#include "sound/voice_reins_lash.h"
+#include "sound/voice_reins_hook.h"
+#include "sound/voice_reins_let_go.h"
+#include "sound/voice_reins_hit.h"
+#include "sound/voice_scarecrow_rustle.h"
+#include "sound/voice_scarecrow_raise.h"
+#include "sound/voice_scarecrow_lunge.h"
+#include "sound/voice_scarecrow_hit.h"
+#include "sound/voice_crow_caw.h"
+#include "sound/voice_crow_flap.h"
+#include "sound/voice_crow_drop.h"
+#include "sound/voice_crow_clang.h"
+#include "sound/voice_crow_hit.h"
+#include "sound/voice_brute_step.h"
+#include "sound/voice_brute_whirl.h"
+#include "sound/voice_brute_swing.h"
+#include "sound/voice_brute_hurt.h"
+#include "sound/voice_brute_hit.h"
 #include "sound/voice_arena_door_shut.h"
 #include "sound/voice_belt_halt.h"
 #include "sound/voice_belt_flip.h"
@@ -279,6 +302,36 @@
 #include "sound/voice_scuttler_skitter.h"
 #include "sound/voice_scuttler_tuck.h"
 #include "sound/voice_scuttler_hit.h"
+#include "sound/voice_snowling_clank.h"
+#include "sound/voice_snowling_windup.h"
+#include "sound/voice_snowling_jab.h"
+#include "sound/voice_snowling_hit.h"
+#include "sound/voice_kite_flap.h"
+#include "sound/voice_kite_rock.h"
+#include "sound/voice_kite_drop.h"
+#include "sound/voice_kite_bomb_burst.h"
+#include "sound/voice_kite_hit.h"
+#include "sound/voice_knight_step.h"
+#include "sound/voice_knight_scrape.h"
+#include "sound/voice_knight_charge.h"
+#include "sound/voice_knight_crack.h"
+#include "sound/voice_knight_hit.h"
+#include "sound/voice_shield_pickup.h"
+#include "sound/voice_shield_raise.h"
+#include "sound/voice_shield_glance.h"
+#include "sound/voice_shield_dash.h"
+#include "sound/voice_shield_smash.h"
+#include "sound/voice_fort_lever.h"
+#include "sound/voice_bridge_lower.h"
+#include "sound/voice_gate_chain.h"
+#include "sound/voice_gate_slam.h"
+#include "sound/voice_catapult_creak.h"
+#include "sound/voice_catapult_launch.h"
+#include "sound/voice_catapult_land.h"
+#include "sound/voice_pup_bark.h"
+#include "sound/voice_pup_free.h"
+#include "sound/voice_slider_scrape.h"
+#include "sound/voice_banner_shatter.h"
 #include "sound/voice_parrot_squawk.h"
 #include "sound/voice_parrot_dive.h"
 #include "sound/voice_parrot_flap.h"
@@ -608,7 +661,60 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_MINER_HOORAY] = { 0.45f, 0.45f, 271u, voice_miner_hooray, false },
     [SOUND_MINERS_FREED] = { 1.3f, 0.65f, 272u, voice_miners_freed, false },
     [SOUND_QUAKE_RUMBLE] = { 3.0f, 0.7f, 273u, voice_quake_rumble, false },
-    [SOUND_QUAKE_HEAVE] = { 0.25f, 0.55f, 274u, voice_quake_heave, false }
+    [SOUND_QUAKE_HEAVE] = { 0.25f, 0.55f, 274u, voice_quake_heave, false },
+    [SOUND_SNOWLING_CLANK] = { 0.14f, 0.45f, 400u, voice_snowling_clank, false },
+    [SOUND_SNOWLING_WINDUP] = { 0.35f, 0.4f, 401u, voice_snowling_windup, false },
+    [SOUND_SNOWLING_JAB] = { 0.16f, 0.5f, 402u, voice_snowling_jab, false },
+    [SOUND_SNOWLING_HIT] = { 0.4f, 0.65f, 403u, voice_snowling_hit, false },
+    [SOUND_KITE_FLAP] = { 0.18f, 0.4f, 404u, voice_kite_flap, false },
+    [SOUND_KITE_ROCK] = { 0.5f, 0.4f, 405u, voice_kite_rock, false },
+    [SOUND_KITE_DROP] = { 0.3f, 0.45f, 406u, voice_kite_drop, false },
+    [SOUND_KITE_BOMB_BURST] = { 0.45f, 0.6f, 407u, voice_kite_bomb_burst, false },
+    [SOUND_KITE_HIT] = { 0.35f, 0.5f, 408u, voice_kite_hit, false },
+    [SOUND_KNIGHT_STEP] = { 0.22f, 0.6f, 409u, voice_knight_step, false },
+    [SOUND_KNIGHT_SCRAPE] = { 0.7f, 0.5f, 410u, voice_knight_scrape, false },
+    [SOUND_KNIGHT_CHARGE] = { 0.9f, 0.65f, 411u, voice_knight_charge, false },
+    [SOUND_KNIGHT_CRACK] = { 0.5f, 0.6f, 412u, voice_knight_crack, false },
+    [SOUND_KNIGHT_HIT] = { 0.7f, 0.75f, 413u, voice_knight_hit, false },
+    [SOUND_SHIELD_PICKUP] = { 0.8f, 0.55f, 420u, voice_shield_pickup, false },
+    [SOUND_SHIELD_RAISE] = { 0.16f, 0.4f, 421u, voice_shield_raise, false },
+    [SOUND_SHIELD_GLANCE] = { 0.3f, 0.55f, 422u, voice_shield_glance, false },
+    [SOUND_SHIELD_DASH] = { 0.3f, 0.5f, 423u, voice_shield_dash, false },
+    [SOUND_FORT_LEVER] = { 0.35f, 0.7f, 430u, voice_fort_lever, false },
+    [SOUND_BRIDGE_LOWER] = { 1.3f, 0.75f, 431u, voice_bridge_lower, false },
+    [SOUND_GATE_CHAIN] = { 0.55f, 0.65f, 432u, voice_gate_chain, false },
+    [SOUND_GATE_SLAM] = { 0.7f, 0.8f, 433u, voice_gate_slam, false },
+    [SOUND_CATAPULT_CREAK] = { 0.7f, 0.55f, 434u, voice_catapult_creak, false },
+    [SOUND_CATAPULT_LAUNCH] = { 0.4f, 0.75f, 435u, voice_catapult_launch, false },
+    [SOUND_CATAPULT_LAND] = { 0.55f, 0.7f, 436u, voice_catapult_land, false },
+    [SOUND_PUP_BARK] = { 0.45f, 0.6f, 437u, voice_pup_bark, false },
+    [SOUND_PUP_FREE] = { 0.6f, 0.65f, 438u, voice_pup_free, false },
+    [SOUND_SLIDER_SCRAPE] = { 0.5f, 0.55f, 439u, voice_slider_scrape, false },
+    [SOUND_BANNER_SHATTER] = { 1.0f, 0.7f, 440u, voice_banner_shatter, false },
+    [SOUND_SHIELD_SMASH] = { 0.55f, 0.75f, 424u, voice_shield_smash, false },
+    [SOUND_SCARECROW_RUSTLE] = { 0.16f, 0.35f, 901u, voice_scarecrow_rustle, false },
+    [SOUND_SCARECROW_RAISE] = { 0.4f, 0.4f, 902u, voice_scarecrow_raise, false },
+    [SOUND_SCARECROW_LUNGE] = { 0.3f, 0.55f, 903u, voice_scarecrow_lunge, false },
+    [SOUND_SCARECROW_HIT] = { 0.4f, 0.6f, 904u, voice_scarecrow_hit, false },
+    [SOUND_CROW_CAW] = { 0.5f, 0.5f, 905u, voice_crow_caw, false },
+    [SOUND_CROW_FLAP] = { 0.2f, 0.3f, 906u, voice_crow_flap, false },
+    [SOUND_CROW_DROP] = { 0.7f, 0.4f, 907u, voice_crow_drop, false },
+    [SOUND_CROW_CLANG] = { 0.5f, 0.6f, 908u, voice_crow_clang, false },
+    [SOUND_CROW_HIT] = { 0.35f, 0.55f, 909u, voice_crow_hit, false },
+    [SOUND_BRUTE_STEP] = { 0.22f, 0.6f, 910u, voice_brute_step, false },
+    [SOUND_BRUTE_WHIRL] = { 0.5f, 0.5f, 911u, voice_brute_whirl, false },
+    [SOUND_BRUTE_SWING] = { 0.55f, 0.7f, 912u, voice_brute_swing, false },
+    [SOUND_BRUTE_HURT] = { 0.4f, 0.6f, 913u, voice_brute_hurt, false },
+    [SOUND_BRUTE_HIT] = { 0.7f, 0.65f, 914u, voice_brute_hit, false },
+    [SOUND_REINS_PICKUP] = { 0.7f, 0.55f, 915u, voice_reins_pickup, false },
+    [SOUND_REINS_LASH] = { 0.32f, 0.55f, 916u, voice_reins_lash, false },
+    [SOUND_REINS_HOOK] = { 0.45f, 0.6f, 917u, voice_reins_hook, false },
+    [SOUND_REINS_LET_GO] = { 0.3f, 0.45f, 918u, voice_reins_let_go, false },
+    [SOUND_REINS_HIT] = { 0.25f, 0.6f, 919u, voice_reins_hit, false },
+    [SOUND_CALF_CRACK] = { 0.35f, 0.55f, 920u, voice_calf_crack, false },
+    [SOUND_CALF_FREED] = { 0.5f, 0.6f, 921u, voice_calf_freed, false },
+    [SOUND_CALF_BLEAT] = { 0.3f, 0.4f, 922u, voice_calf_bleat, false },
+    [SOUND_CALVES_FREED] = { 1.0f, 0.6f, 923u, voice_calves_freed, false }
 };
 
 static bool known(SoundId id)

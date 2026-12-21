@@ -7,6 +7,7 @@
 
 #include "core/mathutil.h"
 #include "presentation/fx_fireball.h"
+#include "render/draw_reins.h"
 #include "render/draw_bow.h"
 #include "render/draw_harpoon.h"
 #include "render/draw_cannon.h"
@@ -25,6 +26,10 @@ void draw_fireball(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game 
 {
     const Fireball *ball = &game->fireball;
     if (!fireball_present(ball)) {
+        return;
+    }
+    if (ball->kind == FIREBALL_LASSO) {
+        draw_lasso(renderer, sheet, game, origin_x, time);                             /* the Golden Reins' own */
         return;
     }
     if (ball->kind == FIREBALL_HARPOON || ball->kind == FIREBALL_HARPOON_LONG) {

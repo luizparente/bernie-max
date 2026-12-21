@@ -33,8 +33,8 @@ bool fireball_launch_kind(Fireball *fireball, Vec2 origin, int dir, FireballKind
     }
     const float grow = kind == FIREBALL_SWIRL ? (CANNON_SWIRL_SIZE - FIREBALL_SIZE) / 2.0f : 0.0f;
     const bool harpoon = kind == FIREBALL_HARPOON || kind == FIREBALL_HARPOON_LONG;
-    const float grow_x = kind == FIREBALL_ARROW ? (BOW_ARROW_W - FIREBALL_SIZE) / 2.0f : (harpoon ? (HARPOON_W - FIREBALL_SIZE) / 2.0f : grow);      /* (a box is centred on the flame's) */
-    const float grow_y = kind == FIREBALL_ARROW ? (BOW_ARROW_H - FIREBALL_SIZE) / 2.0f : (harpoon ? (HARPOON_H - FIREBALL_SIZE) / 2.0f : grow);
+    const float grow_x = kind == FIREBALL_ARROW ? (BOW_ARROW_W - FIREBALL_SIZE) / 2.0f : (kind == FIREBALL_LASSO ? (REINS_LASSO_W - FIREBALL_SIZE) / 2.0f : (harpoon ? (HARPOON_W - FIREBALL_SIZE) / 2.0f : grow));      /* (a box is centred on the flame's) */
+    const float grow_y = kind == FIREBALL_ARROW ? (BOW_ARROW_H - FIREBALL_SIZE) / 2.0f : (kind == FIREBALL_LASSO ? (REINS_LASSO_H - FIREBALL_SIZE) / 2.0f : (harpoon ? (HARPOON_H - FIREBALL_SIZE) / 2.0f : grow));
     *fireball = (Fireball){ .state = FIREBALL_FLYING, .kind = kind, .dir = dir < 0 ? -1 : 1, .pos = { origin.x - grow_x, origin.y - grow_y },
                             .fresh = true, .events = FIREBALL_EVENT_LAUNCHED, .start_x = origin.x, .vy = kind == FIREBALL_TORCH ? -TORCH_BALL_RISE : 0.0f };
     if (kind == FIREBALL_STREAM && fireball->dir < 0) {
@@ -52,6 +52,9 @@ Rect fireball_rect(const Fireball *fireball)
 {
     if (fireball->kind == FIREBALL_ARROW) {
         return (Rect){ fireball->pos.x, fireball->pos.y, BOW_ARROW_W, BOW_ARROW_H };
+    }
+    if (fireball->kind == FIREBALL_LASSO) {
+        return (Rect){ fireball->pos.x, fireball->pos.y, REINS_LASSO_W, REINS_LASSO_H };
     }
     if (fireball->kind == FIREBALL_HARPOON || fireball->kind == FIREBALL_HARPOON_LONG) {
         return (Rect){ fireball->pos.x, fireball->pos.y, HARPOON_W, HARPOON_H };
@@ -130,14 +133,20 @@ void fireball_update(Fireball *fireball, TileMap *map, DebrisPool *debris, float
         return;
     }
 
-    const float speed = fireball->kind == FIREBALL_ARROW ? BOW_ARROW_SPEED : FIREBALL_SPEED;
+    const float speed = fireball->kind == FIREBALL_ARROW ? BOW_ARROW_SPEED : (fireball->kind == FIREBALL_LASSO ? REINS_LASSO_SPEED : FIREBALL_SPEED);
     fireball->pos.x += (float)fireball->dir * speed * TICK_DT;
+    if (fireball->kind == FIREBALL_LASSO) {
+        fireball->pos.y += fireball->vy * TICK_DT;                        /* climbing to a ring, if the Reins aimed it at one */
+    }
     fireball->age += TICK_DT;
     /* Presents in its way are burned open and no longer in it; what is left that is solid ends it. */
     if (fireball->kind != FIREBALL_DISC && player_break_tiles(map, fireball_rect(fireball), debris) > 0) {
         fireball->events |= FIREBALL_EVENT_BURNED;
     }
-    if (fireball->kind == FIREBALL_DISC && fireball->bounces < CANNON_DISC_BOUNCES && tilemap_rect_is_blocked(map, fireball_rect(fireball))) {
+    if (fireball->kind == FIREBALL_LASSO && fireball->age * speed >= REINS_LASSO_RANGE_PX) {
+        fireball_clear(fireball);                                         /* the rope is all out: it is drawn back */
+        fireball->events = FIREBALL_EVENT_GONE;
+    } else if (fireball->kind == FIREBALL_DISC && fireball->bounces < CANNON_DISC_BOUNCES && tilemap_rect_is_blocked(map, fireball_rect(fireball))) {
         fireball->pos.x -= (float)fireball->dir * speed * TICK_DT;      /* back out of the wall... */
         fireball->dir = -fireball->dir;                                          /* ...and away from it */
         fireball->bounces++;

@@ -10,6 +10,7 @@
 #include "core/config.h"
 #include "core/tuning.h"
 #include "sound/music_cave.h"
+#include "sound/music_fort.h"
 #include "sound/music_house.h"
 #include "sound/music_map.h"
 #include "sound/music_falls.h"
@@ -21,6 +22,11 @@
 #include "sound/music_mine_score.h"
 #include "sound/music_pass_score.h"
 #include "sound/music_slide.h"
+#include "world/game_fort_music.h"
+#include "sound/music_stables.h"
+#include "sound/music_stables_score.h"
+#include "sound/music_stables_tense.h"
+#include "world/game_stables_music.h"
 #include "world/game_slide_music.h"
 #include "sound/music_workshop.h"
 #include "sound/music_wreck.h"
@@ -71,6 +77,11 @@ static const int k_frames[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_MINE] = MUSIC_MINE_FRAMES,
     [MUSIC_TRACK_MINE_RAIL] = MUSIC_MINE_FRAMES,
     [MUSIC_TRACK_MINE_WARM] = MUSIC_MINE_FRAMES,
+    [MUSIC_TRACK_FORT] = MUSIC_FORT_FRAMES,
+    [MUSIC_TRACK_FORT_TENSE] = MUSIC_FORT_FRAMES,
+    [MUSIC_TRACK_FORT_FANFARE] = MUSIC_FORT_FRAMES,
+    [MUSIC_TRACK_STABLES] = MUSIC_STABLES_FRAMES,
+    [MUSIC_TRACK_STABLES_TENSE] = MUSIC_STABLES_FRAMES,
     [MUSIC_TRACK_FALLS] = MUSIC_FALLS_FRAMES,
     [MUSIC_TRACK_FALLS_RAPIDS] = MUSIC_FALLS_RAPIDS_FRAMES,
 };
@@ -89,7 +100,9 @@ static void test_every_loop_is_a_whole_number_of_bars(void)
     CHECK(MUSIC_BOILER_FRAMES == 1209600);                  /* 16 bars at 140 BPM: 27.4 s */
     CHECK(MUSIC_PASS_FRAMES == 2352000);                    /* 12 bars at 54 BPM: 53.3 s */
     CHECK(MUSIC_SLIDE_FRAMES == 1128960);                   /* 16 bars at 150 BPM: 25.6 s */
+    CHECK(MUSIC_FORT_FRAMES == 1411200);                    /* 16 bars at 120 BPM: 32 s */
     CHECK(MUSIC_WRECK_FRAMES == 1568000);                   /* 16 bars of 6/8 at 54 BPM: 35.6 s */
+    CHECK(MUSIC_STABLES_FRAMES == 1568000);                 /* 16 bars of 4/4 at 108 BPM: 35.6 s */
     CHECK(MUSIC_FALLS_FRAMES == 1411200);                   /* 16 bars at 120 BPM: 32 s */
     CHECK(MUSIC_FALLS_RAPIDS_FRAMES == 1128960);            /* 16 bars at 150 BPM: 25.6 s */
     for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
@@ -387,6 +400,8 @@ static void test_the_registry_names_and_refuses(void)
     CHECK(strlen(music_track_name(MUSIC_TRACK_SLIDE_STEEP)) > 0 && strlen(music_track_name(MUSIC_TRACK_SLIDE_AVALANCHE)) > 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_WRECK), "Frozen Shanty") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_WRECK_GUNS), "Guns Awake") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_STABLES), "Hay and Lanterns") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_STABLES_TENSE), "Hayloft Gallop") == 0);
     CHECK(strcmp(music_track_name(MUSIC_TRACK_COUNT), "") == 0);
     CHECK(strcmp(music_track_name((MusicTrack)-1), "") == 0);
     Music music;
@@ -506,6 +521,55 @@ static void test_the_mine_is_tense_in_e_minor_and_each_track_adds_one_thing(void
     CHECK(strcmp(music_track_name(MUSIC_TRACK_MINE_WARM), "Lamplight") == 0);
 }
 
+/* The Snow Fort: a marching chiptune in A minor in three intensities of one score; the tense run drops the bells and the kick for a snare roll, the fanfare brings the bells on every eighth. */
+static void test_the_fort_marches_in_a_minor_and_each_intensity_changes_the_drums(void)
+{
+    const Music *march = soundtrack(MUSIC_TRACK_FORT);
+    const Music *tense = soundtrack(MUSIC_TRACK_FORT_TENSE);
+    const Music *fanfare = soundtrack(MUSIC_TRACK_FORT_FANFARE);
+    CHECK(march->frames == tense->frames && tense->frames == fanfare->frames && march->frames == MUSIC_FORT_FRAMES);       /* one can follow another while the loop goes on */
+    CHECK(pitch_share(march, A) > 0.5);                                        /* the march leans on its low A (the bass pedal): the home note */
+    const double melody = pitch_share(march, D) + pitch_share(march, G) + pitch_share(march, C) + pitch_share(march, F) + pitch_share(march, B) + pitch_share(march, E);
+    CHECK(melody > 0.08 && pitch_share(march, G) > 0.02 && pitch_share(march, D) > 0.02);        /* the tune above it: the minor scale's other notes */
+    CHECK(pitch_share(march, CS) < 0.01 && pitch_share(march, EB) < 0.01 && pitch_share(march, FS) < 0.01 && pitch_share(march, BB) < 0.01);   /* nothing outside A minor */
+    double high[3] = { 0.0, 0.0, 0.0 };                                        /* the bells and the snare live above 2 kHz */
+    const Music *all[3] = { march, tense, fanfare };
+    for (int m = 0; m < 3; m++) {
+        for (int i = 1; i < all[m]->frames; i++) {
+            const float d = sample_at(all[m], i, 0) - sample_at(all[m], i - 1, 0);
+            high[m] += (double)(d * d);
+        }
+    }
+    CHECK(high[2] > high[0] * 1.1);                                            /* the fanfare rings every eighth: brighter than the march */
+    CHECK(memcmp(march->data, tense->data, 4096) != 0 && memcmp(march->data, fanfare->data, 4096) != 0);
+    CHECK(!music_fort_render(&(Music){ 0 }, 3) && !music_fort_render(&(Music){ 0 }, -1));
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_FORT), "Gates of Frost") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_FORT_TENSE), "Gates of Frost (battlements)") == 0);
+    CHECK(strcmp(music_track_name(MUSIC_TRACK_FORT_FANFARE), "Gates of Frost (keep)") == 0);
+}
+
+static void test_the_fort_music_follows_where_he_is_in_the_fort(void)
+{
+    StageList list = stage_list();
+    const Stage *fort = stage_at(&list, stage_find(&list, "snow-fort"));
+    Game game;
+    CHECK(game_init_stage(&game, 480, fort, 7u));
+    const FortLayout *lay = &game.fort.layout;
+    game.player.body.pos.x = 100.0f;
+    CHECK(fort_music_level(&game) == 0 && music_track_for_game(&game) == MUSIC_TRACK_FORT);            /* the ramparts */
+    game.player.body.pos.x = (float)((lay->maze_first + 5) * TILE_SIZE);
+    CHECK(fort_music_level(&game) == 0);                                                              /* the maze is still the march */
+    game.player.body.pos.x = (float)((lay->battlement_first + 5) * TILE_SIZE);
+    CHECK(fort_music_level(&game) == 1 && music_track_for_game(&game) == MUSIC_TRACK_FORT_TENSE);     /* the battlement run */
+    game.player.body.pos.x = (float)((lay->keep_first + 5) * TILE_SIZE);
+    CHECK(fort_music_level(&game) == 2 && music_track_for_game(&game) == MUSIC_TRACK_FORT_FANFARE);   /* the keep */
+    game_free(&game);
+    CHECK(fort_music_level(NULL) == 0);
+    CHECK(game_init_stage(&game, 480, stage_at(&list, stage_find(&list, "frozen-forest")), 7u));
+    CHECK(fort_music_level(&game) == 0);                                                              /* not the fort */
+    game_free(&game);
+}
+
 static void test_the_music_follows_the_place(void)
 {
     StageList list = stage_list();
@@ -578,6 +642,30 @@ static void test_the_music_follows_the_place(void)
     CHECK(music_track_for_game(&game) == MUSIC_TRACK_WINTER);
     game_free(&game);
     CHECK(music_track_for_game(NULL) == MUSIC_TRACK_WINTER);
+    static StageList stables_list;
+    stables_list = stage_list();
+    CHECK(game_init_stage(&game, 480, stage_at(&stables_list, stage_find(&stables_list, "reindeer-stables")), 7u));
+    CHECK(!game_in_stables_loft(NULL) && !game_in_stables_loft(&game));
+    CHECK(music_track_for_game(&game) == MUSIC_TRACK_STABLES);                  /* the stables: fiddles and sleigh bells... */
+    game.player.body.pos.x = (float)(game.stables.layout.loft_first * TILE_SIZE + 4);
+    CHECK(game_in_stables_loft(&game) && music_track_for_game(&game) == MUSIC_TRACK_STABLES_TENSE);   /* ...and a driving beat from the hayloft on */
+    game_free(&game);
+    CHECK(game_init_stage(&game, 480, forest, 7u));
+    CHECK(!game_in_stables_loft(&game));
+    game_free(&game);
+}
+
+/* Reindeer Stables: folk in G major, fiddle and bells; the tense track is the same score with a beat under it (more low energy, the same length so one follows the other). */
+static void test_the_stables_are_folk_in_g_major_and_the_loft_adds_a_beat(void)
+{
+    const Music *calm = soundtrack(MUSIC_TRACK_STABLES);
+    const Music *tense = soundtrack(MUSIC_TRACK_STABLES_TENSE);
+    CHECK(calm->frames == tense->frames);
+    CHECK(pitch_share(calm, G) > 0.08 && pitch_share(calm, D) > 0.1 && pitch_share(calm, B) > 0.08);     /* G major: tonic, fifth, major third */
+    CHECK(pitch_share(calm, BB) < 0.02);                                                                  /* never the minor third */
+    CHECK(pitch_share(tense, G) > 0.07);
+    CHECK(low_share(tense) > low_share(calm));
+    CHECK(memcmp(calm->data, tense->data, 4096 * sizeof *calm->data) != 0);
 }
 
 void test_music_tracks(void)
@@ -600,6 +688,9 @@ void test_music_tracks(void)
     test_the_sky_is_rock_in_e_minor();
     test_the_sky_hits_a_backbeat_on_every_beat();
     test_the_house_is_calmer_than_the_map();
+    test_the_stables_are_folk_in_g_major_and_the_loft_adds_a_beat();
     test_the_registry_names_and_refuses();
+    test_the_fort_marches_in_a_minor_and_each_intensity_changes_the_drums();
+    test_the_fort_music_follows_where_he_is_in_the_fort();
     test_the_music_follows_the_place();
 }

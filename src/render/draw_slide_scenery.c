@@ -8,6 +8,7 @@
 #include "core/config.h"
 #include "core/mathutil.h"
 #include "render/draw_slide_ground.h"
+#include "render/draw_slide_stables_gate.h"
 #include "render/draw_slide_util.h"
 #include "render/draw_util.h"
 #include "render/paint.h"
@@ -136,4 +137,5 @@ void draw_slide_markers(SDL_Renderer *renderer, const SlideCourse *course, const
     if (course->finish_x > left && course->finish_x < right) {
         draw_slide_finish_pole(renderer, course, view, time);
     }
+    draw_slide_stables_gate(renderer, course, view, time);                      /* past the pole: the way into Reindeer Stables, the next stage */
 }

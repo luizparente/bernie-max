@@ -69,9 +69,13 @@ int main(void)
     RUN_SUITE(test_workshop_strikers);
     RUN_SUITE(test_claire);
     RUN_SUITE(test_wreck);
+    RUN_SUITE(test_fort);
+    RUN_SUITE(test_fort_creatures);
     RUN_SUITE(test_falls);
     RUN_SUITE(test_mover_floor);
     RUN_SUITE(test_wreck_game);
+    RUN_SUITE(test_stables_creatures);
+    RUN_SUITE(test_stables_game);
     RUN_SUITE(test_dialog);
     RUN_SUITE(test_slide_course);
     RUN_SUITE(test_slide_game);

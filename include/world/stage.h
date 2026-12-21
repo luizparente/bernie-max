@@ -55,15 +55,9 @@ int stage_find(const StageList *list, const char *key);
 
 /*
  * The stage that is played right after `stage` is cleared (the user, 2026-12-11: "upon finishing one stage, the player should immediately start the next one"):
- * the next row of the list when its level is built and chained (not `unlinked`), NULL when `stage` is the last one that is (the map shows then) or is NULL / not in the list.
+ * the next row of the list when its level is built, NULL when `stage` is the last one that is (the map shows then) or is NULL / not in the list.
  */
 const Stage *stage_next(const StageList *list, const Stage *stage);
-
-/*
- * Is `stage` built and playable (`--stage KEY`, the map) but not yet placed in the chain of stages (the user, 2026-12-20, about Arctic Falls: "do not hook this stage at the end of any
- * existing ones yet. I'll tell you later where it goes")? Clearing the stage before it then does not start it (stage_next skips it); a list that has none answers false.
- */
-bool stage_unlinked(const Stage *stage);
 
 /* The generator parameters of a stage. */
 LevelParams stage_params(const Stage *stage);

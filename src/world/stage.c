@@ -20,8 +20,8 @@ static const Stage k_stages[] = {
     { "abandoned-mine",      "ABANDONED MINE",      0.50f, false, LEVEL_THEME_MINE },     /* the user, 2026-12-18: the next stage after Blizzard Pass, so it takes the eighth place */
     { "icebound-wreck",      "ICEBOUND WRECK",      0.50f, false, LEVEL_THEME_WRECK },
     { "glacier-slide",       "GLACIER SLIDE",       0.50f, false, LEVEL_THEME_SLIDE },
-    { "reindeer-stables",    "REINDEER STABLES",    0.50f, true, LEVEL_THEME_FOREST },
-    { "snow-fort",           "SNOW FORT",           0.50f, true, LEVEL_THEME_FOREST },
+    { "reindeer-stables",    "REINDEER STABLES",    0.50f, false, LEVEL_THEME_STABLES },
+    { "snow-fort",           "SNOW FORT",           0.50f, false, LEVEL_THEME_FORT },      /* hooked to the end of Reindeer Stables (the user, 2026-12-20: "a player coming from the previous stage lands right into this one") */
     { "arctic-falls",        "ARCTIC FALLS",        0.50f, false, LEVEL_THEME_FALLS },
     { "clocktower",          "CLOCKTOWER",          0.50f, true, LEVEL_THEME_FOREST },
     { "hot-springs",         "HOT SPRINGS",         0.50f, true, LEVEL_THEME_FOREST },
@@ -52,24 +52,11 @@ int stage_find(const StageList *list, const char *key)
     return -1;
 }
 
-/* The stages that are built but wait for the user to say where they go (see stage_unlinked). */
-static const char *const k_unlinked[] = { "arctic-falls" };
-
-bool stage_unlinked(const Stage *stage)
-{
-    for (size_t i = 0; stage != NULL && i < sizeof k_unlinked / sizeof k_unlinked[0]; i++) {
-        if (strcmp(stage->key, k_unlinked[i]) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
 const Stage *stage_next(const StageList *list, const Stage *stage)
 {
     const int at = stage == NULL ? -1 : stage_find(list, stage->key);
     const Stage *next = at < 0 ? NULL : stage_at(list, at + 1);
-    return next != NULL && !next->coming_soon && !stage_unlinked(next) ? next : NULL;
+    return next != NULL && !next->coming_soon ? next : NULL;
 }
 
 LevelParams stage_params(const Stage *stage)

@@ -15,6 +15,8 @@
 #include "render/backdrop_lake.h"
 #include "render/backdrop_pass.h"
 #include "render/backdrop_wreck.h"
+#include "render/backdrop_fort.h"
+#include "render/backdrop_stables.h"
 #include "render/backdrop_mine.h"
 #include "render/backdrop_village.h"
 #include "render/backdrop_workshop.h"
@@ -68,6 +70,18 @@ enum {
     WRECK_CHEST_LOOKS = 2,      /* treasure chests: a brass-bound one and an iron-bound one */
     WRECK_SPAR_PIECES = 3,      /* a yardarm or a floating barrel: a left end, a middle, a right end */
     WRECK_NET_PIECES = 3,       /* a frozen rope net: two stretches, then its top */
+    FORT_TOP_LOOKS = 3,         /* the Snow Fort's walkway, inner wall and ice-glazed rampart: three patterns each (a look * 4 + edge flags) */
+    FORT_BLOCK_LOOKS = 2,       /* its ice-block masonry: two patterns (each with and without a cap of snow) */
+    FORT_CRACKED_LOOKS = 2,     /* its cracked snow-brick wall: two patterns */
+    FORT_PLANK_PIECES = 3,      /* its plank walkway: a left end, a middle, a right end */
+    STABLES_FLOOR_LOOKS = 3,    /* the stables' timber floor under its straw, and the dark timber under it: three patterns each */
+    STABLES_BALE_LOOKS = 2,     /* hay-bale blocks: two ways of binding */
+    STABLES_BOARD_PIECES = 3,   /* a loft board: a left end, a middle, a right end */
+    STABLES_LAMP_W = 80,        /* the foreground lamp post: its picture (the post stands STABLES_LAMP_POST_X from the left, its plinth on row STABLES_LAMP_GROUND) */
+    STABLES_LAMP_H = 120,
+    STABLES_LAMP_POST_X = 20,
+    STABLES_LAMP_GROUND = 116,
+    STABLES_LAMP_TALL = 92,
     PASS_BRANCH_PIECES = 3,     /* a snow-covered dead-tree branch: a left end, a middle, a right end */
     SLIDE_STONE_LOOKS = 4, SLIDE_ROCK_LOOKS = 3, SLIDE_ROCK_SIZES = 4, SLIDE_ICE_LOOKS = 3, SLIDE_SNOWMAN_LOOKS = 3, SLIDE_HATS = 3,   /* Glacier Slide's obstacles (sprite_slide.c) */
     SEATED_RIDERS = 2, SEATED_LOOKS = 6, SEATED_TILTS = 19,   /* Bernie and Claire sitting on the sledge (sprite_seated.c): rider, look, tilt */
@@ -237,8 +251,26 @@ typedef enum SpriteId {
     SPRITE_MINE_TIMBER_0 = SPRITE_MINE_PLANK_0 + MINE_PLANK_PIECES,
     SPRITE_MINE_CHEST_0 = SPRITE_MINE_TIMBER_0 + MINE_TIMBER_LOOKS,
 
+    /* The Snow Fort's tiles (sprite_fort_tiles.c). */
+    SPRITE_FORT_TOP_0 = SPRITE_MINE_CHEST_0 + MINE_CHEST_LOOKS,
+    SPRITE_FORT_WALL_0 = SPRITE_FORT_TOP_0 + FORT_TOP_LOOKS * 4,
+    SPRITE_FORT_GLAZE_0 = SPRITE_FORT_WALL_0 + FORT_TOP_LOOKS * 4,
+    SPRITE_FORT_BLOCK_0 = SPRITE_FORT_GLAZE_0 + FORT_TOP_LOOKS * 4,
+    SPRITE_FORT_CRACKED_0 = SPRITE_FORT_BLOCK_0 + FORT_BLOCK_LOOKS * 2,
+    SPRITE_FORT_GATE = SPRITE_FORT_CRACKED_0 + FORT_CRACKED_LOOKS,
+    SPRITE_FORT_PLANK_0 = SPRITE_FORT_GATE + 1,
+    SPRITE_FORT_LEDGE_0 = SPRITE_FORT_PLANK_0 + FORT_PLANK_PIECES,
+
+    /* Reindeer Stables' tiles (sprite_stables_tiles.c): the barn's timber floor under its straw and the timber under it (look * 4 + TILE_EDGE_* flags), hay-bale blocks (look * 2 + 1 when open above) and the loft boards. */
+    SPRITE_STABLES_FLOOR_0 = SPRITE_FORT_LEDGE_0 + 4,
+    SPRITE_STABLES_DEEP_0 = SPRITE_STABLES_FLOOR_0 + STABLES_FLOOR_LOOKS * 4,
+    SPRITE_STABLES_BALE_0 = SPRITE_STABLES_DEEP_0 + STABLES_FLOOR_LOOKS * 4,
+    SPRITE_STABLES_BOARD_0 = SPRITE_STABLES_BALE_0 + STABLES_BALE_LOOKS * 2,
+
+    SPRITE_STABLES_LAMP = SPRITE_STABLES_BOARD_0 + STABLES_BOARD_PIECES,
+
     /* Arctic Falls' ice ledge (sprite_falls_ledge.c): the one-way plank of frozen water. */
-    SPRITE_FALLS_LEDGE_0 = SPRITE_MINE_CHEST_0 + MINE_CHEST_LOOKS,
+    SPRITE_FALLS_LEDGE_0 = SPRITE_STABLES_LAMP + 1,
 
     SPRITE_CLAIRE_0 = SPRITE_FALLS_LEDGE_0 + FALLS_LEDGE_PIECES,   /* his sister's frames, in the order of sprite_claire.c */
 
@@ -368,7 +400,9 @@ typedef struct SpriteSheet {
     FallsBackdrop falls_backdrop; /* Arctic Falls: a polar sky, the tiered waterfall, ice walls and huts */
     LakeBackdrop lake_backdrop; /* the lake's sunny day: sky, clouds, mountains, pines, yetis */
     WorkshopBackdrop workshop_backdrop; /* the Elf Workshop: the hall at night, machines, cogs, pipes, warming toward the boiler hall */
+    StablesBackdrop stables_backdrop; /* Reindeer Stables: a midnight valley, the barns with their lit windows, a silo and a windmill, the near posts, beams and lanterns */
     WreckBackdrop wreck_backdrop; /* the Icebound Wreck: a frozen bay at pale dawn, a low sun, wrecks standing off, leaning masts and torn sails, hull ribs and frozen chains */
+    FortBackdrop fort_backdrop; /* the Snow Fort: a twilight of violet and rose, a rising moon, far towers and banners, the near walls with their glowing arrow slits */
     MineBackdrop mine_backdrop; /* Abandoned Mine: the black of a cavern, a ceiling lost in the dark, timber frames and rails, dark rock pillars hung with stalactites */
     PassBackdrop pass_backdrop; /* Blizzard Pass: a moonlit mountain pass, a huge moon, aurora, peaks, snow walls and a ruined watchtower, icy cliffs */
     VillageBackdrop village_backdrop;   /* Gingerbread Village's golden hour: houses, gumdrop trees, the foundry at the end */

@@ -85,8 +85,8 @@ static void wear_sword(Player *player, Rect fist, DebrisPool *debris)
 void player_try_punch(Player *player, const Input *input, TileMap *map,
                       PenguinField *penguins, DebrisPool *debris)
 {
-    /* With the lantern in hand Ctrl and Alt cast a fireball instead (X and J still punch). */
-    const bool casting = player->has_lantern && input_was_pressed(input, BUTTON_FIRE);
+    /* With the lantern in hand Ctrl and Alt cast a fireball instead (X and J still punch); the Holly Shield casts nothing, so Ctrl and Alt still punch with it (Shift raises it). */
+    const bool casting = player->has_lantern && !player->lantern_is_shield && input_was_pressed(input, BUTTON_FIRE);
     if (input_was_pressed(input, BUTTON_PUNCH) && !casting && !player_is_busy(player)) {
         player->punch_timer = PLAYER_PUNCH_DURATION;
     }
