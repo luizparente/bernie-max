@@ -85,9 +85,10 @@ static void blit_chassis(SDL_Renderer *renderer, int x0, int y0)
                     continue;
                 }
                 if (pass == 0) {
-                    fill_square(renderer, OUTLINE, x0 + x - 1, y0 + y, 3);
+                    for (int dy = 0; dy < 3 && y + dy < CHASSIS_H; dy++) {      /* the same ink, cut at the terrace's top: no dark line under the wheels (the user, 2026-12-20) */
+                        fill_row(renderer, x0 + x - 1, y0 + y + dy, 3, OUTLINE);
+                    }
                     fill_square(renderer, OUTLINE, x0 + x, y0 + y - 1, 1);
-                    fill_square(renderer, OUTLINE, x0 + x, y0 + y + 1, 1);
                 } else {
                     fill_square(renderer, chassis_colour(key), x0 + x, y0 + y, 1);
                 }
@@ -140,9 +141,11 @@ void draw_catapult_at(SDL_Renderer *renderer, const SpriteSheet *sheet, int sx, 
     if (broken) {                                                                /* the arm snapped in two and lies across the beam, the counterweight rolled off in front */
         line(renderer, sx - 15, feet - 12, sx + 3, feet - 16, 2, WOOD_LIT, WOOD);
         line(renderer, sx + 8, feet - 15, sx + 16, feet - 11, 2, WOOD_LIT, WOOD_DARK);
-        fill_square(renderer, OUTLINE, sx - 21, feet - 7, 8);
-        fill_square(renderer, STONE, sx - 20, feet - 6, 6);
-        fill_square(renderer, IRON, sx - 20, feet - 4, 6);
+        fill_square(renderer, OUTLINE, sx - 21, feet - 8, 8);                    /* (resting ON the terrace: nothing under its top line) */
+        fill_square(renderer, STONE, sx - 20, feet - 7, 6);
+        for (int row = 0; row < 3; row++) {                                      /* the iron band round its foot, three rows, inside the ink */
+            fill_row(renderer, sx - 20, feet - 5 + row, 6, IRON);
+        }
         fill_square(renderer, SNOW, sx - 4, feet - 17, 3);
         return;
     }

@@ -78,7 +78,10 @@ static void pup(SDL_Renderer *renderer, int variant, int sx, int sy, float hop, 
         shape_set(0, MID_UP - (int)lroundf((6.0f + lift) * PUP_SCALE), PINK, 0, 13);                /* a tongue out: it is happy */
         shape_set(0, MID_UP - (int)lroundf((5.0f + lift) * PUP_SCALE), PINK, 0, 13);
     }
+    const SDL_Rect above_floor = { sx - 4 * PUP_RADIUS, sy - 4 * PUP_RADIUS, 8 * PUP_RADIUS, 4 * PUP_RADIUS };       /* the rows over the floor line only: the ink round his paws never lies under them, on the snow (the user, 2026-12-20) */
+    SDL_RenderSetClipRect(renderer, &above_floor);
     shape_end(renderer, sx, sy - MID_UP, OUTLINE, 40);
+    SDL_RenderSetClipRect(renderer, NULL);
 }
 
 #define ALCOVE      0x7a5a3c      /* a warm, lamp-lit straw wall: the dungeon is blue and dark, so a pup of any coat stands out from it */

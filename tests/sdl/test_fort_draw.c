@@ -159,7 +159,7 @@ static void test_every_prop_the_pups_and_the_catapult_leave_ink_inside_their_rea
                 big_clear(&b);
                 draw_fort_prop_at(b.renderer, &b.sheet, (FortPropKind)k, variant, BIG_W / 2, 150, 0.37f * (float)phase);
                 CHECK(big_ink(&b) > 8);
-                CHECK(big_ink_outside(&b, BIG_W / 2 - FORT_PROP_REACH_X, 150 - FORT_PROP_REACH_UP, BIG_W / 2 + FORT_PROP_REACH_X, 151) == 0);                    /* (+1: the ink under a footing is one row under the floor line) */
+                CHECK(big_ink_outside(&b, BIG_W / 2 - FORT_PROP_REACH_X, 150 - FORT_PROP_REACH_UP, BIG_W / 2 + FORT_PROP_REACH_X, 149) == 0);                    /* nothing, ink included, under the floor line: a prop stands on the snow (the user, 2026-12-20) */
             }
         }
     }
@@ -171,7 +171,7 @@ static void test_every_prop_the_pups_and_the_catapult_leave_ink_inside_their_rea
                 big_clear(&b);
                 draw_pup_at(b.renderer, pose, BIG_W / 2, 150, 0.2f * (float)phase);
                 CHECK(big_ink(&b) > 20);
-                CHECK(big_ink_outside(&b, BIG_W / 2 - PUP_RADIUS, 150 - 2 * PUP_RADIUS, BIG_W / 2 + PUP_RADIUS, 152) == 0);
+                CHECK(big_ink_outside(&b, BIG_W / 2 - PUP_RADIUS, 150 - 2 * PUP_RADIUS, BIG_W / 2 + PUP_RADIUS, 149) == 0);
             }
         }
     }
@@ -181,7 +181,7 @@ static void test_every_prop_the_pups_and_the_catapult_leave_ink_inside_their_rea
                 big_clear(&b);
                 draw_catapult_at(b.renderer, &b.sheet, BIG_W / 2, 150, (float)step / 10.0f, broken != 0, loaded != 0);
                 CHECK(big_ink(&b) > 30);
-                CHECK(big_ink_outside(&b, BIG_W / 2 - CATAPULT_REACH, 150 - 2 * CATAPULT_REACH, BIG_W / 2 + CATAPULT_REACH, 151) == 0);
+                CHECK(big_ink_outside(&b, BIG_W / 2 - CATAPULT_REACH, 150 - 2 * CATAPULT_REACH, BIG_W / 2 + CATAPULT_REACH, 149) == 0);                     /* nothing under the terrace's top line (the user, 2026-12-20: no dark line under what stands on the snow) */
             }
         }
     }
@@ -189,6 +189,7 @@ static void test_every_prop_the_pups_and_the_catapult_leave_ink_inside_their_rea
         big_clear(&b);
         draw_fort_lever(b.renderer, BIG_W / 2, 150, (float)thrown, 0.3f);
         CHECK(big_ink(&b) > 20);
+        CHECK(big_ink_outside(&b, 0, 0, BIG_W - 1, 149) == 0);                    /* (rows under the floor line stay clean) */
     }
     big_close(&b);
 }

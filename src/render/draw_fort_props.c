@@ -47,10 +47,12 @@ typedef struct Pen {
 
 static void put(const Pen *pen, int x, int up, uint32_t rgb)
 {
-    if (pen->pass == 0) {
-        fill_square(pen->renderer, INK, pen->sx + x - 1, pen->sy - 1 - up, 3);
-        fill_square(pen->renderer, INK, pen->sx + x, pen->sy - 2 - up, 1);
-        fill_square(pen->renderer, INK, pen->sx + x, pen->sy - up, 1);
+    if (pen->pass == 0) {                                               /* the ink never goes under the floor line: a prop stands ON the snow, no dark line under it (the user, 2026-12-20) */
+        const int y = pen->sy - 1 - up;
+        for (int dy = 0; dy < 3 && y + dy < pen->sy; dy++) {         /* the same 3 x 3 square, cut at the floor line */
+            fill_row(pen->renderer, pen->sx + x - 1, y + dy, 3, INK);
+        }
+        fill_square(pen->renderer, INK, pen->sx + x, y - 1, 1);
         return;
     }
     fill_square(pen->renderer, rgb, pen->sx + x, pen->sy - 1 - up, 1);
