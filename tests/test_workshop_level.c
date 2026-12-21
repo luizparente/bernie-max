@@ -188,6 +188,10 @@ static bool walks_from_the_shelf_onto_the_lift(Game *game, const Mover *lift_sta
     const Mover *lift = &game->workshop.movers.items[index];
     const float shelf_top = lift->to.y;
     game_place_player(game, (Vec2){ lift->pos.x + lift->width + 8.0f, shelf_top }, FACING_LEFT);
+    for (int i = 0; i < 3; i++) {                                                     /* (he lands on the shelf first, whatever phase the lift began in) */
+        input_update(&input, 0u);
+        game_update(game, &input);
+    }
     for (int i = 0; i < 2000 && lift->pos.y - shelf_top > gap; i++) {
         input_update(&input, 0u);
         game_update(game, &input);
@@ -681,16 +685,16 @@ static void test_a_lift_carries_him_to_a_shelf_of_presents_at_the_top_of_its_tra
                 if (m->kind == MOVER_LIFT) {
                     lifts++;
                     const int row_top = (int)(m->to.y / (float)TILE_SIZE);
-                    CHECK(fabsf(m->from.y - m->to.y - (float)(MOVER_LIFT_ROWS * TILE_SIZE)) < 0.001f);
+                    CHECK(fabsf(m->from.y - m->to.y - ((float)(MOVER_LIFT_ROWS * TILE_SIZE) - MOVER_THICK)) < 0.001f);          /* (its slab rests ON the floor, never inside it: the user's rule, 2026-12-20) */
                     CHECK(tilemap_get(&level.map, left + MOVER_LIFT_COLS + 1, row_top) == TILE_SHELF);         /* the shelf is level with the top of its travel */
                     CHECK(tilemap_get(&level.map, left + MOVER_LIFT_COLS + 1, row_top - 1) == TILE_PRESENT);
-                    CHECK(floor_row(&level.map, left) == (int)(m->from.y / (float)TILE_SIZE));              /* it stands on the floor at the bottom */
+                    CHECK(floor_row(&level.map, left) == (int)((m->from.y + MOVER_THICK) / (float)TILE_SIZE));    /* it stands on the floor at the bottom */
                 } else if (m->kind == MOVER_CATWALK) {
                     catwalks++;
                     const int row = (int)(m->from.y / (float)TILE_SIZE);
                     CHECK(m->from.y == m->to.y);
-                    CHECK(floor_row(&level.map, (int)(m->from.x / (float)TILE_SIZE)) == row);                 /* each end rests on floor of the same height: the way is shared */
-                    CHECK(floor_row(&level.map, (int)((m->to.x + m->width) / (float)TILE_SIZE) - 1) == row);
+                    CHECK(floor_row(&level.map, (int)(m->from.x / (float)TILE_SIZE) - 1) == row);             /* the bank beside each end is floor of the same height: the way is shared (and the platform itself stays inside the pit) */
+                    CHECK(floor_row(&level.map, (int)((m->to.x + m->width) / (float)TILE_SIZE)) == row);
                 }
             }
             level_free(&level);

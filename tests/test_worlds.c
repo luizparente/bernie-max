@@ -329,7 +329,7 @@ static void test_the_stage_after_a_cleared_one_is_the_next_built_stage(void)
         const Stage *next = stage_next(&list, stage_at(&list, stage_find(&list, order[i])));
         CHECK(next != NULL && strcmp(next->key, order[i + 1]) == 0 && !next->coming_soon);
     }
-    CHECK(stage_next(&list, stage_at(&list, stage_find(&list, "glacier-slide"))) == NULL);    /* the one after it is not built */
+    CHECK(stage_next(&list, stage_at(&list, stage_find(&list, "glacier-slide"))) == NULL);    /* the one after it is built but not hooked yet: Arctic Falls (the user, 2026-12-20: "I'll tell you later where it goes") */
     CHECK(stage_next(&list, stage_at(&list, list.count - 1)) == NULL);                              /* the last row has no next */
     const Stage *slide = stage_at(&list, stage_find(&list, "glacier-slide"));                       /* Glacier Slide: built, on its own theme */
     CHECK(slide != NULL && !slide->coming_soon && slide->theme == LEVEL_THEME_SLIDE);

@@ -31,6 +31,7 @@ typedef struct Builder {
     WorkshopLayout layout;      /* the workshop's: where its hall has been laid (the zones read it while the floor is built) */
     PassLayout pass_layout;     /* Blizzard Pass's: where its slope and graveyard have been laid (the zones read it while the floor is built) */
     WreckLayout wreck_layout;   /* the Icebound Wreck's: where its gangway and hold have been laid (the zones read it while the floor is built) */
+    FallsLayout falls_layout;   /* Arctic Falls': where its climb has been laid (the zones read it while the floor is built) */
     MineLayout mine_layout;     /* Abandoned Mine's: where its rail run, cavern and shaft have been laid (the zones read it while the floor is built) */
 } Builder;
 

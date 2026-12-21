@@ -68,6 +68,12 @@ int movers_landed_on(const MoverField *movers, Rect body, float prev_bottom);
 
 int movers_count(const MoverField *movers);
 
+/*
+ * Takes every tile (a ladder is not one) out of the way of every mover's whole travel: a moving platform never overlaps the floor or a block (the user's rule, 2026-12-20). The generators lay their
+ * movers on clear ground; this is the last word, after every later feature (cargo, chests, props) has been laid. How many tiles it cleared.
+ */
+int movers_clear_paths(const MoverField *movers, TileMap *map);
+
 /* True when any mover's travel (a catwalk's rail, a lift's shaft, a gear's circle, plank included) reaches into x from `x0` to `x1` (px). */
 bool movers_reach_x(const MoverField *movers, float x0, float x1);
 

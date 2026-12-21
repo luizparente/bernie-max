@@ -13,6 +13,11 @@
 #include "presentation/fx_bow.h"
 #include "presentation/fx_burrowers.h"
 #include "presentation/fx_scuttlers.h"
+#include "presentation/fx_troopers.h"
+#include "presentation/fx_piranhas.h"
+#include "presentation/fx_walruses.h"
+#include "presentation/fx_geysers.h"
+#include "presentation/fx_harpoon.h"
 #include "presentation/fx_fireball.h"
 #include "presentation/fx_lava.h"
 #include "presentation/fx_thin_ice.h"
@@ -165,6 +170,11 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_bats(fx, game);
     fx_observe_burrowers(fx, game);
     fx_observe_scuttlers(fx, game);
+    fx_observe_troopers(fx, game);
+    fx_observe_piranhas(fx, game);
+    fx_observe_walruses(fx, game);
+    fx_observe_geysers(fx, game);
+    fx_observe_harpoon(fx, game);
     fx_observe_lava(fx, game);
     fx_observe_thin_ice(fx, game);
     fx_observe_water(fx, game);

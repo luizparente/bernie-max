@@ -3,6 +3,7 @@
  */
 #include "world/game_crushers.h"
 #include "world/game_item_blow.h"
+#include "world/game_recoil.h"
 
 #include "world/game_fling.h"
 #include "world/game_claire.h"
@@ -16,7 +17,9 @@ void game_update_crushers(Game *game)
     const int dir = (int)game->player.facing;
     Rect fist;
     if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
-        (void)crushers_hit(&game->crushers, fist, dir);
+        if (crushers_hit(&game->crushers, fist, dir) > 0) {
+            game_recoil_from_blow(game);                                /* he bounces: every hit is felt */
+        }
     }
     Rect her_fist;
     int her_dir;

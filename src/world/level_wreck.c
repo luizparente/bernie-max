@@ -328,10 +328,10 @@ static void lay_booms(Level *level, uint32_t seed)
     rng_seed(&rng, rng_hash(seed ^ 0xB00AA511u));
     for (int i = 0; i < lay->gap_count; i++) {
         const WreckGap *gap = &lay->gaps[i];
-        if (gap->hatch && rng_percent(&rng, WRECK_BOOM_PERCENT)) {
+        if (gap->hatch && gap->cols > MOVER_CATWALK_COLS && rng_percent(&rng, WRECK_BOOM_PERCENT)) {     /* (inside the hatch's own columns: a moving platform never overlaps the floor) */
             const float top = (float)(gap->surface_row * TILE_SIZE);
-            const float from = (float)((gap->first_col - 1) * TILE_SIZE);
-            const float to = (float)((gap->first_col + gap->cols + 1) * TILE_SIZE - MOVER_CATWALK_COLS * TILE_SIZE);
+            const float from = (float)(gap->first_col * TILE_SIZE);
+            const float to = (float)((gap->first_col + gap->cols) * TILE_SIZE - MOVER_CATWALK_COLS * TILE_SIZE);
             (void)movers_add(&level->workshop.movers, MOVER_CATWALK, (Vec2){ from, top }, (Vec2){ to, top }, (float)(MOVER_CATWALK_COLS * TILE_SIZE), rng_float(&rng, 0.0f, MOVER_CATWALK_PERIOD));
         }
     }
@@ -387,4 +387,5 @@ void carve_wreck(Level *level, const LevelParams *p, uint32_t seed)
     clear_around_bow(wreck);
     (void)icicles_place(&wreck->icicles, map, seed, layout->deck_first, layout->exit_first - 4);
     (void)spikes_place(&level->spikes, map, seed, SPAWN_COL + WRECK_SPIKE_START_COLS, layout->exit_first - 6, NULL);
+    (void)movers_clear_paths(&level->workshop.movers, map);               /* a moving platform never overlaps anything: the last word */
 }

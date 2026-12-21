@@ -819,6 +819,11 @@ static BotRun bot_play_theme(uint32_t seed, float difficulty, LevelTheme theme)
     archers_clear(&game.pass.archers);
     icicles_clear(&game.pass.icicles);
     game.pass.avalanche.zone_count = 0;
+    troopers_clear(&game.falls.troopers);           /* (nor Arctic Falls' troopers, piranhas, walruses, geysers and falling ice: he does not dodge; the thin ice, the floes and the water stay) */
+    piranhas_clear(&game.falls.piranhas);
+    walruses_clear(&game.falls.walruses);
+    geysers_clear(&game.falls.geysers);
+    icicles_clear(&game.falls.icicles);
     gremlins_clear(&game.mine.gremlins);            /* (nor Abandoned Mine's gremlins, swoopers, golems and falling rock: he does not dodge; the dark, the cart and the crumbling timber stay) */
     swoopers_clear(&game.mine.swoopers);
     golems_clear(&game.mine.golems);
@@ -895,6 +900,22 @@ static void test_a_simple_bot_finishes_every_mine_level(void)
             if (!run.completed) {
                 fprintf(stderr, "  mine bot, seed %u, difficulty %.1f: %s after %d ticks\n",
                         (unsigned)i * 9011u, (double)difficulties[d], run.why, run.ticks);
+            }
+            CHECK(run.completed);
+        }
+    }
+}
+
+/* Arctic Falls: the shelf, the camp, the two walls of the climb (a ledge hung at the foot of each), the drop, the rapids' gaps (slabs, cracked plates, floes) and the far shore. */
+static void test_a_simple_bot_finishes_every_falls_level(void)
+{
+    const float difficulties[] = { 0.0f, 0.5f, 1.0f };
+    for (size_t d = 0; d < sizeof difficulties / sizeof difficulties[0]; d++) {
+        for (int i = 1; i <= 8; i++) {
+            const BotRun run = bot_play_theme((uint32_t)i * 10007u, difficulties[d], LEVEL_THEME_FALLS);
+            if (!run.completed) {
+                fprintf(stderr, "  falls bot, seed %u, difficulty %.1f: %s after %d ticks\n",
+                        (unsigned)i * 10007u, (double)difficulties[d], run.why, run.ticks);
             }
             CHECK(run.completed);
         }
@@ -1037,6 +1058,7 @@ void test_levelgen(void)
     test_a_simple_bot_finishes_every_workshop_level();
     test_a_simple_bot_finishes_every_pass_level();
     test_a_simple_bot_finishes_every_lake_level();
+    test_a_simple_bot_finishes_every_falls_level();
     test_a_simple_bot_finishes_every_mine_level();
     test_a_simple_bot_reaches_the_arena_of_every_village_level();
     test_a_terrace_cannot_be_forced_where_there_is_no_ground_to_build_on();

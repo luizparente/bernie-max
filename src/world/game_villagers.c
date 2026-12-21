@@ -36,7 +36,7 @@ void game_update_villagers(Game *game)
     if (fireball_flying(&game->fireball) && game->fireball.kind == FIREBALL_SWIRL && villagers_swirl(villagers, fireball_rect(&game->fireball)) > 0) {
         game->fireball.events |= FIREBALL_EVENT_STRUCK;
     }
-    if (game->params.theme == LEVEL_THEME_WORKSHOP || game->pass.present || game->wreck.present || game->mine.present) {
+    if (game->params.theme == LEVEL_THEME_WORKSHOP || game->pass.present || game->wreck.present || game->mine.present || game->falls.present) {
         open_cages(game);
     }
     if (villagers_all_freed(villagers) && !villagers->rewarded) {

@@ -25,6 +25,9 @@ void sfx_observe_player(Sfx *sfx, const Game *game)
         sfx_emit(sfx, game, player_sword_is_icy(player) ? SOUND_ICY_SWORD_SWING : SOUND_PUNCH, sfx_player_x(game),
                  SFX_PUNCH_PITCH_SPREAD);
     }
+    if (player->blow_landed) {                                                    /* his blow landed on a creature, whatever it is */
+        sfx_emit(sfx, game, SOUND_BLOW, sfx_player_x(game), SFX_PUNCH_PITCH_SPREAD);
+    }
     sfx->was_jumping = player->jumping;
     sfx->was_punching = punching;
 

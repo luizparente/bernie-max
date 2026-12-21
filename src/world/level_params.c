@@ -170,6 +170,23 @@ LevelParams level_params_for_theme(LevelTheme theme, float difficulty)
         params.overhead_percent = lerp_int(40, 30, t);
         params.finish_cols = WRECK_EXIT_COLS;           /* the generator stops here; the last run is marked in level_wreck.c */
     }
+    if (theme == LEVEL_THEME_FALLS) {
+        const float t = clampf(difficulty, 0.0f, 1.0f);
+        params.pit_weight = lerp_int(3, 4, t);          /* plain gaps of water: on the shelf and, over the rapids, between the slabs */
+        params.crevasse_weight = lerp_int(5, 7, t);     /* the rapids' wide gaps: slabs, cracked plates (0.6 s), snow bridges and drifting floes */
+        params.thin_ice_weight = lerp_int(4, 6, t);     /* cracked plates over the water: they fall 0.6 s after the first step (the ribs hold) */
+        params.step_weight = 0;                         /* the floor changes only where the climb is laid in */
+        params.step_max_rows = 1;                       /* (nonzero so that the climb's elevation holds: level_hazards.c) */
+        params.block_weight = lerp_int(5, 6, t);        /* huts, sleds and boulders */
+        params.bar_weight = lerp_int(3, 4, t);          /* drying racks and low beams to duck under */
+        params.block_present_percent = 30;
+        params.flat_min_cols = lerp_int(8, 6, t);
+        params.flat_max_cols = lerp_int(15, 11, t);
+        params.max_elevation_rows = 0;
+        params.terrace_percent = 0;                     /* no snowy terraces: the cascade is its own */
+        params.overhead_percent = lerp_int(35, 25, t);
+        params.finish_cols = FALLS_EXIT_COLS;           /* the generator stops here; the last run is marked in level_falls.c */
+    }
     if (theme == LEVEL_THEME_MINE) {
         const float t = clampf(difficulty, 0.0f, 1.0f);
         params.pit_weight = lerp_int(4, 6, t);          /* shaft gaps: bottomless, hidden in the dark until he is near; the rail run's are jump gaps */
@@ -229,8 +246,8 @@ void level_params_sanitize(LevelParams *p)
     p->lava_field_weight = (p->theme == LEVEL_THEME_CAVE || p->theme == LEVEL_THEME_VILLAGE) ? clampi(p->lava_field_weight, 0, MAX_WEIGHT) : 0;   /* a cave thing, and the village's syrup falls */
     p->lava_gap_max_cols = clampi(p->lava_gap_max_cols, LAVA_GAP_FLOOR_COLS + 1, level_limit_pit_cols());   /* room to vary, and never a jump he cannot make */
     p->lava_gap_min_cols = clampi(p->lava_gap_min_cols, LAVA_GAP_FLOOR_COLS, p->lava_gap_max_cols - 1);   /* a double at the least */
-    p->thin_ice_weight = (p->theme == LEVEL_THEME_LAKE || p->theme == LEVEL_THEME_MINE) ? clampi(p->thin_ice_weight, 0, MAX_WEIGHT) : 0;   /* a lake thing */
-    p->crevasse_weight = (p->theme == LEVEL_THEME_PASS || p->theme == LEVEL_THEME_WRECK) ? clampi(p->crevasse_weight, 0, MAX_WEIGHT) : 0;   /* a pass and wreck thing */
+    p->thin_ice_weight = (p->theme == LEVEL_THEME_LAKE || p->theme == LEVEL_THEME_MINE || p->theme == LEVEL_THEME_FALLS) ? clampi(p->thin_ice_weight, 0, MAX_WEIGHT) : 0;   /* a lake thing */
+    p->crevasse_weight = (p->theme == LEVEL_THEME_PASS || p->theme == LEVEL_THEME_WRECK || p->theme == LEVEL_THEME_FALLS) ? clampi(p->crevasse_weight, 0, MAX_WEIGHT) : 0;   /* a pass and wreck thing */
     p->slide_density_percent = p->theme == LEVEL_THEME_SLIDE ? clampi(p->slide_density_percent, 40, 220) : 0;   /* a slide thing */
     p->lava_field_min_cols = clampi(p->lava_field_min_cols, level_limit_pit_cols() + 2, MAX_LAVA_FIELD_COLS);
     p->lava_field_max_cols = clampi(p->lava_field_max_cols, p->lava_field_min_cols, MAX_LAVA_FIELD_COLS);

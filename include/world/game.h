@@ -24,6 +24,7 @@
 #include "items/candycane.h"
 #include "items/coins.h"
 #include "items/fire_lantern.h"
+#include "items/harpoon_steps.h"
 #include "npc/bat.h"
 #include "npc/bird.h"
 #include "npc/claire.h"
@@ -131,6 +132,8 @@ typedef struct Game {
     float syrup_x;
     VillageLayout village;      /* Gingerbread Village: where its tunnel, gate and arena stand (levelgen.h) */
     Wreck wreck;                /* the Icebound Wreck: its layout, list, barrels, creatures, and scenery (wreck.h) */
+    Falls falls;
+    HarpoonSteps harpoon_steps;     /* the steps the Narwhal Harpoon has made in walls (Arctic Falls) */                /* Arctic Falls: its layout, creatures, machines and scenery (falls.h) */
     Pass pass;                  /* Blizzard Pass: its layout, wind, snowballs, creatures and scenery (pass.h) */
     Quake quake;                /* the mine's earthquake clock (quake.h): interval 0 in every other stage */
     Mine mine;                  /* Abandoned Mine: its layout, lights, machines, creatures and scenery (mine.h) */

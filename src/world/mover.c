@@ -81,6 +81,32 @@ void movers_update(MoverField *movers)
     }
 }
 
+int movers_clear_paths(const MoverField *movers, TileMap *map)
+{
+    int cleared = 0;
+    for (int i = 0; i < MAX_MOVERS; i++) {
+        const Mover *mover = &movers->items[i];
+        if (!mover->active) {
+            continue;
+        }
+        const bool gear = mover->kind == MOVER_GEAR;
+        const float x0 = gear ? mover->from.x - mover->radius : minf(mover->from.x, mover->to.x);
+        const float x1 = (gear ? mover->from.x + mover->radius : maxf(mover->from.x, mover->to.x)) + mover->width;
+        const float y0 = gear ? mover->from.y - mover->radius : minf(mover->from.y, mover->to.y);
+        const float y1 = (gear ? mover->from.y + mover->radius : maxf(mover->from.y, mover->to.y)) + MOVER_THICK;
+        for (int row = tile_first_overlapped(y0); row <= tile_last_overlapped(y1); row++) {
+            for (int col = tile_first_overlapped(x0); col <= tile_last_overlapped(x1); col++) {
+                const TileType tile = tilemap_get(map, col, row);
+                if (tile != TILE_EMPTY && tile != TILE_LADDER) {
+                    tilemap_set(map, col, row, TILE_EMPTY);
+                    cleared++;
+                }
+            }
+        }
+    }
+    return cleared;
+}
+
 Rect mover_rect(const Mover *mover)
 {
     return (Rect){ mover->pos.x, mover->pos.y, mover->width, MOVER_THICK };

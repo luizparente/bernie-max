@@ -27,7 +27,11 @@
 #include "npc/scuttler.h"
 #include "npc/parrot.h"
 #include "npc/cannoneer.h"
+#include "npc/piranha.h"
+#include "npc/trooper.h"
+#include "npc/walrus.h"
 #include "items/coins.h"
+#include "npc/tank.h"
 #include "npc/trundler.h"
 #include "presentation/fx.h"
 #include "sound/sfx.h"
@@ -38,6 +42,7 @@
 #include "world/game_player.h"
 #include "world/levelgen.h"
 #include "world/roller.h"
+#include "world/stage.h"
 #include "test.h"
 
 #define VIEW_W 480
@@ -779,7 +784,7 @@ static void test_nothing_hurts_her_and_a_soldier_on_her_shoves_nobody(void)
 
 /* ---- The forest's, the cave's, the lake's and the village's creatures ------------------------------------------------------------------------------------------------- */
 
-enum { FOE_PENGUIN, FOE_BAT, FOE_BURROWER, FOE_GULL, FOE_SEALION, FOE_GRUNT, FOE_SNIPER, FOE_CRUSHER, FOE_WANDERER, FOE_SWORDSMAN, FOE_ARCHER, FOE_SCUTTLER, FOE_PARROT, FOE_CANNONEER, FOE_GREMLIN, FOE_SWOOPER, FOE_GOLEM, FOE_KINDS };
+enum { FOE_PENGUIN, FOE_BAT, FOE_BURROWER, FOE_GULL, FOE_SEALION, FOE_GRUNT, FOE_SNIPER, FOE_CRUSHER, FOE_WANDERER, FOE_SWORDSMAN, FOE_ARCHER, FOE_SCUTTLER, FOE_PARROT, FOE_CANNONEER, FOE_GREMLIN, FOE_SWOOPER, FOE_GOLEM, FOE_TROOPER, FOE_PIRANHA, FOE_WALRUS, FOE_KINDS };
 
 /* The creature of kind `kind` where her fist is, in a state in which she can be hurt by it... and it by her. */
 static void put_foe_under_fist(Game *game, int kind, Rect fist)
@@ -837,6 +842,13 @@ static void put_foe_under_fist(Game *game, int kind, Rect fist)
         CHECK(golems_add(&game->mine.golems, feet, FACING_LEFT));
         game->mine.golems.items[0].state = GOLEM_PULSING;                   /* (only the glowing weak point takes a blow) */
         break;
+    case FOE_TROOPER: CHECK(troopers_add(&game->falls.troopers, feet, FACING_LEFT, 3u)); break;
+    case FOE_PIRANHA:
+        CHECK(piranhas_add(&game->falls.piranhas, middle.x, middle.y, 0.0f));
+        game->falls.piranhas.items[0].state = PIRANHA_LEAPING;              /* (only one that has leapt out of the water can be hit) */
+        game->falls.piranhas.items[0].body.pos = (Vec2){ middle.x - PIRANHA_WIDTH / 2.0f, middle.y - PIRANHA_HEIGHT / 2.0f };
+        break;
+    case FOE_WALRUS: CHECK(walruses_add(&game->falls.walruses, feet, FACING_LEFT, 3u)); break;
     default: CHECK(crushers_add(&game->crushers, feet, FACING_LEFT)); break;
     }
 }
@@ -861,44 +873,57 @@ static bool foe_struck(const Game *game, int kind)
     case FOE_GREMLIN: return game->mine.gremlins.items[0].state == GREMLIN_FLUNG;
     case FOE_SWOOPER: return game->mine.swoopers.items[0].state == SWOOPER_FLUNG;
     case FOE_GOLEM: return game->mine.golems.items[0].hits == 1;
+    case FOE_TROOPER: return game->falls.troopers.items[0].state == TROOPER_FLUNG;
+    case FOE_PIRANHA: return game->falls.piranhas.items[0].state == PIRANHA_FLUNG;
+    case FOE_WALRUS: return game->falls.walruses.items[0].state == WALRUS_STUNNED;        /* (the first of its two blows) */
     default: return game->crushers.items[0].hp < CRUSHER_HP || game->crushers.items[0].state == CRUSHER_FLUNG;
     }
+}
+
+/* A flat floor in a forest game with none of the creatures of any stage, and only the stage that kind `kind` lives in "present". */
+static void foe_world(Game *game, int kind)
+{
+    const LevelParams params = level_params_for_theme(LEVEL_THEME_FOREST, 0.5f);
+    CHECK(game_init(game, VIEW_W, 21u, &params));
+    penguins_clear(&game->penguins);
+    bats_clear(&game->bats);
+    burrowers_clear(&game->burrowers);
+    gulls_clear(&game->gulls);
+    sealions_clear(&game->sealions);
+    grunts_clear(&game->grunts);
+    snipers_clear(&game->snipers);
+    crushers_clear(&game->crushers);
+    wanderers_clear(&game->pass.wanderers);
+    swordsmen_clear(&game->pass.swordsmen);
+    archers_clear(&game->pass.archers);
+    scuttlers_clear(&game->wreck.scuttlers);
+    parrots_clear(&game->wreck.parrots);
+    cannoneers_clear(&game->wreck.cannoneers);
+    gremlins_clear(&game->mine.gremlins);
+    swoopers_clear(&game->mine.swoopers);
+    golems_clear(&game->mine.golems);
+    troopers_clear(&game->falls.troopers);
+    piranhas_clear(&game->falls.piranhas);
+    walruses_clear(&game->falls.walruses);
+    game->falls.present = kind >= FOE_TROOPER;                           /* (Arctic Falls' three only there) */
+    game->pass.present = kind >= FOE_WANDERER && kind <= FOE_ARCHER;     /* (Blizzard Pass's three are only alive there) */
+    game->wreck.present = kind >= FOE_SCUTTLER && kind <= FOE_CANNONEER;   /* (the wreck's three only there) */
+    for (int col = 0; col < game->map.cols; col++) {
+        for (int row = 0; row < game->map.rows; row++) {
+            tilemap_set(&game->map, col, row, row >= FLOOR_ROW ? TILE_GROUND : TILE_EMPTY);
+        }
+    }
+    player_init(&game->player, (Vec2){ 400.0f, FLOOR_Y });
+    claire_init(&game->claire, (Vec2){ 380.0f, FLOOR_Y }, CLAIRE_CPU);
+    game->camera.x = 200.0f;
+    settle(game);
 }
 
 static void test_her_fist_strikes_every_creature_of_every_stage_and_she_sees_them_coming(void)
 {
     for (int kind = 0; kind < FOE_KINDS; kind++) {
         Game game;
-        const LevelParams params = level_params_for_theme(LEVEL_THEME_FOREST, 0.5f);
-        CHECK(game_init(&game, VIEW_W, 21u, &params));
-        penguins_clear(&game.penguins);
-        bats_clear(&game.bats);
-        burrowers_clear(&game.burrowers);
-        gulls_clear(&game.gulls);
-        sealions_clear(&game.sealions);
-        grunts_clear(&game.grunts);
-        snipers_clear(&game.snipers);
-        crushers_clear(&game.crushers);
-        wanderers_clear(&game.pass.wanderers);
-        swordsmen_clear(&game.pass.swordsmen);
-        archers_clear(&game.pass.archers);
-        scuttlers_clear(&game.wreck.scuttlers);
-        parrots_clear(&game.wreck.parrots);
-        cannoneers_clear(&game.wreck.cannoneers);
-        gremlins_clear(&game.mine.gremlins);
-        swoopers_clear(&game.mine.swoopers);
-        golems_clear(&game.mine.golems);
-        game.pass.present = kind >= FOE_WANDERER && kind <= FOE_ARCHER;     /* (Blizzard Pass's three are only alive there) */
-        game.wreck.present = kind >= FOE_SCUTTLER && kind <= FOE_CANNONEER;   /* (the wreck's three only there) */
-        for (int col = 0; col < game.map.cols; col++) {
-            for (int row = 0; row < game.map.rows; row++) {
-                tilemap_set(&game.map, col, row, row >= FLOOR_ROW ? TILE_GROUND : TILE_EMPTY);
-            }
-        }
-        player_init(&game.player, (Vec2){ 400.0f, FLOOR_Y });
-        claire_init(&game.claire, (Vec2){ 380.0f, FLOOR_Y }, CLAIRE_CPU);
-        game.camera.x = 200.0f;
-        settle(&game);
+        foe_world(&game, kind);
         game.claire.player.punch_timer = PLAYER_PUNCH_DURATION - (PLAYER_PUNCH_ACTIVE_START + PLAYER_PUNCH_ACTIVE_END) / 2.0f;
         Rect fist;
         CHECK(game_claire_fist(&game, &fist, NULL));
@@ -910,6 +935,119 @@ static void test_her_fist_strikes_every_creature_of_every_stage_and_she_sees_the
         CHECK(foe_struck(&game, kind));                                    /* her blow reached it */
         game_free(&game);
     }
+}
+
+/* The user's class rule (2026-12-20): "all enemies must make Bernie 'bounce' upon hitting them the first time... across the entire game, all enemies, present, past, and future". His own blow on every kind
+ * of creature: it is struck (the walrus, the golem and the crusher on their first of two blows) and he hops up and is nudged back. */
+static int blow_sounds(Sfx *sfx, const Game *game)
+{
+    sfx->count = 0;
+    sfx_update(sfx, game);
+    int count = 0;
+    for (int i = 0; i < sfx->count; i++) {
+        count += sfx->events[i].sound == SOUND_BLOW;
+    }
+    return count;
+}
+
+static void test_his_blow_bounces_him_off_every_creature_of_every_stage(void)
+{
+    for (int kind = 0; kind < FOE_KINDS; kind++) {
+        Game game;
+        foe_world(&game, kind);
+        game.claire.present = false;                                        /* only his own fist is out */
+        game.player.facing = FACING_RIGHT;
+        game.player.punch_timer = PLAYER_PUNCH_DURATION - (PLAYER_PUNCH_ACTIVE_START + PLAYER_PUNCH_ACTIVE_END) / 2.0f;
+        Rect fist;
+        CHECK(player_fist_rect(&game.player, &fist));
+        put_foe_under_fist(&game, kind, fist);
+        CHECK(game.player.body.vel.y >= 0.0f);
+        game_update(&game, &(Input){ 0 });
+        CHECK(foe_struck(&game, kind));
+        CHECK(game.player.body.vel.y < 0.0f && game.player.body.vel.x < 0.0f);       /* the hop and the nudge back (he faced right) */
+        CHECK(game.player.blow_landed);
+        Sfx sfx;
+        sfx_init(&sfx, 1u);
+        CHECK(blow_sounds(&sfx, &game) == 1);                                        /* ...and the whack of it (the user, 2026-12-20: "you're missing sound effects for when Bernie hits enemies") */
+        game_free(&game);
+    }
+}
+
+/* The "blow landed" flag is for one tick: a tick with no strike clears it (so the whack is heard once per blow, never as a hum). */
+static void test_the_whack_is_heard_once_per_blow_and_a_quiet_tick_clears_it(void)
+{
+    Game game;
+    foe_world(&game, 0);
+    game.claire.present = false;
+    game.player.blow_landed = true;
+    Sfx sfx;
+    sfx_init(&sfx, 1u);
+    CHECK(blow_sounds(&sfx, &game) == 1);
+    game_update(&game, &(Input){ 0 });
+    CHECK(!game.player.blow_landed && blow_sounds(&sfx, &game) == 0);
+    game_free(&game);
+}
+
+/* The same for the toys of the workshop and the Cannon Tank (each its own rule). */
+static void test_his_blow_bounces_him_off_a_toy_and_the_tank(void)
+{
+    for (int toy = 0; toy < 4; toy++) {
+        Game game;
+        flat_workshop(&game);
+        settle(&game);
+        game.claire.present = false;
+        game.player.facing = FACING_RIGHT;
+        game.player.punch_timer = PLAYER_PUNCH_DURATION - (PLAYER_PUNCH_ACTIVE_START + PLAYER_PUNCH_ACTIVE_END) / 2.0f;
+        Rect fist;
+        CHECK(player_fist_rect(&game.player, &fist));
+        const float x = fist.x + fist.w / 2.0f;
+        const Vec2 under = { x, fist.y + fist.h / 2.0f };                       /* where the toy's struck part must be: right in his fist */
+        if (toy == 0) {
+            CHECK(trundlers_add(&game.workshop.trundlers, (Vec2){ x, FLOOR_Y }, FACING_LEFT, 3u));
+        } else if (toy == 1) {
+            CHECK(jumpers_add(&game.workshop.jumpers, (Vec2){ x, FLOOR_Y }, 3u));
+            Jumper *jumper = &game.workshop.jumpers.items[0];
+            jumper->state = JUMPER_HOLDING;                                     /* risen out of its box: only then is it struck */
+            const Rect head = jumper_head_rect(jumper);
+            jumper->feet.x += under.x - (head.x + head.w / 2.0f);
+            jumper->feet.y += under.y - (head.y + head.h / 2.0f);
+        } else if (toy == 2) {
+            CHECK(chuggers_add(&game.workshop.chuggers, x, FLOOR_Y, FACING_LEFT, 3u));
+            Chugger *chugger = &game.workshop.chuggers.items[0];
+            const Rect roof = chugger_roof_rect(chugger);                       /* a blow on the roof, not the clank on its body */
+            chugger->body.pos.x += under.x - (roof.x + roof.w / 2.0f);
+            chugger->body.pos.y += under.y - (roof.y + roof.h / 2.0f);
+        } else {
+            CHECK(rollers_add_chute(&game.workshop.rollers, (Vec2){ x, FLOOR_Y - 20.0f }, -1, 0.0f));
+            CHECK(rollers_drop(&game.workshop.rollers, 0, 3u));
+            Roller *roller = &game.workshop.rollers.items[0];
+            roller->body.pos.x += under.x - (roller_rect(roller).x + roller_rect(roller).w / 2.0f);
+            roller->body.pos.y += under.y - (roller_rect(roller).y + roller_rect(roller).h / 2.0f);
+        }
+        game_update(&game, &(Input){ 0 });
+        CHECK(game.player.body.vel.y < 0.0f && game.player.blow_landed);
+        Sfx sfx;
+        sfx_init(&sfx, 1u);
+        CHECK(blow_sounds(&sfx, &game) == 1);
+        game_free(&game);
+    }
+    Game game;
+    StageList list = stage_list();
+    CHECK(game_init_stage(&game, VIEW_W, stage_at(&list, stage_find(&list, "gingerbread-village")), 11u));
+    game.tank.mode = TANK_LOBBING;                                          /* awake and fighting */
+    const Rect body = tank_rect(&game.tank);
+    game_place_player(&game, (Vec2){ body.x - 30.0f, body.y + body.h - 2.0f }, FACING_RIGHT);
+    for (int i = 0; i < 40; i++) {
+        game_update(&game, &(Input){ 0 });
+    }
+    game.player.punch_timer = PLAYER_PUNCH_DURATION - (PLAYER_PUNCH_ACTIVE_START + PLAYER_PUNCH_ACTIVE_END) / 2.0f;
+    Rect fist;
+    CHECK(player_fist_rect(&game.player, &fist));
+    game.tank.pos.x = fist.x + fist.w / 2.0f - tank_rect(&game.tank).w / 2.0f;
+    game.player.body.vel.y = 0.0f;
+    game_update(&game, &(Input){ 0 });
+    CHECK(game.player.body.vel.y < 0.0f);                                   /* a clang on its armour is a blow too: he bounces */
+    game_free(&game);
 }
 
 /* ---- What is seen and heard of her --------------------------------------------------------------------------------------------------------------------------- */
@@ -1079,6 +1217,9 @@ void test_claire(void)
     test_a_door_or_a_new_level_puts_her_beside_him_with_no_run_in();
     test_she_has_her_own_sounds_and_her_hop_in_a_puff_and_her_own_animation();
     test_her_fist_strikes_every_creature_of_every_stage_and_she_sees_them_coming();
+    test_his_blow_bounces_him_off_every_creature_of_every_stage();
+    test_his_blow_bounces_him_off_a_toy_and_the_tank();
+    test_the_whack_is_heard_once_per_blow_and_a_quiet_tick_clears_it();
     test_once_found_she_is_with_him_in_every_stage_and_room_and_the_carry_remembers();
     test_she_stays_on_the_ground_while_he_flies_and_comes_to_him_when_he_lands();
     test_she_is_twenty_percent_shorter_and_otherwise_a_player();

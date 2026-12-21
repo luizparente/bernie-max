@@ -12,6 +12,7 @@
 #include "sound/music_cave.h"
 #include "sound/music_house.h"
 #include "sound/music_map.h"
+#include "sound/music_falls.h"
 #include "sound/music_lake.h"
 #include "sound/music_sky.h"
 #include "sound/music_village.h"
@@ -70,6 +71,8 @@ static const int k_frames[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_MINE] = MUSIC_MINE_FRAMES,
     [MUSIC_TRACK_MINE_RAIL] = MUSIC_MINE_FRAMES,
     [MUSIC_TRACK_MINE_WARM] = MUSIC_MINE_FRAMES,
+    [MUSIC_TRACK_FALLS] = MUSIC_FALLS_FRAMES,
+    [MUSIC_TRACK_FALLS_RAPIDS] = MUSIC_FALLS_RAPIDS_FRAMES,
 };
 
 static void test_every_loop_is_a_whole_number_of_bars(void)
@@ -87,6 +90,8 @@ static void test_every_loop_is_a_whole_number_of_bars(void)
     CHECK(MUSIC_PASS_FRAMES == 2352000);                    /* 12 bars at 54 BPM: 53.3 s */
     CHECK(MUSIC_SLIDE_FRAMES == 1128960);                   /* 16 bars at 150 BPM: 25.6 s */
     CHECK(MUSIC_WRECK_FRAMES == 1568000);                   /* 16 bars of 6/8 at 54 BPM: 35.6 s */
+    CHECK(MUSIC_FALLS_FRAMES == 1411200);                   /* 16 bars at 120 BPM: 32 s */
+    CHECK(MUSIC_FALLS_RAPIDS_FRAMES == 1128960);            /* 16 bars at 150 BPM: 25.6 s */
     for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
         const Music *music = soundtrack((MusicTrack)t);
         CHECK(music->data != NULL);

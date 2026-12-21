@@ -4,6 +4,7 @@
 
 #include "core/config.h"
 #include "player/player.h"
+#include "player/player_recoil.h"
 #include "player/player_snow.h"
 #include "test.h"
 #include "core/tuning.h"
@@ -2682,8 +2683,30 @@ static void test_a_ladder_that_goes_from_under_him_lets_him_go(void)
     fixture_free(&fx);
 }
 
+static void test_a_blow_that_lands_bounces_him_up_and_back_unless_he_is_on_a_ladder(void)
+{
+    Player player;
+    player_init(&player, (Vec2){ 100.0f, 100.0f });
+    player.facing = FACING_RIGHT;
+    player_recoil_from_blow(&player);
+    CHECK_NEAR(player.body.vel.y, -BLOW_RECOIL_HOP, 0.001f);
+    CHECK_NEAR(player.body.vel.x, -BLOW_RECOIL_BACK, 0.001f);              /* he faced right: he is nudged left */
+    player.facing = FACING_LEFT;
+    player.body.vel = (Vec2){ 0.0f, 0.0f };
+    player_recoil_from_blow(&player);
+    CHECK(player.body.vel.x > 0.0f && player.body.vel.y < 0.0f);
+    player.climbing = true;                                                 /* a ladder holds him */
+    player.body.vel = (Vec2){ 0.0f, 0.0f };
+    player.blow_landed = false;
+    player_recoil_from_blow(&player);
+    CHECK(player.body.vel.x == 0.0f && player.body.vel.y == 0.0f);
+    CHECK(player.blow_landed);                                              /* ...but the blow was struck, and is heard */
+    player_recoil_from_blow(NULL);                                          /* and nobody is nobody */
+}
+
 void test_player(void)
 {
+    test_a_blow_that_lands_bounces_him_up_and_back_unless_he_is_on_a_ladder();
     test_up_and_the_way_out_climb_out_without_flicker();
     test_the_lock_after_stepping_off_lifts_so_he_can_grab_again();
     test_he_can_jump_from_one_platform_up_to_the_next();

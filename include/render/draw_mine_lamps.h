@@ -13,6 +13,10 @@
 
 void draw_mine_lamps(SDL_Renderer *renderer, const Game *game, int origin_x, int view_w, float time);
 
+/* The flame of a lamp, shared with every stage that lights a caged flame (the Fishing Camp's lamp posts): a teardrop in three tones wavering with `flicker` (about 1.0), centred at cx, cy.
+ * The light round it is `flame_light_under`/`flame_light_over` of draw_flame_light.h. */
+void mine_lamp_paint_flame(SDL_Renderer *renderer, int cx, int cy, float flicker, float time);
+
 /* The amber bloom of every lamp on screen, drawn over the dark. */
 void draw_mine_lamp_bloom(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int origin_x, int view_w, float time);
 

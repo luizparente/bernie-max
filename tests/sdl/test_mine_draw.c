@@ -530,7 +530,6 @@ static void test_a_rock_that_lands_blows_up_in_pieces_that_fly_bounce_settle_and
     big_clear(&again);
     draw_rock_shards(again.renderer, &rock, 0);
     CHECK(big_differing(&b, &again) == 0);                                                          /* the same burst looks the same */
-    big_close(&again);
     /* A rock somewhere else breaks into other pieces; a pebble, and a rock still falling, leave none. */
     Rock other = broken_rock(ROCK_STALACTITE, 8.0f, (float)cx + 137.0f, (float)floor_y, 0.3f);
     rock.timer = 0.3f;

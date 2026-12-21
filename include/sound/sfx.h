@@ -95,6 +95,7 @@ typedef struct Sfx {
     int last_syrup_falls;               /* the falls into the village's syrup so far: a rise is a plop */
     int last_lava_spits;                /* the spits thrown so far: a rise is a "fwoomp" */
     bool bell_charged;                     /* the bell's charge was full (sfx_pass.h: one shimmer as it fills) */
+    bool floe_riding;                      /* he was riding a floe last tick (its creak sounds once as he steps on)... */
     bool cannon_charged;                   /* the cannon's charge was full (the 'ting' is sounded once as it fills)... */
     bool lantern_standing;                 /* the Fire Lantern lay on the floor */
     int mine_drip_gap;                  /* Abandoned Mine: ticks until the next drip (sfx_mine.h) */

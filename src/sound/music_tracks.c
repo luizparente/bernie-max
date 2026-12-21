@@ -6,6 +6,7 @@
 #include <stddef.h>
 
 #include "sound/music_cave.h"
+#include "sound/music_falls.h"
 #include "sound/music_boiler.h"
 #include "sound/music_foundry.h"
 #include "sound/music_house.h"
@@ -25,6 +26,7 @@
 #include "world/game_boiler.h"
 #include "world/game_cart.h"
 #include "world/game_foundry.h"
+#include "world/game_rapids.h"
 #include "world/game_slide_music.h"
 
 typedef struct TrackRow {
@@ -53,6 +55,8 @@ static const TrackRow k_tracks[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_MINE] = { "Deep Quiet", music_mine_render },
     [MUSIC_TRACK_MINE_RAIL] = { "Runaway", music_mine_rail_render },
     [MUSIC_TRACK_MINE_WARM] = { "Lamplight", music_mine_warm_render },
+    [MUSIC_TRACK_FALLS] = { "Cascade", music_falls_render },
+    [MUSIC_TRACK_FALLS_RAPIDS] = { "Rapids", music_falls_rapids_render },
 };
 
 bool music_track_render(MusicTrack track, Music *out)
@@ -99,6 +103,9 @@ MusicTrack music_track_for_game(const Game *game)
     }
     if (game->mine.present) {                              /* sparse and tense; the cart's rattle on the Rail Run; a warmer line once the torch is his */
         return game->mine.torch_found ? MUSIC_TRACK_MINE_WARM : (game_cart_riding(game) ? MUSIC_TRACK_MINE_RAIL : MUSIC_TRACK_MINE);
+    }
+    if (game->falls.present) {                             /* wide and bright under the roar of water; urgent at the head of the falls */
+        return game_in_rapids(game) ? MUSIC_TRACK_FALLS_RAPIDS : MUSIC_TRACK_FALLS;
     }
     if (game->pass.present) {                              /* the beat builds only when snowballs are coming */
         return avalanche_warning(&game->pass.avalanche) > 0.0f || avalanche_rolling(&game->pass.avalanche) > 0 ? MUSIC_TRACK_PASS_ROLL : MUSIC_TRACK_PASS;

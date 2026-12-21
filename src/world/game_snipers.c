@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include "world/game_fling.h"
 #include "world/game_item_blow.h"
+#include "world/game_recoil.h"
 
 #include "world/game_claire.h"
 #include "world/game_player.h"
@@ -22,7 +23,9 @@ void game_update_snipers(Game *game)
 
     Rect fist;
     if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
-        (void)snipers_strike(&game->snipers, fist);
+        if (snipers_strike(&game->snipers, fist) > 0) {
+            game_recoil_from_blow(game);                                /* he bounces: every hit is felt */
+        }
     }
     Rect her_fist;
     if (game_claire_fist(game, &her_fist, NULL)) {                  /* his sister's fist, the same blow */

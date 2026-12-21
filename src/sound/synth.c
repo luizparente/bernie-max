@@ -138,6 +138,34 @@
 #include "sound/voice_chugger_down.h"
 #include "sound/voice_yoyo_pickup.h"
 #include "sound/voice_yoyo_throw.h"
+#include "sound/voice_harpoon_pickup.h"
+#include "sound/voice_harpoon_throw.h"
+#include "sound/voice_harpoon_stick.h"
+#include "sound/voice_harpoon_pierce.h"
+#include "sound/voice_harpoon_hit.h"
+#include "sound/voice_harpoon_step_gone.h"
+#include "sound/voice_trooper_lean.h"
+#include "sound/voice_trooper_slide.h"
+#include "sound/voice_trooper_dizzy.h"
+#include "sound/voice_trooper_hit.h"
+#include "sound/voice_trooper_waddle.h"
+#include "sound/voice_piranha_ripple.h"
+#include "sound/voice_piranha_leap.h"
+#include "sound/voice_piranha_splash.h"
+#include "sound/voice_piranha_hit.h"
+#include "sound/voice_walrus_step.h"
+#include "sound/voice_walrus_bellow.h"
+#include "sound/voice_walrus_slam.h"
+#include "sound/voice_walrus_hit.h"
+#include "sound/voice_blow.h"
+#include "sound/voice_walrus_crack.h"
+#include "sound/voice_geyser_bubble.h"
+#include "sound/voice_geyser_erupt.h"
+#include "sound/voice_floe_creak.h"
+#include "sound/voice_seal_crack.h"
+#include "sound/voice_seal_freed.h"
+#include "sound/voice_seal_cheer.h"
+#include "sound/voice_seals_freed.h"
 #include "sound/voice_yoyo_spin.h"
 #include "sound/voice_yoyo_catch.h"
 #include "sound/voice_yoyo_hit.h"
@@ -508,6 +536,34 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_BOW_LOOSE] = { 0.3f, 0.55f, 318u, voice_bow_loose, false },
     [SOUND_BOW_HIT] = { 0.45f, 0.7f, 320u, voice_bow_hit, false },
     [SOUND_BOW_THUNK] = { 0.3f, 0.55f, 323u, voice_bow_thunk, false },
+    [SOUND_HARPOON_PICKUP] = { 0.75f, 0.6f, 401u, voice_harpoon_pickup, false },
+    [SOUND_HARPOON_THROW] = { 0.32f, 0.55f, 402u, voice_harpoon_throw, false },
+    [SOUND_HARPOON_STICK] = { 0.34f, 0.6f, 403u, voice_harpoon_stick, false },
+    [SOUND_HARPOON_PIERCE] = { 0.55f, 0.65f, 404u, voice_harpoon_pierce, false },
+    [SOUND_HARPOON_HIT] = { 0.3f, 0.6f, 406u, voice_harpoon_hit, false },
+    [SOUND_HARPOON_STEP_GONE] = { 0.28f, 0.45f, 407u, voice_harpoon_step_gone, false },
+    [SOUND_TROOPER_LEAN] = { 0.5f, 0.5f, 410u, voice_trooper_lean, false },
+    [SOUND_TROOPER_SLIDE] = { 0.7f, 0.5f, 411u, voice_trooper_slide, false },
+    [SOUND_TROOPER_DIZZY] = { 0.75f, 0.5f, 412u, voice_trooper_dizzy, false },
+    [SOUND_TROOPER_HIT] = { 0.36f, 0.6f, 413u, voice_trooper_hit, false },
+    [SOUND_TROOPER_WADDLE] = { 0.11f, 0.3f, 414u, voice_trooper_waddle, false },
+    [SOUND_PIRANHA_RIPPLE] = { 0.55f, 0.4f, 420u, voice_piranha_ripple, false },
+    [SOUND_PIRANHA_LEAP] = { 0.36f, 0.6f, 421u, voice_piranha_leap, false },
+    [SOUND_PIRANHA_SPLASH] = { 0.42f, 0.55f, 422u, voice_piranha_splash, false },
+    [SOUND_PIRANHA_HIT] = { 0.3f, 0.55f, 423u, voice_piranha_hit, false },
+    [SOUND_WALRUS_STEP] = { 0.24f, 0.5f, 430u, voice_walrus_step, false },
+    [SOUND_WALRUS_BELLOW] = { 0.85f, 0.7f, 431u, voice_walrus_bellow, false },
+    [SOUND_WALRUS_SLAM] = { 0.65f, 0.8f, 432u, voice_walrus_slam, false },
+    [SOUND_WALRUS_HIT] = { 0.46f, 0.65f, 433u, voice_walrus_hit, false },
+    [SOUND_BLOW] = { 0.16f, 0.60f, 721u, voice_blow, false },
+    [SOUND_WALRUS_CRACK] = { 0.55f, 0.55f, 434u, voice_walrus_crack, false },
+    [SOUND_GEYSER_BUBBLE] = { 0.6f, 0.35f, 440u, voice_geyser_bubble, false },
+    [SOUND_GEYSER_ERUPT] = { 0.85f, 0.7f, 441u, voice_geyser_erupt, false },
+    [SOUND_FLOE_CREAK] = { 0.55f, 0.35f, 442u, voice_floe_creak, false },
+    [SOUND_SEAL_CRACK] = { 0.34f, 0.45f, 450u, voice_seal_crack, false },
+    [SOUND_SEAL_FREED] = { 0.65f, 0.6f, 451u, voice_seal_freed, false },
+    [SOUND_SEAL_CHEER] = { 0.24f, 0.45f, 452u, voice_seal_cheer, false },
+    [SOUND_SEALS_FREED] = { 1.05f, 0.65f, 453u, voice_seals_freed, false },
     [SOUND_SHIP_BELL] = { 1.3f, 0.65f, 324u, voice_ship_bell, false },
     [SOUND_DECKHAND_CRACK] = { 0.5f, 0.55f, 325u, voice_deckhand_crack, false },
     [SOUND_DECKHAND_FREED] = { 0.8f, 0.65f, 326u, voice_deckhand_freed, false },

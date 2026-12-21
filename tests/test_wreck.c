@@ -395,11 +395,40 @@ static void test_a_cannoneer_lights_its_fuse_fires_a_ball_that_the_list_bends_an
     const Rect box = cannoneer_rect(&field.items[0]);
     CHECK(cannoneers_touching(&field, box) == 0);
     CHECK(cannoneers_strike(&field, box, 1) == 1 && field.items[0].state == CANNONEER_STAGGERED);
+    CHECK_NEAR(field.items[0].body.vel.x, CANNONEER_KNOCK_SPEED, 0.001f);                   /* thrown back a little, away from the blow */
+    const float knocked_from = field.items[0].body.pos.x;
+    for (int i = 0; i < 20; i++) {
+        (void)cannoneers_update(&field, &map, target, far_body, NULL);
+    }
+    CHECK(field.items[0].body.pos.x - knocked_from > 8.0f && field.items[0].body.pos.x - knocked_from < 20.0f);
     for (int i = 0; i < 60; i++) {
         (void)cannoneers_update(&field, &map, target, far_body, NULL);
     }
     CHECK(cannoneers_freeze(&field, box) == 1);
     CHECK(cannoneers_strike(&field, box, 1) == 1 && field.items[0].state == CANNONEER_FLUNG);
+    tilemap_free(&map);
+}
+
+/* The shove of the first blow stops at the edge of the deck: it is thrown back, never overboard. */
+static void test_the_first_blow_never_throws_a_cannoneer_off_the_deck(void)
+{
+    TileMap map;
+    street(&map);
+    for (int col = 100; col < 160; col++) {
+        tilemap_set(&map, col, 12, TILE_EMPTY);
+        tilemap_set(&map, col, 13, TILE_EMPTY);
+    }
+    const float edge = 100.0f * (float)TILE_SIZE;
+    CannoneerField field;
+    cannoneers_clear(&field);
+    CHECK(cannoneers_add(&field, (Vec2){ edge - CANNONEER_WIDTH / 2.0f - 1.0f, FLOOR_Y }, FACING_LEFT, 4u));
+    const Vec2 target = { 0.0f, FLOOR_Y - 10.0f };
+    const Rect far_body = { 0.0f, 0.0f, 12.0f, 22.0f };
+    CHECK(cannoneers_strike(&field, cannoneer_rect(&field.items[0]), 1) == 1);
+    for (int i = 0; i < 20; i++) {
+        (void)cannoneers_update(&field, &map, target, far_body, NULL);
+    }
+    CHECK(field.items[0].body.pos.x + CANNONEER_WIDTH <= edge + 0.5f && field.items[0].body.pos.y + CANNONEER_HEIGHT <= FLOOR_Y + 0.5f);
     tilemap_free(&map);
 }
 
@@ -548,6 +577,7 @@ void test_wreck(void)
     test_a_parrot_sits_squawks_dives_where_he_was_and_flaps_back_to_its_perch();
     test_parrots_perch_on_planks_with_open_air_over_them();
     test_a_cannoneer_lights_its_fuse_fires_a_ball_that_the_list_bends_and_recoils();
+    test_the_first_blow_never_throws_a_cannoneer_off_the_deck();
     test_a_cannonball_that_reaches_him_is_counted_and_one_on_a_wall_bursts();
     test_props_are_scattered_on_the_floor_and_a_bell_rings_when_he_comes_near_and_again_after_he_leaves();
     test_the_stage_exists_and_every_level_has_its_parts_in_order();

@@ -110,6 +110,35 @@ static SpriteId lake_tile_sprite(const TileMap *map, int col, int row)
 }
 
 /*
+ * Arctic Falls' version of a tile: the lake's glassy ice (tinted turquoise when drawn) for the ice, deep ice under ice or ground, the same glassy ice for the ground the camp and the ledges stand on, the lake's thin
+ * ice and frozen rock, and deep ice for the cave's cracked wall (draw_frost_walls.c puts the cracks and the glimmer on it).
+ */
+static SpriteId falls_tile_sprite(const TileMap *map, int col, int row)
+{
+    const int edges = (is_open(map, col - 1, row) ? TILE_EDGE_LEFT : 0) + (is_open(map, col + 1, row) ? TILE_EDGE_RIGHT : 0);
+    switch (tilemap_get(map, col, row)) {
+    case TILE_ICE:
+    {
+        const TileType above = tilemap_get(map, col, row - 1);       /* deep under more terrain; a block or a present standing on it changes nothing (the ground is drawn the same whatever stands on it) */
+        return (above == TILE_ICE || above == TILE_GROUND || above == TILE_FROST_WALL ? SPRITE_LAKE_DEEP_0 : SPRITE_LAKE_ICE_0) + tile_variant(col, row, LAKE_ICE_LOOKS) * 4 + edges;
+    }
+    case TILE_SHELF:                                        /* the ice ledge a one-way plank is: a platform he can stand on is always drawn */
+        return SPRITE_FALLS_LEDGE_0 + (tilemap_get(map, col - 1, row) != TILE_SHELF ? 0 : (tilemap_get(map, col + 1, row) != TILE_SHELF ? 2 : 1));
+    case TILE_HARPOON_STEP:
+        return SPRITE_COUNT;                                /* the step is the harpoon: draw_harpoon_steps.c */
+    case TILE_FROST_WALL:
+        return SPRITE_LAKE_DEEP_0 + tile_variant(col, row, LAKE_ICE_LOOKS) * 4 + edges;
+    case TILE_GROUND:                                       /* the camp's floor and the ledges are the river's ice too (a brown earth cap looked pasted on the frozen wall) */
+    {
+        const TileType above = tilemap_get(map, col, row - 1);
+        return (above == TILE_ICE || above == TILE_GROUND || above == TILE_FROST_WALL ? SPRITE_LAKE_DEEP_0 : SPRITE_LAKE_ICE_0) + tile_variant(col, row, LAKE_ICE_LOOKS) * 4 + edges;
+    }
+    default:
+        return lake_tile_sprite(map, col, row);             /* thin ice and rocks are the lake's */
+    }
+}
+
+/*
  * The village's version of a tile: gingerbread ground under a coat of icing (dough where ground lies above it), the blocks that are its houses (a roof of icing
  * where they are open above), sugar glass for the presents, a waffle for the one-way ledge (an end, or a middle, by its neighbours), a licorice rope for the
  * ladder and the foundry's iron for the rock (its lowest row lit by the embers).
@@ -262,6 +291,8 @@ SpriteId themed_tile_sprite(const TileMap *map, int col, int row, LevelTheme the
         return cave_tile_sprite(map, col, row);
     case LEVEL_THEME_LAKE:
         return lake_tile_sprite(map, col, row);
+    case LEVEL_THEME_FALLS:
+        return falls_tile_sprite(map, col, row);
     case LEVEL_THEME_PASS:
         return pass_tile_sprite(map, col, row);
     case LEVEL_THEME_WRECK:
@@ -281,6 +312,7 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
     const bool lake = theme == LEVEL_THEME_LAKE;
     const bool workshop = theme == LEVEL_THEME_WORKSHOP || theme == LEVEL_THEME_WRECK;       /* (no snow-glints on wood and iron) */
     const bool pass = theme == LEVEL_THEME_PASS;
+    const bool falls = theme == LEVEL_THEME_FALLS;
     const bool mine = theme == LEVEL_THEME_MINE;
     int first = (int)floorf((float)(-origin_x) / (float)TILE_SIZE);
     int last = (int)floorf((float)(view_w - origin_x - 1) / (float)TILE_SIZE);
@@ -307,6 +339,10 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
             if (moonlit) {
                 set_moonlight(sheet, true, earth);
             }
+            const bool teal = falls && id >= SPRITE_LAKE_ICE_0 && id < SPRITE_LAKE_ROCK_0 + LAKE_ROCK_LOOKS;       /* the lake's blue ice, gone glacial turquoise */
+            if (teal) {
+                SDL_SetTextureColorMod(sheet->atlas, 176, 255, 226);
+            }
             const bool brick = cave && id >= SPRITE_TILE_BRICK_0 && id < SPRITE_TILE_PRESENT_0;
             if (brick) {
                 SDL_SetTextureColorMod(sheet->atlas, 238, 176, 124);      /* the ice-blue bricks are stone here: brown */
@@ -322,7 +358,7 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
             if (earth || moonlit) {
                 set_depth_tint(sheet, 0);
             }
-            if (brick || rock || block) {
+            if (brick || rock || block || teal) {
                 SDL_SetTextureColorMod(sheet->atlas, 255, 255, 255);
             }
             if (mine) {
@@ -331,7 +367,7 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
             if (cave) {
                 draw_crack(renderer, sheet, id, col, row, x, y, time);
             } else if (!workshop &&                     /* (no snow-glints on wood and iron) */
-                       (lake ? id >= SPRITE_LAKE_ICE_0 && id < SPRITE_LAKE_DEEP_0
+                       ((lake || falls) ? id >= SPRITE_LAKE_ICE_0 && id < SPRITE_LAKE_DEEP_0
                              : id < SPRITE_TILE_EARTH_0 || id >= SPRITE_TILE_BRICK_0)) {
                 draw_glint(renderer, col, row, x, y, time);
             }
@@ -342,7 +378,7 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
      * stones beside them, so a neighbouring tile must not paint over them. */
     for (int row = 0; row < map->rows; row++) {
         for (int col = first - 1; col <= last + 1; col++) {
-            const SpriteId id = themed_tile_sprite(map, col, row, theme == LEVEL_THEME_CAVE || theme == LEVEL_THEME_LAKE ? LEVEL_THEME_FOREST : theme);
+            const SpriteId id = themed_tile_sprite(map, col, row, theme == LEVEL_THEME_CAVE || theme == LEVEL_THEME_LAKE || theme == LEVEL_THEME_FALLS ? LEVEL_THEME_FOREST : theme);
             if (is_ladder_sprite(id) || is_rope_sprite(id)) {
                 if (pass) {
                     set_moonlight(sheet, true, false);

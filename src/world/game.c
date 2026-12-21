@@ -38,6 +38,8 @@
 #include "world/game_claire.h"
 #include "world/game_meeting.h"
 #include "world/game_fireball.h"
+#include "world/game_falls.h"
+#include "world/game_harpoon.h"
 #include "world/game_flight.h"
 #include "world/game_slide.h"
 #include "world/game_lava.h"
@@ -141,9 +143,10 @@ static bool load_generated_level(Game *game)
     slide_course_free(game->slide.course);                      /* (the mountain of the level before, if any) */
     game->slide.course = level.slide;
     game->wreck = level.wreck;
+    game->falls = level.falls;
     game->mine = level.mine;
     bell_ring_clear(&game->bell_ring);
-    if (level.pass.present || level.mine.present) {
+    if (level.pass.present || level.mine.present || level.falls.present) {
         thin_ice_set_seconds(&game->thin_ice, CRUMBLE_SECONDS);      /* the pass's ledges crumble faster than the lake's ice */
     }
     game->has_goal = level.theme != LEVEL_THEME_VILLAGE && level.theme != LEVEL_THEME_SLIDE;       /* (the village has no pole: its boss ends it; the slide has its own finish pole, game_slide.h; every other stage ends at one, the workshop's standing on its last belt) */
@@ -285,6 +288,7 @@ static void handle_goal(Game *game)
 
 void game_update(Game *game, const Input *input)
 {
+    game->player.blow_landed = false;           /* set again by any rule whose strike of his lands this tick (game_recoil_from_blow) */
     if (game_update_meeting(game, input)) {
         return;                                 /* the two are talking: the world stands still */
     }
@@ -328,6 +332,7 @@ void game_update(Game *game, const Input *input)
     const Vec2 middle = down ? (Vec2){ feet.x, feet.y - body->size.y / 2.0f }
                              : (Vec2){ feet.x, body->pos.y + body->size.y / 2.0f };
     game_update_fireball(game);
+    game_update_harpoon(game);                  /* a harpoon stuck in a wall is a step; one called back is reeled in */
     game_strike_penguins_with_fireball(game);
     game_strike_penguins_with_yoyo(game);
     game_update_thin_ice(game);                 /* before the sealions: one that bursts through breaks its patch after the clocks ran */
@@ -340,6 +345,7 @@ void game_update(Game *game, const Input *input)
     game_update_tank(game);
     game_update_villagers(game);
     game_update_pass(game);                     /* Blizzard Pass: the staff's ring, skeletons, snowballs, icicles, snowbank tunnels (nothing elsewhere) */
+    game_update_falls(game);                    /* Arctic Falls: troopers, piranhas, walruses, geysers, curtains, ice chunks (nothing elsewhere) */
     game_update_wreck(game);                    /* the Icebound Wreck: rolling cargo, scuttlers, ghost parrots, cannoneers, icicles, bells (nothing elsewhere) */
     game_update_gremlins(game);                 /* Abandoned Mine: the Coal Gremlins, the Gravebat Swoopers, the Stone Golems (nothing elsewhere) */
     game_update_swoopers(game);
@@ -384,6 +390,7 @@ void game_update(Game *game, const Input *input)
         game_shove_player_from_workshop(game);
         game_shove_player_from_pass(game);
         game_shove_player_from_wreck(game);
+        game_shove_player_from_falls(game);
         game_shove_player_from_gremlins(game);
         game_shove_player_from_swoopers(game);
         game_shove_player_from_golems(game);

@@ -290,6 +290,28 @@ static void test_a_sword_lost_in_the_water_lies_again_on_the_ice_nearest_where_h
     game_free(&game);
 }
 
+/* The class rule (2026-12-20): a blow that lands bounces him, the Icy Sword's too. */
+static void test_a_blade_that_lands_bounces_him_like_any_blow(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    put_him(&rig, rig.game.player.body.pos.x);
+    const Body *body = &rig.game.player.body;
+    const Vec2 feet = { body->pos.x + body->size.x + 14.0f, body->pos.y + body->size.y };
+    CHECK(penguins_add(&rig.game.penguins, feet, 3, FACING_LEFT) == 0);
+    rig.game.player.sword_hits = ICY_SWORD_HITS;
+    rig.game.player.facing = FACING_RIGHT;
+    rig_ticks(&rig, BUTTON_PUNCH, 1);
+    float highest = 0.0f;
+    const float start_y = rig.game.player.body.pos.y;
+    for (int i = 0; i < 10; i++) {
+        rig_ticks(&rig, 0u, 1);
+        highest = fmaxf(highest, start_y - rig.game.player.body.pos.y);
+    }
+    CHECK(rig.game.penguins.items[0].frozen > 0.0f && highest > 1.0f);        /* it froze, and he rose off the ice */
+    game_free(&rig.game);
+}
+
 void test_icy_sword(void)
 {
     test_a_sword_lost_in_the_water_lies_again_on_the_ice_nearest_where_he_sank();
@@ -300,4 +322,5 @@ void test_icy_sword(void)
     test_a_swing_freezes_penguins_for_five_seconds_instead_of_throwing_them();
     test_a_swing_freezes_bats_burrowers_gulls_and_sealions_too();
     test_no_sword_no_freeze_and_a_plain_cane_still_wears();
+    test_a_blade_that_lands_bounces_him_like_any_blow();
 }

@@ -3,6 +3,7 @@
  */
 #include "world/game_tank.h"
 #include "world/game_item_blow.h"
+#include "world/game_recoil.h"
 
 #include <math.h>
 
@@ -70,7 +71,9 @@ void game_update_tank(Game *game)
 
     Rect fist;
     if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
-        (void)strike_with(game, fist);
+        if (strike_with(game, fist) > 0) {
+            game_recoil_from_blow(game);                                /* he bounces: every hit is felt */
+        }
     }
     if (game->player.somersaulting) {
         Rect stomp;

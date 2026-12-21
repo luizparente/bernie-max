@@ -173,7 +173,7 @@ static void lay_movers(Level *level, uint32_t seed)
                 }
                 if (good) {
                     const float x = (float)(col * TILE_SIZE);
-                    (void)movers_add(movers, MOVER_LIFT, (Vec2){ x, (float)(row * TILE_SIZE) }, (Vec2){ x, (float)((row - MOVER_LIFT_ROWS) * TILE_SIZE) },
+                    (void)movers_add(movers, MOVER_LIFT, (Vec2){ x, (float)(row * TILE_SIZE) - MOVER_THICK }, (Vec2){ x, (float)((row - MOVER_LIFT_ROWS) * TILE_SIZE) },     /* (it rests ON the floor, its slab never inside it) */
                                      (float)(MOVER_LIFT_COLS * TILE_SIZE), rng_float(&rng, 0.0f, MOVER_LIFT_PERIOD));
                     for (int dc = MOVER_LIFT_COLS; dc < MOVER_LIFT_COLS + MOVER_SHELF_COLS; dc++) {
                         tilemap_set(map, col + dc, row - MOVER_LIFT_ROWS, TILE_SHELF);
@@ -198,10 +198,10 @@ static void lay_movers(Level *level, uint32_t seed)
         const int width = last - col + 1;
         const bool bridge = (zone == WORKSHOP_ZONE_BOILER || zone == WORKSHOP_ZONE_ALLEY) && left >= 0 && left == right &&
                             rng_percent(&rng, zone == WORKSHOP_ZONE_BOILER ? WORKSHOP_CATWALK_BOILER_PERCENT : WORKSHOP_CATWALK_ALLEY_PERCENT);
-        if (bridge && width >= 2) {
+        if (bridge && width > MOVER_CATWALK_COLS) {                     /* (it shuttles inside the pit's own columns: a moving platform never overlaps the floor, the user's rule, 2026-12-20) */
             const float top = (float)(left * TILE_SIZE);
-            const float from = (float)((col - 2) * TILE_SIZE);
-            const float to = (float)((last + 3) * TILE_SIZE - MOVER_CATWALK_COLS * TILE_SIZE);
+            const float from = (float)(col * TILE_SIZE);
+            const float to = (float)((last + 1) * TILE_SIZE - MOVER_CATWALK_COLS * TILE_SIZE);
             (void)movers_add(movers, MOVER_CATWALK, (Vec2){ from, top }, (Vec2){ to, top }, (float)(MOVER_CATWALK_COLS * TILE_SIZE), rng_float(&rng, 0.0f, MOVER_CATWALK_PERIOD));
         }
         col = last + 1;

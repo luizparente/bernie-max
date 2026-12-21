@@ -28,7 +28,7 @@ static bool on_screen(float x, int origin_x, int view_w)
 }
 
 /* The flame: a teardrop that wavers with the flicker, three tones from the rim in to the hot core. */
-static void flame(SDL_Renderer *renderer, int cx, int cy, float flicker, float time)
+void mine_lamp_paint_flame(SDL_Renderer *renderer, int cx, int cy, float flicker, float time)
 {
     const int tall = 4 + (flicker > 0.93f ? 1 : 0);
     const int lean = ((int)(time * 9.0f) % 3) - 1;
@@ -82,7 +82,7 @@ void draw_mine_lamps(SDL_Renderer *renderer, const Game *game, int origin_x, int
             fill_square(renderer, (y / 2) % 2 == 0 ? IRON : IRON_DARK, hook + swing * (y - top) / (cy - 8 - top > 1 ? cy - 8 - top : 1), y, 1);
         }
         cage(renderer, cx, cy);
-        flame(renderer, cx, cy + 1, mine_lamp_flicker(lamp, time), time);
+        mine_lamp_paint_flame(renderer, cx, cy + 1, mine_lamp_flicker(lamp, time), time);
     }
 }
 

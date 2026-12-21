@@ -78,6 +78,8 @@ A USB controller works in any port with nothing to set up. It has one attack but
 8. **Abandoned Mine**: a pitch-dark mine lit only by his own lamp, a runaway cart, falling rock, gremlins, bats and golems, with the Miner's Torch.
 9. **Icebound Wreck**: a pirate galleon frozen in a bay and listing to one side, with rolling cargo, ghost parrots and cannoneers, and a ghostly bow and arrow.
 
+**Arctic Falls** (built, not in the chain yet: `make stage STAGE=arctic-falls`): a frozen river and a tiered waterfall, with the Narwhal Harpoon, penguin troopers, piranhas, walruses and five trapped seal pups.
+
 Finishing a stage starts the next one at once. The map is in the pause menu.
 
 ## Credits

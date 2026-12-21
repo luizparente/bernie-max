@@ -8,6 +8,7 @@
 
 #include "core/config.h"
 #include "player/player_body.h"
+#include "player/player_recoil.h"
 
 bool player_fist_rect(const Player *player, Rect *out)
 {
@@ -95,7 +96,11 @@ void player_try_punch(Player *player, const Input *input, TileMap *map,
     if (player_fist_rect(player, &fist)) {
         int hits = player_break_tiles(map, fist, debris);
         if (penguins != NULL && !player_sword_is_icy(player)) {      /* (the Icy Sword freezes them instead: game_icy_sword.h) */
-            hits += penguins_strike(penguins, fist, (int)player->facing);
+            const int struck = penguins_strike(penguins, fist, (int)player->facing);
+            if (struck > 0) {
+                player_recoil_from_blow(player);                     /* he bounces: every hit is felt (the class rule) */
+            }
+            hits += struck;
         }
         if (hits > 0) {
             wear_sword(player, fist, debris);

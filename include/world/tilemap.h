@@ -22,6 +22,8 @@ typedef enum TileType {
     TILE_ICE,       /* solid and slippery: the lake's floor (level_lake.h); never has snow on it */
     TILE_THIN_ICE,  /* ice that breaks 5 s after the first step on it (world/thin_ice.h): solid until then, then a hole */
     TILE_BELT,      /* solid floor that carries whatever stands on it along (world/belt.h): the Elf Workshop's conveyor belts */
+    TILE_FROST_WALL,/* solid, a thin cracked wall of ice with a glimmer behind it (Arctic Falls): no fist breaks it, only the Narwhal Harpoon's charged throw (items/harpoon.h) */
+    TILE_HARPOON_STEP,/* one-way, the step a stuck Narwhal Harpoon makes for HARPOON_STEP_TIME seconds (items/harpoon_steps.h): drawn by draw_harpoon_steps.c, never by the tile painters */
     TILE_TYPE_COUNT
 } TileType;
 

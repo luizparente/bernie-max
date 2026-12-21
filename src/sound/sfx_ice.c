@@ -92,6 +92,18 @@ void sfx_observe_ice(Sfx *sfx, const Game *game)
         const Cannoneer *c = &game->wreck.cannoneers.items[i];
         freeze_cue(sfx, game, c->body.pos.x, c->events & CANNONEER_EVENT_FROZEN, c->events & CANNONEER_EVENT_THAWED);
     }
+    for (int i = 0; i < MAX_TROOPERS; i++) {
+        const Trooper *t = &game->falls.troopers.items[i];
+        freeze_cue(sfx, game, t->body.pos.x, t->events & TROOPER_EVENT_FROZEN, t->events & TROOPER_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_PIRANHAS; i++) {
+        const Piranha *p = &game->falls.piranhas.items[i];
+        freeze_cue(sfx, game, p->body.pos.x, p->events & PIRANHA_EVENT_FROZEN, p->events & PIRANHA_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_WALRUSES; i++) {
+        const Walrus *w = &game->falls.walruses.items[i];
+        freeze_cue(sfx, game, w->body.pos.x, w->events & WALRUS_EVENT_FROZEN, w->events & WALRUS_EVENT_THAWED);
+    }
     for (int i = 0; i < MAX_GREMLINS; i++) {
         const Gremlin *g = &game->mine.gremlins.items[i];
         freeze_cue(sfx, game, g->body.pos.x, g->events & GREMLIN_EVENT_FROZEN, g->events & GREMLIN_EVENT_THAWED);

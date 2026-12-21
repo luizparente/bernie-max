@@ -8,6 +8,7 @@
 #include "core/mathutil.h"
 #include "presentation/fx_fireball.h"
 #include "render/draw_bow.h"
+#include "render/draw_harpoon.h"
 #include "render/draw_cannon.h"
 #include "render/draw_miner_torch.h"
 #include "render/draw_util.h"
@@ -24,6 +25,10 @@ void draw_fireball(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game 
 {
     const Fireball *ball = &game->fireball;
     if (!fireball_present(ball)) {
+        return;
+    }
+    if (ball->kind == FIREBALL_HARPOON || ball->kind == FIREBALL_HARPOON_LONG) {
+        draw_harpoon_flight(renderer, sheet, game, origin_x, time);              /* the Narwhal Harpoon's own */
         return;
     }
     if (ball->kind == FIREBALL_ARROW) {

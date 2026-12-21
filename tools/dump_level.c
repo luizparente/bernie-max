@@ -6,6 +6,7 @@
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=lake   (Glimmer Lake: ice '~', thin ice 'o', crystal rocks 'B')
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=village   (Gingerbread Village: waffle ledges '=', iron ':')
   *   make dump SEED=7 DIFFICULTY=0.5 THEME=workshop  (the Elf Workshop: conveyor belts '>')
+ *   make dump SEED=7 DIFFICULTY=0.5 THEME=falls    (Arctic Falls: ice '~', cracked plates 'o', the cave's cracked wall '!')
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=pass      (Blizzard Pass: the slope, the graveyard and its route)
  *   make dump SEED=7 DIFFICULTY=0.5 THEME=wreck     (the Icebound Wreck: the bay, the deck, the hold, the stern)
  *
@@ -43,6 +44,8 @@ static char glyph(TileType type)
         return '=';
     case TILE_BELT:
         return '>';
+    case TILE_FROST_WALL:
+        return '!';
     default:
         return '.';
     }
@@ -83,7 +86,8 @@ int main(int argc, char **argv)
     const bool pass = argc > 4 && strcmp(argv[4], "pass") == 0;
     const bool wreck = argc > 4 && strcmp(argv[4], "wreck") == 0;
     const bool mine = argc > 4 && strcmp(argv[4], "mine") == 0;
-    const LevelParams params = level_params_for_theme(mine ? LEVEL_THEME_MINE : wreck ? LEVEL_THEME_WRECK : pass ? LEVEL_THEME_PASS : workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
+    const bool falls = argc > 4 && strcmp(argv[4], "falls") == 0;
+    const LevelParams params = level_params_for_theme(falls ? LEVEL_THEME_FALLS : mine ? LEVEL_THEME_MINE : wreck ? LEVEL_THEME_WRECK : pass ? LEVEL_THEME_PASS : workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
                                                       difficulty);
     Level level;
     if (width <= 0 || !level_generate(&level, &params, (uint32_t)seed)) {
@@ -126,6 +130,15 @@ int main(int argc, char **argv)
                w->layout.gangway_first, w->layout.deck_first, w->layout.wheel_col, w->layout.hold_first, w->layout.hold_last, w->layout.hold_spans, w->layout.stern_first,
                w->layout.exit_first, w->layout.gap_count, scuttlers_count(&w->scuttlers), buried, second, parrots_count(&w->parrots), cannoneers_count(&w->cannoneers),
                w->props.count, villagers_count(&level.villagers), level.lantern.bow && level.lantern.active ? 1 : 0);
+    }
+    if (falls) {
+        const FallsLayout *f = &level.falls.layout;
+        printf("falls: camp %d climb %d walls %d,%d top %d cave %d-%d (door %d) rapids %d exit %d | gaps %d | seals %d\n",
+               f->camp_first, f->climb_first, f->wall_col[0], f->wall_col[1], f->top_first, f->cave_first, f->cave_last, f->cave_door_col, f->rapids_first, f->exit_first,
+               f->gap_count, villagers_count(&level.villagers));
+        printf("falls: troopers %d piranhas %d walruses %d geysers %d icicles %d | harpoon %s at col %d\n", troopers_count(&level.falls.troopers), piranhas_count(&level.falls.piranhas),
+               walruses_count(&level.falls.walruses), geysers_count(&level.falls.geysers), icicles_count(&level.falls.icicles),
+               level.lantern.harpoon ? "yes" : "NO", (int)(level.lantern.base.x / (float)TILE_SIZE));
     }
     if (mine) {
         const MineLayout *m = &level.mine.layout;

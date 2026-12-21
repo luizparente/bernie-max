@@ -93,6 +93,8 @@ void test_workshop_presentation(void);
 void test_workshop_strikers(void);
 void test_claire(void);
 void test_wreck(void);
+void test_falls(void);
+void test_mover_floor(void);
 void test_wreck_game(void);
 void test_dialog(void);
 void test_slide_course(void);

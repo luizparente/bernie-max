@@ -30,7 +30,7 @@ static const MapPlacement k_north_pole[] = {
     /* 9 Abandoned Mine, 10 Glacier Slide, 11 Reindeer Stables, 12 Snow Fort */
     { MAP_PROP_MINE, 214, 131 }, { MAP_PROP_GLACIER, 213, 112 }, { MAP_PROP_BARN, 211, 93 },
     { MAP_PROP_FORT, 226, 47 },
-    /* 13 Frozen Falls, 14 Clocktower, 15 Hot Springs, 16 Snow Queen's Halls, 17 Cloud Run */
+    /* 13 Arctic Falls, 14 Clocktower, 15 Hot Springs, 16 Snow Queen's Halls, 17 Cloud Run */
     { MAP_PROP_FALLS, 197, 45 }, { MAP_PROP_CLOCKTOWER, 162, 48 }, { MAP_PROP_SPRING, 127, 48 },
     { MAP_PROP_PALACE, 92, 48 }, { MAP_PROP_CLOUD, 57, 44 }, { MAP_PROP_CLOUD, 30, 20 },
     { MAP_PROP_CLOUD, 212, 18 },

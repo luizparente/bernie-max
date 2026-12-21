@@ -167,6 +167,17 @@ static void update_lighting(CannoneerField *field, Cannoneer *cannoneer, Vec2 ta
     }
 }
 
+/* The shove of the first blow, braking as it slides: stopped at the edge of the deck (it is thrown back, not overboard). */
+static float knock_step(const Cannoneer *cannoneer, const TileMap *map)
+{
+    const float v = cannoneer->body.vel.x;
+    const float x = v > 0.0f ? cannoneer->body.pos.x + cannoneer->body.size.x : cannoneer->body.pos.x - 2.0f;
+    if (v == 0.0f || !tilemap_rect_is_blocked(map, (Rect){ x, cannoneer->body.pos.y + cannoneer->body.size.y + 1.0f, 2.0f, 2.0f })) {
+        return 0.0f;
+    }
+    return approachf(v, 0.0f, CANNONEER_KNOCK_DRAG * TICK_DT);
+}
+
 static void update_stagger(Cannoneer *cannoneer)
 {
     cannoneer->timer += TICK_DT;
@@ -204,7 +215,7 @@ static void update_one(CannoneerField *field, Cannoneer *cannoneer, const TileMa
         return;
     }
     cannoneer->body.vel.y = minf(cannoneer->body.vel.y + GRAVITY * TICK_DT, PLAYER_MAX_FALL_SPEED);
-    cannoneer->body.vel.x = 0.0f;
+    cannoneer->body.vel.x = cannoneer->state == CANNONEER_STAGGERED ? knock_step(cannoneer, map) : 0.0f;
     (void)physics_move(map, &cannoneer->body, TICK_DT);                 /* it stands on the deck */
 }
 
@@ -266,7 +277,8 @@ int cannoneers_strike(CannoneerField *cannoneers, Rect area, int dir)
         cannoneer->frozen = 0.0f;
         cannoneer->timer = 0.0f;
         if (cannoneer->hits_left > 0) {
-            cannoneer->state = CANNONEER_STAGGERED;                     /* reeling: the fuse out */
+            cannoneer->state = CANNONEER_STAGGERED;                     /* reeling: the fuse out... */
+            cannoneer->body.vel.x = (dir < 0 ? -1.0f : 1.0f) * CANNONEER_KNOCK_SPEED;   /* ...and thrown back a little, away from the blow */
             cannoneer->events |= CANNONEER_EVENT_HURT;
         } else {
             cannoneer->state = CANNONEER_FLUNG;

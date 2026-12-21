@@ -11,6 +11,7 @@
 
 #include "render/backdrop.h"
 #include "render/backdrop_cave.h"
+#include "render/backdrop_falls.h"
 #include "render/backdrop_lake.h"
 #include "render/backdrop_pass.h"
 #include "render/backdrop_wreck.h"
@@ -73,6 +74,7 @@ enum {
     MINE_PLANK_PIECES = 3,      /* Abandoned Mine's scaffold board: a left end, a middle, a right end */
     MINE_TIMBER_LOOKS = 2,      /* crumbling timber floor: two patterns */
     MINE_CHEST_LOOKS = 2,       /* an ore chest set in gold-cracked rock: two patterns */
+    FALLS_LEDGE_PIECES = 3,     /* Arctic Falls' ice ledge: a left end, a stretch, a right end */
     CLAIRE_FRAMES = 32,         /* Claire's drawn poses (sprite_claire.c) */
     VILLAGE_IRON_LOOKS = 2,     /* the foundry's iron: two looks, each with its lower row lit by the embers */
 
@@ -235,7 +237,10 @@ typedef enum SpriteId {
     SPRITE_MINE_TIMBER_0 = SPRITE_MINE_PLANK_0 + MINE_PLANK_PIECES,
     SPRITE_MINE_CHEST_0 = SPRITE_MINE_TIMBER_0 + MINE_TIMBER_LOOKS,
 
-    SPRITE_CLAIRE_0 = SPRITE_MINE_CHEST_0 + MINE_CHEST_LOOKS,   /* his sister's frames, in the order of sprite_claire.c */
+    /* Arctic Falls' ice ledge (sprite_falls_ledge.c): the one-way plank of frozen water. */
+    SPRITE_FALLS_LEDGE_0 = SPRITE_MINE_CHEST_0 + MINE_CHEST_LOOKS,
+
+    SPRITE_CLAIRE_0 = SPRITE_FALLS_LEDGE_0 + FALLS_LEDGE_PIECES,   /* his sister's frames, in the order of sprite_claire.c */
 
     /* The two of them sitting on Glacier Slide's sledge (sprite_seated.c): their own bitmaps, seated, one sprite for each rider, look and tilt of the slope. */
     SPRITE_SEATED_0 = SPRITE_CLAIRE_0 + CLAIRE_FRAMES,
@@ -360,6 +365,7 @@ typedef struct SpriteSheet {
     SDL_Texture *atlas;
     Backdrop backdrop;          /* sky, stars, aurora, parallax scenery */
     CaveBackdrop cave_backdrop; /* the cave's wall and rock formations */
+    FallsBackdrop falls_backdrop; /* Arctic Falls: a polar sky, the tiered waterfall, ice walls and huts */
     LakeBackdrop lake_backdrop; /* the lake's sunny day: sky, clouds, mountains, pines, yetis */
     WorkshopBackdrop workshop_backdrop; /* the Elf Workshop: the hall at night, machines, cogs, pipes, warming toward the boiler hall */
     WreckBackdrop wreck_backdrop; /* the Icebound Wreck: a frozen bay at pale dawn, a low sun, wrecks standing off, leaning masts and torn sails, hull ribs and frozen chains */

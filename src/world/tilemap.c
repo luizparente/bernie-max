@@ -28,6 +28,8 @@ static const TileProps k_tile_props[TILE_TYPE_COUNT] = {
     [TILE_ICE]     = { true,  false, false },
     [TILE_THIN_ICE] = { true, false, false },
     [TILE_BELT]    = { true,  false, false },
+    [TILE_FROST_WALL] = { true, false, false },
+    [TILE_HARPOON_STEP] = { false, false, true },
 };
 
 int tile_first_overlapped(float lo)

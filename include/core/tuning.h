@@ -1617,6 +1617,8 @@
 #define CANNONEER_GAP               3.4f    /* seconds between shots: its own, +-CANNONEER_GAP_SPREAD_PERCENT, rolled once at spawn */
 #define CANNONEER_GAP_SPREAD_PERCENT 20
 #define CANNONEER_HITS              2       /* it is tough: two blows */
+#define CANNONEER_KNOCK_SPEED       90.0f   /* the first blow shoves it back this fast, braking at CANNONEER_KNOCK_DRAG: ~13 px, never off its deck */
+#define CANNONEER_KNOCK_DRAG        300.0f
 #define CANNONEER_STAGGER_TIME      0.45f
 #define CANNONEER_RECOIL_PX         9.0f    /* the cannon slides back this far on the slick deck... */
 #define CANNONEER_RECOIL_TIME       0.5f    /* ...and settles over this */
@@ -1810,5 +1812,118 @@
 #define QUAKE_HOP_SPEED_PX          75.0f   /* ...this fast upward (about 3.5 px: never a jump, enough to lose his footing and his aim) */
 #define QUAKE_RUMBLE_GAP            2.4f    /* seconds between one rumble sound and the next while it lasts (each sound is a little longer) */
 #define QUAKE_LAMP_SWING_PX         5.0f    /* the lamps on their chains swing this far at full strength */
+
+/* ---- Arctic Falls (stage 13 on the map, the user's brief of 2026-12-20): a frozen river, a tiered waterfall, a fishing camp, floes (world/level_falls.h, falls.h) ---- */
+/* Where its parts stand, as shares of the level: the Ice Shelf Approach, the Fishing Camp, the Cascade Climb (laid in once, with the Falls Cave in it), the Rapids Crossing, then the last run to the pole. */
+#define FALLS_CAMP_FROM_SHARE       0.22f
+#define FALLS_CLIMB_FROM_SHARE      0.52f
+#define FALLS_RAPIDS_FROM_SHARE     0.58f
+#define FALLS_EXIT_COLS             24      /* the last flat run to the pole (the far shore of the pool) */
+#define FALLS_TIER_A_ROWS           4       /* the first wall of the climb: one row more than a jump (PLAYER_JUMP_HEIGHT is ~3 tiles): a ledge of ice stands at its foot to hop up by... */
+#define FALLS_TIER_B_ROWS           3       /* ...the second wall, a jump over a ledge... */
+#define FALLS_DROP_ROWS             3       /* ...and the drop from the top of the falls to the rapids' level */
+#define FALLS_LEDGE_COLS            10      /* a ledge of the climb (flat ice between two walls) is this wide */
+#define FALLS_STEP_LEDGE_COLS       2       /* the small ice ledge hung against the foot of a wall is this wide */
+#define FALLS_STEP_LEDGE_ROWS       2       /* ...and this high over the floor he stands on (a jump) */
+#define FALLS_CAVE_COLS             12      /* the Falls Cave behind the first wall: a corridor this long... */
+#define FALLS_CAVE_ROWS             2       /* ...and this high (he walks it upright) */
+#define FALLS_CAVE_FLOOR_ROWS       2       /* the floor under the corridor is this many rows over the bottom of the map */
+#define FALLS_GAP_MIN_COLS          7       /* the rapids' water gaps (crossed on floes, cracked plates and drifting floes) */
+#define FALLS_GAP_MAX_COLS          11
+#define FALLS_PLATE_COLS            2       /* a slab of ice or a cracked plate across a gap is this wide... */
+#define FALLS_PLATE_GAP_MIN_COLS    2       /* ...with this many columns of water between two... */
+#define FALLS_PLATE_GAP_MAX_COLS    3
+#define FALLS_CRACK_SECONDS         0.6f    /* a cracked plate falls this long after the first step (the brief's) */
+/* ---- Arctic Falls' creatures (npc/trooper.h, piranha.h, walrus.h) and hazards (world/geyser.h) ---- */
+#define FALLS_START_MARGIN_COLS     16      /* no creature in the first columns of the stage */
+#define FALLS_OVERHANG_COLS         3       /* a frozen rock hung over flat floor for the falling ice: this wide, this many rows over the floor (a jump never reaches it), this many columns apart */
+#define FALLS_OVERHANG_AIR_ROWS     6
+#define FALLS_OVERHANG_GAP_MIN_COLS 16
+#define FALLS_OVERHANG_GAP_MAX_COLS 30
+#define MAX_TROOPERS                64
+#define TROOPER_WIDTH               16.0f   /* a Frost Penguin Trooper: a penguin's size in a tin helmet with a red armband */
+#define TROOPER_HEIGHT              20.0f
+#define TROOPER_SPEED               26.0f
+#define TROOPER_ACCEL               400.0f
+#define TROOPER_PATROL_PX           40.0f
+#define TROOPER_SIGHT_PX            120.0f  /* he is seen this near, along its floor... */
+#define TROOPER_SIGHT_UP_PX         30.0f   /* ...and no more than this above or below it */
+#define TROOPER_LEAN_TIME           0.5f    /* the brief: it leans forward for 0.5 s (the warning)... */
+#define TROOPER_SLIDE_SPEED         170.0f  /* ...belly-slides along the ice at this speed... */
+#define TROOPER_SLIDE_ACCEL         1400.0f
+#define TROOPER_SLIDE_TIME          0.9f    /* ...for at most this long (a wall or a ledge stops it sooner)... */
+#define TROOPER_DIZZY_TIME          1.3f    /* ...and stops dizzy, harmless, this long */
+#define TROOPER_GAP_MIN_COLS        14
+#define TROOPER_GAP_MAX_COLS        22
+#define TROOPER_AIR_ROWS            2
+#define TROOPER_STEP_PX             6.0f
+#define TROOPER_RADIUS              24
+#define MAX_PIRANHAS                48
+#define PIRANHA_WIDTH               14.0f   /* an Icefang Piranha: a fish as long as a fist and a half */
+#define PIRANHA_HEIGHT              9.0f
+#define PIRANHA_REACH_PX            84.0f   /* it is set off when he is this near, across the water... */
+#define PIRANHA_RIPPLE_TIME         0.5f    /* ...a ripple and a shadow show for this long (the brief's 0.5 s)... */
+#define PIRANHA_STAGGER_TIME        0.32f   /* ...and the second and third of a group go this much later each... */
+#define PIRANHA_LEAP_SPEED          360.0f  /* ...then it leaps (px/s up)... */
+#define PIRANHA_LEAP_DRIFT          34.0f   /* ...a little toward him... */
+#define PIRANHA_GRAVITY             760.0f
+#define PIRANHA_REST_TIME           2.4f    /* ...and is back under the water this long before it can come again */
+#define PIRANHA_GROUP_MAX           3
+#define PIRANHA_RADIUS              22
+#define MAX_WALRUSES                20
+#define WALRUS_WIDTH                34.0f   /* a Walrus Bruiser: half as long again as a crab, twice as heavy */
+#define WALRUS_HEIGHT               28.0f
+#define WALRUS_SPEED                12.0f
+#define WALRUS_PATROL_PX            30.0f
+#define WALRUS_SIGHT_PX             96.0f
+#define WALRUS_SIGHT_UP_PX          28.0f
+#define WALRUS_REAR_TIME            0.7f    /* the brief: it rears up with a bellow for 0.7 s, then slams */
+#define WALRUS_RECOVER_TIME         0.9f
+#define WALRUS_STUN_TIME            0.6f    /* the first blow only staggers it (it is tough: two blows) */
+#define WALRUS_HITS                 2
+#define WALRUS_KNOCK_SPEED          100.0f  /* the first blow shoves it back this fast (the user: "the first hit throws them back; sealions only a little"): ~17 px with its 300 px/s^2 braking, never off its floor */
+#define WALRUS_SLAM_REACH_PX        80.0f   /* the slam shoves him, and cracks the ice, this far either side of it */
+#define WALRUS_GAP_MIN_COLS         40
+#define WALRUS_GAP_MAX_COLS         62
+#define WALRUS_AIR_ROWS             3
+#define WALRUS_STEP_PX              9.0f
+#define WALRUS_RADIUS               36
+#define MAX_GEYSERS                 24
+#define GEYSER_REST_TIME            2.2f    /* a geyser's cycle: quiet... */
+#define GEYSER_BUBBLE_TIME          1.1f    /* ...bubbling and hissing (the warning)... */
+#define GEYSER_ERUPT_TIME           0.9f    /* ...then it erupts this long (a column of freezing water that shoves him away) */
+#define GEYSER_HEIGHT_ROWS          4
+#define GEYSER_WIDTH                14.0f
+#define GEYSER_FIRST_COL_MARGIN     6       /* none in the first columns of the rapids' floor, nor the last */
+/* ---- The bounce off a creature he has struck (world/game_recoil.h) ---- */
+#define BLOW_RECOIL_HOP             150.0f  /* px/s up: a small hop... */
+#define BLOW_RECOIL_BACK            60.0f   /* ...and a nudge back, px/s */
+#define MAX_FALLS_PROPS             40
+#define FALLS_PROP_GAP_MIN_COLS     2       /* the camp's huts, racks, crates, barrels and lamp posts: this many columns apart (at least), at most... */
+#define FALLS_PROP_GAP_MAX_COLS     9
+#define FALLS_PROP_END_MARGIN_COLS  8       /* none in the last columns before the first wall */
+#define FALLS_PROP_AIR_ROWS         3       /* ...each on flat floor with this much open air over it (a hut: more) */
+#define FALLS_HUT_AIR_ROWS          4
+#define FALLS_HARPOON_FROM_CLIMB_COLS 6  /* the harpoon's sled stands this many columns before the first wall (on the nearest flat floor behind that) */
+#define FALLS_WARP_END_COLS         40
+#define FALLS_FLOE_SINK_ROWS        1       /* a floe floats this many rows under the slabs and the banks (it must not overlap them)... */
+#define FALLS_FLOE_PERCENT          60      /* of the wide gaps, this many carry a drifting floe over the slabs (an extra way across, never the only one) */
+#define MAX_FALLS_GAPS              64      /* water gaps a level records */
+
+/* ---- The Narwhal Harpoon (items/harpoon.h, Arctic Falls' item: the Fire Lantern's slot) ---- */
+#define HARPOON_W                   26.0f   /* its box in flight: long and thin */
+#define HARPOON_H                   4.0f
+#define HARPOON_SPEED               270.0f  /* a tap throws it in a flat arc (px/s)... */
+#define HARPOON_GRAVITY             110.0f  /* ...that droops a little (px/s^2) */
+#define HARPOON_RANGE_PX            220.0f  /* ...and it falls (it bites nothing more) once it has flown this far */
+#define HARPOON_LONG_SPEED          470.0f  /* a throw charged for HARPOON_CHARGE_TIME is longer and flatter: fast, no droop... */
+#define HARPOON_LONG_RANGE_PX       480.0f
+#define HARPOON_CHARGE_TIME         1.0f    /* ...held this long (the brief's 1 second) */
+#define HARPOON_COOLDOWN            0.25f   /* after a throw, before the next (there is no ammo: it is unlimited) */
+#define HARPOON_MAX_STEPS           3       /* harpoons stuck in walls at once (each a step he can stand on) */
+#define HARPOON_STEP_TIME           4.0f    /* a stuck harpoon holds this long ("a few seconds")... */
+#define HARPOON_STEP_WARN           1.0f    /* ...and shows it is about to let go for the last of them */
+#define HARPOON_STEP_SHAFT_PX       16.0f   /* the part that stands out of the wall: a tile, which is the step */
+#define HARPOON_PICKUP_CLEAR_COLS   6       /* no creature stands within this many columns of the harpoon's sled (it must be seen) */
 
 #endif /* BERNIE_TUNING_H */

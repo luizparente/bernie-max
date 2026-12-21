@@ -7,6 +7,7 @@
 
 #include "core/config.h"
 #include "core/tuning.h"
+#include "items/harpoon.h"
 #include "player/player_punch.h"
 
 void fireball_clear(Fireball *fireball)
@@ -31,10 +32,11 @@ bool fireball_launch_kind(Fireball *fireball, Vec2 origin, int dir, FireballKind
         return false;
     }
     const float grow = kind == FIREBALL_SWIRL ? (CANNON_SWIRL_SIZE - FIREBALL_SIZE) / 2.0f : 0.0f;
-    const float grow_x = kind == FIREBALL_ARROW ? (BOW_ARROW_W - FIREBALL_SIZE) / 2.0f : grow;      /* (a box is centred on the flame's) */
-    const float grow_y = kind == FIREBALL_ARROW ? (BOW_ARROW_H - FIREBALL_SIZE) / 2.0f : grow;
+    const bool harpoon = kind == FIREBALL_HARPOON || kind == FIREBALL_HARPOON_LONG;
+    const float grow_x = kind == FIREBALL_ARROW ? (BOW_ARROW_W - FIREBALL_SIZE) / 2.0f : (harpoon ? (HARPOON_W - FIREBALL_SIZE) / 2.0f : grow);      /* (a box is centred on the flame's) */
+    const float grow_y = kind == FIREBALL_ARROW ? (BOW_ARROW_H - FIREBALL_SIZE) / 2.0f : (harpoon ? (HARPOON_H - FIREBALL_SIZE) / 2.0f : grow);
     *fireball = (Fireball){ .state = FIREBALL_FLYING, .kind = kind, .dir = dir < 0 ? -1 : 1, .pos = { origin.x - grow_x, origin.y - grow_y },
-                            .fresh = true, .events = FIREBALL_EVENT_LAUNCHED, .vy = kind == FIREBALL_TORCH ? -TORCH_BALL_RISE : 0.0f };
+                            .fresh = true, .events = FIREBALL_EVENT_LAUNCHED, .start_x = origin.x, .vy = kind == FIREBALL_TORCH ? -TORCH_BALL_RISE : 0.0f };
     if (kind == FIREBALL_STREAM && fireball->dir < 0) {
         fireball->pos.x -= TORCH_STREAM_LEN_PX - FIREBALL_SIZE;      /* the jet runs out from his fist: to the left, its box starts that much further back */
     }
@@ -50,6 +52,9 @@ Rect fireball_rect(const Fireball *fireball)
 {
     if (fireball->kind == FIREBALL_ARROW) {
         return (Rect){ fireball->pos.x, fireball->pos.y, BOW_ARROW_W, BOW_ARROW_H };
+    }
+    if (fireball->kind == FIREBALL_HARPOON || fireball->kind == FIREBALL_HARPOON_LONG) {
+        return (Rect){ fireball->pos.x, fireball->pos.y, HARPOON_W, HARPOON_H };
     }
     if (fireball->kind == FIREBALL_STREAM) {
         return (Rect){ fireball->pos.x, fireball->pos.y - (TORCH_STREAM_H_PX - FIREBALL_SIZE) / 2.0f, TORCH_STREAM_LEN_PX, TORCH_STREAM_H_PX };
@@ -83,6 +88,10 @@ void fireball_update(Fireball *fireball, TileMap *map, DebrisPool *debris, float
         return;
     }
     if (fireball->state != FIREBALL_FLYING) {
+        return;
+    }
+    if (fireball->kind == FIREBALL_HARPOON || fireball->kind == FIREBALL_HARPOON_LONG) {
+        harpoon_fly(fireball, map, debris, screen_left, screen_right);
         return;
     }
     if (fireball->kind == FIREBALL_STREAM) {

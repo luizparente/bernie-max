@@ -7,6 +7,7 @@
 #include "core/tuning.h"
 #include "world/level_boomerang.h"
 #include "world/level_cave.h"
+#include "world/level_falls.h"
 #include "world/level_hazards.h"
 #include "world/level_lake.h"
 #include "world/level_mine.h"
@@ -79,6 +80,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
             wreck_emit_hold(&b, &b.wreck_layout);               /* the Flooded Hold under the rigging's deck: once, then a landing */
             emit_flat(&b, p.flat_min_cols, false);
         }
+        if (p.theme == LEVEL_THEME_FALLS && falls_climb_due(&b, &b.falls_layout, limit)) {
+            falls_emit_climb(&b, &b.falls_layout);              /* the Cascade Climb: two walls of frozen waterfall, once, then a landing */
+            emit_flat(&b, p.flat_min_cols, false);
+        }
         if (p.theme == LEVEL_THEME_MINE && mine_rail_due(&b, &b.mine_layout, limit)) {
             mine_emit_rail_start(&b, &b.mine_layout);           /* the Rail Run begins: the flat where the cart waits */
         }
@@ -120,6 +125,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     if (p.theme == LEVEL_THEME_MINE) {
         level->mine.layout = b.mine_layout;
     }
+    if (p.theme == LEVEL_THEME_FALLS) {
+        falls_emit_exit(&b, &b.falls_layout);                   /* the last run to the pole */
+        level->falls.layout = b.falls_layout;
+    }
     emit_flat(&b, p.length_cols - b.col, false);
 
     level->spawn = (Vec2){ ((float)SPAWN_COL + 0.5f) * (float)TILE_SIZE,
@@ -149,6 +158,10 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     }
     if (p.theme == LEVEL_THEME_WRECK) {
         carve_wreck(level, &p, seed);       /* planks, ice and ghosts: no pines, no canes, no snowmen */
+        return true;
+    }
+    if (p.theme == LEVEL_THEME_FALLS) {
+        carve_falls(level, &p, seed);       /* ice, water and a harpoon: no pines, no canes, no snowmen */
         return true;
     }
     if (p.theme == LEVEL_THEME_MINE) {

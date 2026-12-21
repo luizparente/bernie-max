@@ -3,6 +3,7 @@
  */
 #include "world/game_gulls.h"
 #include "world/game_item_blow.h"
+#include "world/game_recoil.h"
 
 #include "world/game_claire.h"
 #include "world/game_player.h"
@@ -14,7 +15,9 @@ void game_update_gulls(Game *game, Vec2 middle)
     const int dir = (int)game->player.facing;
     Rect fist;
     if (player_fist_rect(&game->player, &fist) && !player_sword_is_icy(&game->player)) {
-        (void)gulls_strike(&game->gulls, fist, dir);
+        if (gulls_strike(&game->gulls, fist, dir) > 0) {
+            game_recoil_from_blow(game);                                /* he bounces: every hit is felt */
+        }
     }
     Rect her_fist;
     int her_dir;

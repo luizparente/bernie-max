@@ -24,13 +24,16 @@ typedef enum FireballKind {
     FIREBALL_SWIRL,
     FIREBALL_ARROW,         /* the Ghost Bow's ghost arrow: fast, long and thin, through every creature, stuck in the first wall (BOW_ARROW_*) */
     FIREBALL_TORCH,         /* the Miner's Torch's ball of flame: it flies an arc, lands, and burns where it lands (FIREBALL_BURN) */
-    FIREBALL_STREAM         /* ...and its held, longer jet of fire: level, bright, for TORCH_STREAM_TIME */
+    FIREBALL_STREAM,        /* ...and its held, longer jet of fire: level, bright, for TORCH_STREAM_TIME */
+    FIREBALL_HARPOON,       /* the Narwhal Harpoon, tapped: a flat drooping arc that sticks in ice and becomes a step (harpoon.h) */
+    FIREBALL_HARPOON_LONG   /* ...and charged: long, fast and flat, it flies on through a cracked wall (TILE_FROST_WALL) that a tap only breaks */
 } FireballKind;
 
 typedef enum FireballState {
     FIREBALL_NONE = 0,      /* there is none */
     FIREBALL_FLYING,
     FIREBALL_FLARE,         /* it has met a wall: a flash, harmless */
+    FIREBALL_STUCK,         /* the harpoon has bitten into a wall (for one tick: game_harpoon.c turns it into a step and clears it) */
     FIREBALL_BURN           /* the torch's ball has landed: a patch of fire on the ground that burns TORCH_BURN_TIME (it hurts like the ball did) */
 } FireballState;
 
@@ -42,7 +45,9 @@ enum {
     FIREBALL_EVENT_FLARED = 8,      /* it met something that cannot be broken */
     FIREBALL_EVENT_GONE = 16,       /* it left the screen */
     FIREBALL_EVENT_BOUNCED = 32,    /* the disc met a wall and came back */
-    FIREBALL_EVENT_LANDED = 64      /* the torch's ball has come down: the ground burns */
+    FIREBALL_EVENT_LANDED = 64,     /* the torch's ball has come down: the ground burns */
+    FIREBALL_EVENT_STUCK = 128,     /* the harpoon has bitten into a wall */
+    FIREBALL_EVENT_PIERCED = 256    /* the harpoon has broken a cracked wall */
 };
 
 typedef struct Fireball {
@@ -51,10 +56,11 @@ typedef struct Fireball {
     Vec2 pos;               /* its top-left corner */
     float age;              /* seconds since it left his fist; while flaring, since the flare began */
     bool fresh;             /* launched this tick: the first update only shows it */
-    uint8_t events;         /* FIREBALL_EVENT_* of the last update */
+    uint16_t events;        /* FIREBALL_EVENT_* of the last update */
     FireballKind kind;      /* flame (the lantern's), disc or swirl (the cannon's) */
     int bounces;            /* walls the disc has bounced off so far */
-    float vy;               /* the torch's ball: px/s, down positive */
+    float vy;               /* the torch's ball and the harpoon: px/s, down positive */
+    float start_x;          /* the harpoon: where it left his hand (its range is measured from here) */
 } Fireball;
 
 void fireball_clear(Fireball *fireball);

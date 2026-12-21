@@ -37,7 +37,7 @@ static bool fireball_in_the_way(const Player *player, const Fireball *fireball)
 static bool may_cast(const Player *player, const Fireball *fireball)
 {
     return !player->climbing && !player_is_busy(player) && player->stagger_timer <= 0.0f && !fireball_in_the_way(player, fireball) &&
-           (!player->lantern_is_torch || player->torch_cooldown <= 0.0f);
+           (!player->lantern_is_torch || player->torch_cooldown <= 0.0f) && (!player->lantern_is_harpoon || player->harpoon_cooldown <= 0.0f);
 }
 
 static void start_cast(Player *player, bool swirl)
@@ -51,7 +51,7 @@ static void start_cast(Player *player, bool swirl)
 /* The cannon: the press starts a charge, letting go fires (a swirl if it was held long enough, else a disc); anything that stops him ends it. */
 static void cannon_try_cast(Player *player, const Input *input, const Fireball *fireball)
 {
-    const float full = player->lantern_is_bell ? BELL_CHARGE_TIME : (player->lantern_is_torch ? TORCH_CHARGE_TIME : CANNON_CHARGE_TIME);
+    const float full = player->lantern_is_bell ? BELL_CHARGE_TIME : (player->lantern_is_torch ? TORCH_CHARGE_TIME : (player->lantern_is_harpoon ? HARPOON_CHARGE_TIME : CANNON_CHARGE_TIME));
     if (player->cannon_charging) {
         if (!may_cast(player, NULL)) {
             player->cannon_charging = false;
@@ -76,10 +76,11 @@ static void cannon_try_cast(Player *player, const Input *input, const Fireball *
 void player_lantern_try_cast(Player *player, const Input *input, const Fireball *fireball)
 {
     player->torch_cooldown = player->torch_cooldown > TICK_DT ? player->torch_cooldown - TICK_DT : 0.0f;
+    player->harpoon_cooldown = player->harpoon_cooldown > TICK_DT ? player->harpoon_cooldown - TICK_DT : 0.0f;
     if (!player->has_lantern) {
         player->cannon_charging = false;
         player->cannon_charge = 0.0f;
-    } else if (player->lantern_is_cannon || player->lantern_is_bell || player->lantern_is_torch) {
+    } else if (player->lantern_is_cannon || player->lantern_is_bell || player->lantern_is_torch || player->lantern_is_harpoon) {
         cannon_try_cast(player, input, fireball);
     } else if (input_was_pressed(input, BUTTON_FIRE) && may_cast(player, fireball)) {
         start_cast(player, false);
@@ -106,6 +107,10 @@ void player_lantern_advance(Player *player, Fireball *fireball)
             if (player->lantern_is_torch) {
                 kind = player->cannon_swirl ? FIREBALL_STREAM : FIREBALL_TORCH;
                 player->torch_cooldown = TORCH_COOLDOWN;
+            }
+            if (player->lantern_is_harpoon) {
+                kind = player->cannon_swirl ? FIREBALL_HARPOON_LONG : FIREBALL_HARPOON;
+                player->harpoon_cooldown = HARPOON_COOLDOWN;
             }
             (void)fireball_launch_kind(fireball, player_lantern_origin(player), (int)player->facing, kind);
         }

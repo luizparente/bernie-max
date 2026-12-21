@@ -61,20 +61,21 @@ WORLD_SRC  := src/world/tilemap.c src/world/dialog.c src/world/plane.c src/world
 ABILITY_SRC := $(wildcard src/player/player_*.c)            # one file per thing Bernie does
 PLAYER_SRC := src/player/player.c src/player/projectile.c $(ABILITY_SRC)
 NPC_SRC    := src/npc/penguin.c src/npc/snowman.c src/npc/wake.c src/npc/bat.c src/npc/gull.c src/npc/grunt.c src/npc/gremlin.c src/npc/swooper.c src/npc/golem.c src/npc/sniper.c src/npc/crusher.c src/npc/tank.c src/npc/villager.c src/npc/bird.c src/npc/witch.c src/npc/sealion.c src/npc/freeze.c src/npc/burrower.c src/npc/worm_colour.c src/npc/enemy_ramp.c src/npc/trundler.c src/npc/jumper.c src/npc/chugger.c src/npc/fling.c src/npc/claire.c src/npc/bone_ground.c src/npc/skeleton_fall.c src/npc/wanderer.c src/npc/swordsman.c src/npc/archer.c
-ITEMS_SRC  := src/items/candycane.c src/items/icy_sword.c src/items/boomerang.c src/items/coins.c src/items/fire_lantern.c src/items/fireball.c src/items/yoyo.c src/items/bell_staff.c
+ITEMS_SRC  := src/items/candycane.c src/items/icy_sword.c src/items/boomerang.c src/items/coins.c src/items/fire_lantern.c src/items/fireball.c src/items/yoyo.c src/items/bell_staff.c src/items/harpoon.c src/items/harpoon_steps.c
 UI_SRC     := src/ui/font.c src/ui/hud.c src/ui/menu.c src/ui/pause.c src/ui/title.c src/ui/worldmap.c
 VOICE_SRC  := src/sound/chip.c $(wildcard src/sound/voice_*.c)   # one file per sound
 SFX_SRC    := $(wildcard src/sound/sfx_*.c)                 # one file per thing that is heard
 MUSIC_SRC  := src/sound/music.c src/sound/music_kit.c src/sound/music_tracks.c \
               src/sound/music_house.c src/sound/music_map.c src/sound/music_cave.c src/sound/music_lake.c src/sound/music_sky.c src/sound/music_village.c src/sound/music_foundry.c src/sound/music_workshop.c src/sound/music_boiler.c src/sound/music_pass_score.c src/sound/music_pass.c src/sound/music_pass_roll.c src/sound/music_slide.c src/sound/music_mine_score.c src/sound/music_mine.c src/sound/music_mine_rail.c src/sound/music_mine_warm.c   # the six soundtracks + their kit
-MUSIC_SRC  += src/sound/music_wreck_score.c src/sound/music_wreck.c src/sound/music_wreck_guns.c      # the Icebound Wreck's two tracks
+MUSIC_SRC  += src/sound/music_wreck_score.c src/sound/music_wreck.c src/sound/music_wreck_guns.c src/sound/music_falls.c      # the Icebound Wreck's two tracks
 SOUND_SRC  := src/sound/synth.c $(MUSIC_SRC) src/sound/sfx.c $(VOICE_SRC) $(SFX_SRC)
 FX_SRC     := $(wildcard src/presentation/fx_*.c)          # one file per thing that has effects
 PRESENTATION_SRC := src/presentation/fx.c src/presentation/bernie_anim.c src/presentation/wind_down.c \
                     src/presentation/scarf.c $(FX_SRC)
 # Icebound Wreck (stage 9): its own files, listed apart so that they sit beside, not inside, the long lists above.
 WORLD_SRC  += src/world/listing.c src/world/barrel.c src/world/wreck_props.c
-NPC_SRC    += src/npc/scuttler.c src/npc/parrot.c src/npc/cannoneer.c
+WORLD_SRC  += src/world/level_falls.c src/world/geyser.c src/world/falls_props.c    # Arctic Falls
+NPC_SRC    += src/npc/scuttler.c src/npc/parrot.c src/npc/cannoneer.c src/npc/trooper.c src/npc/piranha.c src/npc/walrus.c
 
 ENGINE_SRC := $(CORE_SRC) $(WORLD_SRC) $(PLAYER_SRC) $(NPC_SRC) $(ITEMS_SRC) \
               $(UI_SRC) $(SOUND_SRC) $(PRESENTATION_SRC)
@@ -88,14 +89,15 @@ PLATFORM_SRC := src/platform/platform.c src/platform/gamepad.c src/platform/audi
                 src/render/menu_style.c src/render/render_worldmap.c \
                 src/render/map_bernie.c src/render/map_props.c src/render/map_land.c \
                 src/render/map_scenery.c src/render/map_aurora.c \
-                src/render/backdrop.c src/render/backdrop_aurora.c src/render/backdrop_parts.c src/render/frost.c src/render/backdrop_cave.c src/render/backdrop_lake.c src/render/backdrop_pass.c src/render/backdrop_mine.c src/render/mine_tiles.c src/render/pass_tiles.c src/render/skeleton_parts.c src/render/skeleton_heap.c src/render/skeleton_break.c src/render/backdrop_village.c src/render/backdrop_workshop.c src/render/backdrop_sky.c src/render/backdrop_slide.c src/render/lighting.c src/render/paint.c src/render/shape_canvas.c src/render/tumble.c src/render/shape_tone.c src/render/part_shapes.c \
+                src/render/backdrop.c src/render/backdrop_aurora.c src/render/backdrop_parts.c src/render/frost.c src/render/backdrop_cave.c src/render/backdrop_lake.c src/render/backdrop_falls.c src/render/backdrop_pass.c src/render/backdrop_mine.c src/render/mine_tiles.c src/render/pass_tiles.c src/render/skeleton_parts.c src/render/skeleton_heap.c src/render/skeleton_break.c src/render/backdrop_village.c src/render/backdrop_workshop.c src/render/backdrop_sky.c src/render/backdrop_slide.c src/render/lighting.c src/render/paint.c src/render/shape_canvas.c src/render/tumble.c src/render/shape_tone.c src/render/part_shapes.c \
                 src/render/text.c $(DRAW_SRC) $(SPRITE_SRC) $(ROOM_SRC)
 
 # The key bindings are data that needs only SDL's scancode header, so the tests
 # can cover them without linking SDL.
 KEYMAP_SRC := src/platform/keymap.c
 
-PLATFORM_SRC += src/render/parrot_art.c src/render/bow_art.c src/render/deckhand_art.c src/render/wreck_tiles.c src/render/wreck_art.c src/render/shape_art.c src/render/cannoneer_art.c src/render/scuttler_art.c src/render/backdrop_wreck.c      # the Icebound Wreck's scenery
+PLATFORM_SRC += src/render/parrot_art.c src/render/bow_art.c src/render/harpoon_art.c src/render/deckhand_art.c src/render/wreck_tiles.c src/render/wreck_art.c src/render/shape_art.c src/render/cannoneer_art.c src/render/scuttler_art.c src/render/backdrop_wreck.c      # the Icebound Wreck's scenery
+PLATFORM_SRC += src/render/trooper_art.c src/render/walrus_art.c src/render/sprite_falls_ledge.c      # Arctic Falls' hand-pixelled creatures
 APP_SRC   := src/main.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 TEST_SRC  := $(wildcard tests/*.c) $(KEYMAP_SRC) $(ENGINE_SRC)
 SHOTS_SRC := tools/render_shots.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
@@ -109,8 +111,8 @@ SDLTEST_WRAPS := SDL_Init SDL_InitSubSystem SDL_CreateWindow SDL_CreateRenderer 
     mini_bernie_paint menu_init menu_art_create worldmap_art_create worldmap_init game_init game_init_stage game_init_room \
     sprites_create audio_init save_store world_get stage_at SDL_GetPerformanceCounter SDL_Delay \
     SDL_GetKeyboardState SDL_RenderPresent game_update carry_apply SDL_GetRendererOutputSize SDL_JoystickOpen
-SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_creature_draw.c tests/sdl/test_village_draw.c tests/sdl/test_workshop_draw.c tests/sdl/test_pass_draw.c tests/sdl/test_slide_draw.c tests/sdl/test_wreck_draw.c tests/sdl/test_ice_draw.c tests/sdl/test_mine_draw.c tests/sdl/test_flame_light_draw.c tests/sdl/test_tile_uniformity.c tests/sdl/test_tumble_draw.c tests/sdl/test_claire_draw.c tests/sdl/test_icon.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
-SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c $(MUSIC_SRC) $(VOICE_SRC) src/core/rng.c src/world/game_foundry.c src/world/game_slide_music.c src/world/slide_course.c src/world/sledge.c src/world/game_boiler.c src/world/game_cart.c src/world/game_player.c src/world/avalanche.c src/world/barrel.c src/npc/cannoneer.c src/npc/bone_ground.c src/npc/enemy_ramp.c src/npc/fling.c src/npc/freeze.c src/world/listing.c src/world/physics.c src/world/tilemap.c
+SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_creature_draw.c tests/sdl/test_village_draw.c tests/sdl/test_workshop_draw.c tests/sdl/test_pass_draw.c tests/sdl/test_slide_draw.c tests/sdl/test_wreck_draw.c tests/sdl/test_falls_draw.c tests/sdl/test_ice_draw.c tests/sdl/test_mine_draw.c tests/sdl/test_flame_light_draw.c tests/sdl/test_tile_uniformity.c tests/sdl/test_tumble_draw.c tests/sdl/test_claire_draw.c tests/sdl/test_icon.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
+SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c $(MUSIC_SRC) $(VOICE_SRC) src/core/rng.c src/world/game_foundry.c src/world/game_rapids.c src/world/game_slide_music.c src/world/slide_course.c src/world/sledge.c src/world/game_boiler.c src/world/game_cart.c src/world/game_player.c src/world/avalanche.c src/world/barrel.c src/npc/cannoneer.c src/npc/bone_ground.c src/npc/enemy_ramp.c src/npc/fling.c src/npc/freeze.c src/world/listing.c src/world/physics.c src/world/tilemap.c
 
 comma := ,
 obj = $(patsubst %.c,$(BUILD)/obj/%.o,$(1))

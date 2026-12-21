@@ -285,6 +285,35 @@ typedef enum SoundId {
     SOUND_QUAKE_RUMBLE,       /* the earth groans under the mine: a long deep swell with stone crackling in it */
     SOUND_QUAKE_HEAVE,       /* the ground heaves under his feet: a low thud that drops, and grit */
     SOUND_MINERS_FREED,       /* all five miners are free: a warm, hearty rising chord and a shower of coin chimes */
+    /* Arctic Falls: the Narwhal Harpoon, the three creatures, the geysers, the floes and the seal pups (net new, 2026-12-20) */
+    SOUND_HARPOON_PICKUP,  /* he takes the Narwhal Harpoon: three icy bell tones rising, a shimmer of frost over them */
+    SOUND_HARPOON_THROW,  /* the harpoon leaves his hand: a hard whoosh and a low thwip as the tether pays out */
+    SOUND_HARPOON_STICK,  /* the harpoon bites into the ice: a sharp crack, a dull thunk, the shaft ringing */
+    SOUND_HARPOON_PIERCE,  /* the charged harpoon goes through a cracked wall: glass shattering and bright pings that fall away */
+    SOUND_HARPOON_HIT,  /* the harpoon strikes a creature: a heavy wet thwack and a ring of steel */
+    SOUND_HARPOON_STEP_GONE,  /* a harpoon step lets go of the wall: a small crack and a tinkle of ice falling */
+    SOUND_TROOPER_LEAN,  /* a Frost Penguin Trooper leans forward to charge: the dented tin helmet rattles and a squeak rises */
+    SOUND_TROOPER_SLIDE,  /* the trooper belly-slides over the ice: a long hiss of snow and a low scrape */
+    SOUND_TROOPER_DIZZY,  /* the trooper comes to a stop and wobbles: a slide-whistle "bwoo-oo-oo" that sways down */
+    SOUND_TROOPER_HIT,  /* the trooper is struck: a cartoon squawk and the clang of the tin helmet */
+    SOUND_TROOPER_WADDLE,  /* a waddling step of a trooper on the ice: a small flat slap */
+    SOUND_PIRANHA_RIPPLE,  /* the shadow of an Icefang Piranha crosses under the water: a soft ripple that swells */
+    SOUND_PIRANHA_LEAP,  /* the piranha bursts out of the water: a spray of water and a bright upward chirp */
+    SOUND_PIRANHA_SPLASH,  /* the piranha drops back into the water: a plunge and a round bloop */
+    SOUND_PIRANHA_HIT,  /* the piranha is struck: a thin squeal and a snap of teeth */
+    SOUND_WALRUS_STEP,  /* the Walrus Bruiser shuffles forward: a heavy thump and the flap of a flipper */
+    SOUND_WALRUS_BELLOW,  /* the walrus rears up and bellows: a great low honk that swells, with a rasp in it */
+    SOUND_WALRUS_SLAM,  /* the walrus slams both flippers down: a huge thud and the ice splitting */
+    SOUND_WALRUS_HIT,  /* the walrus is struck: a grumpy "uurgh" that falls, and a thud */
+    SOUND_WALRUS_CRACK,  /* a crack races across the ice from the slam: a zip of splitting that runs away */
+    SOUND_GEYSER_BUBBLE,  /* a geyser hole bubbles before it erupts: a low hiss and little plops */
+    SOUND_GEYSER_ERUPT,  /* a geyser erupts: a booming rush of water and a long hiss of spray */
+    SOUND_FLOE_CREAK,  /* a floe rocks under his weight: ice groaning and a slosh of water */
+    SOUND_SEAL_CRACK,  /* the ice pocket round a seal pup cracks: a creak and a sharp snap, and a worried squeak */
+    SOUND_SEAL_FREED,  /* a seal pup breaks free: the ice bursting, and two happy barks */
+    SOUND_SEAL_CHEER,  /* a freed pup hops for joy: one small bright bark */
+    SOUND_SEALS_FREED,  /* all five seal pups are free: a rising fanfare of icy bells and a happy bark */
+    SOUND_BLOW,         /* his blow lands on any creature: a short solid "whack" (a crack, a wooden tok, a low thump), under that creature's own cry */
     SOUND_COUNT
 } SoundId;
 

@@ -75,6 +75,7 @@ typedef struct Player {
     bool present_overhead;      /* a present is within reach above his head */
     bool on_snow;               /* standing on ground with snow on top */
     bool on_ice;                /* the tile under his feet is ice (set each tick: he slides, see player_run.c) */
+    bool blow_landed;           /* his fist or sword struck a creature this tick (set by player_recoil_from_blow, cleared at the start of every game tick): the one hook the "whack" sound listens to */
     bool snowless;              /* he is somewhere with no snow at all (the house, the cave): set by the game every tick; there
                                  * is nothing to scoop, so no snowball can be thrown, and he never stands "on snow" */
     bool snow_active;           /* in a scoop-and-throw cycle (Shift held) */
@@ -114,6 +115,8 @@ typedef struct Player {
     float wind_push;               /* px/s the wind pushes him now, signed (negative leftward): set by the game each tick (game_wind.h), 0 outside the pass */
     bool in_drift;                 /* he stands in a deep snow drift: he wades at DRIFT_SPEED_PERCENT of his pace (drift.h) */
     bool lantern_is_bow;           /* ...or it is the Ghost Bow (the Icebound Wreck's): a cast looses a ghost arrow (a FIREBALL_ARROW), fast, level, through every creature on its line, stuck in the first wall */
+    bool lantern_is_harpoon;       /* ...or it is the Narwhal Harpoon (Arctic Falls'): a tap throws it (a FIREBALL_HARPOON) that sticks in ice as a step, a hold of HARPOON_CHARGE_TIME a long one that opens a cracked wall (harpoon.h) */
+    float harpoon_cooldown;        /* seconds until the harpoon may be thrown again (HARPOON_COOLDOWN) */
     bool yoyo_throw;               /* the arm has come forward on a yo-yo cast: the game throws it (game_yoyo.h) and clears this */
     bool cannon_charging;          /* the cannon: fire is held and charging... */
     float cannon_charge;           /* ...seconds so far (CANNON_CHARGE_TIME is a full charge) */

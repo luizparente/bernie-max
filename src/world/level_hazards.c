@@ -7,6 +7,7 @@
 
 #include "core/config.h"
 #include "core/mathutil.h"
+#include "world/level_falls.h"
 #include "world/level_mine.h"
 #include "world/level_pass.h"
 #include "world/level_village.h"
@@ -82,20 +83,21 @@ static int hazard_weight(const Builder *b, HazardKind kind)
 
     const int weights[HAZARD_KIND_COUNT] = {
         /* Pits only on the base floor: that is where the pit's dark backdrop is. */
-        [HAZARD_PIT] = b->elevation == 0 || p->theme == LEVEL_THEME_WRECK ? p->pit_weight : 0,   /* (a deck's pit is a hatch onto a plate) */
+        [HAZARD_PIT] = b->elevation == 0 || p->theme == LEVEL_THEME_WRECK || p->theme == LEVEL_THEME_FALLS ? p->pit_weight : 0,   /* (a deck's pit is a hatch onto a plate) */
         [HAZARD_STEP] = step_up_limit(b) > 0 || step_down_limit(b) > 0 ? p->step_weight : 0,
         [HAZARD_BLOCK] = p->block_weight,
         [HAZARD_BAR] = p->bar_weight,
         [HAZARD_LAVA_FIELD] = b->elevation == 0 ? p->lava_field_weight : 0,
-        [HAZARD_THIN_ICE] = b->elevation == 0 ? p->thin_ice_weight : 0,
-        [HAZARD_CREVASSE] = b->elevation == 0 ? p->crevasse_weight : 0,
+        [HAZARD_THIN_ICE] = b->elevation == 0 || p->theme == LEVEL_THEME_FALLS ? p->thin_ice_weight : 0,
+        [HAZARD_CREVASSE] = b->elevation == 0 || p->theme == LEVEL_THEME_FALLS ? p->crevasse_weight : 0,
     };
     return kind >= 0 && kind < HAZARD_KIND_COUNT
         ? (p->theme == LEVEL_THEME_VILLAGE ? village_scale_weight(b, kind, weights[kind])
             : (p->theme == LEVEL_THEME_WORKSHOP ? workshop_scale_weight(b, kind, weights[kind])
             : (p->theme == LEVEL_THEME_PASS ? pass_scale_weight(b, kind, weights[kind])
             : (p->theme == LEVEL_THEME_WRECK ? wreck_scale_weight(b, kind, weights[kind])
-            : (p->theme == LEVEL_THEME_MINE ? mine_scale_weight(b, kind, weights[kind]) : weights[kind]))))) : 0;
+            : (p->theme == LEVEL_THEME_FALLS ? falls_scale_weight(b, kind, weights[kind])
+            : (p->theme == LEVEL_THEME_MINE ? mine_scale_weight(b, kind, weights[kind]) : weights[kind])))))) : 0;
 }
 
 static HazardKind pick_hazard_kind(Builder *b)
@@ -160,7 +162,8 @@ Hazard plan_hazard(Builder *b)
         break;
     case HAZARD_CREVASSE:
         h.cols = p->theme == LEVEL_THEME_WRECK ? rng_range(&b->rng, WRECK_FLOE_MIN_COLS, WRECK_FLOE_MAX_COLS)
-                                               : rng_range(&b->rng, PASS_CREVASSE_MIN_COLS, PASS_CREVASSE_MAX_COLS);
+               : (p->theme == LEVEL_THEME_FALLS ? rng_range(&b->rng, FALLS_GAP_MIN_COLS, FALLS_GAP_MAX_COLS)
+                                                : rng_range(&b->rng, PASS_CREVASSE_MIN_COLS, PASS_CREVASSE_MAX_COLS));
         break;
     default:
         break;
@@ -217,6 +220,8 @@ void emit_hazard(Builder *b, const Hazard *h)
     case HAZARD_CREVASSE:
         if (b->params->theme == LEVEL_THEME_WRECK) {
             wreck_emit_floes(b, h->cols);   /* water crossed on floes, cracked plates or floating barrels */
+        } else if (b->params->theme == LEVEL_THEME_FALLS) {
+            falls_emit_gap(b, h->cols);     /* the rapids: ice slabs, cracked plates or snow bridges */
         } else {
             pass_emit_crevasse(b, h->cols);
         }
