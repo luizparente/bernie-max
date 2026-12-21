@@ -39,6 +39,7 @@ typedef struct Carry {
     bool claire;               /* his sister is with him (found at the start of the Elf Workshop): for good, in every stage and room after, and in the save file (savefile.h) */
     bool lantern_is_bow;      /* ...or the Ghost Bow */
     bool lantern_is_shield;   /* ...or the Holly Shield */
+    bool lantern_is_reins;    /* ...or the Golden Reins */
 } Carry;
 
 /* What he carries now (nothing, for a NULL game). */

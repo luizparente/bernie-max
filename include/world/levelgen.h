@@ -51,6 +51,7 @@
 #include "world/tilemap.h"
 #include "world/tree.h"
 #include "world/mine.h"
+#include "world/stables.h"
 #include "world/pass.h"
 #include "world/slide_course.h"
 #include "world/wreck.h"
@@ -72,7 +73,8 @@ typedef enum LevelTheme {
     LEVEL_THEME_SLIDE,          /* Glacier Slide: no walking, a sledge down a snow mountain (level_slide.h, slide_course.h, game_slide.h) */
     LEVEL_THEME_WRECK,          /* Icebound Wreck: a pirate galleon frozen into a bay at a crooked angle, at dawn (level_wreck.h) */
     LEVEL_THEME_MINE,           /* Abandoned Mine: a dark, forgotten mine; he sees only a short way round him (level_mine.h) */
-    LEVEL_THEME_FORT            /* Snow Fort: the Sugar Plum Baron's fortress of packed snow and ice, at twilight (level_fort.h) */
+    LEVEL_THEME_FORT,           /* Snow Fort: the Sugar Plum Baron's fortress of packed snow and ice, at twilight (level_fort.h) */
+    LEVEL_THEME_STABLES         /* Reindeer Stables: a lantern-lit timber stable at the edge of the Pole: yard, stall hall, hayloft and paddock (level_stables.h) */
 } LevelTheme;
 
 /* Where the village's parts stand, in columns (all 0 outside a village): what the renderer, the enemies and the boss read. */
@@ -210,6 +212,7 @@ typedef struct Level {
     Wreck wreck;                /* the Icebound Wreck: its layout, list, barrels, creatures, and scenery (wreck.h) */
     Mine mine;                  /* Abandoned Mine: its layout, lights, machines, creatures and scenery (mine.h) */
     Fort fort;                  /* the Snow Fort: its layout, creatures, machines and scenery (fort.h) */
+    Stables stables;            /* Reindeer Stables: its layout, creatures, hazards and scenery (stables.h) */
     Vec2 spawn;                 /* where Bernie's feet start (the sky: where the plane's middle starts) */
     int goal_col;               /* column of the goal pole (the sky: of the finish gate) */
     int goal_row;               /* first ground row under it (the sky: the row the gate is centred on) */

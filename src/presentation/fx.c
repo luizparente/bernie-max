@@ -10,6 +10,7 @@
 #include "presentation/fx_boomerang.h"
 #include "presentation/fx_bats.h"
 #include "presentation/fx_birds.h"
+#include "presentation/fx_stables.h"
 #include "presentation/fx_bow.h"
 #include "presentation/fx_burrowers.h"
 #include "presentation/fx_scuttlers.h"
@@ -163,6 +164,7 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_boomerang(fx, game);
     fx_observe_fireball(fx, game);
     fx_observe_bow(fx, game);
+    fx_observe_stables(fx, game);
     fx_observe_bats(fx, game);
     fx_observe_burrowers(fx, game);
     fx_observe_scuttlers(fx, game);

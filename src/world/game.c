@@ -15,6 +15,9 @@
 #include "world/game_fort.h"
 #include "world/game_shield.h"
 #include "world/game_wreck.h"
+#include "world/game_stables.h"
+#include "world/game_stables_snowballs.h"
+#include "world/game_rings.h"
 #include "world/game_listing.h"
 #include "world/game_fall.h"
 #include "world/game_bats.h"
@@ -145,8 +148,9 @@ static bool load_generated_level(Game *game)
     game->wreck = level.wreck;
     game->fort = level.fort;
     game->mine = level.mine;
+    game->stables = level.stables;
     bell_ring_clear(&game->bell_ring);
-    if (level.pass.present || level.mine.present || level.fort.present) {
+    if (level.pass.present || level.mine.present || level.fort.present || level.stables.present) {
         thin_ice_set_seconds(&game->thin_ice, CRUMBLE_SECONDS);      /* the pass's ledges crumble faster than the lake's ice */
     }
     game->has_goal = level.theme != LEVEL_THEME_VILLAGE && level.theme != LEVEL_THEME_SLIDE;       /* (the village has no pole: its boss ends it; the slide has its own finish pole, game_slide.h; every other stage ends at one, the workshop's standing on its last belt) */
@@ -332,6 +336,7 @@ void game_update(Game *game, const Input *input)
     const Vec2 middle = down ? (Vec2){ feet.x, feet.y - body->size.y / 2.0f }
                              : (Vec2){ feet.x, body->pos.y + body->size.y / 2.0f };
     game_update_fireball(game);
+    game_update_rings(game, pressed);           /* the Golden Reins' lasso hooks a paddock ring, and he swings (nothing elsewhere) */
     game_strike_penguins_with_fireball(game);
     game_strike_penguins_with_yoyo(game);
     game_update_thin_ice(game);                 /* before the sealions: one that bursts through breaks its patch after the clocks ran */
@@ -344,6 +349,7 @@ void game_update(Game *game, const Input *input)
     game_update_tank(game);
     game_update_villagers(game);
     game_update_pass(game);                     /* Blizzard Pass: the staff's ring, skeletons, snowballs, icicles, snowbank tunnels (nothing elsewhere) */
+    game_update_stables(game);                  /* Reindeer Stables: scarecrows, crows and their horseshoes, brutes (nothing elsewhere) */
     game_update_wreck(game);                    /* the Icebound Wreck: rolling cargo, scuttlers, ghost parrots, cannoneers, icicles, bells (nothing elsewhere) */
     game_update_fort(game);                     /* the Snow Fort: snowlings, kite scouts, ice knights (nothing elsewhere) */
     game_update_gremlins(game);                 /* Abandoned Mine: the Coal Gremlins, the Gravebat Swoopers, the Stone Golems (nothing elsewhere) */
@@ -375,6 +381,7 @@ void game_update(Game *game, const Input *input)
     game_strike_penguins_with_projectiles(game);
     game_strike_village_with_projectiles(game);
     game_strike_fort_with_projectiles(game);
+    game_strike_stables_with_projectiles(game);       /* Reindeer Stables: scarecrows, crows and brutes (nothing elsewhere) */
     if (!down && !cleared) {
         game_shove_player_from_penguins(game);
         game_shove_player_from_bats(game);
@@ -391,6 +398,7 @@ void game_update(Game *game, const Input *input)
         game_shove_player_from_pass(game);
         game_shove_player_from_wreck(game);
         game_shove_player_from_fort(game);
+        game_shove_player_from_stables(game);
         game_shove_player_from_gremlins(game);
         game_shove_player_from_swoopers(game);
         game_shove_player_from_golems(game);

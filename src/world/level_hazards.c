@@ -10,6 +10,7 @@
 #include "world/level_fort.h"
 #include "world/level_mine.h"
 #include "world/level_pass.h"
+#include "world/level_stables.h"
 #include "world/level_village.h"
 #include "world/level_workshop.h"
 #include "world/level_wreck.h"
@@ -97,7 +98,8 @@ static int hazard_weight(const Builder *b, HazardKind kind)
             : (p->theme == LEVEL_THEME_PASS ? pass_scale_weight(b, kind, weights[kind])
             : (p->theme == LEVEL_THEME_WRECK ? wreck_scale_weight(b, kind, weights[kind])
             : (p->theme == LEVEL_THEME_FORT ? fort_scale_weight(b, kind, weights[kind])
-            : (p->theme == LEVEL_THEME_MINE ? mine_scale_weight(b, kind, weights[kind]) : weights[kind])))))) : 0;
+            : (p->theme == LEVEL_THEME_STABLES ? stables_scale_weight(b, kind, weights[kind])
+            : (p->theme == LEVEL_THEME_MINE ? mine_scale_weight(b, kind, weights[kind]) : weights[kind]))))))) : 0;
 }
 
 static HazardKind pick_hazard_kind(Builder *b)

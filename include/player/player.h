@@ -113,6 +113,8 @@ typedef struct Player {
     bool bell_ring;                /* the arm has come forward on a bell cast: the game rings it (game_bell.h) and clears this */
     float wind_push;               /* px/s the wind pushes him now, signed (negative leftward): set by the game each tick (game_wind.h), 0 outside the pass */
     bool in_drift;                 /* he stands in a deep snow drift: he wades at DRIFT_SPEED_PERCENT of his pace (drift.h) */
+    bool lantern_is_reins;         /* ...or it is the Golden Reins (Reindeer Stables'): a cast throws a lasso (a FIREBALL_LASSO), and one that finds an iron ring hooks it: he swings (ring.h) */
+    bool swinging;                 /* he hangs on a ring's rope: player_update leaves his body to game_rings.h */
     bool lantern_is_bow;           /* ...or it is the Ghost Bow (the Icebound Wreck's): a cast looses a ghost arrow (a FIREBALL_ARROW), fast, level, through every creature on its line, stuck in the first wall */
     bool lantern_is_shield;        /* ...or it is the Holly Shield (the Snow Fort's): holding fire raises it (frontal projectiles glance off), holding it and pressing forward dashes (player_shield.h) */
     bool shield_up;                /* the shield is raised now */

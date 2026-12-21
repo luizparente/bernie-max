@@ -33,4 +33,7 @@ void game_update_icy_sword(Game *game)
     (void)snowlings_freeze(&game->fort.snowlings, blade);
     (void)kite_scouts_freeze(&game->fort.kites, blade);
     (void)ice_knights_freeze(&game->fort.knights, blade);
+    (void)scarecrows_freeze(&game->stables.scarecrows, blade);
+    (void)crows_freeze(&game->stables.crows, blade);
+    (void)brutes_freeze(&game->stables.brutes, blade);
 }

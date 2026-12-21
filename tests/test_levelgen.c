@@ -839,6 +839,9 @@ static BotRun bot_play_theme(uint32_t seed, float difficulty, LevelTheme theme)
             tilemap_set(&game.map, gap->first_col + c, gap->surface_row, TILE_GROUND);
         }
     }
+    scarecrows_clear(&game.stables.scarecrows);     /* (nor the stables' scarecrows, crows and brutes: they shove him, and he does not dodge; the rotted boards and the paddock's wide gaps stay) */
+    crows_clear(&game.stables.crows);
+    brutes_clear(&game.stables.brutes);
     cogs_clear(&game.workshop.cogs);                /* (nor the wall gears teeth that shove him; the tinsel only slows him, so it stays: the bot must still get through it) */
 
     Input input = { 0, 0, 0 };
@@ -910,6 +913,22 @@ static void test_a_simple_bot_finishes_every_mine_level(void)
             if (!run.completed) {
                 fprintf(stderr, "  mine bot, seed %u, difficulty %.1f: %s after %d ticks\n",
                         (unsigned)i * 9011u, (double)difficulties[d], run.why, run.ticks);
+            }
+            CHECK(run.completed);
+        }
+    }
+}
+
+/* The stables: the hall's rotted boards (they fall 0.6 s after he steps on them, the ribs hold), wide gaps in the paddock, the loft's deck, creatures that do not matter to a bot that only runs and jumps. */
+static void test_a_simple_bot_finishes_every_stables_level(void)
+{
+    const float difficulties[] = { 0.0f, 0.5f, 1.0f };
+    for (size_t d = 0; d < sizeof difficulties / sizeof difficulties[0]; d++) {
+        for (int i = 1; i <= 8; i++) {
+            const BotRun run = bot_play_theme((uint32_t)i * 8101u, difficulties[d], LEVEL_THEME_STABLES);
+            if (!run.completed) {
+                fprintf(stderr, "  stables bot, seed %u, difficulty %.1f: %s after %d ticks\n",
+                        (unsigned)i * 8101u, (double)difficulties[d], run.why, run.ticks);
             }
             CHECK(run.completed);
         }
@@ -1070,6 +1089,7 @@ void test_levelgen(void)
     test_a_simple_bot_finishes_every_fort_level();
     test_a_simple_bot_finishes_every_lake_level();
     test_a_simple_bot_finishes_every_mine_level();
+    test_a_simple_bot_finishes_every_stables_level();
     test_a_simple_bot_reaches_the_arena_of_every_village_level();
     test_a_terrace_cannot_be_forced_where_there_is_no_ground_to_build_on();
     test_with_no_hazard_wanted_the_level_is_flat_and_still_ends();

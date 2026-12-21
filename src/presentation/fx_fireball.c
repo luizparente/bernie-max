@@ -20,7 +20,8 @@ void fx_observe_fireball(Fx *fx, const Game *game)
     static const Tint sugar[3] = { TINT_MINT, TINT_CREAM, TINT_CANDY };      /* the Pop Cannon's disc and swirl */
     const Fireball *ball = &game->fireball;
     static const Tint ghost[3] = { TINT_MAGIC_GREEN, TINT_MINT, TINT_CREAM };        /* the Ghost Bow's arrow */
-    const Tint *fire = ball->kind == FIREBALL_FLAME ? flame : (ball->kind == FIREBALL_ARROW ? ghost : sugar);
+    static const Tint gold[3] = { TINT_GOLD, TINT_CREAM, TINT_SYRUP };                 /* the Golden Reins' lasso */
+    const Tint *fire = ball->kind == FIREBALL_FLAME ? flame : (ball->kind == FIREBALL_ARROW ? ghost : (ball->kind == FIREBALL_LASSO ? gold : sugar));
     const Rect box = fireball_rect(ball);
     const Vec2 middle = fx_vec2(box.x + box.w / 2.0f, box.y + box.h / 2.0f);
 

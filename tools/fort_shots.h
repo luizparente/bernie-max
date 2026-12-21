@@ -378,9 +378,29 @@ static bool shoot_fort_scenery(const char *dir)
     return ok && found;
 }
 
+/* The way on: the gatehouse of the fort at the very end of Reindeer Stables, past the pole, at the screen's width. */
+static bool shoot_fort_gate_peek(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    Scene scene;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    if (!stables_scene(&scene, view.width, 21u)) {
+        canvas_destroy(&canvas);
+        return false;
+    }
+    stables_stand_at(&scene, scene.game.goal_col - 9);
+    const bool ok = save_shot(canvas.renderer, canvas.target, &canvas.sheet, &scene, false, dir, "437_fort_gate_peek_from_the_stables");
+    game_free(&scene.game);
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 static bool shoot_fort(const char *dir)
 {
-    return shoot_fort_views(dir) && shoot_fort_creatures(dir) && shoot_fort_machines(dir) && shoot_fort_scenery(dir);
+    return shoot_fort_gate_peek(dir) && shoot_fort_views(dir) && shoot_fort_creatures(dir) && shoot_fort_machines(dir) && shoot_fort_scenery(dir);
 }
 
 #endif /* BERNIE_FORT_SHOTS_H */

@@ -107,6 +107,12 @@ void player_update(Player *player, const Input *input, TileMap *map,
     const int dir = input_axis_x(input);
 
     tick_timers(player, input);
+    if (player->swinging) {
+        if (dir != 0) {
+            player_update_facing(player, dir);
+        }
+        return;                                 /* on a rope: the swing moves him (game_rings.h) */
+    }
     player_update_ducking(player, input, map);
     if (player_update_climb(player, input, map)) {
         return;

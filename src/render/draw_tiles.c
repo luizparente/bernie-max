@@ -3,6 +3,7 @@
  *   shaded by depth under the snow. Only reads the map; the floating presents'
  *   hover comes from Fx.
  */
+#include "render/stables_tiles.h"
 #include "render/draw_tiles.h"
 #include "render/fort_tiles.h"
 
@@ -271,6 +272,8 @@ SpriteId themed_tile_sprite(const TileMap *map, int col, int row, LevelTheme the
         return mine_tile_sprite(map, col, row);
     case LEVEL_THEME_FORT:
         return fort_tile_sprite(map, col, row);
+    case LEVEL_THEME_STABLES:
+        return stables_tile_sprite(map, col, row);
     default:
         return tile_sprite(map, col, row);
     }

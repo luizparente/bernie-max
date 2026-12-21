@@ -243,6 +243,19 @@ static void test_a_stage_is_played_alone_to_test_it(void)
     CHECK(play(slide_run, COUNT(slide_run), 1500, 2, slide) == EXIT_SUCCESS);
     CHECK(!script_overran());
 
+    /* Reindeer Stables: the yard, played for a while (running, jumping, punching, snow thrown, the backdrop, the creatures, the music) */
+    const char *const stables[] = { "--stage", "reindeer-stables" };
+    const Step stables_run[] = {
+        { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 90, STEP_TAP, SDL_SCANCODE_UP },
+        { 200, STEP_TAP, SDL_SCANCODE_Z },
+        { 300, STEP_TAP, SDL_SCANCODE_X },
+        { 700, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 800, STEP_QUIT, 0 },
+    };
+    CHECK(play(stables_run, COUNT(stables_run), 1500, 2, stables) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+
     /* The Icebound Wreck: the frozen bay and the galleon, its list, backdrop, tiles and music, played for a while (runs, jumps, punches, looses the bow) */
     const char *const wreck[] = { "--stage", "icebound-wreck" };
     const Step wreck_run[] = {
@@ -1224,6 +1237,7 @@ int main(void)
     RUN(test_draw_states);
     RUN(test_the_creatures_drawn_from_shapes);
     RUN(test_the_village_drawn);
+    RUN(test_the_stables_drawn);
     RUN(test_the_workshop_drawn);
     RUN(test_the_pass_drawn);
     RUN(test_the_slide_drawn);

@@ -32,6 +32,7 @@ typedef struct Builder {
     PassLayout pass_layout;     /* Blizzard Pass's: where its slope and graveyard have been laid (the zones read it while the floor is built) */
     WreckLayout wreck_layout;   /* the Icebound Wreck's: where its gangway and hold have been laid (the zones read it while the floor is built) */
     FortLayout fort_layout;     /* the Snow Fort's: where its maze and keep have been laid (the zones read it while the floor is built) */
+    StablesLayout stables_layout;   /* Reindeer Stables': where its hayloft has been laid (the zones read it while the floor is built) */
     MineLayout mine_layout;     /* Abandoned Mine's: where its rail run, cavern and shaft have been laid (the zones read it while the floor is built) */
 } Builder;
 

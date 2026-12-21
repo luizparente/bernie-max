@@ -15,6 +15,7 @@
 #include "render/backdrop_pass.h"
 #include "render/backdrop_wreck.h"
 #include "render/backdrop_fort.h"
+#include "render/backdrop_stables.h"
 #include "render/backdrop_mine.h"
 #include "render/backdrop_village.h"
 #include "render/backdrop_workshop.h"
@@ -72,6 +73,14 @@ enum {
     FORT_BLOCK_LOOKS = 2,       /* its ice-block masonry: two patterns (each with and without a cap of snow) */
     FORT_CRACKED_LOOKS = 2,     /* its cracked snow-brick wall: two patterns */
     FORT_PLANK_PIECES = 3,      /* its plank walkway: a left end, a middle, a right end */
+    STABLES_FLOOR_LOOKS = 3,    /* the stables' timber floor under its straw, and the dark timber under it: three patterns each */
+    STABLES_BALE_LOOKS = 2,     /* hay-bale blocks: two ways of binding */
+    STABLES_BOARD_PIECES = 3,   /* a loft board: a left end, a middle, a right end */
+    STABLES_LAMP_W = 80,        /* the foreground lamp post: its picture (the post stands STABLES_LAMP_POST_X from the left, its plinth on row STABLES_LAMP_GROUND) */
+    STABLES_LAMP_H = 120,
+    STABLES_LAMP_POST_X = 20,
+    STABLES_LAMP_GROUND = 116,
+    STABLES_LAMP_TALL = 92,
     PASS_BRANCH_PIECES = 3,     /* a snow-covered dead-tree branch: a left end, a middle, a right end */
     SLIDE_STONE_LOOKS = 4, SLIDE_ROCK_LOOKS = 3, SLIDE_ROCK_SIZES = 4, SLIDE_ICE_LOOKS = 3, SLIDE_SNOWMAN_LOOKS = 3, SLIDE_HATS = 3,   /* Glacier Slide's obstacles (sprite_slide.c) */
     SEATED_RIDERS = 2, SEATED_LOOKS = 6, SEATED_TILTS = 19,   /* Bernie and Claire sitting on the sledge (sprite_seated.c): rider, look, tilt */
@@ -250,7 +259,14 @@ typedef enum SpriteId {
     SPRITE_FORT_PLANK_0 = SPRITE_FORT_GATE + 1,
     SPRITE_FORT_LEDGE_0 = SPRITE_FORT_PLANK_0 + FORT_PLANK_PIECES,
 
-    SPRITE_CLAIRE_0 = SPRITE_FORT_LEDGE_0 + 4,   /* his sister's frames, in the order of sprite_claire.c */
+    /* Reindeer Stables' tiles (sprite_stables_tiles.c): the barn's timber floor under its straw and the timber under it (look * 4 + TILE_EDGE_* flags), hay-bale blocks (look * 2 + 1 when open above) and the loft boards. */
+    SPRITE_STABLES_FLOOR_0 = SPRITE_FORT_LEDGE_0 + 4,
+    SPRITE_STABLES_DEEP_0 = SPRITE_STABLES_FLOOR_0 + STABLES_FLOOR_LOOKS * 4,
+    SPRITE_STABLES_BALE_0 = SPRITE_STABLES_DEEP_0 + STABLES_FLOOR_LOOKS * 4,
+    SPRITE_STABLES_BOARD_0 = SPRITE_STABLES_BALE_0 + STABLES_BALE_LOOKS * 2,
+
+    SPRITE_STABLES_LAMP = SPRITE_STABLES_BOARD_0 + STABLES_BOARD_PIECES,
+    SPRITE_CLAIRE_0 = SPRITE_STABLES_LAMP + 1,   /* his sister's frames, in the order of sprite_claire.c */
 
     /* The two of them sitting on Glacier Slide's sledge (sprite_seated.c): their own bitmaps, seated, one sprite for each rider, look and tilt of the slope. */
     SPRITE_SEATED_0 = SPRITE_CLAIRE_0 + CLAIRE_FRAMES,
@@ -377,6 +393,7 @@ typedef struct SpriteSheet {
     CaveBackdrop cave_backdrop; /* the cave's wall and rock formations */
     LakeBackdrop lake_backdrop; /* the lake's sunny day: sky, clouds, mountains, pines, yetis */
     WorkshopBackdrop workshop_backdrop; /* the Elf Workshop: the hall at night, machines, cogs, pipes, warming toward the boiler hall */
+    StablesBackdrop stables_backdrop; /* Reindeer Stables: a midnight valley, the barns with their lit windows, a silo and a windmill, the near posts, beams and lanterns */
     WreckBackdrop wreck_backdrop; /* the Icebound Wreck: a frozen bay at pale dawn, a low sun, wrecks standing off, leaning masts and torn sails, hull ribs and frozen chains */
     FortBackdrop fort_backdrop; /* the Snow Fort: a twilight of violet and rose, a rising moon, far towers and banners, the near walls with their glowing arrow slits */
     MineBackdrop mine_backdrop; /* Abandoned Mine: the black of a cavern, a ceiling lost in the dark, timber frames and rails, dark rock pillars hung with stalactites */

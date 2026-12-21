@@ -102,7 +102,7 @@ static void rig_init(Rig *rig)
 
 /* ---- The level --------------------------------------------------------------- */
 
-static void test_the_stage_exists_and_no_stage_chains_to_it_yet(void)
+static void test_the_stage_exists_and_only_reindeer_stables_leads_into_it(void)
 {
     CHECK(fort_stage() != NULL && !fort_stage()->coming_soon);
     CHECK(fort_stage()->theme == LEVEL_THEME_FORT);
@@ -112,8 +112,10 @@ static void test_the_stage_exists_and_no_stage_chains_to_it_yet(void)
         if (from->coming_soon) {
             continue;                                                           /* (no one can finish a stage that is not built, so nothing leads on from it) */
         }
-        CHECK(stage_next(&list, from) != fort_stage());                                            /* the user will say where it is hooked up */
+        const bool leads_in = stage_next(&list, from) == fort_stage();
+        CHECK(leads_in == (strcmp(from->key, "reindeer-stables") == 0));                          /* the user, 2026-12-20: hooked to the tail of Reindeer Stables, and only there */
     }
+    CHECK(stage_next(&list, fort_stage()) == NULL);                                             /* the one after it is not built */
 }
 
 static void test_every_level_has_its_parts_in_order_and_its_machines_and_pups(void)
@@ -1136,7 +1138,7 @@ static void test_the_machines_make_snow_and_dust(void)
 
 void test_fort(void)
 {
-    test_the_stage_exists_and_no_stage_chains_to_it_yet();
+    test_the_stage_exists_and_only_reindeer_stables_leads_into_it();
     test_every_level_has_its_parts_in_order_and_its_machines_and_pups();
     test_the_machines_stand_where_they_can_work();
     test_the_same_seed_makes_the_same_fort();

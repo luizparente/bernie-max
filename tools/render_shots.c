@@ -2392,6 +2392,7 @@ static bool shoot_maps(const char *dir)
 #include "workshop_shots.h"
 #include "pass_shots.h"
 #include "wreck_shots.h"
+#include "stables_shots.h"
 #include "mine_shots.h"
 #include "sky_shots.h"
 #include "slide_shots.h"
@@ -2409,6 +2410,7 @@ int main(int argc, char **argv)
     const bool only_pass = argc > 2 && strcmp(argv[2], "pass") == 0;         /* just Blizzard Pass: quick */
     const bool only_slide = argc > 2 && strcmp(argv[2], "slide") == 0;       /* just Glacier Slide: quick */
     const bool only_wreck = argc > 2 && strcmp(argv[2], "wreck") == 0;       /* just the Icebound Wreck: quick */
+    const bool only_stables = argc > 2 && strcmp(argv[2], "stables") == 0;   /* just Reindeer Stables: quick */
     const bool only_mine = argc > 2 && strcmp(argv[2], "mine") == 0;         /* just Abandoned Mine: quick */
     const bool only_fort = argc > 2 && strcmp(argv[2], "fort") == 0;         /* just the Snow Fort: quick */
     mkdir("build", 0777);
@@ -2436,6 +2438,11 @@ int main(int argc, char **argv)
     }
     if (only_slide) {
         const bool done = shoot_slide(dir);
+        SDL_Quit();
+        return done ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    if (only_stables) {
+        const bool done = shoot_stables(dir);
         SDL_Quit();
         return done ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -2502,6 +2509,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_slide(dir);
     ok = ok && shoot_wreck(dir);
     ok = ok && shoot_fort(dir);
+    ok = ok && shoot_stables(dir);
     ok = ok && shoot_mine(dir);
     ok = ok && shoot_coins(dir);
     ok = ok && shoot_coin_sheet(dir);

@@ -15,6 +15,7 @@
 #include "render/backdrop_fort.h"
 #include "render/draw_catapults.h"
 #include "render/draw_drawbridges.h"
+#include "render/draw_fort_gate.h"
 #include "render/draw_fort_lever.h"
 #include "render/draw_fort_movers.h"
 #include "render/draw_fort_props.h"
@@ -431,6 +432,47 @@ static void test_a_crumbling_ledges_cracks_stay_inside_the_ledge(void)
     big_close(&b);
 }
 
+/* The user, 2026-12-20: "a little peek of the fort at the very end of the last stage". The gatehouse stands past Reindeer Stables' pole: painted only inside its box (width, height, nothing under the floor line),
+ * lit (ink and some bright pixels), animated a little (the flags and the slits' light), and not painted when it is off the screen. */
+static void test_the_gatehouse_stands_past_the_stables_pole_inside_its_box(void)
+{
+    Big b;
+    CHECK(big_open(&b));
+    game_free(&b.game);
+    const StageList stages = stage_list();
+    CHECK(game_init_stage(&b.game, BIG_W, stage_at(&stages, stage_find(&stages, "reindeer-stables")), 7u));
+    Game *game = &b.game;
+    CHECK(game->has_goal && game->stables.present);
+    CHECK((game->goal_col + FORT_GATE_COLS_AFTER_POLE) * TILE_SIZE + FORT_GATE_WIDTH <= game->map.cols * TILE_SIZE);      /* it fits in the level */
+    const int left = 100;
+    const int origin = left - (game->goal_col + FORT_GATE_COLS_AFTER_POLE) * TILE_SIZE;
+    const int floor_y = game->goal_row * TILE_SIZE;
+    int ink_first = 0;
+    for (int frame = 0; frame < 6; frame++) {
+        big_clear(&b);
+        draw_fort_gate(b.renderer, &b.sheet, game, origin, BIG_W, 0.31f * (float)frame);
+        const int ink = big_ink(&b);
+        CHECK(ink > 3000);
+        int stray = 0;                                                                              /* (the lights' glow is soft and may spread: the solid stonework, ink and flags may not) */
+        for (int y = 0; y < BIG_H; y++) {
+            for (int x = 0; x < BIG_W; x++) {
+                const bool inside = x >= left && x < left + FORT_GATE_WIDTH && y >= floor_y - FORT_GATE_HEIGHT && y < floor_y;
+                const Uint32 rgb = ((const Uint32 *)b.surface->pixels)[y * BIG_W + x] & 0xffffffu;
+                stray += !inside && (rgb == 0x161432u || rgb == 0xd8403cu || rgb == 0x98a8c8u) ? 1 : 0;
+            }
+        }
+        CHECK(stray == 0);
+        ink_first = frame == 0 ? ink : ink_first;
+    }
+    big_clear(&b);
+    draw_fort_gate(b.renderer, &b.sheet, game, origin + 5000, BIG_W, 0.0f);                          /* off to one side... */
+    CHECK(big_ink(&b) == 0);
+    draw_fort_gate(b.renderer, &b.sheet, game, origin - 5000, BIG_W, 0.0f);                          /* ...and the other */
+    CHECK(big_ink(&b) == 0);
+    CHECK(ink_first > 0);
+    big_close(&b);
+}
+
 void test_the_fort_drawn(void)
 {
     test_no_creature_of_the_fort_in_any_state_is_cut_off();
@@ -440,4 +482,5 @@ void test_the_fort_drawn(void)
     test_the_whole_stage_is_painted_from_its_parts();
     test_a_portcullis_slides_up_into_the_roof_and_is_never_painted_above_it();
     test_a_crumbling_ledges_cracks_stay_inside_the_ledge();
+    test_the_gatehouse_stands_past_the_stables_pole_inside_its_box();
 }
