@@ -136,7 +136,9 @@ static void follow_level(Sfx *sfx, const Game *game)
         sfx->cane_standing[i] = game->canes.items[i].active;
     }
     sfx->boom_standing = game->boomerang_item.active;
-    sfx->lantern_standing = game->lantern_item.active;
+    for (int i = 0; i < GAME_LANTERNS; i++) {
+        sfx->lantern_standing[i] = game_lantern_place(game, i)->active;
+    }
     sfx->was_boom_active = game->player.boom_active;
     sfx->boom_distance = -1.0f;
     for (int i = 0; i < MAX_PENGUINS; i++) {

@@ -104,6 +104,7 @@ typedef struct Game {
     Witch witch;                /* ...and the witch who flies by at its end (witch.h, game_witch.h) */
     SealionField sealions;      /* the lake's sealions (sealion.h) */
     FireLanternPickup lantern_item;   /* the Fire Lantern (a cave), until he takes it */
+    FireLanternPickup lost_item;      /* one of the same kind he brought from another stage and lost or put down here, while the stage's own has the first place (game_lanterns.h) */
     Fireball fireball;          /* the one fireball he may have on screen (fireball.h) */
     Yoyo yoyo;                  /* the Clockwork Yo-Yo, while it is in his hand: held, out on its tether or spinning (yoyo.h, game_yoyo.h) */
     PenguinField penguins;         /* the evil penguins, walking or thrown */

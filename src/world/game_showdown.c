@@ -100,7 +100,13 @@ void game_update_showdown(Game *game, const Input *input)
         }
         break;
     case FIN_ARRIVE:
-        if (f->t >= FINALE_ARRIVE_TIME) {
+        if (f->t >= FINALE_ARRIVE_TIME && game->player.on_ground) {
+            game_finale_talk(game, TALK_RETURN);
+            finale_go(f, FIN_THREAT);
+        }
+        break;
+    case FIN_THREAT:
+        if (game_finale_talk_over(game, input)) {
             witch_boss_fight(&f->witch);
             finale_go(f, FIN_FIGHT);
         }

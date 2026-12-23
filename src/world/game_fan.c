@@ -11,7 +11,6 @@
 #include "core/tuning.h"
 
 #include "player/player_lantern.h"
-#include "world/game_hot_scenery.h"
 
 static Rect reach_of(const Game *game)
 {
@@ -64,13 +63,6 @@ static void blow_things_about(Game *game, Rect reach)
         ToadGlob *glob = &hot->toads.globs[i];
         if (glob->active && rect_overlaps((Rect){ glob->pos.x - 4.0f, glob->pos.y - 4.0f, 8.0f, 8.0f }, reach)) {
             glob->vel.x = (float)dir * maxf(fabsf(glob->vel.x), 120.0f);
-        }
-    }
-    if (hot->curtain.present) {
-        const Rect curtain = { (float)(hot->curtain.col * TILE_SIZE), (float)(hot->curtain.top_row * TILE_SIZE), (float)TILE_SIZE,
-                               (float)((hot->curtain.bottom_row - hot->curtain.top_row + 1) * TILE_SIZE) };
-        if (rect_overlaps(curtain, reach)) {
-            hot_barrier_open(hot, &hot->curtain);
         }
     }
 }

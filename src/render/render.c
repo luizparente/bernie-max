@@ -198,6 +198,7 @@
 #include "render/draw_trees.h"
 #include "render/draw_util.h"
 #include "world/game_flight.h"
+#include "world/game_lanterns.h"
 #include "world/game_slide.h"
 #include "world/game_sledge_off.h"
 #include "world/game_takeoff.h"
@@ -273,8 +274,9 @@ static void render_halls_wall(SDL_Renderer *renderer, const SpriteSheet *sheet, 
     backdrop_halls_draw(renderer, &sheet->halls_backdrop, &sheet->lighting, camera_px, time);
     lighting_vignette(renderer, &sheet->lighting);
     draw_halls_glasshouse(renderer, game, origin_x, view_w, time);
-    draw_halls_supports(renderer, game, origin_x, view_w);             /* nothing of the palace hangs in the air */
+    draw_halls_supports(renderer, game, origin_x, view_w, true);       /* nothing of the palace hangs in the air: the chains end behind the mirrors' frames... */
     draw_halls_mirrors(renderer, sheet, game, origin_x, view_w, time);
+    draw_halls_supports(renderer, game, origin_x, view_w, false);      /* ...and the pillars stand before the glass, under the ledges they hold */
     draw_halls_doors(renderer, sheet, game, origin_x, view_w, time);
 }
 
@@ -745,17 +747,20 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     /* A cane planted in the snow is in front of him and of the one in his hand. */
     draw_canes(renderer, sheet, &game->canes, origin_x, view_w, time);
     draw_boomerang_item(renderer, sheet, &game->boomerang_item, origin_x, view_w, time);
-    draw_fire_lantern_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
-    draw_cannon_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
-    draw_yoyo_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
-    draw_bell_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
-    draw_bow_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
-    draw_harpoon_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
-    draw_shield_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
-    draw_reins_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
-    draw_torch_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
-    draw_chrono_watch_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
-    draw_fan_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
+    for (int i = 0; i < GAME_LANTERNS; i++) {                                                     /* the stage's own item, and one he brought and lost here */
+        const FireLanternPickup *item = game_lantern_place(game, i);
+        draw_fire_lantern_item(renderer, sheet, item, origin_x, view_w, time);
+        draw_cannon_item(renderer, sheet, item, origin_x, view_w, time);
+        draw_yoyo_item(renderer, sheet, item, origin_x, view_w, time);
+        draw_bell_item(renderer, sheet, item, origin_x, view_w, time);
+        draw_bow_item(renderer, sheet, item, origin_x, view_w, time);
+        draw_harpoon_item(renderer, sheet, item, origin_x, view_w, time);
+        draw_shield_item(renderer, sheet, item, origin_x, view_w, time);
+        draw_reins_item(renderer, sheet, item, origin_x, view_w, time);
+        draw_torch_item(renderer, sheet, item, origin_x, view_w, time);
+        draw_chrono_watch_item(renderer, sheet, item, origin_x, view_w, time);
+        draw_fan_item(renderer, sheet, item, origin_x, view_w, time);
+    }
     if (game->hotsprings.present) {
         /* The weather of the springs, over everything that stands in it: the creatures' steam, the vents, the fog banks, and the fan's gust cutting through them. */
         draw_steam_macaque_curls(renderer, game, origin_x, view_w, time);
@@ -765,7 +770,9 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     }
     draw_hot_finish(renderer, sheet, game, origin_x, view_w, time);                              /* the lookout's reward, once the pole is his */
     draw_fan_gust(renderer, game, origin_x, time);                                               /* (the fan goes on to later stages: its gust is drawn in any) */
-    draw_sunlight_mirror_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
+    for (int i = 0; i < GAME_LANTERNS; i++) {
+        draw_sunlight_mirror_item(renderer, sheet, game_lantern_place(game, i), origin_x, view_w, time);
+    }
     /*
      * Trees in front go over everything of his, the cane in his hand and the
      * pieces his blows make included: all of it is behind the tree with him.

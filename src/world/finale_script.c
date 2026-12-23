@@ -36,6 +36,11 @@ static const DialogLine k_thanks[] = {
     { SANTA, "I have to go and find my elves. I'll be back to help you. Be brave!" },
 };
 
+static const DialogLine k_return[] = {
+    { WITCH, "Ah, you again! I knew you'd come trick-or-treating again!" },
+    { WITCH, "You won't get away so easy this time!" },
+};
+
 static const DialogLine k_concede[] = {
     { WITCH, "Okay, okay, I give up! The Christmas Spirit is way too strong to be defeated." },
     { WITCH, "I'm outta here, and don't you EVER come looking for me again!" },
@@ -59,7 +64,7 @@ const DialogLine *finale_script(FinaleTalk talk, int *count)
         int count;
     } k_talks[TALK_COUNT] = {
         [TALK_STORY] = ROWS(k_story),     [TALK_THREAT] = ROWS(k_threat),   [TALK_WARNING] = ROWS(k_warning), [TALK_THANKS] = ROWS(k_thanks),
-        [TALK_CONCEDE] = ROWS(k_concede), [TALK_PRAISE] = ROWS(k_praise),   [TALK_GIFTS] = ROWS(k_gifts),
+        [TALK_RETURN] = ROWS(k_return),   [TALK_CONCEDE] = ROWS(k_concede), [TALK_PRAISE] = ROWS(k_praise),   [TALK_GIFTS] = ROWS(k_gifts),
     };
     const bool known = (int)talk >= 0 && talk < TALK_COUNT;
     if (count != NULL) {

@@ -70,6 +70,10 @@ Santa freed:
 - SANTA: "She isn't gone for good. You must go after her and send her away once and for all!"
 - SANTA: "I have to go and find my elves. I'll be back to help you. Be brave!"
 
+The cemetery, when she comes back (the user, 2026-12-23; two boxes, then the fight):
+- WITCH: "Ah, you again! I knew you'd come trick-or-treating again!"
+- WITCH: "You won't get away so easy this time!"
+
 The cemetery, after the last fight:
 - WITCH: "Okay, okay, I give up! The Christmas Spirit is way too strong to be defeated."
 - WITCH: "I'm outta here, and don't you EVER come looking for me again!"
@@ -123,6 +127,13 @@ The night skies paint tens of thousands of pixels: they go through `render/draw_
 | "these snowmen and pinetrees can be much improved" | the town uses the forest's own pine and snowman painters (`draw_night_pine`, `draw_night_snowman`, `draw_night_stamp`), dressed with bulbs, star and scarf |
 | "the glow around the moon ... should be more faded, and have a gradient" | light added to the sky, fading smoothly to nothing over `GLOW_REACH` radii (`draw_moon.c`, now the game's shared glow, `render/soft_glow.h`, on every light) |
 | "To my dear son bernard, and my lovely daughter Claire" | "dear daughter" is now "lovely daughter" |
+
+## Play feedback, round three (2026-12-23)
+
+| The user | What was done |
+| --- | --- |
+| "when the witch appears for the last fight, let's make her say something along the lines of 'ah, you again! ...'" | `TALK_RETURN`, phase `FIN_THREAT` in the cemetery too; the dead do not shove him while she talks |
+| "the catacombs are a tad too dark. increase lighting only by 5%" | `DARK_DEPTH` 268 to 264 (`draw_chamber.c`): measured +4.4% over the whole picture, +6% where no light falls |
 
 ## Testing each part
 

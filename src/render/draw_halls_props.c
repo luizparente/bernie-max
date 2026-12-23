@@ -22,7 +22,7 @@ static const WreckKey k_keys[] = {
     { 'G', 0xfff0a0 }, { 'g', 0xe6ae32 }, { 'd', 0x94601a }, { 'S', 0xf6f9ff }, { 's', 0xb8c4e0 }, { 't', 0x6c76a2 }, { 'W', 0xffffff },
     { 'I', 0xe4faff }, { 'i', 0xa4e0fa }, { 'j', 0x64aee8 }, { 'n', 0x4476c0 }, { 'P', 0xffc8e0 }, { 'p', 0xf072a8 }, { 'q', 0xa82c70 },
     { 'L', 0xe0d0ff }, { 'l', 0xa890e4 }, { 'F', 0x9ceaff }, { 'f', 0x3c90ff }, { 'C', 0xf6f2ff }, { 'c', 0xbcb4dc }, { 'R', 0xff6a60 },
-    { 'r', 0xcc1c34 }, { 'M', 0xfff6f0 }, { 'm', 0xd4bcd0 }, { 'H', 0xf0f6ff }, { 'h', 0xbccdf0 }, { 'k', INK }, { 0, 0 }
+    { 'r', 0xcc1c34 }, { 'M', 0xfff6f0 }, { 'm', 0xd4bcd0 }, { 'k', INK }, { 0, 0 }
 };
 
 static const char *const k_candelabra[] = {
@@ -264,10 +264,17 @@ static const char *const k_coin[] = {
     ".SSIiijjt.",
     "..sSijjt..",
     "...sjjt...",
-    "....tt....",
-    "...hHHh...",
-    "..HHHHHH.."
+    "....tt...."
 };
+
+/* It hovers and bobs over its place, as a thing to be taken does: with a foot, and still, the rows of them in the air were taken for vases that had lost their shelf (the user, 2026-12-23). */
+#define COIN_HOVER_PX 3.0f
+#define COIN_BOB_PX   1.4f
+
+static int coin_lift(const HallsProp *p, float time)
+{
+    return to_pixel(COIN_HOVER_PX + COIN_BOB_PX * sinf(time * 3.0f + p->x * 0.05f));
+}
 
 #define COUNT(a) ((int)(sizeof (a) / sizeof (a)[0]))
 
@@ -378,9 +385,9 @@ void draw_halls_prop_at(SDL_Renderer *renderer, const SpriteSheet *sheet, HallsP
         draw_halls_balustrade(renderer, sx - 16, sy, 32, 0, BALUSTRADE_LEVEL);     /* alone, it is a length of landing rail */
         break;
     case QPROP_COIN:
-        lighting_glow(renderer, &sheet->lighting, GLOW_ICE, sx, sy - 7, 100);
+        lighting_glow(renderer, &sheet->lighting, GLOW_ICE, sx, sy - 5, 100);
         stand(renderer, sx, sy, k_coin, COUNT(k_coin), k_keys);
-        glint(renderer, sx + 2, sy - 10, time, 0.2f);
+        glint(renderer, sx + 2, sy - 8, time, 0.2f);
         break;
     default:
         break;                                                          /* hung and wall things are other painters' */
@@ -402,6 +409,7 @@ void draw_halls_props(SDL_Renderer *renderer, const SpriteSheet *sheet, const Ga
             draw_halls_balustrade(renderer, sx, to_pixel(p->y), to_pixel(p->w), to_pixel(p->h), (BalustradeRun)p->variant);
             continue;
         }
-        draw_halls_prop_at(renderer, sheet, p->kind, p->state, sx, to_pixel(p->y), time);
+        const int lift = p->kind == QPROP_COIN ? coin_lift(p, time) : 0;
+        draw_halls_prop_at(renderer, sheet, p->kind, p->state, sx, to_pixel(p->y) - lift, time);
     }
 }

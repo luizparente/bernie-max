@@ -41,6 +41,7 @@
 #include <stdint.h>
 
 #include "world/game.h"
+#include "world/game_lanterns.h"
 #include "player/projectile.h"
 #include "core/rng.h"
 #include "sound/synth.h"
@@ -99,7 +100,7 @@ typedef struct Sfx {
     bool watch_charged;                    /* the watch's charge was full (sfx_watch.h) */
     bool cannon_charged;                   /* the cannon's charge was full (the 'ting' is sounded once as it fills)... */
     bool mirror_charged;                   /* ...and the Sunlight Hand Mirror's */
-    bool lantern_standing;                 /* the Fire Lantern lay on the floor */
+    bool lantern_standing[GAME_LANTERNS];  /* the Fire Lantern lay on the floor (the stage's own, and one he brought: game_lanterns.h) */
     int mine_drip_gap;                  /* Abandoned Mine: ticks until the next drip (sfx_mine.h) */
     int mine_cart_col;                  /* ...and the column the cart was over last tick */
     int last_room_entries;              /* the rooms he had come into last tick: a rise is a new room */

@@ -18,7 +18,7 @@
 #include "world/debris.h"
 #include "world/tilemap.h"
 
-/* What is flying: the Fire Lantern's flame, or the Peppermint Pop Cannon's disc (ricochets once, burns nothing) or charged swirl (shatters candy blocks), or the Ghost Bow's arrow (level and fast, opens chests, goes through creatures, sticks in a wall). */
+/* What is flying: the Fire Lantern's flame, or the Peppermint Pop Cannon's disc (ricochets once, breaks blocks as every weapon does) or charged swirl (shatters candy blocks), or the Ghost Bow's arrow (level and fast, opens chests, goes through creatures, sticks in a wall). */
 typedef enum FireballKind {
     FIREBALL_FLAME = 0,
     FIREBALL_DISC,

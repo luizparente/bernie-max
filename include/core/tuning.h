@@ -2405,6 +2405,7 @@
 #define HOT_CAVE_COLS               16      /* ...its monkeys' chamber... */
 #define HOT_ROOM_COLS               8       /* ...and the sealed coin room behind it */
 #define HOT_CURTAIN_PART_TIME       0.7f    /* the steam curtain thins away */
+#define HOT_CURTAIN_BILLOW_PX       12.0f   /* ...and its steam stands out this far either side of its column: a blow that lands in the steam parts it (a shot breaks on the column itself) */
 #define HOT_GATE_TIME               0.6f    /* the bamboo gate slides up into the rock */
 #define HOT_BUN_DOLLARS             1       /* a floating bun coin... */
 #define HOT_CHARM_DOLLARS           5       /* ...and a charm hidden in a fog bank */

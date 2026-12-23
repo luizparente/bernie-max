@@ -82,13 +82,13 @@ static void run(Fireball *ball, TileMap *map, DebrisPool *debris, int ticks)
     }
 }
 
-static void test_the_disc_bounces_off_the_first_wall_only_and_burns_nothing(void)
+static void test_the_disc_bounces_off_the_first_wall_only_and_breaks_a_candy_block(void)
 {
     TileMap map = flat_room();
     DebrisPool debris;
     debris_pool_clear(&debris);
     const float y = (float)((GROUND_ROW - 2) * TILE_SIZE);
-    tilemap_set(&map, 12, GROUND_ROW - 2, TILE_PRESENT);             /* a candy block in its way: the disc leaves it be... */
+    tilemap_set(&map, 12, GROUND_ROW - 2, TILE_PRESENT);             /* a candy block in its way: the disc breaks it, as every weapon does (the user, 2026-12-21)... */
     tilemap_set(&map, 20, GROUND_ROW - 2, TILE_BRICK);
     tilemap_set(&map, 4, GROUND_ROW - 2, TILE_BRICK);                /* ...and a wall behind */
     Fireball ball;
@@ -97,7 +97,7 @@ static void test_the_disc_bounces_off_the_first_wall_only_and_burns_nothing(void
     CHECK(!fireball_launch_kind(&ball, (Vec2){ 0.0f, 0.0f }, 1, FIREBALL_SWIRL));      /* one at a time, whatever kind */
     CHECK(ball.kind == FIREBALL_DISC && fireball_rect(&ball).w == FIREBALL_SIZE);
     fireball_update(&ball, &map, &debris, 0.0f, 960.0f);                              /* (the launch tick) */
-    /* The candy block at column 12 is to its left: it goes the other way first, to the right, to the brick at 20. */
+    /* Through the candy block at column 12, on to the brick at 20. */
     bool bounced = false;
     for (int i = 0; i < 400 && fireball_present(&ball) && !bounced; i++) {
         fireball_update(&ball, &map, &debris, 0.0f, 960.0f);
@@ -105,14 +105,14 @@ static void test_the_disc_bounces_off_the_first_wall_only_and_burns_nothing(void
     }
     CHECK(bounced && ball.dir == -1 && ball.bounces == 1 && ball.state == FIREBALL_FLYING);
     CHECK(!tilemap_rect_is_blocked(&map, fireball_rect(&ball)));                      /* backed out of the wall */
-    /* On to the left: the candy block is not burned, but the disc is stopped by it (it is solid), a second wall ends it. */
+    /* Back to the left, where nothing is left of the candy block: a second wall ends it. */
     bool flared = false;
     for (int i = 0; i < 400 && fireball_present(&ball) && !flared; i++) {
         fireball_update(&ball, &map, &debris, 0.0f, 960.0f);
         CHECK(!(ball.events & FIREBALL_EVENT_BURNED));
         flared = (ball.events & FIREBALL_EVENT_FLARED) != 0;
     }
-    CHECK(flared && ball.state == FIREBALL_FLARE && ball.bounces == 1 && tilemap_get(&map, 12, GROUND_ROW - 2) == TILE_PRESENT);
+    CHECK(flared && ball.state == FIREBALL_FLARE && ball.bounces == 1 && tilemap_get(&map, 12, GROUND_ROW - 2) == TILE_EMPTY);
     run(&ball, &map, &debris, 60);
     CHECK(!fireball_present(&ball));
     /* Out in the open it goes on to the edge of the screen like any shot. */
@@ -429,7 +429,7 @@ static void test_the_cannons_shots_have_their_own_sparkle_and_bounce_sound(void)
 void test_cannon(void)
 {
     test_every_village_has_its_cannon_up_on_a_ledge_over_a_spring();
-    test_the_disc_bounces_off_the_first_wall_only_and_burns_nothing();
+    test_the_disc_bounces_off_the_first_wall_only_and_breaks_a_candy_block();
     test_the_swirl_is_bigger_burns_candy_blocks_and_stops_at_a_wall();
     test_a_tap_fires_the_disc_and_a_held_fire_the_swirl_with_no_ammo_ever();
     test_a_shot_that_cannot_leave_and_a_charge_that_is_stopped_do_nothing();

@@ -4,7 +4,7 @@
  *
  * Whatever he holds, its swing or cast reaches as far as his fist does, so a new weapon gets this by being held: nothing here names one. What flies or rings out of a weapon reaches too.
  * Blocks break, the two breakable walls give way (the falls' frost wall and the fort's cracked bricks, which no bare fist breaks), and captives are freed, the village's included.
- * The gates and curtains that a lever or a tool works (TILE_GATE) are not walls and stay; the Clocktower's brass panel, which any blow sends up, goes up.
+ * The gates that a lever works (TILE_GATE) are not walls and stay; the Clocktower's brass panel, which any blow sends up, goes up, and the Hot Springs' steam curtain parts (game_hot_scenery.c).
  */
 #ifndef BERNIE_GAME_BREAKS_H
 #define BERNIE_GAME_BREAKS_H

@@ -5,7 +5,7 @@
  * The whole ending is one line of phases, walked through in order; `t` counts the seconds in the one that is on:
  *   catacombs: WALK -> FOUND (he sees Santa) -> STORY (the talk) -> CAGE (strike it) -> ARRIVE (she flies in) -> THREAT -> FIGHT -> BEATEN -> WARNING -> LEAVE ->
  *              FREE (strike the cage again) -> BREAK -> THANKS -> RUNS (he goes for his elves) -> PASSAGE (it opens; walk in) -> ENTER (stage won);
- *   cemetery:  WALK -> ARRIVE -> FIGHT -> COLLAPSE -> CONCEDE -> DEPART -> SLEIGH_IN -> PRAISE -> BOARD -> AWAY ->
+ *   cemetery:  WALK -> ARRIVE -> THREAT -> FIGHT -> COLLAPSE -> CONCEDE -> DEPART -> SLEIGH_IN -> PRAISE -> BOARD -> AWAY ->
  *              GIFT_TALK -> RIDE (the presents) -> FLY_OFF -> THE_END -> FADE -> DEDICATION -> DONE.
  * From GIFT_TALK on the screen is a scene of its own (finale_scene): the sleigh ride, then the last words.
  *

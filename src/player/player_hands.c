@@ -77,7 +77,7 @@ static bool put_down(Player *player, ItemKind kind, Spot spot, int avoid,
         player->boom_catch_timer = 0.0f;
         return true;
     case ITEM_LANTERN:
-        if (lantern == NULL) {
+        if (lantern == NULL || lantern->active) {               /* (never over another one: it would be gone for good) */
             return false;
         }
         fire_lantern_pickup_set(lantern, spot.base);

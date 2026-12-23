@@ -19,6 +19,7 @@ typedef enum FinaleTalk {
     TALK_THREAT,        /* her arrival */
     TALK_WARNING,       /* the Naughty List */
     TALK_THANKS,        /* Santa, freed */
+    TALK_RETURN,        /* she is back, among the graves */
     TALK_CONCEDE,       /* she gives up */
     TALK_PRAISE,        /* Santa and his sleigh */
     TALK_GIFTS,         /* on the ride */

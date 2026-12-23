@@ -1,6 +1,6 @@
 /*
  * level_hotsprings.c - The Hot Springs' walk (see level_hotsprings.h). Every gap is one he can jump (HOT_POOL_MAX_COLS), every step up is two rows at the most, and nothing is laid where it is in the way of
- * the one path: what needs the fan (the cave behind the curtain) is beside it.
+ * the one path: the cave behind the curtain is beside it.
  */
 #include "world/level_hotsprings.h"
 
@@ -301,7 +301,7 @@ static Vec2 pipe(Trail *t, int col, int row)
     return at;
 }
 
-/* The mass of rock the cave spring is in: the path climbs over it (ledges of bamboo at its foot); the steam curtain at its mouth parts only to the Crane Fan, and behind it the five baby monkeys wait.
+/* The mass of rock the cave spring is in: the path climbs over it (ledges of bamboo at its foot); the steam curtain at its mouth parts to any blow (game_hot_scenery.c), and behind it the five baby monkeys wait.
  * Deeper in, sealed off, the coin room the bamboo pipes lead to. */
 static void cave_part(Trail *t, Vec2 entry_pipe, Vec2 back_pipe)
 {

@@ -470,6 +470,18 @@ static void test_the_showdown_the_sleigh_and_the_last_words(void)
     Finale *f = &game->finale;
     walk_to(FIN_ARRIVE);
     CHECK(music_track_for_game(game) == MUSIC_TRACK_SHOWDOWN);
+    talk_to(FIN_THREAT);                                        /* she has her say before the last fight... */
+    CHECK(game->dialog.active && music_track_for_game(game) == MUSIC_TRACK_SHOWDOWN);
+    int said = 0;
+    CHECK(finale_script(TALK_RETURN, &said)[0].speaker == DIALOG_WITCH && said == 2);
+    const Vec2 him = game->player.body.pos;
+    CHECK(zombies_add(&f->zombies, (Vec2){ him.x + 6.0f, f->floor_y }, FACING_LEFT));       /* ...and nothing shoves him meanwhile */
+    f->zombies.items[0].rise = 1.0f;
+    f->zombies.items[0].state = ZOMBIE_CRAWLING;
+    game->player.invulnerable_timer = 0.0f;
+    game_shove_player_from_finale(game);
+    CHECK(game->player.invulnerable_timer <= 0.0f);
+    zombies_clear(&f->zombies);
     talk_to(FIN_FIGHT);
     int most_dead = 0;
     for (int i = 0; i < 600 * SECOND && f->phase == FIN_FIGHT; i++) {

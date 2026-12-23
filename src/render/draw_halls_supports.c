@@ -66,7 +66,7 @@ static void chain(SDL_Renderer *renderer, int x, int top, int foot)
     band(renderer, x, foot - 1, 2);
 }
 
-void draw_halls_supports(SDL_Renderer *renderer, const Game *game, int origin_x, int view_w)
+void draw_halls_supports(SDL_Renderer *renderer, const Game *game, int origin_x, int view_w, bool chains)
 {
     static HallsSupport supports[MOST];
     const int first = -origin_x / TILE_SIZE - 1;
@@ -74,7 +74,10 @@ void draw_halls_supports(SDL_Renderer *renderer, const Game *game, int origin_x,
     for (int i = 0; i < n; i++) {
         const HallsSupport *s = &supports[i];
         const int x = origin_x + s->x;
-        if (s->chain) {
+        if (s->chain != chains) {
+            continue;
+        }
+        if (chains) {
             chain(renderer, x, s->top, s->foot);
             continue;
         }

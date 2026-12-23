@@ -9,6 +9,7 @@
 #include "player/player_lantern.h"
 #include "presentation/fx_emit.h"
 #include "presentation/fx_presents.h"
+#include "world/game_lanterns.h"
 
 /* One wisp, if the clock has just crossed a beat (`phase` keeps two of them off the same beat): a present's own numbers. */
 static void wisp(Fx *fx, Vec2 at, float phase)
@@ -24,10 +25,12 @@ static void wisp(Fx *fx, Vec2 at, float phase)
 
 void fx_observe_bow(Fx *fx, const Game *game)
 {
-    const FireLanternPickup *item = &game->lantern_item;
-    if (item->active && item->bow) {
-        wisp(fx, fx_vec2(item->base.x, item->base.y - 26.0f), 0.0f);          /* off the top of the bow */
-        wisp(fx, fx_vec2(item->base.x, item->base.y - 14.0f), 0.5f);          /* and off its belly */
+    for (int i = 0; i < GAME_LANTERNS; i++) {
+        const FireLanternPickup *item = game_lantern_place(game, i);
+        if (item->active && item->bow) {
+            wisp(fx, fx_vec2(item->base.x, item->base.y - 26.0f), 0.0f);          /* off the top of the bow */
+            wisp(fx, fx_vec2(item->base.x, item->base.y - 14.0f), 0.5f);          /* and off its belly */
+        }
     }
     const Player *player = &game->player;
     if (player->has_lantern && player->lantern_is_bow) {

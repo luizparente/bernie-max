@@ -10,7 +10,7 @@
 
 void game_update_hotsprings(Game *game)
 {
-    game->hotsprings.events &= (uint8_t)(HOT_EVENT_GUST | HOT_EVENT_GUST_WIDE | HOT_EVENT_GLIDE | HOT_EVENT_CURTAIN);    /* (the fan's, set earlier this tick) */
+    game->hotsprings.events &= (uint8_t)(HOT_EVENT_GUST | HOT_EVENT_GUST_WIDE | HOT_EVENT_GLIDE);    /* (the fan's, set earlier this tick) */
     if (!game->hotsprings.present) {
         return;
     }

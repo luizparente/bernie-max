@@ -121,6 +121,9 @@ static float middle(Rect box)
 void game_shove_player_from_graveyard(Game *game)
 {
     Finale *f = &game->finale;
+    if (f->phase == FIN_THREAT) {                               /* she is talking and his hands are still: they wait for her to finish */
+        return;
+    }
     const Rect him = body_rect(&game->player.body);
     int hit = wanderers_touching(&f->skeletons, him);
     if (hit >= 0) {

@@ -3,6 +3,7 @@
  *   putting back what he held.
  */
 #include "world/game_fall.h"
+#include "world/game_lanterns.h"
 
 #include <math.h>
 
@@ -117,9 +118,9 @@ static bool boomerang_spot_is_free(const Game *game, float x, float y)
             return false;
         }
     }
-    const Vec2 others[2] = { game->boomerang_item.base, game->lantern_item.base };      /* nor on top of the other pickups */
-    const bool standing[2] = { game->boomerang_item.active, game->lantern_item.active };
-    for (int i = 0; i < 2; i++) {
+    const Vec2 others[3] = { game->boomerang_item.base, game->lantern_item.base, game->lost_item.base };      /* nor on top of the other pickups */
+    const bool standing[3] = { game->boomerang_item.active, game->lantern_item.active, game->lost_item.active };
+    for (int i = 0; i < 3; i++) {
         if (standing[i] && fabsf(others[i].x - x) < (float)TILE_SIZE * 0.75f && fabsf(others[i].y - y) < 4.0f) {
             return false;
         }
@@ -153,11 +154,14 @@ static void return_boomerang(Game *game)
     boomerang_pickup_set(item, home, item->flipped, item->tilt);   /* no room: as it was */
 }
 
-/* The same for the Fire Lantern: back where it was taken, or on the nearest free floor beside. */
-static void return_lantern(Game *game)
+/*
+ * The same for the Fire Lantern: back where it was taken, or on the nearest free floor beside. One he brought from another stage was taken nowhere here: it goes beside the stage's own, or to
+ * the level's start where the stage has none.
+ */
+static void return_lantern(Game *game, FireLanternPickup *item)
 {
-    FireLanternPickup *item = &game->lantern_item;
-    const Vec2 home = item->base;
+    const Vec2 own = game->lantern_item.base.y > 0.0f ? game->lantern_item.base : game->spawn;
+    const Vec2 home = item->base.y > 0.0f ? item->base : own;
     for (int step = 0; step <= 4; step++) {
         for (int side = 0; side < 2; side++) {
             if (step == 0 && side == 1) {
@@ -221,21 +225,22 @@ static void put_back_what_he_held(Game *game, float x)
     Vec2 spot;
     const bool found = bank_spot_near(game, x, &spot);
     if (held.has_lantern) {
-        game->lantern_item.cannon = held.lantern_is_cannon;      /* the one he lost is the one that stands again */
-        game->lantern_item.yoyo = held.lantern_is_yoyo;
-        game->lantern_item.bell = held.lantern_is_bell;
-        game->lantern_item.bow = held.lantern_is_bow;
-        game->lantern_item.torch = held.lantern_is_torch;
-        game->lantern_item.harpoon = held.lantern_is_harpoon;
-        game->lantern_item.shield = held.lantern_is_shield;
-        game->lantern_item.reins = held.lantern_is_reins;
-        game->lantern_item.watch = held.lantern_is_watch;
-        game->lantern_item.fan = held.lantern_is_fan;
-        game->lantern_item.mirror = held.lantern_is_mirror;
+        FireLanternPickup *item = game_lantern_free(game);       /* never the place of the stage's own while that still lies there */
+        item->cannon = held.lantern_is_cannon;      /* the one he lost is the one that stands again */
+        item->yoyo = held.lantern_is_yoyo;
+        item->bell = held.lantern_is_bell;
+        item->bow = held.lantern_is_bow;
+        item->torch = held.lantern_is_torch;
+        item->harpoon = held.lantern_is_harpoon;
+        item->shield = held.lantern_is_shield;
+        item->reins = held.lantern_is_reins;
+        item->watch = held.lantern_is_watch;
+        item->fan = held.lantern_is_fan;
+        item->mirror = held.lantern_is_mirror;
         if (found) {
-            fire_lantern_pickup_set(&game->lantern_item, spot);
+            fire_lantern_pickup_set(item, spot);
         } else {
-            return_lantern(game);
+            return_lantern(game, item);
         }
     }
     if (held.has_boomerang) {

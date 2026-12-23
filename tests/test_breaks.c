@@ -176,9 +176,9 @@ static void test_the_staff_and_the_fan_end_every_stages_shots(void)
 }
 
 /* What is not a tile or a captive but answers to a blow: one of each the game has. */
-enum { ON_BRIDGE_LEVER, ON_GATE_LEVER, ON_HALLS_LEVER, ON_HOT_LEVER, ON_VALVE_WHEEL, ON_CLOCK_SWITCH, ON_SCULPTURE, ON_SANTAS_CAGE, ON_CATAPULT, ON_BARREL, THINGS };
+enum { ON_BRIDGE_LEVER, ON_GATE_LEVER, ON_HALLS_LEVER, ON_HOT_LEVER, ON_VALVE_WHEEL, ON_CLOCK_SWITCH, ON_SCULPTURE, ON_SANTAS_CAGE, ON_STEAM_CURTAIN, ON_CATAPULT, ON_BARREL, THINGS };
 static const char *const k_things[THINGS] = { "drawbridge lever", "gate lever", "halls lever", "hot springs lever", "workshop valve wheel",
-                                              "clock switch", "ice sculpture", "Santa's cage", "catapult", "rolling barrel" };
+                                              "clock switch", "ice sculpture", "Santa's cage", "steam curtain", "catapult", "rolling barrel" };
 enum { THROWN_CANE = ARMS, SNOWBALL, WAYS, IDLE = WAYS };     /* (IDLE: the control, no button at all) */
 
 /* Puts the thing with its left edge at column `col` of the blank room. */
@@ -217,6 +217,13 @@ static void set_up(Game *game, int thing, int col)
         game->finale = (Finale){ .kind = FINALE_CATACOMBS, .phase = FIN_CAGE, .cage_x = x + 34.0f, .floor_y = floor, .right = 640.0f };
         witch_boss_init(&game->finale.witch, 7u, 0.0f, 640.0f, floor, 3, false);
         break;
+    case ON_STEAM_CURTAIN:
+        game->hotsprings.present = true;
+        game->hotsprings.curtain = (HotBarrier){ .present = true, .col = col, .top_row = 8, .bottom_row = 11 };
+        for (int row = 8; row < 12; row++) {
+            tilemap_set(&game->map, col, row, TILE_GATE);
+        }
+        break;
     case ON_CATAPULT:
         game->fort.present = true;
         CHECK(catapults_add(&game->fort.catapults, x + CATAPULT_WIDTH / 2.0f, floor, 5u));
@@ -247,6 +254,8 @@ static bool answered(const Game *game, int thing)
         return game->halls.props.items[0].kind == QPROP_SHARDS;
     case ON_SANTAS_CAGE:
         return game->finale.phase != FIN_CAGE;
+    case ON_STEAM_CURTAIN:
+        return game->hotsprings.curtain.open;
     case ON_CATAPULT:
         return game->fort.catapults.items[0].state == CATAPULT_BROKEN;
     default:

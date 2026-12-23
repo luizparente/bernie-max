@@ -13,3 +13,5 @@ Read before touching this; add new decisions here, not to CLAUDE.md.
 - 2026-12-22: a ladder into the glasshouse and one to a balcony in the mirror alcove: neither needs the bridge of light now (it is a shortcut).
 
 - **Removed 2026-12-23**: the sleigh runner that fell from the sky after the pole (it was in the stage brief; the user: "that's a glitch, shouldn't happen"). Nothing arrives after the pole.
+
+- 2026-12-23, the user: "some vases that were supposed to be on top of something... floating up in the air". Two causes: the crystal coins were drawn with a foot, so a row of them in the air looked like vases with no shelf (the foot is gone, and they hover and bob: `coin_lift`, `draw_halls_props.c`; places, size and money unchanged); and the ledges before the mirrors of the Hall of Mirrors had pillars, but the glass was painted over them (pillars are now drawn before the mirrors, chains behind). Checked: over 60 seeds every other standing prop has a floor under it. The two crystal platforms over a drop still float, as in the brief.

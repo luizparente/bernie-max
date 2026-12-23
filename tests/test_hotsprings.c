@@ -743,6 +743,29 @@ static void strike_at(Game *game, float x)
     game_update(game, &(Input){ 0 });
 }
 
+/* The stage as it is built, with nothing but his fists: the steam parts, all five monkeys are freed, and the lever inside draws the bamboo gate up. */
+static void test_the_monkeys_are_freed_without_the_fan(void)
+{
+    const LevelParams params = level_params_for_theme(LEVEL_THEME_HOTSPRINGS, 0.5f);
+    for (uint32_t seed = 1; seed <= 3; seed++) {
+        static Game game;
+        CHECK(game_init(&game, VIEW, seed * 977u, &params));
+        game.claire.present = false;
+        const int door = game.hotsprings.layout.cave_door_col;
+        const int row = game.hotsprings.curtain.bottom_row;
+        const int col = tilemap_is_solid(&game.map, door - 1, row) ? door - 2 : door - 1;
+        game.player.body.pos = (Vec2){ (float)((col + 1) * TILE_SIZE) - game.player.body.size.x - 1.0f, (float)((row + 1) * TILE_SIZE) - game.player.body.size.y };
+        Input input = { 0, 0, 0 };
+        press(&game, &input, BUTTON_RIGHT, 20);
+        CHECK(!game.hotsprings.curtain.open);                                        /* walking into it is not enough */
+        for (int i = 0; i < 20 * TICKS_PER_SECOND && !game.hotsprings.gate.open; i++) {
+            press(&game, &input, BUTTON_RIGHT | (i % 24 < 2 ? BUTTON_PUNCH : 0u), 1);
+        }
+        CHECK(game.hotsprings.curtain.open && villagers_freed(&game.villagers) == 5 && game.hotsprings.gate.open);
+        game_free(&game);
+    }
+}
+
 static void test_a_lever_draws_the_gate_up_and_another_calms_the_vents(void)
 {
     Game game;
@@ -948,6 +971,7 @@ void test_hotsprings(void)
     test_the_gust_blows_balls_globs_logs_and_the_curtain();
     test_jump_held_in_the_air_opens_the_fan_and_he_glides();
     test_the_fan_is_carried_on_and_put_back_when_he_falls();
+    test_the_monkeys_are_freed_without_the_fan();
     test_a_lever_draws_the_gate_up_and_another_calms_the_vents();
     test_buns_and_charms_are_money_and_the_fog_lifts_at_the_lookout();
     test_the_pools_and_fogs_and_furniture_have_limits();

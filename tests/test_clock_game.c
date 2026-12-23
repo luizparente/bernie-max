@@ -190,6 +190,104 @@ static void test_every_cuckoo_clock_stands_on_a_post_down_to_a_floor(void)
     tilemap_free(&pit);
 }
 
+/*
+ * Two towers compared value by value. Not with memcmp: a struct has unused bytes between its fields, the compiler may leave anything in them, and GitHub's did (the same tower "differed" there
+ * and nowhere else, 2026-12-23).
+ */
+static bool same_vec(Vec2 a, Vec2 b)
+{
+    return a.x == b.x && a.y == b.y;
+}
+
+static bool same_screen(FlingScreen a, FlingScreen b)
+{
+    return a.left == b.left && a.right == b.right && a.bottom == b.bottom;
+}
+
+static bool same_layout(const ClockLayout *a, const ClockLayout *b)
+{
+    return a->hall_first == b->hall_first && a->watch_col == b->watch_col && a->shaft_first == b->shaft_first && a->escapement_first == b->escapement_first &&
+           a->room_first == b->room_first && a->room_last == b->room_last && a->bell_first == b->bell_first && a->bell_col == b->bell_col;
+}
+
+static bool same_beetle(const CogBeetle *a, const CogBeetle *b)
+{
+    return a->active == b->active && a->state == b->state && a->facing == b->facing && a->timer == b->timer && a->walk_distance == b->walk_distance &&
+           a->frozen == b->frozen && a->variant == b->variant && a->carried == b->carried && a->machine == b->machine && a->along == b->along &&
+           a->next_tick == b->next_tick && a->walked == b->walked && a->rest == b->rest && a->events == b->events && same_vec(a->body.pos, b->body.pos) &&
+           same_vec(a->body.size, b->body.size) && same_vec(a->body.vel, b->body.vel);
+}
+
+static bool same_cuckoo(const Cuckoo *a, const Cuckoo *b)
+{
+    return a->active == b->active && a->clock == b->clock && a->state == b->state && a->facing == b->facing && a->timer == b->timer &&
+           a->walk_distance == b->walk_distance && a->frozen == b->frozen && a->rest == b->rest && a->next_clack == b->next_clack && a->events == b->events &&
+           same_vec(a->door, b->door) && same_vec(a->from, b->from) && same_vec(a->target, b->target) && same_vec(a->body.pos, b->body.pos) &&
+           same_vec(a->body.size, b->body.size) && same_vec(a->body.vel, b->body.vel);
+}
+
+static bool same_gargoyle(const Gargoyle *a, const Gargoyle *b)
+{
+    return a->active == b->active && a->state == b->state && a->facing == b->facing && a->timer == b->timer && a->walk_distance == b->walk_distance &&
+           a->frozen == b->frozen && a->hits_left == b->hits_left && a->ring == b->ring && a->ring_stopped == b->ring_stopped && a->rest == b->rest &&
+           a->events == b->events && same_vec(a->ring_at, b->ring_at) && same_vec(a->body.pos, b->body.pos) && same_vec(a->body.size, b->body.size) &&
+           same_vec(a->body.vel, b->body.vel);
+}
+
+static bool same_machine(const ClockMachine *a, const ClockMachine *b)
+{
+    return a->active == b->active && a->kind == b->kind && a->x == b->x && a->y == b->y && a->size == b->size && a->dir == b->dir && a->phase == b->phase &&
+           a->bare == b->bare && a->rocks == b->rocks && a->harmless == b->harmless && a->halted == b->halted && a->stopped == b->stopped && a->train == b->train &&
+           a->clock == b->clock && a->mover == b->mover && a->footholds == b->footholds && a->events == b->events;
+}
+
+static bool same_prop(const ClockProp *a, const ClockProp *b)
+{
+    return a->active == b->active && a->kind == b->kind && a->x == b->x && a->floor_y == b->floor_y && a->state == b->state;
+}
+
+static bool same_switch(const ClockSwitch *a, const ClockSwitch *b)
+{
+    return a->active == b->active && a->winds == b->winds && a->train == b->train && a->prop == b->prop && a->on == b->on && a->cooldown == b->cooldown &&
+           a->events == b->events && same_vec(a->base, b->base);
+}
+
+static bool same_panel(const ClockPanel *a, const ClockPanel *b)
+{
+    return a->active == b->active && a->col == b->col && a->row == b->row && a->for_mice == b->for_mice && a->state == b->state && a->timer == b->timer &&
+           a->events == b->events;
+}
+
+static bool same_tower(const Clocktower *a, const Clocktower *b)
+{
+    bool same = a->present == b->present && a->hung == b->hung && same_layout(&a->layout, &b->layout) && a->pulse == b->pulse && same_vec(a->pulse_at, b->pulse_at) &&
+                a->pulse_wide == b->pulse_wide && a->stop_left == b->stop_left && a->finale == b->finale && a->tolls == b->tolls && a->events == b->events &&
+                same_screen(a->beetles.screen, b->beetles.screen) && same_screen(a->cuckoos.screen, b->cuckoos.screen) && same_screen(a->gargoyles.screen, b->gargoyles.screen) &&
+                same_vec(a->gargoyles.stop_at, b->gargoyles.stop_at) && a->gargoyles.stop_radius == b->gargoyles.stop_radius;
+    for (int i = 0; i < MAX_COG_BEETLES; i++) {
+        same = same && same_beetle(&a->beetles.items[i], &b->beetles.items[i]);
+    }
+    for (int i = 0; i < MAX_CUCKOOS; i++) {
+        same = same && same_cuckoo(&a->cuckoos.items[i], &b->cuckoos.items[i]);
+    }
+    for (int i = 0; i < MAX_GARGOYLES; i++) {
+        same = same && same_gargoyle(&a->gargoyles.items[i], &b->gargoyles.items[i]);
+    }
+    for (int i = 0; i < MAX_CLOCK_MACHINES; i++) {
+        same = same && same_machine(&a->machines.items[i], &b->machines.items[i]);
+    }
+    for (int i = 0; i < MAX_CLOCK_PROPS; i++) {
+        same = same && same_prop(&a->props.items[i], &b->props.items[i]);
+    }
+    for (int i = 0; i < MAX_CLOCK_SWITCHES; i++) {
+        same = same && same_switch(&a->switches.items[i], &b->switches.items[i]);
+    }
+    for (int i = 0; i < MAX_CLOCK_PANELS; i++) {
+        same = same && same_panel(&a->panels.items[i], &b->panels.items[i]);
+    }
+    return same;
+}
+
 static void test_the_same_seed_makes_the_same_tower(void)
 {
     LevelParams params = level_params_for_theme(LEVEL_THEME_CLOCKTOWER, 0.5f);
@@ -197,7 +295,9 @@ static void test_the_same_seed_makes_the_same_tower(void)
     Level b;
     CHECK(level_generate(&a, &params, 77u) && level_generate(&b, &params, 77u));
     CHECK(memcmp(a.map.tiles, b.map.tiles, (size_t)a.map.cols * (size_t)a.map.rows * sizeof *a.map.tiles) == 0);
-    CHECK(memcmp(&a.clocktower, &b.clocktower, sizeof a.clocktower) == 0);
+    CHECK(same_tower(&a.clocktower, &b.clocktower));
+    level_free(&b);
+    CHECK(level_generate(&b, &params, 78u) && !same_tower(&a.clocktower, &b.clocktower));       /* another seed, another tower */
     level_free(&a);
     level_free(&b);
 }

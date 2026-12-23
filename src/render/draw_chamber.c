@@ -18,7 +18,7 @@
 #define SANTA_UP 3                  /* on the cage's floor */
 #define SHAKE_PX 3.0f
 #define SHAKE_HZ 60.0f
-#define DARK_DEPTH 268              /* of 256, on the mine's dark: half as much of the scenery shows where no light falls... */
+#define DARK_DEPTH 264              /* of 256, on the mine's dark: about half as much of the scenery shows where no light falls (264, not 268: the user, 2026-12-23, "increase lighting only by 5%")... */
 #define DARK_RGB 0x020306u          /* ...and the dark itself is half as bright: the unlit parts come out half what they were (the user, 2026-12-23: "50% darker") */
 #define MAX_LIGHTS 64
 #define BERNIE_LIGHT 62.0f

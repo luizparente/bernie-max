@@ -179,7 +179,10 @@ static bool shoot_finale(const char *dir)
 
     ok = ok && finale_scene_at(&scene, "cold-cemetery", "witch-showdown");
     finale_walk_to(&scene, FIN_ARRIVE, 900);
-    finale_wait(&scene, FIN_FIGHT, 400);
+    finale_wait(&scene, FIN_THREAT, 400);
+    scene_ticks(&scene, 0u, 200);
+    FSHOT("f24b_showdown_ah_you_again");
+    finale_talk_to(&scene, FIN_FIGHT);
     finale_wait_move(&scene, BOSS_SUMMON, 600);
     scene_ticks(&scene, 0u, 150);
     scene.game.player.invulnerable_timer = 0.0f;

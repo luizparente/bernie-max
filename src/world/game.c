@@ -63,6 +63,7 @@
 #include "world/game_halls_snowballs.h"
 #include "world/game_harpoon.h"
 #include "world/game_flight.h"
+#include "world/game_lanterns.h"
 #include "world/game_slide.h"
 #include "world/game_lava.h"
 #include "world/game_penguins.h"
@@ -136,6 +137,7 @@ static bool load_generated_level(Game *game)
     game->canes = level.canes;
     game->boomerang_item = level.boomerang;
     game->lantern_item = level.lantern;
+    game->lost_item = (FireLanternPickup){ 0 };
     game->bats = level.bats;
     game->burrowers = level.burrowers;
     game->gulls = level.gulls;
@@ -354,7 +356,7 @@ void game_update(Game *game, const Input *input)
     game_update_clock_machines(game);           /* the Clocktower's works: their footholds are where they are before he lands on them (nothing elsewhere) */
     if (!down) {
         player_update(&game->player, pressed, &game->map, &game->canes,
-                      &game->boomerang_item, &game->lantern_item, &game->penguins,
+                      &game->boomerang_item, game_lantern_for_hand(game), &game->penguins,
                       &game->projectiles, &game->debris, &game->fireball);
         player_update_boomerang(&game->player, &game->map, &game->penguins,
                                 &game->debris);

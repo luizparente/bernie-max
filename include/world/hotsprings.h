@@ -45,7 +45,7 @@ typedef struct HotLayout {
     int splash_col;         /* the pool below the lookout, three columns, where the freed monkeys splash when he gets there */
 } HotLayout;
 
-/* A thing in the way that gets out of it: the steam curtain over the cave (the fan blows it apart) and the bamboo gate (its lever draws it up into the rock). */
+/* A thing in the way that gets out of it: the steam curtain over the cave (any blow parts it) and the bamboo gate (its lever draws it up into the rock). */
 typedef struct HotBarrier {
     bool present;
     bool open;
@@ -59,7 +59,7 @@ typedef struct HotBarrier {
 enum {
     HOT_EVENT_GUST = 1,
     HOT_EVENT_GUST_WIDE = 2,
-    HOT_EVENT_CURTAIN = 4,      /* the steam curtain is blown apart */
+    HOT_EVENT_CURTAIN = 4,      /* the steam curtain parts */
     HOT_EVENT_GATE = 8,
     HOT_EVENT_BUN = 16,
     HOT_EVENT_CHARM = 32,

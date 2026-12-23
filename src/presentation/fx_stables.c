@@ -8,6 +8,7 @@
 #include "core/config.h"
 #include "player/player_lantern.h"
 #include "presentation/fx_emit.h"
+#include "world/game_lanterns.h"
 
 static Vec2 middle_of(const Body *body)
 {
@@ -45,10 +46,12 @@ void fx_observe_stables(Fx *fx, const Game *game)
     static const Tint straw[3] = { TINT_GOLD, TINT_CREAM, TINT_DIRT };
     static const Tint splinters[3] = { TINT_COCOA, TINT_DIRT, TINT_GOLD };
     static const Tint iron[3] = { TINT_FLAME, TINT_GOLD, TINT_SNOW };
-    const FireLanternPickup *item = &game->lantern_item;
-    if (item->active && item->reins) {                                    /* the Reins glint on their peg... */
-        glint(fx, fx_vec2(item->base.x, item->base.y - 12.0f), 0.0f);
-        glint(fx, fx_vec2(item->base.x, item->base.y - 8.0f), 0.5f);
+    for (int i = 0; i < GAME_LANTERNS; i++) {
+        const FireLanternPickup *item = game_lantern_place(game, i);
+        if (item->active && item->reins) {                                /* the Reins glint on their peg... */
+            glint(fx, fx_vec2(item->base.x, item->base.y - 12.0f), 0.0f);
+            glint(fx, fx_vec2(item->base.x, item->base.y - 8.0f), 0.5f);
+        }
     }
     if (game->player.has_lantern && game->player.lantern_is_reins) {       /* ...and in his hand */
         const Vec2 hand = player_lantern_hand(&game->player);

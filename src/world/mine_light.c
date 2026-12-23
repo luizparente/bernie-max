@@ -6,6 +6,7 @@
 #include "core/config.h"
 #include "core/tuning.h"
 #include "world/game_cart.h"
+#include "world/game_lanterns.h"
 #include "world/game_player.h"
 
 float mine_light_target(const Game *game)
@@ -35,8 +36,11 @@ int mine_lights(const Game *game, float time, MineLight *out, int max)
     if (game_cart_riding(game)) {                                                                          /* the headlamp: warm light thrown forward along the track */
         push(out, &count, max, cx + MINE_HEADLAMP_AHEAD_PX, cy, MINE_HEADLAMP_RADIUS_PX, MINE_LIGHT_CORE, 1.0f);
     }
-    if (game->lantern_item.active && game->lantern_item.torch) {                                          /* the torch waiting in its bracket burns: it is seen from afar */
-        push(out, &count, max, game->lantern_item.base.x, game->lantern_item.base.y - 16.0f, MINE_LAMP_RADIUS_PX, MINE_LIGHT_CORE, 1.0f);
+    for (int i = 0; i < GAME_LANTERNS; i++) {                                                              /* the torch waiting in its bracket burns: it is seen from afar */
+        const FireLanternPickup *torch = game_lantern_place(game, i);
+        if (torch->active && torch->torch) {
+            push(out, &count, max, torch->base.x, torch->base.y - 16.0f, MINE_LAMP_RADIUS_PX, MINE_LIGHT_CORE, 1.0f);
+        }
     }
     if (game->has_goal) {                                                                                  /* the surface light round the lift cage: the way out is seen from afar */
         push(out, &count, max, (float)(game->goal_col * TILE_SIZE + TILE_SIZE / 2), (float)(game->goal_row * TILE_SIZE) - 20.0f, MINE_EXIT_LIGHT_PX, MINE_LIGHT_CORE, 1.0f);

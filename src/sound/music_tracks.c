@@ -122,7 +122,7 @@ static MusicTrack finale_track(const Finale *f)
     if (f->phase >= FIN_SLEIGH_IN) {
         return MUSIC_TRACK_SLEIGH;
     }
-    return f->phase == FIN_ARRIVE || f->phase == FIN_FIGHT ? MUSIC_TRACK_SHOWDOWN : MUSIC_TRACK_CEMETERY;
+    return f->phase >= FIN_ARRIVE && f->phase <= FIN_FIGHT ? MUSIC_TRACK_SHOWDOWN : MUSIC_TRACK_CEMETERY;
 }
 
 MusicTrack music_track_for_game(const Game *game)
