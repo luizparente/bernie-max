@@ -157,6 +157,9 @@ void draw_crow_at(SDL_Renderer *renderer, const Crow *crow, int sx, int sy)
             const int colour = colour_at(&look, a, u, &depth, &group);
             if (colour != SHAPE_NO_COLOUR) {
                 shape_set(ix, iy, colour, depth, group);
+                if (group == 4 && part_in_ellipse(a, u, -0.6f, 7.8f, 2.8f, 2.8f)) {
+                    shape_joint(ix, iy, group);                                     /* the wing's root */
+                }
             }
         }
     }

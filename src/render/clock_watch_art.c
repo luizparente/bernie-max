@@ -23,7 +23,7 @@ static const char *const k_watch_icon_0[] = {
 static const ClockLayer k_watch_icon_layers[] = {
     { { k_watch_icon_0, 16, 15 }, 0, 1 },
 };
-const ClockFrame art_watch_icon = { k_watch_icon_layers, 1 };
+const ClockFrame art_watch_icon = { k_watch_icon_layers, 1, 0, 0, 0 };
 
 static const char *const k_watch_hang_0_0[] = {
     ".....IIIH.....",
@@ -308,9 +308,9 @@ static const ClockLayer k_watch_hang_2_layers[] = {
     { { k_watch_hang_2_2, 16, 29 }, 11, 10 },
 };
 const ClockFrame art_watch_hang[3] = {
-    { k_watch_hang_0_layers, 3 },
-    { k_watch_hang_1_layers, 3 },
-    { k_watch_hang_2_layers, 3 },
+    { k_watch_hang_0_layers, 3, 0, 0, 0 },
+    { k_watch_hang_1_layers, 3, 0, 0, 0 },
+    { k_watch_hang_2_layers, 3, 0, 0, 0 },
 };
 
 static const char *const k_watch_held_0_0[] = {
@@ -369,9 +369,9 @@ static const ClockLayer k_watch_held_2_layers[] = {
     { { k_watch_held_2_0, 12, 15 }, 1, 1 },
 };
 const ClockFrame art_watch_held[3] = {
-    { k_watch_held_0_layers, 1 },
-    { k_watch_held_1_layers, 1 },
-    { k_watch_held_2_layers, 1 },
+    { k_watch_held_0_layers, 1, 0, 0, 0 },
+    { k_watch_held_1_layers, 1, 0, 0, 0 },
+    { k_watch_held_2_layers, 1, 0, 0, 0 },
 };
 
 const WreckKey k_watch_keys[] = {

@@ -53,7 +53,7 @@ static int colour_at(const Look *look, float x, float up, int *depth, int *group
     const float bx = x - sway;
     *depth = 0;
     *group = 40;
-    /* The manacle on its near wrist, with a chain that has been broken, hanging and swinging. */
+    /* The manacle on its wrist, with a chain that has been broken, hanging and swinging. */
     const float hx = look->bones.arm_a[0];
     const float hy = look->bones.arm_a[1];
     if (part_in_ellipse(bx, u, hx - 1.0f, hy - 0.4f, 2.0f, 2.0f) && !part_in_ellipse(bx, u, hx - 1.0f, hy - 0.4f, 1.1f, 1.1f)) {
@@ -123,10 +123,10 @@ void draw_wanderer_at(SDL_Renderer *renderer, const Wanderer *wanderer, int sx, 
     look.bones.jaw = wanderer->chasing ? 1.0f : 0.5f;
     look.bones.glow = 0x7fe8ff;                                                      /* a cold flicker in the sockets once it has seen him */
     look.bones.glow_amount = wanderer->chasing ? 0.95f : 0.4f;
-    look.bones.arm_a[0] = 11.5f;                                                     /* the arms out in front, reaching */
+    look.bones.arm_a[0] = 11.5f;                                                     /* one arm out in front, reaching; the near one hangs, clear of the ribs */
     look.bones.arm_a[1] = 21.5f - pose.lean * 0.6f;
-    look.bones.arm_b[0] = 9.5f;
-    look.bones.arm_b[1] = 22.8f + pose.lean * 0.6f;
+    look.bones.arm_b[0] = -3.2f;
+    look.bones.arm_b[1] = 14.6f + pose.lean * 0.6f;
     look.swing = sinf(wanderer->walk_distance * 0.5f + 1.0f) * (wanderer->state == WANDERER_WALKING ? 1.0f : 0.3f);
     look.flutter = 1.5f + 1.5f * (wanderer->chasing ? 1.0f : 0.0f);
     const int dir = pose.facing;
@@ -144,6 +144,9 @@ void draw_wanderer_at(SDL_Renderer *renderer, const Wanderer *wanderer, int sx, 
             const int colour = skeleton_break_tint(&look.broken, colour_at(&look, a, u, &depth, &group));
             if (colour != SHAPE_NO_COLOUR) {
                 shape_set(ix, iy, colour, depth, group);
+                if (skeleton_joint_at(&look.bones, a, u, group)) {
+                    shape_joint(ix, iy, group);
+                }
             }
         }
     }

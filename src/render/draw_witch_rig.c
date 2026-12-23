@@ -266,6 +266,7 @@ static void wand_arm(const Mood *m, float clock)
     const ToonPt elbow = toon_from(toon_mix(shoulder, hand, 0.45f), m->wand_angle + 1.57f, 4.5f);
     toon_limb(shoulder, elbow, 3.2f, 2.6f, DRESS, TOON_ROUND, TOON_NEW);
     toon_limb(elbow, toon_mix(elbow, hand, 0.74f), 2.4f, 4.0f, DRESS, TOON_ROUND, TOON_JOIN);
+    toon_gap_tip(shoulder, elbow, 3.2f);
     toon_limb(toon_mix(elbow, hand, 0.68f), toon_mix(elbow, hand, 0.8f), 4.0f, 3.5f, LINING, TOON_ROUND, TOON_NEW);
     const ToonPt tip = wand_tip(m);
     toon_curve(hand, toon_from(toon_mix(hand, tip, 0.35f), m->wand_tilt + 1.57f, 1.6f), toon_from(toon_mix(hand, tip, 0.7f), m->wand_tilt - 1.57f, 1.6f), tip, 1.3f, 0.8f, WOOD, TOON_ROUND, TOON_NEW);
@@ -419,6 +420,9 @@ static void broom_arm(const Mood *m, bool far)
     const ToonPt shoulder = up(m, far ? 6.0f : 3.0f, -13.0f), elbow = up(m, far ? 13.0f : 8.0f, -5.0f), hand = P(far ? 23.0f : 18.0f, (far ? -0.5f : 0.5f) + m->bob);
     toon_limb(shoulder, elbow, 3.4f, 2.6f, cloth, TOON_ROUND, TOON_NEW);
     toon_limb(elbow, toon_mix(elbow, hand, 0.72f), 2.4f, 4.0f, cloth, TOON_ROUND, TOON_JOIN);
+    if (!far) {
+        toon_gap_tip(shoulder, elbow, 3.4f);                     /* (the far one joins her behind the body) */
+    }
     toon_limb(toon_mix(elbow, hand, 0.68f), toon_mix(elbow, hand, 0.8f), 4.1f, 3.6f, far ? CAPE : LINING, TOON_ROUND, TOON_NEW);        /* the cuff */
     claw(hand, 0.7f, far ? SKIN_DEEP : SKIN);
 }
@@ -448,10 +452,12 @@ static void fallen(const Mood *mood, float clock)
     askew.stream = 0.0f;
     crown(&askew, clock * 0.4f);
     toon_limb(P(3.0f, -5.0f), P(14.0f, -4.0f), 4.0f, 3.0f, DRESS, TOON_ROUND, TOON_NEW);
+    toon_gap_tip(P(3.0f, -5.0f), P(14.0f, -4.0f), 4.0f);
     stocking(P(14.0f, -4.0f), P(29.0f, -2.0f), 2.6f, SOCK_LIGHT, SOCK_DARK);
     boot(P(30.0f, -3.0f), 1.0f, BOOT);
     toon_limb(up(&m, 0.0f, -13.0f), P(-11.0f, -10.0f), 3.2f, 2.4f, DRESS, TOON_ROUND, TOON_NEW);             /* the arm that props her up */
     toon_limb(P(-11.0f, -10.0f), P(-14.0f, -2.0f), 2.4f, 2.6f, DRESS, TOON_ROUND, TOON_JOIN);
+    toon_gap_tip(up(&m, 0.0f, -13.0f), P(-11.0f, -10.0f), 3.2f);
     claw(P(-15.0f, -2.0f), 2.9f, SKIN);
 }
 
@@ -492,6 +498,7 @@ void draw_witch_rig(SDL_Renderer *renderer, const WitchRig *witch, int x, int y,
         body(&m);
         const ToonPt knee = P(13.0f, 2.0f + m.bob), ankle = P(15.0f - 3.0f * m.stream, 13.0f + m.bob - 4.0f * m.stream + 0.8f * sinf(witch->clock * 4.0f));
         toon_limb(P(3.0f, -1.0f + m.bob), knee, 3.6f, 2.8f, DRESS, TOON_ROUND, TOON_NEW);
+        toon_gap_tip(P(3.0f, -1.0f + m.bob), knee, 3.6f);
         stocking(knee, ankle, 2.5f, SOCK_LIGHT, SOCK_DARK);
         boot(P(ankle.x, ankle.y + 1.0f), 0.8f * sinf(witch->clock * 5.0f + 1.0f), BOOT);
         head(&m);

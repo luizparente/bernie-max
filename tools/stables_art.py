@@ -68,6 +68,12 @@ class Art:
         self.parts.append({"px": set(pixels), "k": letter, "flat": flat, "cast": cast})
         return self
 
+    def limb(self, pixels, letter, ink, open_at, flat=False, cast=False):
+        """A part that lies in front of the body: an ink line runs round it where it crosses what is behind, except within open_at = (x, y, radius), its joint."""
+        self.part(pixels, letter, flat=flat, cast=cast)
+        self.parts[-1].update({"limb": True, "ink": ink, "open": open_at})
+        return self
+
     def dots(self, pts, letter):
         return self.part({(int(math.floor(x)), int(math.floor(y))) for x, y in pts}, letter, flat=True)
 
@@ -76,6 +82,8 @@ class Art:
         if self.shift:
             for p in self.parts:
                 p["px"] = {(x, y + self.shift) for (x, y) in p["px"]}
+                if p.get("open"):
+                    p["open"] = (p["open"][0], p["open"][1] + self.shift, p["open"][2])
             self.shift = 0
         owner = {}
         for i, p in enumerate(self.parts):
@@ -111,6 +119,16 @@ class Art:
                     ch = deep if ch in (dark, deep) else dark
                     break
             rows[y][x] = ch
+        for i, p in enumerate(self.parts):
+            if not p.get("ink"):
+                continue
+            (ox, oy, r) = p["open"]
+            for (x, y), j in owner.items():
+                if j != i or (x + 0.5 - ox) ** 2 + (y + 0.5 - oy) ** 2 <= r * r:      # not this limb, or at its joint
+                    continue
+                for n in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                    if n in owner and owner[n] < i and not self.parts[owner[n]].get("limb"):
+                        rows[n[1]][n[0]] = p["ink"]
         return ["".join(r) for r in rows]
 
 
@@ -255,7 +273,7 @@ IRON = [0xdce6f6, 0xa0acc4, 0x6e7a94, 0x3c445a]
 WOOD = [0xd4a468, 0xa8763e, 0x7a5028, 0x4a2e18]
 TWINE = [0xe0c88a, 0xb89e60, 0x8a7240, 0x5a4828]
 SC_FLAT = {"a": 0xf08a2a, "c": 0xb8601c, "h": 0xf08030, "j": 0xd04038, "l": 0x9aa0b0, "e": 0xff3326, "E": 0xffc040, "u": 0xfff0a0, "y": 0xf0c850, "z": 0xc8962c, "k": 0x2a1a14, "b": 0x14101a, "i": 0xffffff, "t": 0x4a78b8, "s": 0x3a5a90}
-SC_RAMPS = {"burlap": "ABCD", "shirt": "EFGH", "shirtfar": "IJKL", "trousers": "MNOP", "boots": "QRST", "hat": "UVWX", "iron": "1234", "wood": "5678", "twine": "mnop"}
+SC_RAMPS = {"burlap": "ABCD", "shirt": "EFGH", "shirtfar": "IJKL", "shirtnear": "dfgq", "trousers": "MNOP", "boots": "QRST", "hat": "UVWX", "iron": "1234", "wood": "5678", "twine": "mnop"}
 
 
 SC_LOOKS = (("blue", "brown", "green"), ("red", "straw", "brown"), ("plum", "slate", "olive"))   # shirt, hat, trousers: the blue one is the reference
@@ -264,7 +282,7 @@ SC_LOOKS = (("blue", "brown", "green"), ("red", "straw", "brown"), ("plum", "sla
 def scarecrow_keys(shirt, hat, pants="green"):
     keys = {}
     ramps = {"ABCD": BURLAP, "EFGH": SHIRTS[shirt], "IJKL": [SHIRTS[shirt][2], SHIRTS[shirt][3], 0x3a1418, 0x24080c], "MNOP": PANTS[pants], "QRST": BOOTS, "UVWX": HATS[hat],
-             "1234": IRON, "5678": WOOD, "mnop": TWINE}
+             "1234": IRON, "5678": WOOD, "mnop": TWINE, "dfgq": SHIRTS[shirt]}
     for chars, ramp in ramps.items():
         for ch, rgb in zip(chars, ramp):
             keys[ch] = "#%06x" % rgb
@@ -308,7 +326,7 @@ def scarecrow(pose="front", legs="a", W=64, H=44):
     ux, uy = dx / ln, dy / ln
     def on_shaft(t):
         return (r0x + dx * t, r0y + dy * t)
-    near_hand = on_shaft(0.64)
+    near_hand = on_shaft(0.82 if pose == "cock" else 0.64)        # where the far arm grips
     far_hand = on_shaft(0.34)
     SHY = 22.5                                 # the shoulders' row
     # legs: stuffed trousers, straw out of the cuffs, small boots
@@ -321,20 +339,23 @@ def scarecrow(pose="front", legs="a", W=64, H=44):
         a.dots([(int(ank[0]) + i, int(ank[1]) + 2 + (i % 2)) for i in (-3, -1, 1, 3)], "u")
         a.dots([(int(ank[0]) - 3, int(ank[1]) + 2), (int(ank[0]) + 3, int(ank[1]) + 3)], "z")
         a.part(a.ellipse(ank[0] + 2.2, G - 1.6, 4.2, 2.3) | a.rect(ank[0] - 1.0, G - 3, ank[0] + 4.0, G - 1), "boots", cast=(tag == "near"))
-    # far arm
-    sh_far = (hx - 3.0, SHY)
-    far_end = (hx - 6.0 + (bx * 0.5), 31.0) if (pose == "front" and legs != "p") else far_hand
-    a.part(a.stroke(sh_far[0], sh_far[1], far_end[0], far_end[1], 4.6, 3.8), "shirtfar")
-    # the fork's shaft and head
-    a.part(a.stroke(r0x, r0y, f0x, f0y, 1.8, 1.8), "wood")
-    px, py = -uy, ux
-    tx0, ty0 = f0x, f0y
-    a.part(a.stroke(tx0 - px * 3.6, ty0 - py * 3.6, tx0 + px * 3.6, ty0 + py * 3.6, 1.6, 1.6), "iron")
-    tines = set()
-    for k in (-1, 0, 1):
-        sx, sy = tx0 + px * k * 3.4, ty0 + py * k * 3.4
-        tines |= a.stroke(sx, sy, sx + ux * 7.0, sy + uy * 7.0, 1.5, 1.0)
-    a.part(tines, "iron")
+    # the fork is held in front of it in both hands; walking with it, only the far hand carries it, on the far side of the body
+    two_hands = not (pose == "front" and legs != "p")
+    def paint_fork():
+        a.part(a.stroke(r0x, r0y, f0x, f0y, 1.8, 1.8), "wood")
+        px, py = -uy, ux
+        tx0, ty0 = f0x, f0y
+        a.part(a.stroke(tx0 - px * 3.6, ty0 - py * 3.6, tx0 + px * 3.6, ty0 + py * 3.6, 1.6, 1.6), "iron")
+        tines = set()
+        for k in (-1, 0, 1):
+            sx, sy = tx0 + px * k * 3.4, ty0 + py * k * 3.4
+            tines |= a.stroke(sx, sy, sx + ux * 7.0, sy + uy * 7.0, 1.5, 1.0)
+        a.part(tines, "iron")
+    # the FAR arm (the shoulder on the side it faces), behind the torso, out to the front of the shaft
+    a.part(a.stroke(hx + 4.0, SHY, near_hand[0], near_hand[1], 4.6, 3.8), "shirtfar")
+    if not two_hands:
+        paint_fork()
+        a.part(a.ellipse(near_hand[0], near_hand[1], 2.2, 2.2), "burlap")
     # torso: a blue shirt on a post, the hem torn into points, patched
     pts = [(hx - 7.0, 19.8), (hx - 2.0, 19.0), (hx + 3.5, 19.2), (hx + 7.2, 20.6), (hx + 7.0, 26.0)]
     n = 6
@@ -347,6 +368,9 @@ def scarecrow(pose="front", legs="a", W=64, H=44):
     a.dots([(int(hx - 6) + i, 21) for i in range(0, 12, 3)], "k")                       # a seam of stitches across the chest
     a.dots([(int(hx - 6) + i * 2, 32 + (i % 2)) for i in range(0, 8)], "y")             # straw poking out under the hem
     a.dots([(int(hx - 5) + i * 2, 33) for i in range(0, 6)], "u")
+    if two_hands:
+        paint_fork()
+        a.part(a.ellipse(near_hand[0], near_hand[1], 2.2, 2.2), "burlap")
     # straw collar round the neck
     for k in range(9):
         cxk = hx - 5.5 + k * 1.4
@@ -382,17 +406,20 @@ def scarecrow(pose="front", legs="a", W=64, H=44):
     a.dots([(int(hx + 1) + i, -1 + j) for i in range(3) for j in range(3)], "l")             # a grey patch on the crown, stitched
     a.dots([(int(hx + 1), -1), (int(hx + 3), 1)], "k")
     a.dots([(int(hx + 7) + i, 0 - i) for i in range(0, 3)], "y")                              # a sprig of straw under the band
-    # the near arm in front: a blue sleeve out to the hand on the shaft, a straw tuft at the cuff, a burlap hand
-    sh = (hx + 4.4, SHY)
-    a.part(a.stroke(sh[0], sh[1], near_hand[0], near_hand[1], 5.0, 4.0), "shirt", cast=True)
-    mx, my = (sh[0] + near_hand[0]) / 2.0, (sh[1] + near_hand[1]) / 2.0
-    a.dots([(int(mx) + i, int(my) + j) for i in range(2) for j in range(2)], "g" if False else "z")      # an elbow patch
-    cx, cy = near_hand
-    a.dots([(int(cx) - 3 + i, int(cy) - 3 + (i % 2) * 5 - (i // 3)) for i in range(0, 5)], "y")         # straw bursting from the cuff
-    a.dots([(int(cx) - 2, int(cy) - 2), (int(cx) + 2, int(cy) + 3), (int(cx) - 3, int(cy) + 2)], "u")
-    a.part(a.ellipse(cx, cy, 2.2, 2.2), "burlap")
-    if pose != "front":
-        a.part(a.ellipse(far_hand[0], far_hand[1], 2.0, 2.0), "burlap")
+    # the NEAR arm, in front of the torso: a blue sleeve from the back shoulder, a straw tuft at the cuff, a burlap hand; a line round it, none at the shoulder
+    sh = (hx - 4.6, SHY)
+    if two_hands:
+        cx, cy = on_shaft(0.42 if pose == "cock" else 0.2)
+        elbow = (23.0, 28.0) if pose == "cock" else (min(sh[0], cx) - 2.6, (sh[1] + cy) / 2.0 + 1.6)
+    else:
+        elbow = (hx - 8.6, 26.5)
+        cx, cy = (hx - 9.0 + (bx * 0.6), 32.6)
+    joint = (sh[0] + 1.0, sh[1] - 1.0, 3.2)
+    a.limb(a.stroke(sh[0], sh[1], elbow[0], elbow[1], 4.6, 4.0), "shirtnear", "b", joint)
+    a.limb(a.stroke(elbow[0], elbow[1], cx, cy, 4.0, 3.4), "shirtnear", "b", joint)
+    a.dots([(int(elbow[0]) + i, int(elbow[1]) + j - 1) for i in range(2) for j in range(2)], "z")      # an elbow patch
+    a.dots([(int(cx) - 2, int(cy) - 2), (int(cx) + 2, int(cy) + 2), (int(cx) - 3, int(cy) + 1)], "u")     # straw bursting from the cuff
+    a.limb(a.ellipse(cx, cy, 2.3, 2.3), "burlap", "b", joint)
     return a, (f0x + ux * 7.0, f0y + uy * 7.0 + 7)
 
 
@@ -413,12 +440,12 @@ CAP = [0xf4d060, 0xd8a838, 0xa87a24, 0x6e4e16]
 LEATHER = [0x8a5a34, 0x6a4222, 0x4a2c16, 0x2e1a0c]
 WORK = [0x8a7a68, 0x6a5c4e, 0x4c4036, 0x30281f]
 BR_FLAT = {"e": 0xff3326, "E": 0xffc040, "q": 0x7a2026, "Q": 0xd05a48, "v": 0xf0d070, "m": 0x3a2414, "b": 0x14101a, "i": 0xf8f0e0, "k": 0x2a1a14, "t": 0xb8884c}
-BR_RAMPS = {"skin": "ABCD", "shirt": "EFGH", "shirtfar": "IJKL", "cap": "MNOP", "leather": "QRST", "work": "UVWX", "boots": "abcd", "iron": "1234"}
+BR_RAMPS = {"skin": "ABCD", "skinfar": "fghj", "shirt": "EFGH", "shirtfar": "IJKL", "cap": "MNOP", "leather": "QRST", "work": "UVWX", "boots": "abcd", "iron": "1234"}
 
 
 def brute_keys():
     keys = {}
-    ramps = {"ABCD": SKIN, "EFGH": SHIRTS["red"], "IJKL": [SHIRTS["red"][2], SHIRTS["red"][3], 0x3a1418, 0x24080c], "MNOP": CAP, "QRST": LEATHER, "UVWX": WORK, "abcd": BOOTS, "1234": IRON}
+    ramps = {"ABCD": SKIN, "EFGH": SHIRTS["red"], "IJKL": [SHIRTS["red"][2], SHIRTS["red"][3], 0x3a1418, 0x24080c], "MNOP": CAP, "QRST": LEATHER, "UVWX": WORK, "abcd": BOOTS, "1234": IRON, "fghj": [SKIN[1], SKIN[2], SKIN[3], 0x4a2418]}
     for chars, ramp in ramps.items():
         for ch, rgb in zip(chars, ramp):
             keys[ch] = "#%06x" % rgb
@@ -429,10 +456,18 @@ def brute_keys():
 
 # hand target (x, up from the feet) and the elbow's, per pose
 BRUTE_HANDS = {
-    "plod": ((35.0, 15.0), (32.0, 18.0)),
-    "windup": ((27.0, 46.0), (35.0, 35.0)),
-    "swing": ((37.0, 27.0), (36.0, 21.0)),
-    "recover": ((35.0, 11.0), (32.0, 16.0)),
+    "plod": ((39.0, 15.0), (37.0, 20.0)),
+    "windup": ((27.0, 46.0), (37.0, 35.0)),
+    "swing": ((40.0, 27.0), (39.0, 21.0)),
+    "recover": ((39.0, 11.0), (37.0, 17.0)),
+}
+
+# the free arm's elbow and fist, per pose (columns from the body's middle, up from the feet): hanging by its side, flung back against the swing
+BRUTE_FREE = {
+    "plod": ((-11.0, 18.0), (-8.0, 11.0)),
+    "windup": ((-12.5, 20.0), (-11.0, 12.0)),
+    "swing": ((-13.0, 21.0), (-14.0, 13.5)),
+    "recover": ((-10.0, 17.0), (-7.0, 10.0)),
 }
 
 
@@ -455,12 +490,17 @@ def brute(pose="plod", legs="a", W=52, H=52):
         a.part(a.stroke(hipx, G - 19, ankx, G - 6 - lift, 9.0, 7.0), "work", cast=(tag == "near"))
         a.part(a.ellipse(ankx + 2.6, G - 3.2 - lift, 6.0, 3.6) | a.rect(ankx - 3.0, G - 7 - lift, ankx + 4.0, G - 3 - lift), "boots", cast=(tag == "near"))
         a.dots([(int(ankx) - 3 + i, G - 7 - lift) for i in range(0, 7)], "k")                  # the cuff
-    # the far arm, behind the torso
+    # the far arm, BEHIND the torso: it reaches out past the chest with the chain
     hand, elbow = BRUTE_HANDS[pose]
-    far_sh = (cx - 6.0 + lean * 0.5, G - 26.0)
-    far_hand = (cx - 9.0 + lean, G - 14.0) if pose != "windup" else (cx + 4.0, G - 40.0)
-    a.part(a.stroke(far_sh[0], far_sh[1], far_hand[0], far_hand[1], 6.5, 5.5), "shirtfar")
-    a.part(a.ellipse(far_hand[0], far_hand[1] + (1.0 if pose != "windup" else -1.5), 3.2, 3.2), "skin")
+    sh = (cx + 6.0 + lean, G - 25.0)
+    hx, hy = hand[0] - 22.0 + cx, G - hand[1]
+    ex, ey = elbow[0] - 22.0 + cx, G - elbow[1]
+    a.part(a.stroke(sh[0], sh[1], ex, ey, 8.0, 7.0), "shirtfar")
+    a.part(a.stroke(ex, ey, hx, hy, 6.2, 5.2), "skinfar")
+    a.part(a.ellipse(hx, hy, 3.8, 3.6), "skinfar")                                               # the fist
+    a.dots([(int(hx) - 2 + i, int(hy) - 1) for i in range(0, 5)], "k")
+    a.part(a.rect(hx - 2.5, hy - 1.5, hx + 2.5, hy + 1.5), "leather")                          # the grip wrapped in leather
+    fist = (hx, G - hy)
     # the torso: a barrel chest and a belly under a red plaid work shirt
     torso = a.poly([(cx - 12.0 + lean, G - 26), (cx - 4 + lean, G - 30), (cx + 5 + lean, G - 30), (cx + 13.0 + lean, G - 25), (cx + 12.5, G - 20), (cx + 11.0, G - 16), (cx - 11, G - 16), (cx - 12.5, G - 21)])
     a.part(torso, "shirt", cast=True)
@@ -486,17 +526,19 @@ def brute(pose="plod", legs="a", W=52, H=52):
     a.dots([(int(cx + 4.5 + lean) + i, G - 38 + (i // 2)) for i in range(0, 6)], "m")
     a.part(a.ellipse(cx + 2.0 + lean, G - 39.4, 7.6, 3.6) | a.rect(cx - 5.4 + lean, G - 40, cx + 9 + lean, G - 38), "cap", cast=True)
     a.part(a.stroke(cx + 5.0 + lean, G - 38.0, cx + 13.5 + lean, G - 36.4, 2.6, 2.0), "cap", cast=True)    # the brim, forward
-    # the near arm, thick, the shirt sleeve rolled to the elbow, a ruddy forearm and a fist round the chain's grip
-    sh = (cx + 8.0 + lean, G - 24.0)
-    hx, hy = hand[0] - 22.0 + cx, G - hand[1]
-    ex, ey = elbow[0] - 22.0 + cx, G - elbow[1]
-    a.part(a.stroke(sh[0], sh[1], ex, ey, 8.0, 7.0), "shirt", cast=True)
-    a.part(a.stroke(ex, ey, hx, hy, 6.6, 5.4), "skin", cast=True)
-    a.part(a.stroke(ex - 0.5, ey - 0.5, ex + 0.5, ey + 0.5, 8.0, 8.0) if False else a.rect(ex - 3, ey - 2, ex + 3, ey + 2) & a.stroke(sh[0], sh[1], ex, ey, 8.4, 7.4), "shirt")
-    a.part(a.ellipse(hx, hy, 3.8, 3.6), "skin", cast=True)                                       # the fist
-    a.dots([(int(hx) - 2 + i, int(hy) - 1) for i in range(0, 5)], "k")
-    a.part(a.rect(hx - 2.5, hy - 1.5, hx + 2.5, hy + 1.5), "leather")                          # the grip wrapped in leather
-    return a, (hx, G - hy)
+    # the near arm, thick, IN FRONT of the torso: the shirt sleeve rolled to the elbow, a ruddy forearm and a fist; a line round it, none where it joins the shoulder
+    step = {"a": -1.5, "b": 1.5}.get(legs, 0.0)
+    sh = (cx - 7.0 + lean * 0.5, G - 25.0)
+    elbow, hand = BRUTE_FREE[pose]
+    ex, ey = cx + elbow[0] + step * 0.5, G - elbow[1]
+    hx, hy = cx + hand[0] + step, G - hand[1]
+    joint = (sh[0] + 1.5, sh[1] - 1.5, 3.8)
+    a.limb(a.stroke(sh[0], sh[1], ex, ey, 7.6, 6.4), "shirt", "b", joint, cast=True)
+    a.limb(a.stroke(ex, ey, hx, hy, 6.0, 5.0), "skin", "b", joint, cast=True)
+    a.limb(a.rect(ex - 3, ey - 2, ex + 3, ey + 2) & a.stroke(sh[0], sh[1], ex, ey, 8.0, 6.8), "shirt", "b", joint)      # the rolled cuff
+    a.limb(a.ellipse(hx, hy, 3.4, 3.2), "skin", "b", joint, cast=True)                        # the fist
+    a.dots([(int(hx) - 1 + i, int(hy)) for i in range(0, 3)], "D")
+    return a, fist
 
 
 def make_brute_sheet(path):

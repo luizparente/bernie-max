@@ -124,19 +124,26 @@ static int helmet_at(const Look *look, float x, float up)
     return SHAPE_NO_COLOUR;
 }
 
-/* The shoulder plate on the near arm, out and below the chin, with two spikes, and the leather strap across the ribs. */
+/* The shoulder plate on its near shoulder, the back one, with two spikes. */
+static int pauldron_at(const Look *look, float x, float up)
+{
+    const float bx = x - skeleton_sway(&look->bones, up);
+    if (part_in_ellipse(bx, up, -6.0f, 24.4f, 3.2f, 2.4f) && up > 22.8f) {
+        if (up > 25.6f) {
+            return IRON_LIT;
+        }
+        return bx < -7.4f ? (int)IRON_DARK : (int)IRON;
+    }
+    if (part_near_stroke(bx, up, -8.0f, 25.6f, -9.8f, 28.0f, 0.6f) || part_near_stroke(bx, up, -5.8f, 26.4f, -7.0f, 28.8f, 0.6f)) {
+        return IRON_LIT;                                                             /* the spikes, back and up */
+    }
+    return SHAPE_NO_COLOUR;
+}
+
+/* The leather strap across the ribs, and a fleck of rust at the hip. */
 static int armour_at(const Look *look, float x, float up)
 {
     const float bx = x - skeleton_sway(&look->bones, up);
-    if (part_in_ellipse(bx, up, 6.6f, 24.2f, 3.4f, 2.4f) && up > 22.6f) {
-        if (up > 25.6f || (bx > 8.6f && up > 24.8f)) {
-            return IRON_LIT;
-        }
-        return bx < 4.6f ? (int)IRON_DARK : (int)IRON;
-    }
-    if (part_near_stroke(bx, up, 8.6f, 25.6f, 10.4f, 27.8f, 0.6f) || part_near_stroke(bx, up, 6.4f, 26.2f, 7.6f, 28.4f, 0.6f)) {
-        return IRON_LIT;                                                             /* the spikes, out to the front and up */
-    }
     if (part_near_stroke(bx, up, -3.6f, 25.2f, 3.2f, 18.4f, 0.65f)) {
         return up > 22.0f ? (int)LEATHER : (int)IRON_DARK;                          /* the strap, with a buckle low on the hip */
     }
@@ -161,6 +168,10 @@ static int colour_at(const Look *look, float x, float up, int *depth, int *group
     *depth = 1;
     *group = 51;
     int colour = helmet_at(look, x, up);
+    if (colour != SHAPE_NO_COLOUR) {
+        return colour;
+    }
+    colour = pauldron_at(look, x, up);
     if (colour != SHAPE_NO_COLOUR) {
         return colour;
     }
@@ -207,8 +218,8 @@ void draw_swordsman_at(SDL_Renderer *renderer, const Swordsman *swordsman, int s
     look.tip_up = look.hand_up + BLADE_LEN * sinf(angle);
     look.bones.arm_a[0] = look.hand_x;
     look.bones.arm_a[1] = look.hand_up;
-    look.bones.arm_b[0] = mixf(3.0f, 4.6f, pose.raise);
-    look.bones.arm_b[1] = mixf(16.5f, 26.0f, pose.raise);
+    look.bones.arm_b[0] = mixf(-3.0f, -1.0f, pose.raise);                               /* the free arm, at its back, clear of the ribs */
+    look.bones.arm_b[1] = mixf(15.0f, 27.0f, pose.raise);
     look.cloak = pose.cloak * (float)pose.facing * 9.0f;                          /* (the wind's way in the world, as ahead of it) */
     const int dir = pose.facing;
     const SDL_Rect box = { sx - SKELETON_RADIUS, sy - MID_UP - SKELETON_RADIUS, 2 * SKELETON_RADIUS + 1, 2 * SKELETON_RADIUS + 1 };
@@ -225,6 +236,9 @@ void draw_swordsman_at(SDL_Renderer *renderer, const Swordsman *swordsman, int s
             const int colour = skeleton_break_tint(&look.broken, colour_at(&look, a, u, &depth, &group));
             if (colour != SHAPE_NO_COLOUR) {
                 shape_set(ix, iy, colour, depth, group);
+                if (skeleton_joint_at(&look.bones, a, u, group)) {
+                    shape_joint(ix, iy, group);
+                }
             }
         }
     }

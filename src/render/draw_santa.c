@@ -198,21 +198,22 @@ static void legs(Legs how)
     }
 }
 
-/* His head, hat and all, `down` px from where it stands. */
+/* His head, hat and all, `down` px from where it stands. It is no limb: everything on it keeps its ink (TOON_FEATURE), the spectacled look, the moustache
+ * and the nose as they are. */
 static void head(const Mood *m, float down, float bob)
 {
-    part(SANTA_HAIR, 0.0f, down, TOON_NEW);
-    part(SANTA_FACE, 0.0f, down, TOON_NEW);
+    part(SANTA_HAIR, 0.0f, down, TOON_FEATURE);
+    part(SANTA_FACE, 0.0f, down, TOON_FEATURE);
     part(m->brows, 0.0f, down, TOON_JOIN);
     part(m->eyes, 0.0f, down, TOON_JOIN);
-    part(SANTA_EAR, 0.0f, down, TOON_NEW);
-    part(SANTA_BEARD, -m->beard_swing, down, TOON_NEW);
+    part(SANTA_EAR, 0.0f, down, TOON_FEATURE);
+    part(SANTA_BEARD, -m->beard_swing, down, TOON_FEATURE);
     part(m->mouth, 0.0f, down, TOON_JOIN);
-    part(SANTA_MOUSTACHE, 0.0f, down, TOON_NEW);
-    part(SANTA_NOSE, 0.0f, down, TOON_NEW);
-    part(SANTA_CAP, 0.0f, down, TOON_NEW);
-    part(SANTA_BRIM, 0.0f, down, TOON_NEW);
-    part(SANTA_POM, -m->beard_swing, down + bob, TOON_NEW);
+    part(SANTA_MOUSTACHE, 0.0f, down, TOON_FEATURE);
+    part(SANTA_NOSE, 0.0f, down, TOON_FEATURE);
+    part(SANTA_CAP, 0.0f, down, TOON_FEATURE);
+    part(SANTA_BRIM, 0.0f, down, TOON_FEATURE);
+    part(SANTA_POM, -m->beard_swing, down + bob, TOON_FEATURE);
 }
 
 void draw_santa(SDL_Renderer *renderer, const SantaRig *santa, int x, int y, ToonStance stance)
@@ -226,7 +227,7 @@ void draw_santa(SDL_Renderer *renderer, const SantaRig *santa, int x, int y, Too
     }
     legs(m.legs);
     part(SANTA_COAT, 0.0f, body, TOON_NEW);
-    part(SANTA_HEM, 0.0f, m.legs == LEGS_SIT ? body - 1.0f : body, TOON_NEW);
+    part(SANTA_HEM, 0.0f, m.legs == LEGS_SIT ? body - 1.0f : body, TOON_FEATURE);                  /* clothing, no limb */
     if (m.legs == LEGS_SIT) {
         sitting_leg(SANTA_SIT_THIGH_FAR, false);
         sitting_leg(SANTA_SIT_THIGH, true);
@@ -239,6 +240,6 @@ void draw_santa(SDL_Renderer *renderer, const SantaRig *santa, int x, int y, Too
     /* He stands on the floor with no line of ink under him. */
     const SDL_Rect above = { x - RADIUS - 2, y - 3 * RADIUS, 2 * RADIUS + 5, 3 * RADIUS };
     SDL_RenderSetClipRect(renderer, &above);
-    toon_end(renderer, x, y, OUTLINE, 0);
+    toon_end_body(renderer, x, y, OUTLINE, 0);
     SDL_RenderSetClipRect(renderer, NULL);
 }

@@ -12,6 +12,8 @@
 #include "render/shape_canvas.h"
 #include "render/shape_tone.h"
 
+#define GAP_TIP 0.9f      /* how much of a limb's half-width is opened at its tip (toon_gap_tip) */
+
 #define CURVE_STEPS 14
 #define THINNEST_PX 0.62f       /* no stroke is thinner than this on screen, or it breaks into dots */
 #define SIDE (2 * SHAPE_MAX_RADIUS + 1)
@@ -23,6 +25,7 @@ static struct {
     int depth;
     int group;
     bool painted[SIDE][SIDE];
+    bool feature;           /* the part being painted keeps its ink on a body */
 } g_toon;
 
 /* The one light: up and to the left, on the screen whichever way the figure faces. */
@@ -82,13 +85,17 @@ void toon_begin(int radius, float rise, ToonStance stance)
     g_toon.rise = (int)lroundf(rise * g_toon.stance.scale);
     g_toon.depth = 127;
     g_toon.group = 0;
+    g_toon.feature = false;
     memset(g_toon.painted, 0, sizeof g_toon.painted);
     shape_begin(g_toon.radius);
 }
 
 static void start_part(int group)
 {
-    g_toon.group = (g_toon.group + (group == TOON_NEW ? 1 : 0)) % 127;
+    g_toon.group = (g_toon.group + (group == TOON_JOIN ? 0 : 1)) % 127;
+    if (group != TOON_JOIN) {
+        g_toon.feature = group == TOON_FEATURE;
+    }
     g_toon.depth = g_toon.depth > -128 ? g_toon.depth - 1 : -128;
 }
 
@@ -98,7 +105,7 @@ static void put(int x, int y, uint32_t colour)
         return;
     }
     g_toon.painted[y + g_toon.radius][x + g_toon.radius] = true;
-    shape_set(x, y, (int)colour, g_toon.depth, g_toon.group);
+    shape_set(x, y, (int)colour, g_toon.depth, g_toon.feature ? SHAPE_FEATURE - g_toon.group : g_toon.group);        /* each feature its own group, all below SHAPE_FEATURE */
 }
 
 /* A shape: is the figure point in it, and which way does its surface face there? */
@@ -295,7 +302,32 @@ void toon_fade(ToonPt from, ToonPt to, int least)
     }
 }
 
+void toon_gap(ToonPt at, float r)
+{
+    const int group = g_toon.feature ? SHAPE_FEATURE - g_toon.group : g_toon.group;
+    for (int y = -g_toon.radius; y <= g_toon.radius; y++) {
+        for (int x = -g_toon.radius; x <= g_toon.radius; x++) {
+            const ToonPt p = unplace((float)x + 0.5f, (float)(y - g_toon.rise) + 0.5f);
+            if (hypotf(p.x - at.x, p.y - at.y) <= r) {
+                shape_joint(x, y, group);
+            }
+        }
+    }
+}
+
+void toon_gap_tip(ToonPt joint, ToonPt next, float half_width)
+{
+    const float length = hypotf(next.x - joint.x, next.y - joint.y);
+    const float back = length > 0.0f ? half_width / length : 0.0f;
+    toon_gap(toon_pt(joint.x - (next.x - joint.x) * back, joint.y - (next.y - joint.y) * back), half_width * GAP_TIP);
+}
+
 void toon_end(SDL_Renderer *renderer, int x, int y, uint32_t outline, int rim)
 {
     shape_end(renderer, x, y - g_toon.rise, outline, rim);
+}
+
+void toon_end_body(SDL_Renderer *renderer, int x, int y, uint32_t outline, int rim)
+{
+    shape_end_body(renderer, x, y - g_toon.rise, outline, rim);
 }

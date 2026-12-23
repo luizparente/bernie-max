@@ -29,8 +29,9 @@ typedef enum ToonShade {
     TOON_FLAT           /* as it is: eyes, teeth, glints, ink details */
 } ToonShade;
 
-/* A part that shares its group with the one before has no ink between them. */
-enum { TOON_JOIN = 0, TOON_NEW = 1 };
+/* A part that shares its group with the one before has no ink between them. A TOON_FEATURE (a face and what is on it) keeps its ink even on a body
+ * (toon_end_body), where every other part runs into the next. */
+enum { TOON_JOIN = 0, TOON_NEW = 1, TOON_FEATURE = 2 };
 
 ToonPt toon_pt(float x, float y);
 ToonPt toon_mix(ToonPt a, ToonPt b, float t);
@@ -70,7 +71,16 @@ void toon_stamp(const ToonStamp *stamp, ToonPt shift, bool flip, int group);
 /* Thins what has been painted so far to nothing much: solid at `from` and behind it, fading smoothly toward `to`, where `least` of 255 is left (a ghost's tail). */
 void toon_fade(ToonPt from, ToonPt to, int least);
 
+/* Leaves the last part's line open within `r` of the figure point `at`: its joint (shape_joint). */
+void toon_gap(ToonPt at, float r);
+
+/* The same for a limb just laid from `joint` toward `next`, `half_width` wide there: only the tip of its round end is left open, so both its side lines
+ * run a little way into the body and there is a small gap between them where it connects. */
+void toon_gap_tip(ToonPt joint, ToonPt next, float half_width);
+
 /* Inks and draws the figure with its origin at screen pixel (x, y). `outline` is the ink, `rim` 0..256 lights the top edges. */
 void toon_end(SDL_Renderer *renderer, int x, int y, uint32_t outline, int rim);
+/* Santa's way (shape_end_body). */
+void toon_end_body(SDL_Renderer *renderer, int x, int y, uint32_t outline, int rim);
 
 #endif /* BERNIE_DRAW_TOON_H */

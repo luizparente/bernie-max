@@ -49,9 +49,12 @@ static void arm(float shoulder_x, float shoulder_y, float reach, float lift, boo
     const ToonPt shoulder = over(shoulder_x, shoulder_y);
     const ToonPt elbow = over((shoulder_x + wrist_x) / 2.0f - 2.5f, (shoulder_y + wrist_y) / 2.0f - 5.0f);
     toon_limb(shoulder, elbow, 3.4f, 2.6f, far ? COAT_DEEP : COAT, TOON_ROUND, TOON_NEW);
+    toon_gap_tip(shoulder, elbow, 3.4f);
     toon_limb(elbow, over(wrist_x, wrist_y), 2.1f, 1.7f, far ? SKIN_DEEP : SKIN, TOON_ROUND, TOON_NEW);
     toon_limb(elbow, P(elbow.x + 1.0f, elbow.y + 1.0f), 2.8f, 2.6f, far ? COAT_DEEP : COAT, TOON_ROUND, TOON_JOIN);      /* the ragged cuff */
+    toon_gap_tip(elbow, over(wrist_x, wrist_y), 2.8f);
     part(far ? ZOMBIE_HAND_FAR : ZOMBIE_HAND, wrist_x, wrist_y, TOON_NEW);
+    toon_gap(over(wrist_x, wrist_y), 1.6f);
 }
 
 /* The head: skull, jaw, the great eye and the small, a heavy brow, a nose, an ear and a mat of hair. */

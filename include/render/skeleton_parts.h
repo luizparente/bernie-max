@@ -9,6 +9,7 @@
 #ifndef BERNIE_SKELETON_PARTS_H
 #define BERNIE_SKELETON_PARTS_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #define BONE_LIT   0xfaf5e4
@@ -32,12 +33,15 @@ typedef struct Skeleton {
     float jaw;              /* 0 shut .. 1 open */
     uint32_t glow;          /* the sockets' colour when lit, 0 for dark ones */
     float glow_amount;      /* 0 .. 1 */
-    float arm_a[2];         /* the near arm's hand: x ahead, up */
-    float arm_b[2];         /* the far arm's hand */
+    float arm_a[2];         /* the leading (far) arm's hand, behind the ribs: x ahead, up. It holds the sword, the bow, the manacle */
+    float arm_b[2];         /* the near arm's hand, from the back shoulder, in front */
 } Skeleton;
 
 /* The bones at (x, up): their colour and depth, or SHAPE_NO_COLOUR. `depth0` is the depth of the front-most bone; the rest are behind it. Gives the group too. */
 int skeleton_bone_at(const Skeleton *k, float x, float up, int depth0, int *depth, int *group);
+
+/* Is (x, up) where the near arm or leg joins the body? No line is put there (shape_joint). */
+bool skeleton_joint_at(const Skeleton *k, float x, float up, int group);
 
 /* Where the skull's middle is (for hoods, helmets and eyes). */
 void skeleton_skull(const Skeleton *k, float *x, float *up);

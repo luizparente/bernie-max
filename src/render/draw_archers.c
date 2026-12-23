@@ -196,8 +196,9 @@ void draw_archer_at(SDL_Renderer *renderer, const Archer *archer, int sx, int sy
     look.pull = BOW_GRIP_X - 1.0f - pose.draw * 7.4f;
     look.bones.arm_a[0] = BOW_GRIP_X - 1.0f;                                          /* the bow arm straight out */
     look.bones.arm_a[1] = BOW_GRIP_UP;
-    look.bones.arm_b[0] = look.pull + 0.4f;                                           /* the other hauling the string */
-    look.bones.arm_b[1] = BOW_GRIP_UP - 0.2f;
+    const float to_string = clampf(pose.draw * 3.0f, 0.0f, 1.0f);                     /* the near hand hangs until it takes the string */
+    look.bones.arm_b[0] = -3.2f + (look.pull + 0.4f + 3.2f) * to_string;
+    look.bones.arm_b[1] = 14.8f + (BOW_GRIP_UP - 0.2f - 14.8f) * to_string;
     look.flutter = 1.0f + 0.5f * pose.kick;
     const int dir = pose.facing;
     const SDL_Rect box = { sx - SKELETON_RADIUS, sy - MID_UP - SKELETON_RADIUS, 2 * SKELETON_RADIUS + 1, 2 * SKELETON_RADIUS + 1 };
@@ -214,6 +215,9 @@ void draw_archer_at(SDL_Renderer *renderer, const Archer *archer, int sx, int sy
             const int colour = skeleton_break_tint(&look.broken, colour_at(&look, a, u, &depth, &group));
             if (colour != SHAPE_NO_COLOUR) {
                 shape_set(ix, iy, colour, depth, group);
+                if (skeleton_joint_at(&look.bones, a, u, group)) {
+                    shape_joint(ix, iy, group);
+                }
             }
         }
     }

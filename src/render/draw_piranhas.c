@@ -78,6 +78,12 @@ void draw_piranha_at(SDL_Renderer *renderer, const Piranha *piranha, int sx, int
             const int colour = colour_at(pose.arc, ((float)ix + 0.5f) * (float)dir, (float)(MID_UP - iy) - 0.5f, &depth, &group);
             if (colour != SHAPE_NO_COLOUR) {
                 shape_set(ix, iy, colour, depth, group);
+                /* Where the fins grow out of the body: no line of the body's across their roots. */
+                const float x = ((float)ix + 0.5f) * (float)dir;
+                const float sample = (float)(MID_UP - iy) - 0.5f + pose.arc * 0.5f * x;
+                if (group == 2 && (part_in_ellipse(x, sample, -0.4f, 8.2f, 3.6f, 1.4f) || part_in_ellipse(x, sample, -6.6f, 4.6f, 1.8f, 1.8f) || part_in_ellipse(x, sample, 0.0f, 1.2f, 1.2f, 1.2f))) {
+                    shape_joint(ix, iy, group);
+                }
             }
         }
     }

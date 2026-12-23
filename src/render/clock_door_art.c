@@ -154,9 +154,9 @@ static const ClockLayer k_clock_door_2_layers[] = {
     { { k_clock_door_2_0, 40, 45 }, 0, 0 },
 };
 const ClockFrame art_clock_door[3] = {
-    { k_clock_door_0_layers, 1 },
-    { k_clock_door_1_layers, 1 },
-    { k_clock_door_2_layers, 1 },
+    { k_clock_door_0_layers, 1, 0, 0, 0 },
+    { k_clock_door_1_layers, 1, 0, 0, 0 },
+    { k_clock_door_2_layers, 1, 0, 0, 0 },
 };
 
 const WreckKey k_clock_door_keys[] = {

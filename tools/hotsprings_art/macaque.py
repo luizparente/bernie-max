@@ -64,7 +64,7 @@ DRAPE = [
 def limb(p, root, joint, end, far, paw=True):
     """One leg or arm, from the body through its joint to the paw, edged so it parts from whatever it crosses."""
     coat = FAR if far else LIMB
-    p.part(stroke([root, joint, end], [5.2, 3.6, 2.8] if not far else [4.6, 3.4, 2.6]), coat, radius=2.2, line=not far)
+    p.part(stroke([root, joint, end], [5.2, 3.6, 2.8] if not far else [4.6, 3.4, 2.6]), coat, radius=2.2, line=not far, joint=(root[0], root[1], 2.4))
     if not far:                                                             # a paler front edge: which way it is bent reads at a glance
         p.dots([(joint[0] + 1, joint[1]), (joint[0] + 1, joint[1] - 1)], FUR[1])
     if paw:
@@ -103,14 +103,14 @@ def macaque(mirror=False, body=(0, 0), head=(0, 0), arm=((18, 28), (21, 33)), fa
 
     # ---- the near hind leg: a round haunch, then the shin and foot ----
     haunch = ellipse(hip[0] + 0.5, hip[1] + (0.5 if not sit else 1.0), 4.4, 4.4)
-    p.part(haunch, LIMB, radius=3.6, line=True)
+    p.part(haunch, LIMB, radius=3.6, line=True, joint=(hip[0] + 0.5, hip[1] - 3.0, 2.4))
     p.part(under, BELLY, radius=3.0, seam=False, clip=trunk, flat=0)                 # the cream underside and chest
     p.part(under - {(x, y - 2) for x, y in under}, BELLY, radius=2.0, seam=False, clip=trunk, flat=1)
     limb(p, (hip[0] + 1, hip[1] + 2), leg[0], leg[1], False)
 
     # ---- the near arm ----
     if reach is None:
-        p.part(ellipse(shoulder[0] - 0.5, shoulder[1] + 0.5, 3.4, 3.8), LIMB, radius=3.0, line=True)
+        p.part(ellipse(shoulder[0] - 0.5, shoulder[1] + 0.5, 3.4, 3.8), LIMB, radius=3.0, line=True, joint=(shoulder[0] - 0.5, shoulder[1] - 3.0, 2.4))
         limb(p, (shoulder[0], shoulder[1] + 1), arm[0], arm[1], False)
 
     # ---- the head ----

@@ -7,6 +7,7 @@ Read before touching this; add new decisions here, not to CLAUDE.md.
 - Code: `world/level_hotsprings.c`, `world/game_hot*.c`, `game_fan.c`, `npc/{steam_macaque,kettle_wisp,geyser_toad}.c`, `render/draw_hot_*`, `music_hotsprings.c` (two tracks), art sources in `tools/hotsprings_art/`. Tests `test_hotsprings.c`.
 - The steam curtain and the bamboo gate are `TILE_GATE` (worked by the fan and a lever), not breakable walls.
 - After playing it (2026-12-21): the gliding sprite "looks dissimilar to him" and was redrawn (awaiting approval).
+- 2026-12-23: the Geyser Toad's legs got their own line in the outline's colour, open at the hip, heel and shoulder (the user: "missing some outlines around the limbs"); `limb_line` in `tools/hotsprings_art/engine.py`.
 - Fixed 2026-12-21: the baby snow monkeys could not be freed by anything but the cannon (the stage was missing from the list of stages whose captives open; the list is gone).
 - Judgement calls to confirm: the toad takes two blows (one if frozen); the extra life is a coin shower; the hidden room is the cave chamber; geyser-lifted platforms are pistons; no sloped ground.
 

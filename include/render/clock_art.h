@@ -21,6 +21,7 @@ typedef struct ClockLayer {
 typedef struct ClockFrame {
     const ClockLayer *layers;       /* back to front */
     int count;
+    int joint_x, joint_y, joint_r;  /* where the front layer (a wing) joins what is behind: no ink within joint_r of it (0: no joint) */
 } ClockFrame;
 
 /*

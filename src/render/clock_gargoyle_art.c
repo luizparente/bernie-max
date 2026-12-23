@@ -740,9 +740,9 @@ static const ClockLayer k_gargoyle_idle_2_layers[] = {
     { { k_gargoyle_idle_2_5, 40, 34 }, 48, 45 },
 };
 const ClockFrame art_gargoyle_idle[3] = {
-    { k_gargoyle_idle_0_layers, 6 },
-    { k_gargoyle_idle_1_layers, 6 },
-    { k_gargoyle_idle_2_layers, 6 },
+    { k_gargoyle_idle_0_layers, 6, 0, 0, 0 },
+    { k_gargoyle_idle_1_layers, 6, 0, 0, 0 },
+    { k_gargoyle_idle_2_layers, 6, 0, 0, 0 },
 };
 
 static const char *const k_gargoyle_rear_0_0[] = {
@@ -1791,10 +1791,10 @@ static const ClockLayer k_gargoyle_rear_3_layers[] = {
     { { k_gargoyle_rear_3_5, 33, 36 }, 36, 12 },
 };
 const ClockFrame art_gargoyle_rear[4] = {
-    { k_gargoyle_rear_0_layers, 6 },
-    { k_gargoyle_rear_1_layers, 6 },
-    { k_gargoyle_rear_2_layers, 6 },
-    { k_gargoyle_rear_3_layers, 6 },
+    { k_gargoyle_rear_0_layers, 6, 0, 0, 0 },
+    { k_gargoyle_rear_1_layers, 6, 0, 0, 0 },
+    { k_gargoyle_rear_2_layers, 6, 0, 0, 0 },
+    { k_gargoyle_rear_3_layers, 6, 0, 0, 0 },
 };
 
 static const char *const k_gargoyle_slam_0_0[] = {
@@ -3076,11 +3076,11 @@ static const ClockLayer k_gargoyle_slam_4_layers[] = {
     { { k_gargoyle_slam_4_5, 41, 25 }, 51, 45 },
 };
 const ClockFrame art_gargoyle_slam[5] = {
-    { k_gargoyle_slam_0_layers, 6 },
-    { k_gargoyle_slam_1_layers, 6 },
-    { k_gargoyle_slam_2_layers, 6 },
-    { k_gargoyle_slam_3_layers, 6 },
-    { k_gargoyle_slam_4_layers, 6 },
+    { k_gargoyle_slam_0_layers, 6, 0, 0, 0 },
+    { k_gargoyle_slam_1_layers, 6, 0, 0, 0 },
+    { k_gargoyle_slam_2_layers, 6, 0, 0, 0 },
+    { k_gargoyle_slam_3_layers, 6, 0, 0, 0 },
+    { k_gargoyle_slam_4_layers, 6, 0, 0, 0 },
 };
 
 static const char *const k_gargoyle_recover_0_0[] = {
@@ -3580,8 +3580,8 @@ static const ClockLayer k_gargoyle_recover_1_layers[] = {
     { { k_gargoyle_recover_1_5, 38, 34 }, 50, 45 },
 };
 const ClockFrame art_gargoyle_recover[2] = {
-    { k_gargoyle_recover_0_layers, 6 },
-    { k_gargoyle_recover_1_layers, 6 },
+    { k_gargoyle_recover_0_layers, 6, 0, 0, 0 },
+    { k_gargoyle_recover_1_layers, 6, 0, 0, 0 },
 };
 
 static const char *const k_gargoyle_hit_0_0[] = {
@@ -4079,8 +4079,8 @@ static const ClockLayer k_gargoyle_hit_1_layers[] = {
     { { k_gargoyle_hit_1_5, 43, 34 }, 44, 44 },
 };
 const ClockFrame art_gargoyle_hit[2] = {
-    { k_gargoyle_hit_0_layers, 6 },
-    { k_gargoyle_hit_1_layers, 6 },
+    { k_gargoyle_hit_0_layers, 6, 0, 0, 0 },
+    { k_gargoyle_hit_1_layers, 6, 0, 0, 0 },
 };
 
 const WreckKey k_gargoyle_keys[] = {

@@ -170,7 +170,7 @@ static void test_no_golem_gremlin_or_swooper_in_any_state_is_cut_off(void)
     big_close(&b);
 }
 
-/* The brightness of the golem's body on each side of its middle, the middle (the core and its veins) left out. */
+/* The brightness of the golem's head on each side of its middle: a part neither arm covers, so it says only where the light is (the arms differ: one in front, one behind). */
 static void golem_sides(Big *b, int facing, int *left, int *right)
 {
     Golem g = { .active = true, .state = GOLEM_WALKING, .facing = facing };
@@ -180,14 +180,15 @@ static void golem_sides(Big *b, int facing, int *left, int *right)
     int r = 0;
     int nl = 0;
     int nr = 0;
-    for (int y = 150 - 22; y < 150 - 10; y++) {
-        for (int dx = 4; dx <= 9; dx++) {
-            if (big_pixel(b, BIG_W / 2 - dx, y) != BACKGROUND) {
-                l += luma(big_pixel(b, BIG_W / 2 - dx, y));
+    const int mid = BIG_W / 2 + 3 * facing;                  /* the head sits ahead of the feet's middle */
+    for (int y = 150 - 26; y < 150 - 20; y++) {
+        for (int dx = 1; dx <= 4; dx++) {
+            if (big_pixel(b, mid - dx, y) != BACKGROUND) {
+                l += luma(big_pixel(b, mid - dx, y));
                 nl++;
             }
-            if (big_pixel(b, BIG_W / 2 + dx, y) != BACKGROUND) {
-                r += luma(big_pixel(b, BIG_W / 2 + dx, y));
+            if (big_pixel(b, mid + dx, y) != BACKGROUND) {
+                r += luma(big_pixel(b, mid + dx, y));
                 nr++;
             }
         }

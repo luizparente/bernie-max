@@ -79,6 +79,9 @@ static void leg(const Deer *deer, float hip_x, float hip_y, LegPose pose, bool h
     const ToonPt knee = toon_pt(hip.x + pose.knee_x, hip.y + pose.knee_y), foot = toon_pt(hip.x + pose.foot_x, hip.y + pose.foot_y);
     toon_limb(hip, knee, hind ? 3.4f : 2.8f, 1.8f, coat, TOON_ROUND, TOON_NEW);
     toon_limb(knee, foot, 1.8f, 1.3f, coat, TOON_ROUND, TOON_JOIN);
+    if (!behind) {
+        toon_gap_tip(hip, knee, hind ? 3.4f : 2.8f);           /* the near legs open into the body at the hip; the far ones pass behind it */
+    }
     toon_stamp(reindeer_art(REINDEER_HOOF, deer->far), foot, false, TOON_NEW);
 }
 

@@ -19,11 +19,19 @@
 #define RIBS_TOP 26.4f
 #define PELVIS_UP 14.8f
 #define HIP_X 2.6f
+#define GROUP_NEAR_ARM 26
+#define GROUP_NEAR_LEG 23
 
 float skeleton_sway(const Skeleton *k, float up)
 {
     const float u = clampf((up - 13.0f) / 19.0f, 0.0f, 1.4f);
     return k->lean * u * u;
+}
+
+bool skeleton_joint_at(const Skeleton *k, float x, float up, int group)
+{
+    const float bx = x - skeleton_sway(k, up);
+    return (group == GROUP_NEAR_ARM && part_in_ellipse(bx, up, -5.0f, SHOULDER_UP, 2.8f, 2.8f)) || (group == GROUP_NEAR_LEG && part_in_ellipse(x, up, -HIP_X, PELVIS_UP, 2.6f, 2.6f));
 }
 
 void skeleton_skull(const Skeleton *k, float *x, float *up)
@@ -267,10 +275,8 @@ static int arm_at(float x, float up, float sx_, float sy_, const float *hand, bo
 }
 
 /* A leg: the hip ball, a thigh, a knee that bends with the step and a cap on it, a shin, an ankle, a foot with toes. */
-static int leg_at(float x, float up, float swing, bool near_leg)
+static int leg_at(float x, float up, float swing, float hx, bool near_leg)
 {
-    const float sgn = near_leg ? 1.0f : -1.0f;
-    const float hx = sgn * HIP_X;
     const float lift = swing > 0.4f ? 1.5f : 0.0f;
     const float kx = hx + swing * 2.2f + 1.1f;
     const float ky = 8.3f + lift * 0.45f;
@@ -298,11 +304,12 @@ static int leg_at(float x, float up, float swing, bool near_leg)
 
 int skeleton_bone_at(const Skeleton *k, float x, float up, int depth0, int *depth, int *group)
 {
-    /* Front to back: the near arm, the skull, the collar and ribs, the near leg, the pelvis and the lumbar spine, the far arm, the far leg. */
+    /* Front to back: the near arm, the skull, the collar and ribs, the near leg, the pelvis and the lumbar spine, the far arm, the far leg. It faces +x, so the near side
+     * of it is the TRAILING one (-x): the arm and leg on the leading edge are on the far side, behind the body. */
     *depth = depth0;
-    *group = 26;
+    *group = GROUP_NEAR_ARM;
     const float bx = x - skeleton_sway(k, up);
-    int colour = arm_at(bx, up, 5.0f, SHOULDER_UP, k->arm_a, true, 0.8f);
+    int colour = arm_at(bx, up, -5.0f, SHOULDER_UP, k->arm_b, true, -0.6f);
     if (colour != SHAPE_NO_COLOUR) {
         return colour;
     }
@@ -315,8 +322,8 @@ int skeleton_bone_at(const Skeleton *k, float x, float up, int depth0, int *dept
         return colour;
     }
     *depth = depth0 + 2;
-    *group = 23;
-    colour = leg_at(x, up, k->step, true);
+    *group = GROUP_NEAR_LEG;
+    colour = leg_at(x, up, -k->step, -HIP_X, true);
     if (colour != SHAPE_NO_COLOUR) {
         return colour;
     }
@@ -326,11 +333,11 @@ int skeleton_bone_at(const Skeleton *k, float x, float up, int depth0, int *dept
     }
     *depth = depth0 + 4;
     *group = 27;
-    colour = arm_at(bx, up, -5.0f, SHOULDER_UP, k->arm_b, false, -0.6f);
+    colour = arm_at(bx, up, 5.0f, SHOULDER_UP, k->arm_a, false, 0.8f);
     if (colour != SHAPE_NO_COLOUR) {
         return colour;
     }
     *depth = depth0 + 5;
     *group = 28;
-    return leg_at(x, up, -k->step, false);
+    return leg_at(x, up, k->step, HIP_X, false);
 }

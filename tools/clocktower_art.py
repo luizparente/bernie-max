@@ -52,7 +52,8 @@ def emit(stem, title, groups, keysets, defines):
             c.append("static const ClockLayer k_%s_layers[] = {" % base)
             c.extend(layers)
             c.append("};")
-            refs.append("{ k_%s_layers, %d }" % (base, len(layers)))
+            jx, jy, jr = getattr(kit.layers_of(frame)[-1], "joint", (0, 0, 0))
+            refs.append("{ k_%s_layers, %d, %d, %d, %d }" % (base, len(layers), jx, jy, jr))
         if len(frames) == 1:
             c.append("const ClockFrame art_%s = %s;" % (gname, refs[0]))
             h.append("extern const ClockFrame art_%s;" % gname)

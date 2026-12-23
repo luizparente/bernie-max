@@ -67,6 +67,7 @@ void draw_ghost(SDL_Renderer *renderer, const GhostRig *ghost, int x, int y, int
     toon_limb(P(8.8f, teeth - 0.2f + bob), P(8.6f, teeth + 1.8f + bob), 0.9f, 0.3f, FANG, TOON_FLAT, TOON_JOIN);
     /* The near arm, low in front, clear of the mouth. */
     toon_curve(P(3.0f, 2.0f + bob), P(7.0f, 6.0f + bob), P(11.0f + 3.0f * lunge, 6.0f - 5.0f * lunge - wave), P(13.0f + 4.0f * lunge, 3.0f - 4.0f * lunge - wave), 2.8f, 1.7f, PALE, TOON_ROUND, TOON_NEW);
+    toon_gap_tip(P(3.0f, 2.0f + bob), P(7.0f, 6.0f + bob), 2.8f);
     hand(P(13.5f + 4.0f * lunge, 2.5f - 4.0f * lunge - wave), PALE, lunge);
     toon_fade(P(-2.0f, 0.0f), P(-23.0f, 5.0f), TAIL_ALPHA);
     toon_end(renderer, x, y, OUTLINE, 80);

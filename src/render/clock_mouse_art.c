@@ -136,9 +136,9 @@ static const ClockLayer k_mouse_case_2_layers[] = {
     { { k_mouse_case_2_1, 26, 8 }, 2, 28 },
 };
 const ClockFrame art_mouse_case[3] = {
-    { k_mouse_case_0_layers, 2 },
-    { k_mouse_case_1_layers, 2 },
-    { k_mouse_case_2_layers, 2 },
+    { k_mouse_case_0_layers, 2, 0, 0, 0 },
+    { k_mouse_case_1_layers, 2, 0, 0, 0 },
+    { k_mouse_case_2_layers, 2, 0, 0, 0 },
 };
 
 static const char *const k_mouse_crack_0[] = {
@@ -185,7 +185,7 @@ static const ClockLayer k_mouse_crack_layers[] = {
     { { k_mouse_crack_0, 24, 28 }, 3, 0 },
     { { k_mouse_crack_1, 26, 8 }, 2, 28 },
 };
-const ClockFrame art_mouse_crack = { k_mouse_crack_layers, 2 };
+const ClockFrame art_mouse_crack = { k_mouse_crack_layers, 2, 0, 0, 0 };
 
 static const char *const k_mouse_free_0_0[] = {
     "...MLLL......MLLL..",
@@ -268,9 +268,9 @@ static const ClockLayer k_mouse_free_2_layers[] = {
     { { k_mouse_free_2_0, 24, 22 }, 3, 13 },
 };
 const ClockFrame art_mouse_free[3] = {
-    { k_mouse_free_0_layers, 1 },
-    { k_mouse_free_1_layers, 1 },
-    { k_mouse_free_2_layers, 1 },
+    { k_mouse_free_0_layers, 1, 0, 0, 0 },
+    { k_mouse_free_1_layers, 1, 0, 0, 0 },
+    { k_mouse_free_2_layers, 1, 0, 0, 0 },
 };
 
 const WreckKey k_mouse_keys_0[] = {

@@ -400,12 +400,12 @@ static const ClockLayer k_cuckoo_dive_5_layers[] = {
     { { k_cuckoo_dive_5_2, 21, 12 }, 5, 18 },
 };
 const ClockFrame art_cuckoo_dive[6] = {
-    { k_cuckoo_dive_0_layers, 3 },
-    { k_cuckoo_dive_1_layers, 3 },
-    { k_cuckoo_dive_2_layers, 3 },
-    { k_cuckoo_dive_3_layers, 3 },
-    { k_cuckoo_dive_4_layers, 3 },
-    { k_cuckoo_dive_5_layers, 3 },
+    { k_cuckoo_dive_0_layers, 3, 23, 24, 3 },
+    { k_cuckoo_dive_1_layers, 3, 23, 24, 3 },
+    { k_cuckoo_dive_2_layers, 3, 23, 23, 3 },
+    { k_cuckoo_dive_3_layers, 3, 23, 23, 3 },
+    { k_cuckoo_dive_4_layers, 3, 23, 24, 3 },
+    { k_cuckoo_dive_5_layers, 3, 22, 25, 3 },
 };
 
 static const char *const k_cuckoo_launch_0[] = {
@@ -486,7 +486,7 @@ static const ClockLayer k_cuckoo_launch_layers[] = {
     { { k_cuckoo_launch_1, 39, 24 }, 5, 10 },
     { { k_cuckoo_launch_2, 16, 22 }, 10, 6 },
 };
-const ClockFrame art_cuckoo_launch = { k_cuckoo_launch_layers, 3 };
+const ClockFrame art_cuckoo_launch = { k_cuckoo_launch_layers, 3, 22, 25, 3 };
 
 static const char *const k_cuckoo_home_0_0[] = {
     "..H..........",
@@ -623,8 +623,8 @@ static const ClockLayer k_cuckoo_home_1_layers[] = {
     { { k_cuckoo_home_1_2, 17, 17 }, 9, 22 },
 };
 const ClockFrame art_cuckoo_home[2] = {
-    { k_cuckoo_home_0_layers, 3 },
-    { k_cuckoo_home_1_layers, 3 },
+    { k_cuckoo_home_0_layers, 3, 22, 25, 3 },
+    { k_cuckoo_home_1_layers, 3, 22, 25, 3 },
 };
 
 static const char *const k_cuckoo_perch_0_1[] = {
@@ -712,8 +712,8 @@ static const ClockLayer k_cuckoo_perch_1_layers[] = {
     { { k_cuckoo_perch_1_2, 17, 10 }, 9, 22 },
 };
 const ClockFrame art_cuckoo_perch[2] = {
-    { k_cuckoo_perch_0_layers, 2 },
-    { k_cuckoo_perch_1_layers, 2 },
+    { k_cuckoo_perch_0_layers, 2, 23, 24, 3 },
+    { k_cuckoo_perch_1_layers, 2, 23, 23, 3 },
 };
 
 static const char *const k_cuckoo_flap_0[] = {
@@ -793,7 +793,7 @@ static const ClockLayer k_cuckoo_flap_layers[] = {
     { { k_cuckoo_flap_1, 40, 24 }, 5, 11 },
     { { k_cuckoo_flap_2, 15, 22 }, 11, 6 },
 };
-const ClockFrame art_cuckoo_flap = { k_cuckoo_flap_layers, 3 };
+const ClockFrame art_cuckoo_flap = { k_cuckoo_flap_layers, 3, 23, 24, 3 };
 
 static const char *const k_cuckoo_hit_0_0[] = {
     ".....XXXXX.",
@@ -977,8 +977,8 @@ static const ClockLayer k_cuckoo_hit_1_layers[] = {
     { { k_cuckoo_hit_1_2, 11, 27 }, 15, 25 },
 };
 const ClockFrame art_cuckoo_hit[2] = {
-    { k_cuckoo_hit_0_layers, 3 },
-    { k_cuckoo_hit_1_layers, 3 },
+    { k_cuckoo_hit_0_layers, 3, 22, 27, 3 },
+    { k_cuckoo_hit_1_layers, 3, 22, 27, 3 },
 };
 
 const WreckKey k_cuckoo_keys[] = {

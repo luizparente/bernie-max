@@ -30,7 +30,7 @@ static const ClockLayer k_prop_cogs_layers[] = {
     { { k_prop_cogs_0, 16, 8 }, 1, 5 },
     { { k_prop_cogs_1, 12, 11 }, 11, 1 },
 };
-const ClockFrame art_prop_cogs = { k_prop_cogs_layers, 2 };
+const ClockFrame art_prop_cogs = { k_prop_cogs_layers, 2, 0, 0, 0 };
 
 static const char *const k_prop_spring_0[] = {
     ".......xxx",
@@ -51,7 +51,7 @@ static const char *const k_prop_spring_0[] = {
 static const ClockLayer k_prop_spring_layers[] = {
     { { k_prop_spring_0, 10, 14 }, 1, 0 },
 };
-const ClockFrame art_prop_spring = { k_prop_spring_layers, 1 };
+const ClockFrame art_prop_spring = { k_prop_spring_layers, 1, 0, 0, 0 };
 
 static const char *const k_prop_screws_0[] = {
     "GGGfGGGF.............",
@@ -69,7 +69,7 @@ static const char *const k_prop_screws_0[] = {
 static const ClockLayer k_prop_screws_layers[] = {
     { { k_prop_screws_0, 21, 11 }, 1, 0 },
 };
-const ClockFrame art_prop_screws = { k_prop_screws_layers, 1 };
+const ClockFrame art_prop_screws = { k_prop_screws_layers, 1, 0, 0, 0 };
 
 static const char *const k_prop_sprocket_0[] = {
     "....LL..LL.....",
@@ -91,7 +91,7 @@ static const char *const k_prop_sprocket_0[] = {
 static const ClockLayer k_prop_sprocket_layers[] = {
     { { k_prop_sprocket_0, 15, 15 }, 1, 1 },
 };
-const ClockFrame art_prop_sprocket = { k_prop_sprocket_layers, 1 };
+const ClockFrame art_prop_sprocket = { k_prop_sprocket_layers, 1, 0, 0, 0 };
 
 static const char *const k_prop_oilcan_0[] = {
     "...................FF.",
@@ -113,7 +113,7 @@ static const char *const k_prop_oilcan_0[] = {
 static const ClockLayer k_prop_oilcan_layers[] = {
     { { k_prop_oilcan_0, 22, 15 }, 0, 2 },
 };
-const ClockFrame art_prop_oilcan = { k_prop_oilcan_layers, 1 };
+const ClockFrame art_prop_oilcan = { k_prop_oilcan_layers, 1, 0, 0, 0 };
 
 static const char *const k_prop_wrench_0[] = {
     "............xwwx..",
@@ -128,7 +128,7 @@ static const char *const k_prop_wrench_0[] = {
 static const ClockLayer k_prop_wrench_layers[] = {
     { { k_prop_wrench_0, 18, 8 }, 2, 1 },
 };
-const ClockFrame art_prop_wrench = { k_prop_wrench_layers, 1 };
+const ClockFrame art_prop_wrench = { k_prop_wrench_layers, 1, 0, 0, 0 };
 
 static const char *const k_prop_hammer_0[] = {
     "...........nm.",
@@ -154,7 +154,7 @@ static const char *const k_prop_hammer_0[] = {
 static const ClockLayer k_prop_hammer_layers[] = {
     { { k_prop_hammer_0, 14, 19 }, 1, 0 },
 };
-const ClockFrame art_prop_hammer = { k_prop_hammer_layers, 1 };
+const ClockFrame art_prop_hammer = { k_prop_hammer_layers, 1, 0, 0, 0 };
 
 static const char *const k_prop_hand_0[] = {
     "....................A",
@@ -206,7 +206,7 @@ static const char *const k_prop_hand_0[] = {
 static const ClockLayer k_prop_hand_layers[] = {
     { { k_prop_hand_0, 21, 45 }, 0, 1 },
 };
-const ClockFrame art_prop_hand = { k_prop_hand_layers, 1 };
+const ClockFrame art_prop_hand = { k_prop_hand_layers, 1, 0, 0, 0 };
 
 static const char *const k_prop_valve_0[] = {
     "..LLKKKKK..............",
@@ -262,7 +262,7 @@ static const ClockLayer k_prop_valve_layers[] = {
     { { k_prop_valve_0, 23, 26 }, 2, 10 },
     { { k_prop_valve_1, 21, 20 }, 3, 0 },
 };
-const ClockFrame art_prop_valve = { k_prop_valve_layers, 2 };
+const ClockFrame art_prop_valve = { k_prop_valve_layers, 2, 0, 0, 0 };
 
 static const char *const k_prop_tube_0[] = {
     ".............FFFF...",
@@ -321,7 +321,7 @@ static const ClockLayer k_prop_tube_layers[] = {
     { { k_prop_tube_0, 20, 29 }, 3, 5 },
     { { k_prop_tube_1, 14, 20 }, 14, 0 },
 };
-const ClockFrame art_prop_tube = { k_prop_tube_layers, 2 };
+const ClockFrame art_prop_tube = { k_prop_tube_layers, 2, 0, 0, 0 };
 
 static const char *const k_prop_panel_0[] = {
     "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLK",
@@ -419,7 +419,7 @@ static const ClockLayer k_prop_panel_layers[] = {
     { { k_prop_panel_0, 36, 46 }, 0, 0 },
     { { k_prop_panel_1, 30, 42 }, 1, 4 },
 };
-const ClockFrame art_prop_panel = { k_prop_panel_layers, 2 };
+const ClockFrame art_prop_panel = { k_prop_panel_layers, 2, 0, 0, 0 };
 
 static const char *const k_prop_lever_0_0[] = {
     "GGGGGeeeeeeeeeeeeGGGGF",
@@ -494,8 +494,8 @@ static const ClockLayer k_prop_lever_1_layers[] = {
     { { k_prop_lever_1_1, 14, 16 }, 9, 0 },
 };
 const ClockFrame art_prop_lever[2] = {
-    { k_prop_lever_0_layers, 2 },
-    { k_prop_lever_1_layers, 2 },
+    { k_prop_lever_0_layers, 2, 0, 0, 0 },
+    { k_prop_lever_1_layers, 2, 0, 0, 0 },
 };
 
 static const char *const k_prop_key_0_0[] = {
@@ -639,10 +639,10 @@ static const ClockLayer k_prop_key_3_layers[] = {
     { { k_prop_key_3_1, 16, 20 }, 4, 2 },
 };
 const ClockFrame art_prop_key[4] = {
-    { k_prop_key_0_layers, 2 },
-    { k_prop_key_1_layers, 2 },
-    { k_prop_key_2_layers, 2 },
-    { k_prop_key_3_layers, 2 },
+    { k_prop_key_0_layers, 2, 0, 0, 0 },
+    { k_prop_key_1_layers, 2, 0, 0, 0 },
+    { k_prop_key_2_layers, 2, 0, 0, 0 },
+    { k_prop_key_3_layers, 2, 0, 0, 0 },
 };
 
 static const char *const k_prop_bell_0_0[] = {
@@ -1084,9 +1084,9 @@ static const ClockLayer k_prop_bell_2_layers[] = {
     { { k_prop_bell_2_1, 50, 58 }, 22, 9 },
 };
 const ClockFrame art_prop_bell[3] = {
-    { k_prop_bell_0_layers, 2 },
-    { k_prop_bell_1_layers, 2 },
-    { k_prop_bell_2_layers, 2 },
+    { k_prop_bell_0_layers, 2, 0, 0, 0 },
+    { k_prop_bell_1_layers, 2, 0, 0, 0 },
+    { k_prop_bell_2_layers, 2, 0, 0, 0 },
 };
 
 static const char *const k_prop_coin_0_0[] = {
@@ -1152,10 +1152,10 @@ static const ClockLayer k_prop_coin_3_layers[] = {
     { { k_prop_coin_3_0, 8, 10 }, 2, 1 },
 };
 const ClockFrame art_prop_coin[4] = {
-    { k_prop_coin_0_layers, 1 },
-    { k_prop_coin_1_layers, 1 },
-    { k_prop_coin_2_layers, 1 },
-    { k_prop_coin_3_layers, 1 },
+    { k_prop_coin_0_layers, 1, 0, 0, 0 },
+    { k_prop_coin_1_layers, 1, 0, 0, 0 },
+    { k_prop_coin_2_layers, 1, 0, 0, 0 },
+    { k_prop_coin_3_layers, 1, 0, 0, 0 },
 };
 
 const WreckKey k_clock_prop_keys[] = {

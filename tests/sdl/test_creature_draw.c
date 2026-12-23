@@ -16,6 +16,7 @@
 #include "render/draw_birds.h"
 #include "render/draw_flight.h"
 #include "render/draw_plane_tumble.h"
+#include "render/draw_toon.h"
 #include "render/draw_witch.h"
 #include "render/shape_canvas.h"
 #include "render/sprites.h"
@@ -107,6 +108,121 @@ static void test_the_canvas_inks_the_whole_and_between_parts_and_lights_a_top_ed
     shape_set(SHAPE_MAX_RADIUS, SHAPE_MAX_RADIUS, 0x204060, 0, 0);
     shape_end(s.renderer, 130, 130, 0x101010, 0);
     CHECK(shape_pixel_count() >= 1 && shape_touched_edge());
+    surf_close(&s);
+}
+
+/* The body canvas (Santa's, as the user approved him): inked round the whole and round a feature, a soft shade under a limb instead of a line. */
+static void test_a_body_is_inked_round_its_silhouette_and_features_only_never_round_a_limb(void)
+{
+    Surf s;
+    CHECK(surf_open(&s));
+    for (int feature = 0; feature < 2; feature++) {
+        surf_clear(&s);
+        shape_begin(6);
+        for (int y = -2; y <= 2; y++) {
+            for (int x = -3; x <= 3; x++) {
+                shape_set(x, y, 0x8090a0, 5, 1);                      /* a body... */
+            }
+        }
+        for (int y = -2; y <= 2; y++) {
+            shape_set(0, y, 0xa0b0c0, 1, feature ? SHAPE_FEATURE : 2);    /* ...and something across the middle of it */
+        }
+        shape_end_body(s.renderer, 100, 100, 0x101010, 0);
+        CHECK(pixel(&s, 96, 100) == 0x101010 && pixel(&s, 104, 100) == 0x101010);    /* the whole is ringed either way */
+        CHECK(pixel(&s, 100, 100) == 0xa0b0c0);
+        if (feature) {
+            CHECK(pixel(&s, 99, 100) == 0x101010 && pixel(&s, 101, 100) == 0x101010);
+        } else {
+            CHECK(pixel(&s, 99, 100) == 0x8090a0);                                   /* lit side: nothing at all */
+            CHECK(pixel(&s, 101, 100) != 0x8090a0 && pixel(&s, 101, 100) != 0x101010);  /* shadow side: a shade, not a line */
+        }
+    }
+    /* A feature keeps the light along its own top edge as well as its ring; a limb does not get one in the middle of the body. */
+    for (int feature = 0; feature < 2; feature++) {
+        surf_clear(&s);
+        shape_begin(6);
+        for (int y = -3; y <= 3; y++) {
+            for (int x = -3; x <= 3; x++) {
+                shape_set(x, y, 0x8090a0, 5, 1);
+            }
+        }
+        for (int y = 0; y <= 1; y++) {
+            shape_set(0, y, 0x405060, 1, feature ? SHAPE_FEATURE : 2);
+        }
+        shape_end_body(s.renderer, 100, 100, 0x101010, 128);
+        CHECK(feature ? pixel(&s, 100, 100) > 0x405060 : pixel(&s, 100, 100) == 0x405060);
+        CHECK(pixel(&s, 100, 101) == 0x405060);
+    }
+    /* One pixel of the body peeking out past a limb is inked over: nothing of the body sticks out beyond what lies on it. */
+    surf_clear(&s);
+    shape_begin(6);
+    shape_set(0, 0, 0x8090a0, 5, 1);
+    for (int y = -1; y <= 1; y++) {
+        for (int x = 1; x <= 3; x++) {
+            shape_set(x, y, 0xa0b0c0, 1, 2);
+        }
+    }
+    shape_end_body(s.renderer, 100, 100, 0x101010, 0);
+    CHECK(pixel(&s, 100, 100) == 0x101010 && pixel(&s, 101, 100) == 0xa0b0c0);
+    surf_close(&s);
+}
+
+/* The user, 2026-12-23: every limb keeps its outline, all but where it connects to the body. */
+static void test_a_limb_keeps_its_line_except_where_it_joins_the_body(void)
+{
+    Surf s;
+    CHECK(surf_open(&s));
+    surf_clear(&s);
+    shape_begin(8);
+    for (int y = -4; y <= 4; y++) {
+        for (int x = -5; x <= 5; x++) {
+            shape_set(x, y, 0x8090a0, 5, 1);                          /* a body... */
+        }
+    }
+    for (int y = -3; y <= 3; y++) {
+        shape_set(0, y, 0xa0b0c0, 1, 2);                              /* ...and an arm down it, from the shoulder at the top */
+    }
+    shape_joint(0, -3, 2);
+    shape_joint(0, 2, 1);                                             /* not the body's to open: the pixel is the arm's */
+    shape_joint(40, 0, 2);                                            /* outside the box */
+    shape_joint(7, 0, 2);                                             /* nothing there */
+    shape_end(s.renderer, 100, 100, 0x101010, 0);
+    CHECK(pixel(&s, 99, 97) == 0x8090a0 && pixel(&s, 101, 97) == 0x8090a0);      /* open at the joint */
+    CHECK(pixel(&s, 99, 100) == 0x101010 && pixel(&s, 101, 100) == 0x101010);    /* lined all down it... */
+    CHECK(pixel(&s, 99, 102) == 0x101010);                                       /* ...and where the wrong group was asked */
+    CHECK(pixel(&s, 94, 100) == 0x101010);                                       /* the line round the whole is untouched */
+    /* The animator's brush opens the joint of the part just laid, by a point and a reach of the figure's own, either way it faces. */
+    for (int dir = -1; dir <= 1; dir += 2) {
+        uint32_t line[2] = { 0, 0 };
+        for (int open = 0; open < 2; open++) {
+            surf_clear(&s);
+            toon_begin(20, 0.0f, (ToonStance){ .dir = dir, .scale = 1.0f, .stretch = 1.0f, .turn = 0.0f });
+            toon_ellipse(toon_pt(0.0f, 0.0f), 9.0f, 9.0f, 0.0f, 0x8090a0, TOON_FLAT, TOON_NEW);
+            toon_limb(toon_pt(0.0f, -5.0f), toon_pt(0.0f, 5.0f), 2.0f, 2.0f, 0xa0b0c0, TOON_FLAT, TOON_NEW);
+            if (open) {
+                toon_gap(toon_pt(0.0f, -5.0f), 5.0f);
+            }
+            toon_end(s.renderer, 100, 100, 0x101010, 0);
+            for (int x = 95; x <= 105; x++) {                      /* (inside the body: not the line round the whole) */
+                line[0] += open == 0 && pixel(&s, x, 95) == 0x101010;
+                line[1] += open == 1 && pixel(&s, x, 95) == 0x101010;
+                CHECK(pixel(&s, x, 103) != 0x101010 || abs(x - 100) <= 4);
+            }
+            CHECK(open == 0 ? line[0] >= 2 : line[1] == 0);
+        }
+    }
+    /* Only the tip: the gap is where the limb ends inside the body, and both its side lines stay, running up to it. A limb of no length opens at its joint. */
+    for (int length = 0; length <= 1; length++) {
+        surf_clear(&s);
+        toon_begin(20, 0.0f, (ToonStance){ .dir = 1, .scale = 1.0f, .stretch = 1.0f, .turn = 0.0f });
+        toon_ellipse(toon_pt(0.0f, 0.0f), 12.0f, 12.0f, 0.0f, 0x8090a0, TOON_FLAT, TOON_NEW);
+        toon_limb(toon_pt(0.0f, -4.0f), toon_pt(0.0f, 6.0f), 3.0f, 3.0f, 0xa0b0c0, TOON_FLAT, TOON_NEW);
+        toon_gap_tip(toon_pt(0.0f, -4.0f), toon_pt(0.0f, length == 0 ? -4.0f : 6.0f), 3.0f);
+        toon_end(s.renderer, 100, 100, 0x101010, 0);
+        CHECK(pixel(&s, 96, 101) == 0x101010 && pixel(&s, 103, 101) == 0x101010);   /* its sides, below the joint */
+        CHECK((pixel(&s, 96, 96) == 0x101010) == (length == 1));                      /* level with the joint: lined, unless the gap is round the joint itself */
+        CHECK(length == 0 || pixel(&s, 100, 92) != 0x101010);                        /* its tip, inside the body: open */
+    }
     surf_close(&s);
 }
 
@@ -350,6 +466,8 @@ static void test_the_plane_is_drawn_flying_tumbling_blinking_and_not_while_away(
 void test_the_creatures_drawn_from_shapes(void)
 {
     test_the_canvas_inks_the_whole_and_between_parts_and_lights_a_top_edge();
+    test_a_body_is_inked_round_its_silhouette_and_features_only_never_round_a_limb();
+    test_a_limb_keeps_its_line_except_where_it_joins_the_body();
     test_no_bird_in_any_plumage_size_pose_or_turn_is_cut_off_by_its_box();
     test_a_bigger_bird_draws_more_each_plumage_is_its_own_and_a_bird_off_screen_is_not_drawn();
     test_the_witch_is_never_cut_off_at_any_size_turn_or_laugh_and_is_only_drawn_while_she_flies();

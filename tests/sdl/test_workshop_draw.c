@@ -297,7 +297,7 @@ static void test_no_caged_or_freed_elf_in_any_state_is_cut_off(void)
                 Villager elf = { .active = true, .state = (VillagerState)state, .variant = variant, .timer = (float)step * 0.04f };
                 surf_clear(&s);
                 draw_elf_at(s.renderer, &elf, FEET_X, FEET_Y, (float)step * 0.03f);
-                const Fit fit = measure_box(&s, VILLAGER_REACH_X, VILLAGER_REACH_X, VILLAGER_REACH_UP, 0);
+                const Fit fit = measure_box(&s, ELF_REACH_X, ELF_REACH_X, VILLAGER_REACH_UP, 0);
                 EXPECT_WHOLE(fit);
             }
         }

@@ -124,6 +124,9 @@ void draw_gremlin_at(SDL_Renderer *renderer, const Gremlin *gremlin, int sx, int
             const int colour = colour_at(&look, a, u, &depth, &group);
             if (colour != SHAPE_NO_COLOUR) {
                 shape_set(ix, iy, colour, depth, group);
+                if (group == 3 && part_in_ellipse(a, u, 1.2f, 6.2f - look.stoop * 0.8f, 1.8f, 1.8f)) {
+                    shape_joint(ix, iy, group);                                     /* the near arm's shoulder */
+                }
             }
         }
     }

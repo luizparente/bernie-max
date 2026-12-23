@@ -18,6 +18,7 @@ STALK = (0xfff4dc, 0xe8d0b0, 0xb89880, 0x846858)
 MOUTH = (0xc0404c, 0x8a1e34, 0x5c0c24, 0x3a0418)
 TONGUE = (0xffa0a0, 0xee6a7c, 0xc04060, 0x8a2848)
 INK = 0x1a2a22
+LINE = 0x0e1a1a        # the legs' line: the same as the outline the game draws round the whole toad (draw_geyser_toads.c)
 C = {"k": 0x141008, "o": 0xff8a1e, "r": 0xe62a12, "y": 0xffd040, "w": 0xffffff, "d": 0x2f4c3a, "D": 0x1f3428, "g": 0x8a9e46, "G": 0xc6d066,
      "s": 0xd8a890, "S": 0xa8705c, "l": 0xf4fcb4, "m": 0x57743c}
 
@@ -154,15 +155,20 @@ def toad(mirror=False, lift=0, head=(0, 0), sac=0.0, eyes="heavy", mouth="shut",
     part(tufts(body, 7, 3, directions=((0, -1), (-1, -1), (-1, 0))), SKIN, radius=11.0, bias=-0.03)
 
     # the hind leg, folded (sitting) or kicked out (hopping)
+    hind = p.limb_start()
     if air is None:
-        part(ellipse(15, base - 8, 11.5, 9.5, -0.3), SKIN, radius=7.0, line=True)
+        part(ellipse(15, base - 8, 11.5, 9.5, -0.3), SKIN, radius=7.0, line=True, joint=(17, base - 17, 4.5))
+        shin = p.limb_start()
         part(stroke([(7, base - 8), (14, base - 1), (25, base)], [7, 5.5, 4.5]), SKIN, radius=3.0, line=True)
+        p.limb_line(shin, (6, base - 10, 4.5), LINE)                  # the fold between shin and thigh, open at the heel
+        p.limb_line(hind, (8, base - 15, 4.5), LINE)                  # round the thigh, open at the hip
     else:
         knee = [(5, base - 4), (4, base - 8), (8, base - 6)][air]
         foot = [(8, base + 4), (4, base), (13, base - 1)][air]
-        part(stroke([(17, base - 12), knee, foot], [11, 7.0, 4.4]), SKIN, radius=4.0, line=True)
+        part(stroke([(17, base - 12), knee, foot], [11, 7.0, 4.4]), SKIN, radius=4.0, line=True, joint=(17, base - 14, 4.0))
         for tx, ty in ((-3, 3), (0, 4), (3, 2)):
             part(stroke([foot, (foot[0] + tx, foot[1] + ty)], [3.4, 2.8]), SKIN, radius=1.4, line=True)
+        p.limb_line(hind, (21, base - 15, 5.0), LINE)                 # open where the thigh leaves the hip
 
     if air is not None:
         part(ellipse(30, base - 4, 14, 6), BELLY, radius=6.0, seam=False, clip=body, bias=-0.22)
@@ -233,17 +239,20 @@ def toad(mirror=False, lift=0, head=(0, 0), sac=0.0, eyes="heavy", mouth="shut",
 
     p.dx, p.dy = lean, -lift + squash
     # ---- the near front leg, planted, with fat toes ----
+    fore = p.limb_start()
     if air is None:
         p.dy = -lift                        # a crouch sinks the body, never the planted foot
-        part(stroke([(30, base - 14), (29, base - 6), (33, base - 2)], [10, 7.5, 6.0]), SKIN, radius=4.0, line=True)
+        part(stroke([(30, base - 14), (29, base - 6), (33, base - 2)], [10, 7.5, 6.0]), SKIN, radius=4.0, line=True, joint=(30, base - 16, 4.0))
         for tx, ex in ((36, 39), (35, 37), (31, 31)):
             part(stroke([(33, base - 3), (tx + 1, base - 1), (ex, base)], [3.6, 2.6, 2.4]), SKIN, radius=1.6, line=True)
             p.dots([(ex, base - 1)], SKIN[0])
+        p.limb_line(fore, (30, base - 17, 5.0), LINE)
     else:
         hand = [(40, base + 2), (41, base - 4), (37, base + 3)][air]
-        part(stroke([(30, base - 14), (31, base - 6), hand], [11, 8.5, 6.2]), SKIN, radius=3.8, line=True)
+        part(stroke([(30, base - 14), (31, base - 6), hand], [11, 8.5, 6.2]), SKIN, radius=3.8, line=True, joint=(30, base - 16, 4.0))
         for tx, ty in ((4, 1), (3, 3), (0, 4)):
             part(stroke([hand, (hand[0] + tx, hand[1] + ty)], [3.8, 3.0]), SKIN, radius=1.6, line=True)
+        p.limb_line(fore, (30, base - 17, 5.0), LINE)
     p.dy = -lift + squash
     # warts on the back and the leg, big and small
     for x, y, s in ((11, base - 22, 2), (15, base - 19, 1), (23, base - 26, 2), (27, base - 23, 1), (8, base - 12, 1), (17, base - 11, 2), (21, base - 8, 1), (29, base - 29, 1)):

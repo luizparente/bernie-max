@@ -20,6 +20,7 @@
 #define OUTLINE   0x0a0c12
 #define ROCK      0x4f566a
 #define ROCK_DARK 0x2f3546
+#define ROCK_SHADE 0x3a4053     /* the near arm when it is on the side away from the light */
 #define ROCK_DEEP 0x1a1d2b
 #define ROCK_LIGHT 0x8a93a8
 #define ROCK_HEAD 0x646d82      /* the head is a shade lighter than the body: it must stand out of the chest */
@@ -42,10 +43,10 @@ static uint32_t crack_colour(float glow, float k)
     return g > 0.8f ? GOLD_HOT : (g > 0.4f ? GOLD : GOLD_DIM);
 }
 
-/* The fist's middle for the arm on side `side` (+1 near, -1 far): hips at rest, overhead winding up, on the floor slamming. */
+/* The fist's middle for the arm on side `side` (+1 leading, the far arm behind the chest; -1 trailing, the near one in front): hips at rest, overhead winding up, on the floor slamming. */
 static void fist_at(const Look *look, int side, float *fx, float *fy)
 {
-    const float rest_x = 7.5f * (float)side + 2.0f;
+    const float rest_x = side > 0 ? 9.5f : -7.5f;                 /* (the near one hangs clear of the core) */
     const float rest_y = 11.0f;
     if (look->raise >= 0.0f) {
         *fx = rest_x + (3.0f * (float)side + 1.0f - rest_x) * look->raise;
@@ -97,7 +98,7 @@ static bool arm_at(const Look *look, int side, float x, float up, uint32_t rock,
     const float ey = (sy + fy) / 2.0f - 0.4f;
     if (part_in_ellipse(x, up, fx, fy, 5.0f, 4.6f) || part_in_ellipse(x, up, fx + 2.4f, fy + 3.6f, 1.5f, 1.3f) || part_in_ellipse(x, up, fx + 0.1f, fy + 4.3f, 1.5f, 1.3f) ||
         part_in_ellipse(x, up, fx - 2.2f, fy + 3.7f, 1.4f, 1.2f)) {
-        if (part_near_stroke(x, up, fx - 2.8f, fy + 1.4f, fx + 1.8f, fy - 2.8f, 0.5f) && side > 0) {
+        if (part_near_stroke(x, up, fx - 2.8f, fy + 1.4f, fx + 1.8f, fy - 2.8f, 0.5f) && side < 0) {
             *out = crack_colour(look->glow, 0.9f);                                          /* a crack across the knuckles */
             return true;
         }
@@ -105,7 +106,7 @@ static bool arm_at(const Look *look, int side, float x, float up, uint32_t rock,
         return true;
     }
     if (part_near_stroke(x, up, ex, ey, fx, fy + 1.4f, 3.0f)) {                            /* the forearm */
-        const bool band = side > 0 && part_near_stroke(x, up, ex * 0.35f + fx * 0.65f, ey * 0.35f + (fy + 1.4f) * 0.65f, ex * 0.35f + fx * 0.65f + 0.6f, ey * 0.35f + (fy + 1.4f) * 0.65f + 0.3f, 3.3f);
+        const bool band = side < 0 && part_near_stroke(x, up, ex * 0.35f + fx * 0.65f, ey * 0.35f + (fy + 1.4f) * 0.65f, ex * 0.35f + fx * 0.65f + 0.6f, ey * 0.35f + (fy + 1.4f) * 0.65f + 0.3f, 3.3f);
         if (band) {
             *out = crack_colour(look->glow, 0.55f);                                         /* a ring of gold at the wrist */
             return true;
@@ -151,10 +152,10 @@ static int colour_at(const Look *look, float x, float up, int *depth, int *group
     if (part_in_rect(bx, up, -0.6f, 20.0f, 7.0f, 27.0f) || part_in_rect(bx, up, -1.4f, 21.4f, 7.8f, 26.0f)) {
         return (int)grain(lit_rect(look, ROCK_HEAD, bx, up, -1.0f, 20.0f, 7.4f, 27.0f), bx, up);
     }
-    /* The near arm: over the chest. */
+    /* The near arm, the trailing one: over the chest, open at its shoulder where it is part of it. (It faces +x, so the leading arm is the one on the far side of the body.) */
     *depth = 2;
     *group = 2;
-    if (arm_at(look, 1, bx, up, ROCK, &c)) {
+    if (arm_at(look, -1, bx, up, look->dir < 0 ? ROCK : ROCK_SHADE, &c)) {     /* (the light is on the screen's right) */
         return (int)c;
     }
     *depth = 3;
@@ -182,8 +183,8 @@ static int colour_at(const Look *look, float x, float up, int *depth, int *group
     }
     *depth = 4;
     *group = 4;
-    if (arm_at(look, -1, bx, up, ROCK_DARK, &c)) {
-        return (int)rgb_dim(c);                                                      /* the far arm, behind the chest, in shade */
+    if (arm_at(look, 1, bx, up, look->dir > 0 ? ROCK : ROCK_DARK, &c)) {
+        return (int)c;                                                               /* the far arm, behind the chest */
     }
     /* The legs: two stout columns, the one that steps lifted, each with a knee of boulder and a wide foot slab. */
     *depth = 5;
@@ -224,6 +225,9 @@ void draw_golem_at(SDL_Renderer *renderer, const Golem *golem, int sx, int sy)
             const int colour = colour_at(&look, a, u, &depth, &group);
             if (colour != SHAPE_NO_COLOUR) {
                 shape_set(ix, iy, colour, depth, group);
+                if (group == 2 && part_in_ellipse(a - look.flinch * -1.6f * (u / 30.0f), u, -8.4f, 20.6f, 4.8f, 4.6f)) {
+                    shape_joint(ix, iy, group);
+                }
             }
         }
     }

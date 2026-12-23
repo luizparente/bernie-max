@@ -43,6 +43,8 @@ typedef struct Pt {
     float x, y;
 } Pt;
 
+static const Pt k_wing_root = { 1.4f, -1.9f };     /* where the near wing joins the body */
+
 typedef struct Look {
     BirdPose pose;
     const Plumage *plumage;
@@ -162,7 +164,7 @@ static int colour_at(const Look *look, Pt p, int *depth_out, int *group_out)
     const float norm = hypotf(swept, up) + 0.0001f;
     const Pt out = pose->fold > 0.5f ? (Pt){ -1.0f, -0.08f } : (Pt){ swept / norm, -up / norm };
     const float fan = pose->fold > 0.5f ? 0.3f : (1.0f + 0.3f * pose->spread);
-    const Pt near_root = { 1.4f, -1.9f };
+    const Pt near_root = k_wing_root;
     const Pt far_root = { 0.2f, -2.6f };
 
     int colour = SHAPE_NO_COLOUR;
@@ -278,6 +280,9 @@ void draw_bird_at(SDL_Renderer *renderer, const Bird *bird, int cx, int cy)
             const int colour = colour_at(&look, p, &depth, &group);
             if (colour != SHAPE_NO_COLOUR) {
                 shape_set(sx, sy, colour, depth, group);
+                if (group == G_NEAR_WING && disc(p, k_wing_root.x, k_wing_root.y, 3.0f) <= 0.0f) {
+                    shape_joint(sx, sy, group);
+                }
             }
         }
     }

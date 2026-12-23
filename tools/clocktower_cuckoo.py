@@ -187,6 +187,8 @@ def cuckoo(pitch=0.0, lift=100.0, beak=0.0, eye="open", wag=0, turn=0, far_lift=
         wing(near, T, 188, span=0.74)
     else:
         wing(near, T, lift, span=spread)
+    jx, jy = T(-2.0, -1.2)                                      # the pin the wing swings on: the line round the wing stays open there
+    near.joint = (int(jx), int(jy), 3)
     return [far, a, near]
 
 

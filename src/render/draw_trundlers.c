@@ -41,18 +41,20 @@ static int colour_at(const Look *look, float x, float up, int *depth, int *group
     const float bx = x - sway;
     *depth = 0;
     *group = 4;
+    /* The white glove of its near hand, on the rifle. */
+    if (part_in_ellipse(bx, up, 3.6f, 7.4f, 1.2f, 1.2f)) {
+        *group = 5;
+        return 0xfffaf0;
+    }
     /* The rifle, carried at the shoulder: a stock, a barrel and a bayonet that pokes above the hat. */
     if (part_near_stroke(bx, up, 3.5f, 6.5f, 6.0f, 15.5f, 0.6f)) {
         return up > 14.0f ? (int)STEEL : (up > 11.0f ? (int)0x6a6a7a : (int)STOCK);
     }
     *depth = 1;
     *group = 5;
-    /* The near arm, bent across the chest, and its white glove on the rifle. */
-    if (part_in_ellipse(bx, up, 3.6f, 7.4f, 1.2f, 1.2f)) {
-        return 0xfffaf0;
-    }
-    if (part_in_rect(bx, up, 1.8f, 7.6f, 3.6f, 11.4f)) {
-        return (int)part_tone_rect(look->coat, bx, up, 1.8f, 7.6f, 3.6f, 11.4f);
+    /* The near arm, from a shoulder in the middle of its chest, bent forward to the rifle. */
+    if (part_near_stroke(bx, up, -0.4f, 10.4f, 0.6f, 8.0f, 0.95f) || part_near_stroke(bx, up, 0.6f, 8.0f, 3.2f, 7.5f, 0.85f)) {
+        return (int)part_tone_rect(look->coat, bx, up, -1.4f, 7.0f, 2.8f, 11.4f);
     }
     *depth = 2;
     *group = 1;
@@ -139,6 +141,9 @@ void draw_trundler_at(SDL_Renderer *renderer, const Trundler *trundler, int sx, 
             const int colour = colour_at(&look, a, u, &depth, &group);
             if (colour != SHAPE_NO_COLOUR) {
                 shape_set(ix, iy, colour, depth, group);
+                if (group == 5 && part_in_ellipse(a - pose.lean * 0.9f * (u / TRUNDLER_HEIGHT), u, -1.5f, 9.4f, 1.3f, 1.3f)) {
+                    shape_joint(ix, iy, group);                                     /* its shoulder */
+                }
             }
         }
     }

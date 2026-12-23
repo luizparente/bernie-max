@@ -181,6 +181,9 @@ void draw_swooper_at(SDL_Renderer *renderer, const Swooper *swooper, int sx, int
             const int colour = look.hanging ? colour_hanging(&look, ra, ru, &depth, &group) : colour_flying(&look, ra, ru, &depth, &group);
             if (colour != SHAPE_NO_COLOUR) {
                 shape_set(ix, iy, colour, depth, group);
+                if (!look.hanging && group == 3 && part_in_ellipse(ra, ru, 0.2f, 1.2f, 2.4f, 2.4f)) {
+                    shape_joint(ix, iy, group);                                     /* the wing's shoulder */
+                }
             }
         }
     }

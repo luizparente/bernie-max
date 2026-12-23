@@ -167,12 +167,12 @@ static const ClockLayer k_beetle_crawl_5_layers[] = {
     { { k_beetle_crawl_5_0, 30, 22 }, 6, 11 },
 };
 const ClockFrame art_beetle_crawl[6] = {
-    { k_beetle_crawl_0_layers, 1 },
-    { k_beetle_crawl_1_layers, 1 },
-    { k_beetle_crawl_2_layers, 1 },
-    { k_beetle_crawl_3_layers, 1 },
-    { k_beetle_crawl_4_layers, 1 },
-    { k_beetle_crawl_5_layers, 1 },
+    { k_beetle_crawl_0_layers, 1, 0, 0, 0 },
+    { k_beetle_crawl_1_layers, 1, 0, 0, 0 },
+    { k_beetle_crawl_2_layers, 1, 0, 0, 0 },
+    { k_beetle_crawl_3_layers, 1, 0, 0, 0 },
+    { k_beetle_crawl_4_layers, 1, 0, 0, 0 },
+    { k_beetle_crawl_5_layers, 1, 0, 0, 0 },
 };
 
 static const char *const k_beetle_ride_0_0[] = {
@@ -282,10 +282,10 @@ static const ClockLayer k_beetle_ride_3_layers[] = {
     { { k_beetle_ride_3_0, 32, 21 }, 4, 12 },
 };
 const ClockFrame art_beetle_ride[4] = {
-    { k_beetle_ride_0_layers, 1 },
-    { k_beetle_ride_1_layers, 1 },
-    { k_beetle_ride_2_layers, 1 },
-    { k_beetle_ride_3_layers, 1 },
+    { k_beetle_ride_0_layers, 1, 0, 0, 0 },
+    { k_beetle_ride_1_layers, 1, 0, 0, 0 },
+    { k_beetle_ride_2_layers, 1, 0, 0, 0 },
+    { k_beetle_ride_3_layers, 1, 0, 0, 0 },
 };
 
 static const char *const k_beetle_idle_0_0[] = {
@@ -373,9 +373,9 @@ static const ClockLayer k_beetle_idle_2_layers[] = {
     { { k_beetle_idle_2_0, 32, 23 }, 4, 10 },
 };
 const ClockFrame art_beetle_idle[3] = {
-    { k_beetle_idle_0_layers, 1 },
-    { k_beetle_idle_1_layers, 1 },
-    { k_beetle_idle_2_layers, 1 },
+    { k_beetle_idle_0_layers, 1, 0, 0, 0 },
+    { k_beetle_idle_1_layers, 1, 0, 0, 0 },
+    { k_beetle_idle_2_layers, 1, 0, 0, 0 },
 };
 
 static const char *const k_beetle_rear_0_0[] = {
@@ -440,8 +440,8 @@ static const ClockLayer k_beetle_rear_1_layers[] = {
     { { k_beetle_rear_1_0, 35, 27 }, 0, 6 },
 };
 const ClockFrame art_beetle_rear[2] = {
-    { k_beetle_rear_0_layers, 1 },
-    { k_beetle_rear_1_layers, 1 },
+    { k_beetle_rear_0_layers, 1, 0, 0, 0 },
+    { k_beetle_rear_1_layers, 1, 0, 0, 0 },
 };
 
 static const char *const k_beetle_nip_0[] = {
@@ -471,7 +471,7 @@ static const char *const k_beetle_nip_0[] = {
 static const ClockLayer k_beetle_nip_layers[] = {
     { { k_beetle_nip_0, 35, 22 }, 4, 11 },
 };
-const ClockFrame art_beetle_nip = { k_beetle_nip_layers, 1 };
+const ClockFrame art_beetle_nip = { k_beetle_nip_layers, 1, 0, 0, 0 };
 
 static const char *const k_beetle_hit_0_0[] = {
     ".....ST...OOO.....O.............",
@@ -533,8 +533,8 @@ static const ClockLayer k_beetle_hit_1_layers[] = {
     { { k_beetle_hit_1_0, 34, 26 }, 1, 7 },
 };
 const ClockFrame art_beetle_hit[2] = {
-    { k_beetle_hit_0_layers, 1 },
-    { k_beetle_hit_1_layers, 1 },
+    { k_beetle_hit_0_layers, 1, 0, 0, 0 },
+    { k_beetle_hit_1_layers, 1, 0, 0, 0 },
 };
 
 const WreckKey k_beetle_keys_0[] = {

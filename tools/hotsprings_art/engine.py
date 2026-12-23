@@ -2,7 +2,7 @@
 
 A picture is a stack of PARTS (ellipses, strokes, polygons) painted back to front into a grid, then hand-placed DETAILS (small ASCII stamps: eyes, brows, mouths) on top.
 Every part is given volume: a dome-shaped height field grown from its own outline, lit from the UPPER RIGHT (the project's light), quantised to the part's four tones. A part
-in front casts a one-pixel seam of the deeper tone onto the part behind it, so forms read without ink lines inside the body. A picture is described facing RIGHT; its
+in front casts a one-pixel seam of the deeper tone onto the part behind it. A limb also gets a true line (`limb_line`), open where it joins the body. A picture is described facing RIGHT; its
 left-facing twin is made by mirroring the SHAPES and shading again, so the light stays upper right whichever way a creature looks.
 """
 import math
@@ -114,13 +114,30 @@ class Picture:
     def _move(self, pixels):
         return {(x + self.dx, y + self.dy) for x, y in pixels}
 
-    def part(self, pixels, ramp, radius=4.0, seam=True, fur=0, bias=0.0, gloss=False, soft=False, flat=None, clip=None, line=False):
+    def part(self, pixels, ramp, radius=4.0, seam=True, fur=0, bias=0.0, gloss=False, soft=False, flat=None, clip=None, line=False, joint=None):
         """A shaded form. ramp = (light, mid, dark, deep[, shine]). radius: how round (px). fur: strand texture density (0 none). bias: darkens (+) or lights (-) it.
-        gloss: a wet highlight where it faces the light most. soft: dither between the tones. flat: a tone index instead of shading."""
+        gloss: a wet highlight where it faces the light most. soft: dither between the tones. flat: a tone index instead of shading.
+        joint: (x, y, radius), where a limb joins the body: no seam is cast there, so its outline stays open."""
         px = self._move(pixels)
         if clip is not None:
             px &= self._move(clip)
-        self.items.append(("part", px, ramp, radius, seam, fur, bias, gloss, soft, flat, line))
+        if joint is not None:
+            joint = (joint[0] + self.dx, joint[1] + self.dy, joint[2])
+        self.items.append(("part", px, ramp, radius, seam, fur, bias, gloss, soft, flat, line, joint))
+        return self
+
+    def limb_start(self):
+        """A mark: the parts added from here to limb_line() are one limb."""
+        return len(self.items)
+
+    def limb_line(self, start, joint, colour):
+        """The line round one limb, on whatever it lies over, in the outline's own colour. joint: (x, y, radius), where the limb joins the body: no line there.
+        A part with a seam added afterwards is in front of the limb and covers its line; surface detail (stamps, dots, seamless parts) never breaks it."""
+        px = set()
+        for item in self.items[start:]:
+            if item[0] == "part":
+                px |= item[1]
+        self.items.append(("limb_line", px, (joint[0] + self.dx, joint[1] + self.dy, joint[2]), colour))
         return self
 
     def dots(self, pts, colour):
@@ -159,7 +176,7 @@ class Picture:
         flip = (lambda p: (self.w - 1 - p[0], p[1])) if self.mirror else (lambda p: p)
         colour = {}
         owner = {}
-        seams = []
+        lines = {}                     # pixel -> the colour of a limb's line there
         for index, item in enumerate(self.items):
             if item[0] == "dots":
                 for p in item[1]:
@@ -167,13 +184,26 @@ class Picture:
                     colour[q] = item[2]
                     owner[q] = index
                 continue
+            if item[0] == "limb_line":
+                _, limb, (jx, jy, jr), ink = item
+                if self.mirror:
+                    jx = self.w - 1 - jx
+                limb = {flip(p) for p in limb}
+                for x, y in limb:
+                    for q in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                        if q not in limb and q in owner and self.items[owner[q]][0] == "part" and math.hypot(q[0] - jx, q[1] - jy) > jr:
+                            lines[q] = ink
+                            colour[q] = ink
+                continue
             if item[0] == "stamp":
                 for p, c in item[1].items():
                     q = flip(p)
                     colour[q] = c
                     owner[q] = index
                 continue
-            _, px, ramp, radius, seam, fur, bias, gloss, soft, flat, line = item
+            _, px, ramp, radius, seam, fur, bias, gloss, soft, flat, line, joint = item
+            if joint is not None and self.mirror:
+                joint = (self.w - 1 - joint[0], joint[1], joint[2])
             px = {flip(p) for p in px}
             if not px:
                 continue
@@ -183,6 +213,8 @@ class Picture:
             if seam:                                                # what it casts on what is behind it: the pixels just left of and under it
                 for x, y in px:
                     for q in ((x - 1, y), (x, y + 1), (x - 1, y + 1), (x + 1, y), (x, y - 1)):
+                        if joint is not None and math.hypot(q[0] - joint[0], q[1] - joint[1]) <= joint[2]:
+                            continue
                         if q not in px and q in owner and self.items[owner[q]][0] == "part":
                             strong = line or q in ((x - 1, y), (x, y + 1), (x - 1, y + 1))
                             back = self.items[owner[q]][2]
@@ -214,6 +246,9 @@ class Picture:
                     c = ramp[4]
                 colour[(x, y)] = c
                 owner[(x, y)] = index
+                if seam:                                            # in front of whatever line ran here
+                    lines.pop((x, y), None)
+        colour.update(lines)
         out = [[None] * self.w for _ in range(self.h)]
         for (x, y), c in colour.items():
             if 0 <= x < self.w and 0 <= y < self.h:
