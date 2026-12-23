@@ -17,6 +17,7 @@
 #include "world/game_finale.h"
 #include "world/game_stage_clear.h"
 #include "world/game_witch_fight.h"
+#include "world/sleigh_team.h"
 #include "world/stage.h"
 #include "test.h"
 
@@ -492,6 +493,11 @@ static void test_the_showdown_the_sleigh_and_the_last_words(void)
     talk_to(FIN_PRAISE);
     talk_to(FIN_BOARD);
     talk_to(FIN_AWAY);
+    tick(0u);
+    const float floor = f->sleigh.y - SLEIGH_FLOOR_UP;          /* they stand in it, she on a present */
+    CHECK_NEAR(game->player.body.pos.y + game->player.body.size.y, floor, 0.01f);
+    CHECK(game->claire.present);
+    CHECK_NEAR(game->claire.player.body.pos.y + game->claire.player.body.size.y, floor - SLEIGH_CLAIRE_UP, 0.01f);
     talk_to(FIN_GIFT_TALK);
     CHECK(finale_scene(f) == SCENE_SLEIGH);
     CHECK(music_track_for_game(game) == MUSIC_TRACK_SLEIGH);
@@ -567,8 +573,23 @@ static void test_every_talk_has_its_lines(void)
     CHECK(finale.prop_count == MAX_FINALE_PROPS);
 }
 
+/* All nine are on the screen beside the landed sleigh, from the narrowest screen anyone has (5:4) to the widest. */
+static void test_the_nine_fit_the_screen(void)
+{
+    CHECK(sleigh_team_step(MIN_SCREEN_W) == SLEIGH_TEAM_STEP_MIN);
+    CHECK(sleigh_team_step(MAX_SCREEN_W) == SLEIGH_TEAM_STEP_MAX);
+    bool fit = true, ahead = true;
+    for (int w = 280; w <= MAX_SCREEN_W; w++) {
+        fit = fit && SLEIGH_STOP_MIN + sleigh_team_reach(w) + SLEIGH_TEAM_EDGE <= w;
+        ahead = ahead && sleigh_team_lead(w) > SLEIGH_TEAM_FIRST + SLEIGH_TEAM_PAIRS * sleigh_team_step(w);
+    }
+    CHECK(fit);
+    CHECK(ahead);
+}
+
 void test_finale(void)
 {
+    test_the_nine_fit_the_screen();
     test_the_halls_floor_gives_way();
     test_the_catacombs_from_the_drop_to_the_passage();
     test_a_hex_shoves_him_and_the_shield_takes_it();

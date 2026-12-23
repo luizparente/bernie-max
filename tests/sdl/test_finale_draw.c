@@ -304,7 +304,7 @@ static void test_the_team_and_the_night(void)
     for (int step = 0; step < 100; step++) {
         const float t = (float)step * 0.1f;
         for (int standing = 0; standing < 2; standing++) {
-            const ReindeerRig rig = { standing != 0, (float)step / 37.0f, t, step % 2 == 0 };
+            const ReindeerRig rig = { standing != 0, (float)step / 37.0f, t, step % 2 == 0, step % 3 == 0 };
             draw_reindeer(s.renderer, &rig, SIDE / 2, SIDE * 3 / 4);
             bare += shape_pixel_count() > 400 ? 0 : 1;
         }

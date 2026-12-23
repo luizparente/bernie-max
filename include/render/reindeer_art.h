@@ -22,6 +22,7 @@ typedef enum ReindeerPart {
     REINDEER_BIB,
     REINDEER_BELL,
     REINDEER_HOOF,
+    REINDEER_RED_NOSE,      /* Rudolph's, over the head's own */
     REINDEER_PART_COUNT
 } ReindeerPart;
 

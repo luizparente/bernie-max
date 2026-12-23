@@ -157,3 +157,11 @@ Tests: `tests/test_finale.c`, `tests/test_finale_creatures.c`, `tests/sdl/test_f
 - The witch meter stays (the user, 2026-12-23); her dizzy stars and hit sparks were left, only the rings and arrow were "effects around the witch" that were added.
 - The Halls' mirror sockets still need the Mirror's sunbeam (optional coin routes, not levers).
 - Still on the map and never built as stages: the red-roofed tower in the middle ("Santa's Cell"). Not asked, so it stays.
+
+## 2026-12-23: the whole team, and the sleigh
+
+The user: "you're missing some reindeers at the end. especially Rudolph with the red nose at the forefront", then "can you make the sleigh prettier also?".
+
+- Nine reindeer: eight in four pairs and Rudolph alone in front, his nose lit by `soft_glow`. Drawn at 3/4 of their old size (new small stamps); `world/sleigh_team.h` closes the pairs up on a narrow screen. Approved.
+- The sleigh keeps its original drawing, only smaller (`SLEIGH_SIZE` 0.78). Every redesign was refused: scrolls and lantern, pine garland, fur and bells, and then quilted, boarded and panelled reds ("I DID NOT ask for texture... you're trying too complex"). "I'll stick to the original sleigh design, just with the new size, the children inside it instead of on top of it."
+- The riders stand in it: `SLEIGH_FLOOR` / `SLEIGH_FLOOR_UP` 10, Claire `SLEIGH_CLAIRE_UP` 2 higher; a present held low is drawn behind the near side.

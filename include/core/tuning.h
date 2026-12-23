@@ -2625,7 +2625,8 @@
 #define CEMETERY_CROW_SPACING_COLS 26
 #define CEMETERY_GHOST_SPACING_COLS 34
 
-#define SLEIGH_FLOOR_UP            14.0f    /* the riders' feet over the runners' foot (draw_sleigh.h's SLEIGH_FLOOR) */
+#define SLEIGH_CLAIRE_UP            2.0f    /* ...hers this much higher, on a present: she is smaller */
+#define SLEIGH_FLOOR_UP            10.0f    /* the riders' feet over the runners' foot (draw_sleigh.h's SLEIGH_FLOOR) */
 #define SLEIGH_RIDE_SECONDS        30.0f    /* the presents (the user: about 30 seconds) */
 #define SLEIGH_IN_TIME              2.8f    /* Santa flies in and sets down */
 #define SLEIGH_BOARD_TIME           1.6f    /* they hop aboard */
@@ -2634,6 +2635,14 @@
 #define SLEIGH_THROW_TIME           0.55f   /* reach into the sack and toss */
 #define SLEIGH_THROW_RELEASE        0.34f
 #define SLEIGH_CLAIRE_EVERY         1.5f
+#define SLEIGH_TEAM_PAIRS          4        /* the eight, and Rudolph in front of them (world/sleigh_team.h) */
+#define SLEIGH_TEAM_FIRST          78       /* px from the sleigh's middle to the first near reindeer's */
+#define SLEIGH_TEAM_STEP_MAX       42       /* from pair to pair, on a wide screen... */
+#define SLEIGH_TEAM_STEP_MIN       18       /* ...and never closer than this on a narrow one */
+#define SLEIGH_TEAM_AHEAD          6        /* Rudolph, this much further than a fifth pair would be */
+#define SLEIGH_TEAM_NOSE           26       /* from Rudolph's middle to past the tip of the red nose */
+#define SLEIGH_TEAM_EDGE           4        /* air between the nose and the screen's edge */
+#define SLEIGH_STOP_MIN            94       /* the landed sleigh's middle, never nearer the screen's left edge */
 #define SLEIGH_BERNIE_IDLE          2.4f    /* left alone he throws one by himself */
 #define MAX_GIFTS                  48
 #define GIFT_GRAVITY              150.0f

@@ -7,6 +7,7 @@
 
 #include "core/config.h"
 #include "core/mathutil.h"
+#include "core/tuning.h"
 #include "player/player_frames.h"
 #include "render/backdrop_flight.h"
 #include "render/draw_dedication.h"
@@ -17,35 +18,58 @@
 #include "render/draw_util.h"
 #include "render/render_menu.h"
 #include "render/sprite_claire.h"
+#include "world/sleigh_team.h"
 
 static const ToonStance k_ahead = { 1, 1.0f, 1.0f, 0.0f };
 
 #define GALLOP_STRIDES 1.7f     /* a second */
 
-/* Four of them in a line, the back pair up and in shadow, the reins running from the sleigh through their harness. `standing` sets their hooves on the ground `y`; `run` is the gallop's clock. */
-void draw_sleigh_team(SDL_Renderer *renderer, int x, int y, bool standing, float time)
+#define REIN_X 39               /* where the reins leave the sleigh */
+#define DRIVER_UP 14            /* Santa's origin over the runners' foot */
+#define PAIR_RISE 3             /* in the air each pair flies this much higher than the one behind it */
+
+/* The reins from one holding point to the next, sagging between them. */
+static void rein(SDL_Renderer *renderer, int x0, int y0, int x1, int y1, float sag)
 {
-    for (int i = 1; i >= 0; i--) {                                   /* the far pair */
-        const ReindeerRig rig = { standing, time * GALLOP_STRIDES + 0.3f + (float)i * 0.22f, time + 1.7f + (float)i * 2.9f, true };
-        draw_reindeer(renderer, &rig, x + 128 + i * 48, standing ? y - 3 : y - 19);
+    for (int k = 0; k <= x1 - x0; k++) {
+        const float u = (float)k / (float)(x1 - x0);
+        const int ry = y0 + (int)lroundf((float)(y1 - y0) * u + sinf(u * 3.14159f) * sag);
+        fill_square(renderer, 0x7a1c24, x0 + k, ry + 1, 1);
+        fill_square(renderer, k % 6 < 2 ? 0xfff0a0 : 0xd8a838, x0 + k, ry, 1);
     }
-    const int rein = standing ? y - 21 : y - 30;
-    for (int k = 0; k <= 108; k++) {                                 /* sagging from the sleigh to the leaders */
-        const float u = (float)k / 108.0f;
-        const int ry = y - 30 + (int)lroundf((float)(rein - (y - 30)) * u + sinf(u * 3.14159f) * 8.0f);
-        fill_square(renderer, 0x7a1c24, x + 46 + k, ry + 1, 1);
-        fill_square(renderer, k % 6 < 2 ? 0xfff0a0 : 0xd8a838, x + 46 + k, ry, 1);
+}
+
+/* Eight in four pairs, the far row up and in shadow, and Rudolph ahead of them all, the reins running from the sleigh through their harness. Each row is drawn from the front to the
+ * back, so that every head lies over the rump ahead of it. `standing` sets their hooves on the ground `y`; `time` is the gallop's clock. */
+void draw_sleigh_team(SDL_Renderer *renderer, int x, int y, bool standing, float time, int view_w)
+{
+    const int step = sleigh_team_step(view_w), rise = standing ? 0 : PAIR_RISE;
+    for (int i = SLEIGH_TEAM_PAIRS - 1; i >= 0; i--) {                   /* the far row, half a step ahead of its partners */
+        const ReindeerRig rig = { standing, time * GALLOP_STRIDES + 0.3f + (float)i * 0.22f, time + 1.7f + (float)i * 2.9f, true, false };
+        draw_reindeer(renderer, &rig, x + SLEIGH_TEAM_FIRST + i * step + step / 2, (standing ? y - 6 : y - 16) - i * rise);
     }
-    for (int i = 0; i < 2; i++) {                                    /* the near pair */
-        const ReindeerRig rig = { standing, time * GALLOP_STRIDES + (float)(1 - i) * 0.2f, time + (float)i * 2.1f, false };
-        draw_reindeer(renderer, &rig, x + 106 + i * 48, standing ? y : y - 5);
+    const int near_y = standing ? y : y - 4, harness = standing ? 16 : 19;
+    const int lead_x = x + sleigh_team_lead(view_w), lead_y = near_y - SLEIGH_TEAM_PAIRS * rise;
+    int from_x = x + REIN_X, from_y = y - 26;
+    for (int i = 0; i < SLEIGH_TEAM_PAIRS; i++) {
+        const int to_x = x + SLEIGH_TEAM_FIRST + i * step, to_y = near_y - i * rise - harness;
+        rein(renderer, from_x, from_y, to_x, to_y, i == 0 ? 6.0f : 3.0f);
+        from_x = to_x;
+        from_y = to_y;
+    }
+    rein(renderer, from_x, from_y, lead_x, lead_y - harness, 3.0f);
+    const ReindeerRig rudolph = { standing, time * GALLOP_STRIDES + 0.6f, time + 3.1f, false, true };
+    draw_reindeer(renderer, &rudolph, lead_x, lead_y);
+    for (int i = SLEIGH_TEAM_PAIRS - 1; i >= 0; i--) {                   /* the near row */
+        const ReindeerRig rig = { standing, time * GALLOP_STRIDES + (float)(SLEIGH_TEAM_PAIRS - 1 - i) * 0.2f, time + (float)i * 2.1f, false, false };
+        draw_reindeer(renderer, &rig, x + SLEIGH_TEAM_FIRST + i * step, near_y - i * rise);
     }
 }
 
 static void driver(SDL_Renderer *renderer, int x, int y, float time)
 {
     const SantaRig santa = { SANTA_ACT_REINS, 1.0f, time };
-    draw_santa(renderer, &santa, x + 32, y - SLEIGH_FLOOR - 2, k_ahead);
+    draw_santa(renderer, &santa, x + 27, y - DRIVER_UP, k_ahead);
 }
 
 void draw_sleigh_landing_back(SDL_Renderer *renderer, const Game *game, int camera_px, float time)
@@ -53,7 +77,7 @@ void draw_sleigh_landing_back(SDL_Renderer *renderer, const Game *game, int came
     const Finale *f = &game->finale;
     const int x = to_pixel(f->sleigh.x) - camera_px, y = to_pixel(f->sleigh.y);
     const bool flying = (f->phase == FIN_SLEIGH_IN && f->t < SLEIGH_IN_TIME) || f->phase == FIN_AWAY;
-    draw_sleigh_team(renderer, x, y, !flying, time);
+    draw_sleigh_team(renderer, x, y, !flying, time, game->view_w);
     draw_sleigh_back(renderer, x, y, time);
     driver(renderer, x, y, time);
 }
@@ -106,20 +130,21 @@ static void ride(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *g
     const Finale *f = &game->finale;
     draw_flight_backdrop(renderer, to_pixel(f->scroll), game->view_w, time);
     const int x = to_pixel(f->sleigh.x), y = to_pixel(f->sleigh.y);
-    draw_sleigh_team(renderer, x, y, false, time);
+    draw_sleigh_team(renderer, x, y, false, time, game->view_w);
     draw_sleigh_back(renderer, x, y, time);
-    const int floor = y - SLEIGH_FLOOR - 10;
+    const int floor = y - SLEIGH_FLOOR;
+    const int hers = floor - (int)SLEIGH_CLAIRE_UP;                /* she is smaller: a present under her feet */
     const bool claire_throws = f->throw_claire >= 0.0f, he_throws = f->throw_bernie >= 0.0f;
-    rider(renderer, sheet, true, throw_frame(f->throw_claire), x + 3, floor, claire_throws);
-    rider(renderer, sheet, false, throw_frame(f->throw_bernie), x - 17, floor, he_throws);
+    rider(renderer, sheet, true, throw_frame(f->throw_claire), x + 3, hers, claire_throws);
+    rider(renderer, sheet, false, throw_frame(f->throw_bernie), x - 14, floor, he_throws);
     driver(renderer, x, y, time);
-    draw_sleigh_front(renderer, x, y, time);
     if (claire_throws) {
-        in_hand(renderer, f->throw_claire, x + 3, floor, (f->thrown + 1) % 4);
+        in_hand(renderer, f->throw_claire, x + 3, hers, (f->thrown + 1) % 4);
     }
     if (he_throws) {
-        in_hand(renderer, f->throw_bernie, x - 17, floor, (f->thrown + 2) % 4);
+        in_hand(renderer, f->throw_bernie, x - 14, floor, (f->thrown + 2) % 4);
     }
+    draw_sleigh_front(renderer, x, y, time);
     for (int i = 0; i < MAX_GIFTS; i++) {
         const Gift *gift = &f->gifts[i];
         if (!gift->active) {

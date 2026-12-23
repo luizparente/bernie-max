@@ -13,6 +13,7 @@ typedef struct ReindeerRig {
     float phase;            /* the gallop, in strides: it grows as it runs */
     float time;             /* the idle's clock (give each its own start, so they are not in step) */
     bool far;               /* in the back row: in shadow */
+    bool red_nose;          /* Rudolph: the nose shines */
 } ReindeerRig;
 
 /* Its middle at x, facing right; y is the ground under its hooves. */

@@ -9,23 +9,24 @@
 #include "core/mathutil.h"
 #include "world/game_finale.h"
 #include "world/game_stage_clear.h"
+#include "world/sleigh_team.h"
 
 #define SCROLL_SPEED 70.0f          /* px/s the sky goes by */
 #define RIDE_AT 0.36f               /* the sleigh's middle, this far across the screen... */
-#define RIDE_TEAM_W 200.0f          /* ...but with room for the reindeer ahead of it */
 #define RIDE_MIN_X 62.0f
 #define RIDE_Y 132.0f
 #define ENTER_TIME 1.6f             /* flying in */
 #define TALK_AT 1.8f
 #define BOB_PX 4.0f
-#define HAND_UP 28.0f               /* a thrower's hand over the sleigh's floor */
-#define SEAT_BERNIE_X -23.0f
+#define HAND_UP 22.0f               /* a thrower's hand over the sleigh's floor */
+#define SEAT_BERNIE_X -20.0f
 #define SEAT_CLAIRE_X -3.0f
 #define LAND_Y 14.0f                /* this far above the screen's foot a present is down */
 
 static float ride_x(const Game *game)
 {
-    return maxf(minf((float)game->view_w * RIDE_AT, (float)game->view_w - RIDE_TEAM_W), RIDE_MIN_X);
+    const float room = (float)(game->view_w - SLEIGH_TEAM_EDGE - sleigh_team_reach(game->view_w));     /* ...but with room for the reindeer ahead of it */
+    return maxf(minf((float)game->view_w * RIDE_AT, room), RIDE_MIN_X);
 }
 
 void game_sleigh_ride_begin(Game *game)
@@ -47,7 +48,7 @@ void game_sleigh_ride_begin(Game *game)
     f->scroll = 0.0f;
     f->throw_bernie = f->throw_claire = -1.0f;
     f->claire_next = SLEIGH_CLAIRE_EVERY;
-    f->sleigh = (Vec2){ -(float)RIDE_TEAM_W, RIDE_Y };
+    f->sleigh = (Vec2){ -(float)sleigh_team_reach(game->view_w), RIDE_Y };
     f->talk_opened = false;
     finale_go(f, FIN_GIFT_TALK);
 }
@@ -147,8 +148,9 @@ void game_update_sleigh_ride(Game *game, const Input *input)
     case FIN_GIFT_TALK: {
         const float u = clampf(f->t / ENTER_TIME, 0.0f, 1.0f);
         const float to = ride_x(game);
+        const float off = (float)sleigh_team_reach(game->view_w);
         fly(game);
-        f->sleigh.x = -RIDE_TEAM_W + (to + RIDE_TEAM_W) * u * (2.0f - u);
+        f->sleigh.x = -off + (to + off) * u * (2.0f - u);
         if (!f->talk_opened && f->t >= TALK_AT) {
             f->talk_opened = true;
             game_finale_talk(game, TALK_GIFTS);
@@ -166,7 +168,7 @@ void game_update_sleigh_ride(Game *game, const Input *input)
         break;
     case FIN_FLY_OFF: {
         const float u = f->t / SLEIGH_AWAY_TIME;
-        f->sleigh.x = ride_x(game) + u * u * ((float)game->view_w + RIDE_TEAM_W);
+        f->sleigh.x = ride_x(game) + u * u * (float)(game->view_w + sleigh_team_reach(game->view_w));
         f->sleigh.y = RIDE_Y - u * u * RIDE_Y;
         if (f->t >= SLEIGH_AWAY_TIME) {
             f->events |= FINEV_THE_END;

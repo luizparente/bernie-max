@@ -99,6 +99,7 @@ WORLD_SRC  += src/world/game_time_stop.c   # the watch's stopped time, in every 
 WORLD_SRC  += src/world/foe_shots.c src/world/game_ward.c      # every enemy shot, and the powers that knock them down
 WORLD_SRC  += src/world/game_breaks.c      # what a held weapon frees and breaks
 WORLD_SRC  += src/world/finale.c src/world/finale_script.c src/world/finale_parts.c      # the ending: its state and its words
+WORLD_SRC  += src/world/sleigh_team.c      # where the nine reindeer stand
 NPC_SRC    += src/npc/zombie.c src/npc/ghost.c src/npc/witch_boss.c   # the Cold Cemetery's dead and the Witch
 ITEMS_SRC  += src/items/sunbeam.c
 ITEMS_SRC  += src/items/shot_break.c   # what a shot breaks

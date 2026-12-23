@@ -21,6 +21,7 @@
 #define P(x, y) toon_pt((x), (y))
 
 static const ToonStance k_plain = { 1, 1.0f, 1.0f, 0.0f };
+static const ToonStance k_sleigh = { 1, SLEIGH_SIZE, 1.0f, 0.0f };
 
 static void gift_box(float x, float y, float half, int look, float spin)
 {
@@ -46,7 +47,7 @@ void draw_gift(SDL_Renderer *renderer, int x, int y, int look, float spin)
 void draw_sleigh_back(SDL_Renderer *renderer, int x, int y, float time)
 {
     /* The sack of presents, heaped at the back. */
-    toon_begin(44, 34.0f, k_plain);
+    toon_begin(44, 34.0f, k_sleigh);
     const float jig = sinf(time * 5.0f) * 0.6f;
     gift_box(-9.0f, -52.0f + jig, 6.0f, 1, -0.3f);
     gift_box(4.0f, -54.0f - jig, 5.0f, 2, 0.4f);
@@ -55,16 +56,16 @@ void draw_sleigh_back(SDL_Renderer *renderer, int x, int y, float time)
     toon_ellipse(P(-8.0f, -22.0f), 16.0f, 14.0f, 0.0f, SACK, TOON_ROUND, TOON_JOIN);
     toon_curve(P(-17.0f, -42.0f), P(-7.0f, -47.0f), P(4.0f, -47.0f), P(13.0f, -41.0f), 3.6f, 3.6f, SACK_DEEP, TOON_ROUND, TOON_NEW);        /* its rolled mouth */
     toon_curve(P(-8.0f, -36.0f), P(-12.0f, -28.0f), P(-6.0f, -22.0f), P(-10.0f, -14.0f), 0.7f, 0.7f, SACK_DEEP, TOON_FLAT, TOON_JOIN);
-    toon_end(renderer, x - 30, y, OUTLINE, RIM);
+    toon_end(renderer, x - (int)lroundf(30.0f * SLEIGH_SIZE), y, OUTLINE, RIM);
     /* The far side of the sleigh. */
-    toon_begin(70, 20.0f, k_plain);
+    toon_begin(70, 20.0f, k_sleigh);
     toon_curve(P(-48.0f, -34.0f), P(-20.0f, -26.0f), P(20.0f, -26.0f), P(46.0f, -38.0f), 3.0f, 3.0f, RED_DEEP, TOON_ROUND, TOON_NEW);
     toon_end(renderer, x, y, OUTLINE, 0);
 }
 
 void draw_sleigh_front(SDL_Renderer *renderer, int x, int y, float time)
 {
-    toon_begin(76, 24.0f, k_plain);
+    toon_begin(76, 24.0f, k_sleigh);
     /* The runner: one long golden curl. */
     toon_curve(P(-54.0f, -2.0f), P(-20.0f, 1.0f), P(30.0f, 2.0f), P(52.0f, -4.0f), 2.2f, 2.2f, GOLD, TOON_ROUND, TOON_NEW);
     toon_curve(P(52.0f, -4.0f), P(72.0f, -14.0f), P(66.0f, -34.0f), P(56.0f, -26.0f), 2.2f, 1.0f, GOLD, TOON_ROUND, TOON_JOIN);

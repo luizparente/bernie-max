@@ -5,6 +5,7 @@
 
 #include "npc/witch.h"
 #include "core/config.h"
+#include "core/tuning.h"
 #include "player/player_frames.h"
 #include "render/backdrop_catacombs.h"
 #include "render/backdrop_cemetery.h"
@@ -502,16 +503,16 @@ static bool cemetery_sheet(const char *dir)
 
 /* ---- the ride ----------------------------------------------------------------------------- */
 
-/* The whole team: the reins, two pairs of reindeer, the sleigh and everyone in it. */
+/* The whole team: the reins, the nine reindeer, the sleigh and everyone in it. */
 static void ride(SDL_Renderer *renderer, int x, int y, float t, bool throwing)
 {
-    draw_sleigh_team(renderer, x, y, false, t);
+    draw_sleigh_team(renderer, x, y, false, t, SCENE_W);
     draw_sleigh_back(renderer, x, y, t);
     const int floor = y - SLEIGH_FLOOR;
-    child(renderer, true, throwing ? PF_SNOW_WIND : PF_IDLE_0, x - 17, floor - 10, false);
-    child(renderer, false, throwing ? PF_SNOW_THROW : PF_IDLE_0, x + 3, floor - 10, false);
+    child(renderer, true, throwing ? PF_SNOW_WIND : PF_IDLE_0, x + 3, floor - (int)SLEIGH_CLAIRE_UP, false);
+    child(renderer, false, throwing ? PF_SNOW_THROW : PF_IDLE_0, x - 14, floor, false);
     const SantaRig santa = { SANTA_ACT_REINS, 1.0f, t };
-    draw_santa(renderer, &santa, x + 32, floor - 2, k_right);
+    draw_santa(renderer, &santa, x + 27, y - 14, k_right);
     draw_sleigh_front(renderer, x, y, t);
 }
 
@@ -535,7 +536,7 @@ static void ride_scene(SDL_Renderer *renderer, int w, int h, int arg)
 static void deer_cell(SDL_Renderer *renderer, int w, int h, int arg)
 {
     static const float k_idle[3] = { 0.4f, 3.31f, 4.95f };            /* looking about, blinking, pawing */
-    const ReindeerRig rig = { arg >= 8, (float)(arg % 8) / 8.0f, arg >= 8 ? k_idle[(arg - 8) % 3] : 1.0f, false };
+    const ReindeerRig rig = { arg >= 8, (float)(arg % 8) / 8.0f, arg >= 8 ? k_idle[(arg - 8) % 3] : 1.0f, false, false };
     draw_reindeer(renderer, &rig, w / 2 - 4, h - 6);
 }
 

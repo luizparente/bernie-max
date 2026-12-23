@@ -7,8 +7,9 @@
 
 #include <SDL.h>
 
-#define SLEIGH_HALF 58      /* from the middle to its ends */
-#define SLEIGH_FLOOR 14     /* the riders' feet, px above (x, y) */
+#define SLEIGH_SIZE 0.78f   /* of the shapes' own measures (draw_sleigh.c): the user's size, 2026-12-23, which leaves room for the nine */
+#define SLEIGH_HALF 45      /* from the middle to its ends */
+#define SLEIGH_FLOOR 10     /* the riders' feet, px above (x, y): they stand in it, their legs behind its side */
 
 void draw_sleigh_back(SDL_Renderer *renderer, int x, int y, float time);
 void draw_sleigh_front(SDL_Renderer *renderer, int x, int y, float time);

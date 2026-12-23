@@ -18,7 +18,7 @@ void draw_sleigh_landing_front(SDL_Renderer *renderer, const Game *game, int cam
 /* The whole screen of the ride or the last words; false while the game is still in its level. */
 bool draw_finale_screen(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, float time);
 
-/* The four reindeer and the reins, the sleigh being at (x, y); `standing` sets their hooves on the ground `y`, else they gallop. */
-void draw_sleigh_team(SDL_Renderer *renderer, int x, int y, bool standing, float time);
+/* The nine reindeer and the reins, the sleigh being at (x, y) on a screen `view_w` wide (world/sleigh_team.h); `standing` sets their hooves on the ground `y`, else they gallop. */
+void draw_sleigh_team(SDL_Renderer *renderer, int x, int y, bool standing, float time, int view_w);
 
 #endif /* BERNIE_DRAW_SLEIGH_SCENE_H */
