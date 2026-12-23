@@ -21,6 +21,7 @@ typedef enum MoverKind {
     MOVER_LIFT,
     MOVER_PISTON,
     MOVER_GEAR,         /* a plank hanging off the rim of a brass gear: it circles the gear's middle (movers_add_gear) */
+    MOVER_DRIVEN,       /* a foothold somebody else moves (the Clocktower's works, clock_machines.h): movers_update leaves it where it was put; `from` and `to` bound its travel */
     MOVER_KIND_COUNT
 } MoverKind;
 
@@ -44,6 +45,8 @@ typedef struct Mover {
 } Mover;
 
 typedef struct MoverField {
+    Vec2 stop_at;           /* the watch's ring of stopped time (world/game_time_stop.h; radius 0: none): a platform in it stands where it is */
+    float stop_radius;
     Mover items[MAX_MOVERS];
 } MoverField;
 

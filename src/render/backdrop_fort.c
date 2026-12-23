@@ -12,6 +12,7 @@
 #include "render/backdrop_parts.h"
 #include "render/draw_util.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 #define STRIP_W BACKDROP_STRIP_W
 #define HORIZON BACKDROP_HORIZON_Y
@@ -48,8 +49,8 @@ static SDL_Surface *paint_sky(FortBackdrop *bd, int view_w)
             paint_put(s, x, y + 1, 0x8c78c0, 255);
         }
     }
-    backdrop_paint_halo(s, bd->moon_x, bd->moon_y, 54, 0xf0d8f4);
     backdrop_paint_orb(s, bd->moon_x, bd->moon_y, k_moon, true);
+    soft_glow_orb(s, bd->moon_x, bd->moon_y, BACKDROP_ORB_RADIUS, 0xb8a0c8);
     return s;
 }
 
@@ -152,7 +153,6 @@ static void paint_slit(SDL_Surface *s, int x, int top, uint32_t glow)
         const uint32_t c = dy > 3 && dy < 8 ? 0xfff0b8 : glow;             // the flame in it
         fill(s, x, top + 2 + dy, 2, 1, c);
     }
-    fill(s, x + 3, top + 4, 1, 6, tint(0x4a3a74, 18));                     // the light on the stone beside it
 }
 
 /* A lit window: a stone arch, two glowing panes and a leaded cross. */
@@ -217,6 +217,8 @@ static SDL_Surface *paint_far_fort(void)
             paint_banner(s, x + 5, HORIZON - tower_h - 14, 7, 6, 0xa02a4c, 0xe8b868, 0x30204e);
         }
     }
+    static const uint32_t k_lit_windows[] = { 0xe8b868 };
+    soft_glow_lit(s, k_lit_windows, 1, 6, 0xe8b868, 84.0f);
     return s;
 }
 
@@ -240,6 +242,8 @@ static SDL_Surface *paint_keep_fort(void)
         paint_banner(s, x + 12, HORIZON - 96 - (int)(h % 14u) - 4, 11, 8, 0xc02a46, 0xffc860, 0x1e1638);
         paint_banner(s, x - 30, HORIZON - 70, 8, 6, 0xc02a46, 0xffc860, 0x1e1638);
     }
+    static const uint32_t k_lit_windows[] = { 0xffc860, 0xfff0b8 };
+    soft_glow_lit(s, k_lit_windows, 2, 8, 0xffc860, 90.0f);
     return s;
 }
 
@@ -265,6 +269,8 @@ static SDL_Surface *paint_near_walls(void)
         paint_window(s, x + 100, HORIZON - wall_h + 22, 0xe8a84c);
         paint_window(s, x + 262, HORIZON - wall_h + 30, 0xe8a84c);
     }
+    static const uint32_t k_lit_windows[] = { 0xffcc60, 0xe8a84c, 0xfff0b8 };
+    soft_glow_lit(s, k_lit_windows, 3, 11, 0xffb850, 96.0f);
     return s;
 }
 
@@ -314,9 +320,9 @@ void backdrop_fort_destroy(FortBackdrop *bd)
 
 void backdrop_fort_draw(SDL_Renderer *renderer, const FortBackdrop *bd, const Lighting *lighting, int camera_px, float time)
 {
+    (void)lighting;                                     /* its light is painted into the sky (soft_glow.h) */
     const SDL_Rect screen = { 0, 0, bd->view_w, SCREEN_H };
     SDL_RenderCopy(renderer, bd->sky, NULL, &screen);
-    lighting_glow(renderer, lighting, GLOW_MOON, bd->moon_x, bd->moon_y, (int)(96.0f + 6.0f * sinf(time * 0.35f)));
     for (int i = 0; i < FORT_BACKDROP_LAYERS; i++) {
         backdrop_layer_draw(renderer, &bd->layers[i], camera_px, time, bd->view_w);
     }

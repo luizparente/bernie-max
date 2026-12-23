@@ -4,9 +4,11 @@
 #include "items/harpoon.h"
 
 #include <math.h>
+#include <stddef.h>
 
 #include "core/config.h"
 #include "core/tuning.h"
+#include "items/shot_break.h"
 #include "player/player_punch.h"
 
 #define TIP_DEPTH_PX 2.0f       /* the point is this far into the wall it bit */
@@ -42,18 +44,6 @@ static bool tile_met(const TileMap *map, Rect box, int dir, int *col, int *row)
     return false;
 }
 
-/* The whole cracked door goes, not just the tile it struck: every cracked tile above and below it in its column (the cave's door is two rows tall and he walks it upright). */
-static void break_cracked_wall(TileMap *map, int col, int row)
-{
-    int top = row;
-    while (tilemap_get(map, col, top - 1) == TILE_FROST_WALL) {
-        top--;
-    }
-    for (int r = top; tilemap_get(map, col, r) == TILE_FROST_WALL; r++) {
-        tilemap_set(map, col, r, TILE_EMPTY);
-    }
-}
-
 /* It has met a wall it cannot hold in (no room for a step) or has spent its range: a thud and a flash where it struck, then it is gone. */
 static void thud(Fireball *fireball)
 {
@@ -75,11 +65,14 @@ void harpoon_fly(Fireball *fireball, TileMap *map, DebrisPool *debris, float scr
     if (player_break_tiles(map, fireball_rect(fireball), debris) > 0) {
         fireball->events |= FIREBALL_EVENT_BURNED;
     }
+    if (shot_break_cracked(map, fireball_rect(fireball), debris) > 0) {
+        fireball->events |= FIREBALL_EVENT_SMASHED;                 /* (frost walls it breaks its own way, below) */
+    }
     int col = 0;
     int row = 0;
     if (tile_met(map, fireball_rect(fireball), fireball->dir, &col, &row)) {
         if (tilemap_get(map, col, row) == TILE_FROST_WALL) {
-            break_cracked_wall(map, col, row);                           /* the cracked wall gives way, all of it: the way in (a tap breaks it and stops in the gap, a charged one flies on) */
+            (void)tilemap_break_frost_in_rect(map, (Rect){ (float)(col * TILE_SIZE) + 1.0f, (float)(row * TILE_SIZE) + 1.0f, 1.0f, 1.0f }, NULL, 0);                           /* the cracked wall gives way, all of it: the way in (a tap breaks it and stops in the gap, a charged one flies on) */
             fireball->events |= FIREBALL_EVENT_PIERCED;
             if (!charged) {
                 thud(fireball);

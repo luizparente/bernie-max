@@ -303,7 +303,9 @@ static void test_the_sledge_stands_past_the_pole_and_they_ride_off_on_it(void)
     for (int step = 0; step < 6; step++) {                                      /* the rag waves: every phase stays in the post's box (+ the sledge's own) */
         big_clear(&b);
         draw_wreck_slide_way(b.renderer, &b.sheet, &b.game, &fx, origin, BIG_W, 0.4f * (float)step);
-        CHECK(big_ink(&b) > 1200);
+        const int parked = pole + (int)SLEDGE_OFF_PARKED_PX;                     /* each part is there, asked for by itself */
+        CHECK(big_ink(&b) - big_ink_outside(&b, pole + SLIDE_WAY_LEFT_DX, floor_y - SLIDE_WAY_HEIGHT, pole + 38, floor_y - 12) > 450);      /* the post and its board */
+        CHECK(big_ink(&b) - big_ink_outside(&b, parked - 18, floor_y - 14, parked + 18, floor_y + 2) > 200);                               /* the sledge */
         const int right = pole + (SLIDE_WAY_LEFT_DX + SLIDE_WAY_WIDTH > (int)SLEDGE_OFF_PARKED_PX + SLEDGE_PICTURE_RADIUS ? SLIDE_WAY_LEFT_DX + SLIDE_WAY_WIDTH : (int)SLEDGE_OFF_PARKED_PX + SLEDGE_PICTURE_RADIUS);
         CHECK(big_ink_outside(&b, pole, floor_y - SLIDE_WAY_HEIGHT, right - 1, floor_y + 2) == 0);      /* the post, the drift, the grooves and the sledge: nothing else */
     }

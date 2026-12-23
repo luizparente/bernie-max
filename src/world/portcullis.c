@@ -36,14 +36,16 @@ bool portcullises_add(PortcullisField *field, int col, int top_row, int rows, fl
 
 static void set_bars(const Portcullis *gate, TileMap *map, TileType tile)
 {
-    for (int r = 0; r < gate->rows; r++) {
-        tilemap_set(map, gate->col, gate->top_row + r, tile);
+    for (int c = 0; c < (gate->cols > 1 ? gate->cols : 1); c++) {
+        for (int r = 0; r < gate->rows; r++) {
+            tilemap_set(map, gate->col + c, gate->top_row + r, tile);
+        }
     }
 }
 
 static Rect bars_rect(const Portcullis *gate)
 {
-    return (Rect){ (float)(gate->col * TILE_SIZE) - PORTCULLIS_CLEAR_PX, (float)(gate->top_row * TILE_SIZE), (float)TILE_SIZE + 2.0f * PORTCULLIS_CLEAR_PX, (float)(gate->rows * TILE_SIZE) };
+    return (Rect){ (float)(gate->col * TILE_SIZE) - PORTCULLIS_CLEAR_PX, (float)(gate->top_row * TILE_SIZE), (float)((gate->cols > 1 ? gate->cols : 1) * TILE_SIZE) + 2.0f * PORTCULLIS_CLEAR_PX, (float)(gate->rows * TILE_SIZE) };
 }
 
 void portcullises_update(PortcullisField *field, TileMap *map, Rect body)

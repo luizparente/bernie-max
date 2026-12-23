@@ -95,6 +95,8 @@
 #define DIALOG_NEXT_GAIN          0.6f
 #define DIALOG_BLIP_PITCH_BERNIE  1.0f  /* the typing blip's pitch for each speaker: hers is higher */
 #define DIALOG_BLIP_PITCH_CLAIRE  1.35f
+#define DIALOG_BLIP_PITCH_SANTA   0.62f /* deep and round */
+#define DIALOG_BLIP_PITCH_WITCH   1.7f  /* thin and sharp */
 
 #define CLAIRE_DASH_SCALE         2.0f  /* left behind and out of sight, she does not pop up beside him: she comes running in from the edge of the screen, this many times his pace (Player.run_scale) */
 #define CLAIRE_ENTRY_PX           12.0f /* she starts this far beyond the screen's edge, so she is seen to run in */
@@ -2205,5 +2207,439 @@
 #define HARPOON_STEP_WARN           1.0f    /* ...and shows it is about to let go for the last of them */
 #define HARPOON_STEP_SHAFT_PX       16.0f   /* the part that stands out of the wall: a tile, which is the step */
 #define HARPOON_PICKUP_CLEAR_COLS   6       /* no creature stands within this many columns of the harpoon's sled (it must be seen) */
+
+/* --- The Clocktower (stage 14) --------------------------------------------------------------------------------------------------------------------------------------
+ * The works (world/clock_machines.h): every machine has its own clock, which the Chrono Pocket Watch slows. The painters read these too (through clock_machines.h). */
+#define MAX_CLOCK_MACHINES          64
+#define MAX_CLOCK_PROPS             96
+#define CLOCK_GEAR_RIM_SPEED        14.0f    /* px/s the teeth run at: small wheels turn faster, as meshed gears do */
+#define CLOCK_GEAR_TOOTH_PX         4.5f     /* how far a tooth stands out */
+#define CLOCK_GEAR_LEDGE_UP         6.0f     /* the level ledge's top rides this far outside the rim */
+#define CLOCK_GEAR_LEDGE_SHARE      0.78f    /* ...and is this share of the radius either side of its middle... */
+#define CLOCK_GEAR_LEDGE_EXTRA      3.0f     /* ...plus this */
+#define CLOCK_GEAR_SWAY             0.55f    /* radians a rocking wheel (the ones in a pit) swings either side of the crown... */
+#define CLOCK_GEAR_SWAY_RATE        1.30f    /* ...at this many radians a second of its beat */
+#define CLOCK_PENDULUM_SWING        0.62f    /* radians either side */
+#define CLOCK_PENDULUM_PERIOD       2.8f     /* seconds there and back */
+#define CLOCK_PENDULUM_BOB          15.0f    /* the bob's radius (the part that hurts, on a pendulum that is a wall) */
+#define CLOCK_RAIL_RUN              28.0f    /* px either side of its middle a rail platform travels... */
+#define CLOCK_RAIL_RATE             0.9f
+#define CLOCK_LIFT_RISE             26.0f    /* ...a chain lift rises and falls... */
+#define CLOCK_LIFT_RATE             0.8f
+#define CLOCK_RACK_SLIDE            20.0f    /* ...and a gear rack shifts */
+#define CLOCK_RACK_RATE             1.1f
+#define CLOCK_HAND_SWEEP            0.35f    /* radians a second the minute hand sweeps (the hour hand a third of it) */
+#define CLOCK_HAND_STEPS            3        /* places along a hand he can stand: level footholds that go round with it */
+#define CLOCK_HAND_STEP_FIRST       0.42f    /* ...this share of its length from the arbor... */
+#define CLOCK_HAND_STEP_APART       0.26f    /* ...and this much farther each */
+#define CLOCK_HAND_STEP_PX          22.0f    /* each foothold's width */
+#define CLOCK_PAWL_BEAT             2.0f     /* seconds: cocked, then the click and flash of warning, then the snap */
+#define CLOCK_PAWL_WARN_AT          1.3f
+#define CLOCK_PAWL_SNAP_AT          1.7f
+#define CLOCK_WEIGHT_BEAT           3.0f     /* seconds: a counterweight is hauled up slowly, then let go */
+#define CLOCK_WEIGHT_HAUL           2.4f
+#define CLOCK_WEIGHT_HANG           8.0f     /* px under its pulley when right up */
+#define CLOCK_SPIKE_HEIGHT          15.0f    /* a drum's spikes above the floor */
+
+/* The Chrono Pocket Watch (the Fire Lantern's slot): a tap, or a hold of WATCH_CHARGE_TIME, stops time inside a ring. Unlimited. */
+#define WATCH_CHARGE_TIME           1.0f
+#define WATCH_COOLDOWN              4.0f     /* seconds after a pulse before the next */
+#define WATCH_STOP_SECONDS          3.0f
+#define WATCH_STOP_WIDE_SECONDS     5.0f
+#define WATCH_RADIUS_PX             64.0f    /* the ring's size: whatever it touches stands still */
+#define WATCH_RADIUS_WIDE_PX        96.0f
+
+/* Lever boxes and winding keys (world/clock_switches.h), the Escapement Room's brass panels (world/clock_panels.h) */
+#define MAX_CLOCK_SWITCHES          12
+#define CLOCK_SWITCH_COOLDOWN       0.45f    /* a lever answers one blow, not every tick of it */
+#define MAX_CLOCK_PANELS            4
+#define CLOCK_PANEL_COLS            2
+#define CLOCK_PANEL_ROWS            3
+#define CLOCK_PANEL_SLIDE_TIME      0.8f     /* a struck panel slides up out of the way */
+
+/* Cog Beetles: the walkers */
+#define MAX_COG_BEETLES             32
+#define COG_BEETLE_WIDTH            18.0f
+#define COG_BEETLE_HEIGHT           14.0f
+#define COG_BEETLE_VARIANTS         3        /* brass, verdigris, bronze */
+#define COG_BEETLE_SPEED            24.0f
+#define COG_BEETLE_STEP_PX          9.0f     /* a tick of its legs every so far */
+#define COG_BEETLE_SIGHT_PX         34.0f    /* this near ahead of it, it rears... */
+#define COG_BEETLE_REAR_TIME        0.4f
+#define COG_BEETLE_NIP_TIME         0.3f     /* ...and nips */
+#define COG_BEETLE_NIP_REACH        10.0f    /* px past its front the nip reaches */
+#define COG_BEETLE_NIP_REST         1.2f     /* seconds before it can rear again */
+#define COG_BEETLE_WALK_SECONDS     3.6f     /* it crawls this long, then stops to tick */
+#define COG_BEETLE_IDLE_SECONDS     0.6f
+
+/* Cuckoo Sentries: out of their clock doors in a diving arc */
+#define MAX_CUCKOOS                 12
+#define CUCKOO_WIDTH                18.0f
+#define CUCKOO_HEIGHT               14.0f
+#define CUCKOO_SIGHT_PX             112.0f   /* this near its door (across), it calls */
+#define CUCKOO_CALL_TIME            0.5f     /* the door flaps and chimes: the warning */
+#define CUCKOO_LAUNCH_TIME          0.18f
+#define CUCKOO_DIVE_TIME            1.5f     /* the arc, out and down to where he was and up past it */
+#define CUCKOO_RETURN_SPEED         90.0f
+#define CUCKOO_PERCH_TIME           0.7f     /* clacking on the sill before the door shuts */
+#define CUCKOO_REST_TIME            2.2f     /* the door stays shut this long after */
+#define CUCKOO_DOOR_UP_PX           58.0f    /* its door's sill is this far above the floor it watches */
+
+/* Chime Gargoyles: a slam on the bell sends a ring of sound along the floor */
+#define MAX_GARGOYLES                8
+#define GARGOYLE_WIDTH              26.0f
+#define GARGOYLE_HEIGHT             40.0f
+#define GARGOYLE_HITS               2        /* a heavy one: the first blow staggers it */
+#define GARGOYLE_SIGHT_PX           104.0f
+#define GARGOYLE_SIGHT_UP_PX        40.0f
+#define GARGOYLE_REAR_TIME          0.7f     /* the brief: 0.7 s with a low bell tone */
+#define GARGOYLE_SLAM_TIME          0.45f
+#define GARGOYLE_RECOVER_TIME       1.6f
+#define GARGOYLE_STUN_TIME          0.6f
+#define GARGOYLE_KNOCK_SPEED        90.0f
+#define CHIME_RING_SPEED            100.0f   /* px/s the ring spreads... */
+#define CHIME_RING_FAR_PX           150.0f   /* ...and it has died away by this far */
+#define CHIME_RING_HALF_PX          5.0f     /* the wavefront's half width */
+#define CHIME_RING_TALL_PX          18.0f    /* a jump clears it */
+
+/* The end of the tower: the bell tolls and the works start again */
+#define CLOCK_TOLL_EVERY            0.8f     /* seconds between strokes of the midnight bell */
+#define CLOCK_SHUDDER_SECONDS       1.4f     /* the tower shakes back into motion */
+#define CLOCK_SHUDDER_PX            2
+
+/* The generator (world/level_clocktower.h): where each part begins, as a share of the length */
+#define CLOCK_GEAR_HALL_SHARE       0.20f
+#define CLOCK_SHAFT_SHARE           0.47f
+#define CLOCK_ESCAPEMENT_SHARE      0.66f
+#define CLOCK_BELL_SHARE            0.74f
+#define CLOCK_GOAL_FROM_END_COLS    10       /* the pole; past it flat floor for the next stage's glimpse */
+#define CLOCK_PIT_COLS              4        /* the widest gap in the tower (a jump he can make) */
+#define CLOCK_MICE                  5
+/* ---- The Hot Springs' creatures (npc/steam_macaque.h, kettle_wisp.h, geyser_toad.h) ---- */
+#define MAX_MACAQUES                48
+#define MACAQUE_WIDTH               16.0f   /* its body: the art is wider (tail, towel) */
+#define MACAQUE_HEIGHT              20.0f
+#define MACAQUE_RADIUS              26      /* the painter's box, px from its middle */
+#define MAX_WISPS                   24
+#define WISP_WIDTH                  22.0f
+#define WISP_HEIGHT                 20.0f
+#define WISP_RADIUS                 30
+#define WISP_WHISTLE_TIME           0.5f    /* the rising whistle before the steam (the brief's) */
+#define WISP_BURST_TIME             0.5f
+#define MAX_TOADS                   12
+#define TOAD_WIDTH                  40.0f
+#define TOAD_HEIGHT                 30.0f
+#define TOAD_RADIUS                 42
+#define TOAD_INFLATE_TIME           0.7f    /* the throat swells before it spits (the brief's) */
+#define TOAD_HOP_TIME               0.8f
+#define MAX_TOAD_GLOBS              4       /* scalding water in the air at once, and splashes where it lands */
+#define TOAD_GLOB_GRAVITY           260.0f  /* px/s^2: a high, slow arc he can read */
+
+/* ---- The Hot Springs' scenery and the Silver Crane Fan (world/hot_props.h, hot_pools.h, hotsprings.h) ---- */
+#define MAX_HOT_PROPS               384
+#define MAX_HOT_POOLS               96
+#define MAX_HOT_FOGS                32
+#define TOAD_SPLASH_TIME            0.45f   /* how long a splash lives */
+#define WISP_CONE_PX                58.0f   /* how far the burst reaches from the spout's lip */
+#define FAN_GUST_TIME               0.45f   /* a gust's life (five frames) */
+#define FAN_CHARGED_TIME            0.7f    /* ...and a charged one's */
+#define FAN_CHARGE_TIME             1.0f    /* held this long (the brief's 1 second) */
+/* ---- The Hot Springs' behaviour ------------------------------------------------ */
+#define FAN_COOLDOWN                0.45f   /* between two gusts (unlimited ammo, a short wait) */
+#define FAN_STRIKE_DELAY            0.08f   /* the gust bites as the fan has snapped open: one tick of blow, so a tough creature takes one hit of it */
+#define FAN_REACH_PX                96.0f   /* a tapped gust reaches this far ahead... */
+#define FAN_TALL_PX                 40.0f   /* ...and is this tall; the charged one is the whole screen wide and */
+#define FAN_WIDE_TALL_PX            120.0f
+#define FAN_FOG_CLEAR_TIME          6.0f    /* a fog bank it blows through stays away this long... */
+#define FAN_FOG_CLEAR_WIDE_TIME     10.0f   /* ...longer for the charged gust */
+#define FAN_VENT_CALM_TIME          4.0f    /* a vent it blows on is quiet this long */
+#define FAN_LOG_PUSH_PX             20.0f   /* how far a gust shoves a floating log on along its run */
+#define FAN_GLIDE_FALL_SPEED        45.0f   /* px/s: holding jump in the air with the fan open, he sinks no faster */
+#define MACAQUE_SPEED               34.0f
+#define MACAQUE_STEP_PX             9.0f    /* px between two steps heard */
+#define MACAQUE_HOP_EVERY_PX        52.0f   /* "every few steps it makes a short hop" */
+#define MACAQUE_CROUCH_TIME         0.18f
+#define MACAQUE_HOP_SPEED           170.0f  /* px/s up */
+#define MACAQUE_HOP_AHEAD_PX        24.0f   /* it hops only if there is floor this far ahead */
+#define MACAQUE_LAND_TIME           0.15f
+#define MACAQUE_ADJUST_EVERY        3       /* after every third hop it sits and sets its towel right... */
+#define MACAQUE_ADJUST_TIME         1.1f    /* ...this long */
+#define MACAQUE_GAP_MIN_COLS        18
+#define MACAQUE_GAP_MAX_COLS        30
+#define WISP_SPEED                  20.0f
+#define WISP_ROAM_PX                40.0f
+#define WISP_BOB_PX                 4.0f
+#define WISP_SIGHT_PX               90.0f
+#define WISP_SIGHT_UP_PX            48.0f
+#define WISP_COOLDOWN               2.4f
+#define WISP_CONE_TALL_PX           24.0f
+#define WISP_HOVER_PX               10.0f   /* the air under it where it starts: its cone takes a standing Bernie and passes over a ducking one */
+#define WISP_GAP_MIN_COLS           36
+#define WISP_GAP_MAX_COLS           56
+#define TOAD_BLOWS                  2       /* tough: the first blow reels it, the second throws it */
+#define TOAD_SIGHT_PX               130.0f
+#define TOAD_SPIT_EVERY             2.6f
+#define TOAD_SPIT_TIME              0.45f
+#define TOAD_FLIGHT_TIME            1.1f    /* a high, slow arc */
+#define TOAD_SPITS_PER_HOP          2       /* "it sometimes hops to a new pool" */
+#define TOAD_HOP_HEIGHT_PX          46.0f
+#define TOAD_STRUCK_TIME            0.6f
+#define TOAD_SPLASH_HALF_PX         26.0f   /* the wide splash that hurts, either side of where it landed */
+#define HOT_ENTRY_COLS              10
+#define HOT_TERRACES_FROM_SHARE     0.18f   /* the parts, as shares of the level's length */
+#define HOT_GEYSERS_FROM_SHARE      0.40f
+#define HOT_CAVE_FROM_SHARE         0.62f
+#define HOT_TRAIL_ROWS              3       /* the Snowy Trail starts this high and goes downhill */
+#define HOT_CLIMB_MAX_ROWS          5       /* the highest floor over the valley's (every climb is inside the one screen) */
+#define HOT_POOL_MIN_COLS           2       /* a gap he jumps... */
+#define HOT_POOL_MAX_COLS           3
+#define HOT_STONE_COLS              2       /* ...and a stepping stone he lands on */
+#define HOT_TOAD_POOL_COLS          4       /* a toad's pool: the one gap wider than the others, so that its whole body is in the water (he still jumps it) */
+#define TOAD_ART_HALF_PX            32      /* a sitting toad's painting stays this close to its pool's middle... */
+#define HOT_DECK_THICK_PX           8.0f    /* a plank gallery's thickness: the snowmelt hangs from its underside */
+#define HOT_FOG_OVERHANG_PX         32.0f   /* a bank reaches this far past the gap it hangs over, so its rounded ends are over rock */
+#define HOT_EXIT_COLS               18      /* the lookout: flat, the pole */
+#define HOT_GOAL_FROM_END_COLS      8       /* (128 px past the pole, flat: the Halls' glimpse stands there) */
+#define HOT_LOOKOUT_ROWS            4       /* the lookout stands this high above the valley floor */
+#define HOT_CAVE_ROWS               4       /* the cave spring's height... */
+#define HOT_CAVE_COLS               16      /* ...its monkeys' chamber... */
+#define HOT_ROOM_COLS               8       /* ...and the sealed coin room behind it */
+#define HOT_CURTAIN_PART_TIME       0.7f    /* the steam curtain thins away */
+#define HOT_GATE_TIME               0.6f    /* the bamboo gate slides up into the rock */
+#define HOT_BUN_DOLLARS             1       /* a floating bun coin... */
+#define HOT_CHARM_DOLLARS           5       /* ...and a charm hidden in a fog bank */
+/* The Snow Queen's Halls: sizes of the creatures and furniture. */
+#define MAX_COURTIERS               40
+#define COURTIER_WIDTH              16.0f   /* its body box: the gown's middle... */
+#define COURTIER_HEIGHT             44.0f   /* ...and up to the mask (the wig stands above it) */
+#define COURTIER_VARIANT_COUNT      3       /* lilac, silver, pale blue */
+#define COURTIER_RADIUS             40      /* the picture box (the gown at full swirl, the raised fan) + 2 */
+#define MAX_PRISM_SPRITES           24
+#define PRISM_SPRITE_SIZE           22.0f
+#define PRISM_SPRITE_RADIUS         30      /* the picture box (the shards flung wide) + 2 */
+#define PRISM_BEAM_LENGTH           120.0f
+#define MAX_GLASS_SENTINELS         16
+#define SENTINEL_WIDTH              30.0f
+#define SENTINEL_HEIGHT             70.0f
+#define SENTINEL_RADIUS             74      /* the picture box (the halberd held level over its head, flung out in the stamp) + 2 */
+#define MAX_HALLS_PROPS             320
+
+/* The Halls' stage: where its parts begin, as shares of its length, and the columns of its way out. */
+#define HALLS_MIRRORS_FROM_SHARE    0.20f   /* the Hall of Mirrors (the Grand Entrance Hall comes before) */
+#define HALLS_GALLERY_FROM_SHARE    0.42f   /* the Chandelier Gallery */
+#define HALLS_ATRIUM_FROM_SHARE     0.70f   /* the Crystal Atrium ascent */
+#define HALLS_EXIT_COLS             40      /* the throne terrace */
+#define HALLS_TERRACE_ROWS          3       /* it stands this many rows over the floor */
+#define HALLS_PIT_MIN_COLS          2       /* a pit on the polished floor is this wide... */
+#define HALLS_PIT_MAX_COLS          3       /* ...to this: he cannot stop on it */
+#define HALLS_CHASM_COLS            9       /* a chasm a swinging chandelier crosses: its deck is never more than a jump from either bank */
+
+/* The polished floor: farther than any other surface (the lake's ice slows him at ICE_GROUND_FRICTION). */
+#define POLISH_GROUND_ACCEL         60.0f   /* px/s^2 getting going */
+#define POLISH_GROUND_FRICTION      7.0f    /* px/s^2 slowing down: twice the slide of the lake's ice */
+#define POLISH_TURN_DECEL           30.0f   /* px/s^2 turning round */
+
+/* The Frost Courtier (npc/courtier.h). */
+#define COURTIER_SPEED              22.0f
+#define COURTIER_ACCEL              200.0f
+#define COURTIER_PATROL_PX          64.0f   /* it glides this far either side of where it was put */
+#define COURTIER_BOW_EVERY_PX       56.0f   /* a small stiff bow every few steps */
+#define COURTIER_BOW_TIME           1.1f
+#define COURTIER_SIGHT_PX           72.0f   /* he is this close ahead, level with it: it raises its arm... */
+#define COURTIER_SIGHT_UP_PX        20.0f
+#define COURTIER_RAISE_TIME         0.5f    /* ...for this long (the brief's 0.5 s)... */
+#define COURTIER_SPIN_TIME          0.5f    /* ...then spins... */
+#define COURTIER_SPIN_SPEED         100.0f  /* ...sliding this fast (about 50 px) */
+#define COURTIER_REST_TIME          1.6f    /* before it may raise the arm again */
+#define COURTIER_GAP_MIN_COLS       22      /* courtiers stand this far apart at the start (closer later: enemy_ramp.h) */
+#define COURTIER_GAP_MAX_COLS       38
+
+/* The Prism Sprite (npc/prism_sprite.h). */
+#define PRISM_ORBIT_PX              14.0f   /* the circle it flies about its anchor... */
+#define PRISM_ORBIT_SPEED           2.0f    /* ...in radians a second */
+#define PRISM_DRIFT_PX              28.0f   /* the anchor itself hovers this far either side, along the ceiling */
+#define PRISM_DRIFT_SPEED           0.5f
+#define PRISM_SIGHT_PX              120.0f  /* he is this close to either side, below it: it chimes */
+#define PRISM_CHIME_TIME            0.5f    /* the brief's 0.5 s with the rose flash */
+#define PRISM_FIRE_TIME             0.4f    /* the beam lasts this long... */
+#define PRISM_SWEEP_RAD             0.5f    /* ...sweeping this short arc */
+#define PRISM_REST_TIME             2.4f
+#define PRISM_MUZZLE_PX             9.0f    /* the beam starts this far in front of its core */
+#define PRISM_HOVER_UP_PX           58.0f   /* its anchor's height over the floor (in reach of a jumping fist) */
+
+/* The Glass Sentinel (npc/glass_sentinel.h): tough. */
+#define SENTINEL_HITS               3
+#define SENTINEL_SPEED              12.0f   /* slow, heavy steps */
+#define SENTINEL_PATROL_PX          48.0f
+#define SENTINEL_SIGHT_PX           88.0f
+#define SENTINEL_SIGHT_UP_PX        20.0f
+#define SENTINEL_PLANT_TIME         0.7f    /* the halberd planted, the deep chime (the brief's 0.7 s) */
+#define SENTINEL_STAMP_TIME         0.45f
+#define SENTINEL_RECOVER_TIME       0.9f
+#define SENTINEL_IDLE_TIME          0.9f    /* it stands at the end of its beat, its chest pulsing */
+#define SENTINEL_REST_TIME          1.4f
+#define SENTINEL_RIPPLE_PX          74.0f   /* the crack ripple runs this far from its foot... */
+#define SENTINEL_RIPPLE_SPEED       240.0f  /* ...this fast (px/s): he jumps it */
+#define SENTINEL_FOOT_PX            14.0f   /* it starts this far in front of its middle */
+#define SENTINEL_HURT_TIME          0.7f
+#define SENTINEL_KNOCK_SPEED        60.0f
+#define SENTINEL_STEP_PX            18.0f   /* a footfall every this far */
+#define SENTINEL_GAP_MIN_COLS       90
+#define SENTINEL_GAP_MAX_COLS       140
+
+/* The Sunlight Hand Mirror (items/sunbeam.h). */
+#define MIRROR_CHARGE_TIME          1.0f    /* held this long, the wide charged beam (the brief's 1 s) */
+#define MIRROR_COOLDOWN             0.35f   /* unlimited, with a short cooldown */
+#define SUN_BEAM_SPEED              900.0f  /* px/s: the head of the light */
+#define SUN_BEAM_RANGE_PX           220.0f  /* a tap's reach... */
+#define SUN_BEAM_WIDE_RANGE_PX      360.0f  /* ...and the charged one's */
+#define SUN_BEAM_BOUNCE_LOSS_PX     24.0f   /* a tap loses this much reach at each glance; the charged beam none ("bounces more cleanly") */
+#define SUN_BEAM_BOUNCES            3       /* it glances off up to three times */
+#define SUN_BEAM_THICK_PX           4.0f    /* the box of a tap... */
+#define SUN_BEAM_WIDE_THICK_PX      12.0f   /* ...and of the charged beam */
+#define SUN_BEAM_LINGER_TIME        0.18f   /* the whole path stays lit this long */
+#define HALLS_MIRROR_CLEAR_COLS     7       /* no creature stands within this many columns of the mirror's cushion */
+
+/* The Halls' furnishing (level_halls_furnish.c): the gaps, in columns, between one thing and the next. */
+#define HALLS_MIRROR_GAP_MIN        9       /* true mirrors in the Hall of Mirrors; elsewhere twice as far apart */
+#define HALLS_MIRROR_GAP_MAX        16
+#define HALLS_LITTER_GAP_MIN        5
+#define HALLS_LITTER_GAP_MAX        11
+#define HALLS_SPIKE_GAP_MIN         34
+#define HALLS_SPIKE_GAP_MAX         56
+#define HALLS_ICICLE_GAP_MIN        40
+#define HALLS_ICICLE_GAP_MAX        66
+#define HALLS_LOFT_FLOOR_ROW        6       /* a room over the hall (a coin room, the glasshouse): its floor... */
+#define HALLS_LOFT_ROOF_ROW         1       /* ...and its roof */
+#define HALLS_GLASS_FROM_COL        10      /* the glasshouse, in columns from its part's first: its walls begin... */
+#define HALLS_GLASS_TO_COL          44      /* ...and end (the floor runs on the same) */
+#define HALLS_MIRROR_CHAIN_PX       22      /* a tall mirror across a gap hangs by two chains this far either side of its middle... */
+#define HALLS_MIRROR_EYE_PX         24      /* ...ending this far under its crown, behind the frame */
+#define HALLS_COLUMN_SPACING        6       /* columns between the pillars under a long balcony or loft that rests on nothing */
+#define HALLS_SWEEP_COLS            9       /* the flat floor a low chandelier needs: its whole swing */
+#define HALLS_SWEEP_GAP_MIN         48
+#define HALLS_SWEEP_GAP_MAX         80
+#define HALLS_BEAM_HANG_PX          40.0f   /* a fixed beam's lens hangs this far under what its chain is fixed to (the top of the screen, a balcony)... */
+#define HALLS_BEAM_LOFT_HANG_PX     14.0f   /* ...and this far under the glasshouse's roof */
+#define HALLS_BEAM_GAP_MIN          26
+#define HALLS_BEAM_GAP_MAX          48
+#define HALLS_STATUE_GAP_MIN        36
+#define HALLS_STATUE_GAP_MAX        60
+#define HALLS_PRISM_GAP_MIN         34      /* prism sprites */
+#define HALLS_PRISM_GAP_MAX         54
+#define HALLS_PULSE_PERCENT         60      /* this many beams pulse (the rest only shine) */
+#define HALLS_FALSE_PERCENT         60      /* this many blocks and pits of the Hall of Mirrors have a false reflection before them */
+
+/* The Halls' furniture at work. */
+#define HALLS_SWEEP_PX              44.0f   /* a low chandelier swings this far either side... */
+#define HALLS_SWEEP_PERIOD          3.4f    /* ...there and back in this long, a steady rhythm */
+#define HALLS_SWEEP_DECK_UP         52.0f   /* its deck hangs this far over the floor */
+#define HALLS_CHANDELIER_DECK_UP    16.0f   /* a riding chandelier's deck stands this far over the banks */
+#define HALLS_CHANDELIER_W          56.0f
+#define HALLS_ICICLES_UP            40.0f   /* an icicle chandelier's lowest point over the floor: walk under it, do not jump */
+#define HALLS_BEAM_ON_TIME          1.3f    /* a pulsing prism beam burns this long... */
+#define HALLS_BEAM_OFF_TIME         1.7f    /* ...rests this long... */
+#define HALLS_BEAM_WARN_TIME        0.5f    /* ...the last of it flashing */
+#define HALLS_SOCKET_BURST_TIME     0.5f    /* the rainbow burst as a socket lights (four drawings) */
+#define HALLS_SCULPTURE_BURSTS      2       /* bursts of coins out of a struck sculpture */
+#define HALLS_SHATTER_GAP_TIME      0.18f   /* the mirrors on screen break one after another, this far apart */
+
+/* ---- The finale: the catacombs, the Witch, the Cold Cemetery, the sleigh (the user, 2026-12-22; docs/stages/finale.md) ---- */
+#define FINALE_CATACOMB_COLS      260       /* the walk in the dark, the chamber included */
+#define FINALE_CEMETERY_COLS      230
+#define FINALE_CHAMBER_COLS        28       /* the secret chamber and the last fight's ground: the level's last columns */
+#define FINALE_FOUND_COLS           5       /* this far into the chamber he has seen Santa: the talk begins */
+#define FINALE_CAGE_FROM_END_COLS   9       /* the cage stands this far from the end */
+#define FINALE_PASSAGE_FROM_END_COLS 3      /* ...and the secret passage this far */
+#define FINALE_ARRIVE_TIME          2.6f    /* the Witch flies in */
+#define FINALE_BEATEN_TIME          1.0f    /* a breath before she speaks */
+#define FINALE_LEAVE_TIME           2.2f    /* she flies away */
+#define FINALE_BREAK_TIME           1.0f    /* the cage bursts and he steps out */
+#define FINALE_RUN_TIME             2.6f    /* Santa runs off */
+#define FINALE_PASSAGE_TIME         1.6f    /* the passage grinds open */
+#define FINALE_ENTER_TIME           1.4f    /* into it, and the fade */
+#define SANTA_RUN_SPEED            120.0f
+#define DARK_HOLE_GATHER_TIME       1.0f    /* after the pole: the two walk on a few steps... */
+#define DARK_HOLE_CRACK_TIME        1.1f    /* ...the floor cracks under them... */
+#define DARK_HOLE_BREAK_TIME        1.9f    /* ...gives way... */
+#define DARK_HOLE_SECONDS           3.9f    /* ...and the whole finish, down to black */
+#define DARK_HOLE_GRAVITY           420.0f  /* the drop, slower than a jump's fall: it is seen */
+#define DARK_HOLE_COLS              5       /* the width of the hole, from the tile after the pole */
+
+#define ZOMBIE_STRETCH_COLS         4       /* each new stretch of this many tiles walked... */
+#define ZOMBIE_PERCENT             20       /* ...has this chance of a Grave Crawler coming up (the user's 20%) */
+#define ZOMBIE_AHEAD_MIN_COLS       3
+#define ZOMBIE_AHEAD_MAX_COLS       6
+#define ZOMBIE_RISE_TIME            1.3f
+#define ZOMBIE_SPEED               20.0f
+#define ZOMBIE_WIDTH               16.0f
+#define ZOMBIE_HEIGHT              18.0f
+#define ZOMBIE_HARMFUL_RISE         0.75f   /* out this far, it can hurt him */
+#define ZOMBIE_STRIKABLE_RISE       0.12f
+#define ZOMBIE_GROAN_GAP            2.6f
+#define ZOMBIE_SINK_TIME            0.9f
+
+#define GHOST_WIDTH                16.0f
+#define GHOST_HEIGHT               18.0f
+#define GHOST_DRIFT_X              14.0f
+#define GHOST_DRIFT_Y               5.0f
+#define GHOST_NOTICE_PX            92.0f
+#define GHOST_WARN_TIME             0.45f
+#define GHOST_LUNGE_TIME            0.9f
+#define GHOST_LUNGE_SPEED         105.0f
+#define GHOST_RETURN_SPEED         42.0f
+#define GHOST_COOLDOWN              2.4f
+
+#define SEMI_ROUNDS                 3       /* the fight in the chamber... */
+#define FINAL_ROUNDS                4       /* ...and the one in the cemetery */
+#define BOSS_ROUND_HITS             3       /* blows while she is dizzy to end a round */
+#define BOSS_HOVER_HEIGHT          92.0f    /* her seat above the floor, hovering */
+#define BOSS_HOVER_SWAY            46.0f
+#define BOSS_REST_TIME              0.9f    /* between one trick and the next */
+#define BOSS_CAST_TIME              0.8f    /* the warning before a hex */
+#define BOSS_HURL_TIME              0.4f
+#define BOSS_ROUND_SPEEDUP          0.12f   /* each round this much faster */
+#define BOSS_AIM_TIME               0.7f    /* glaring from the side before a swoop */
+#define BOSS_SWOOP_TIME             1.6f
+#define BOSS_SWOOP_SEAT            26.0f    /* her seat above the floor at the bottom of a swoop: he ducks under, standing is hit */
+#define BOSS_SWOOP_CLEAR           18.0f    /* the underside of the swoop above the floor (ducked he is 16) */
+#define BOSS_SUMMON_TIME            0.9f
+#define BOSS_DIZZY_FALL_TIME        0.6f
+#define BOSS_DIZZY_TIME             4.8f
+#define BOSS_DIZZY_SEAT            22.0f
+#define BOSS_HURT_TIME              0.5f
+#define BOSS_WARD_RING_TIME         0.35f   /* a blow glancing off her ward rings it once in this long */
+#define BOSS_RISE_TIME              1.7f    /* up again, cackling */
+#define BOSS_FALL_TIME              1.0f    /* the last fight: down she comes */
+#define HEX_SPEED                  92.0f
+#define HEX_FLOOR_UP                7.0f    /* a rolling hex's middle above the floor */
+#define HEX_SIZE                   10.0f
+#define MAX_BOSS_HEXES              4
+#define MAX_BOSS_SKULLS             6
+#define SKULL_WARN_TIME             0.8f
+#define SKULL_GAP_TIME              0.3f
+#define SKULL_GRAVITY             340.0f
+#define SKULL_TOP_Y                14.0f
+#define SKULL_SIZE                 10.0f
+
+#define CEMETERY_CROW_SPACING_COLS 26
+#define CEMETERY_GHOST_SPACING_COLS 34
+
+#define SLEIGH_FLOOR_UP            14.0f    /* the riders' feet over the runners' foot (draw_sleigh.h's SLEIGH_FLOOR) */
+#define SLEIGH_RIDE_SECONDS        30.0f    /* the presents (the user: about 30 seconds) */
+#define SLEIGH_IN_TIME              2.8f    /* Santa flies in and sets down */
+#define SLEIGH_BOARD_TIME           1.6f    /* they hop aboard */
+#define SLEIGH_OFF_TIME             2.6f    /* ...and away */
+#define SLEIGH_AWAY_TIME            3.0f    /* after the last present: off the screen */
+#define SLEIGH_THROW_TIME           0.55f   /* reach into the sack and toss */
+#define SLEIGH_THROW_RELEASE        0.34f
+#define SLEIGH_CLAIRE_EVERY         1.5f
+#define SLEIGH_BERNIE_IDLE          2.4f    /* left alone he throws one by himself */
+#define MAX_GIFTS                  48
+#define GIFT_GRAVITY              150.0f
+#define THE_END_SECONDS            10.0f    /* "The End" stays (the user: about 10 seconds) */
+#define THE_END_FADE_SECONDS        2.2f    /* ...then to black */
+#define DEDICATION_FADE_SECONDS     2.5f
+#define DEDICATION_HOLD_SECONDS     6.0f    /* no button is read before this */
 
 #endif /* BERNIE_TUNING_H */

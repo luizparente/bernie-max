@@ -23,6 +23,8 @@ typedef struct Shot {
 typedef struct Mask {
     uint32_t rgb[SHOT_W * SHOT_H];
     uint8_t on[SHOT_W * SHOT_H];
+    uint32_t paint[SHOT_W * SHOT_H];        /* what it added itself, and... */
+    uint8_t through[SHOT_W * SHOT_H];       /* ...how much of the ground still shows (0 solid .. 255 untouched): the art sheet shows a see-through thing as it looks */
 } Mask;
 
 typedef void (*PaintFn)(Shot *shot, const void *context);

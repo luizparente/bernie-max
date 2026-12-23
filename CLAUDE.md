@@ -26,6 +26,8 @@ make BUILD=build-san SAN=1 test    ASan+UBSan run; then `rm -rf build-san`
 ./build/bernie-max --seed N --difficulty D --no-menu     (--map / --no-map: the world map on/off for one run)
 ```
 
+**Nothing in RAM, ever (2026-12-21, the user)**: `/tmp` and the session scratchpad are RAM on this machine and filling them killed the session. Sandboxes, builds, pictures and temp files go on disk (`../bernie-max-crew/`, with `TMPDIR` set to a folder inside it), and are deleted when done.
+
 **Where the gate runs (2026-12-14, the user: "stop running those tests every time. this is burning tokens... add a workflow to run these tests on github upon push. only run it locally when I ask you to")**: `.github/workflows/ci.yml` runs the plain `make` (build + `make test` + `make coverage`, which includes the headless SDL game) on every push and pull request. **Claude does NOT run `make test`, `make sdltest`, `make coverage` or the sanitizer build locally unless the user asks** (`make checks`, about a second, is the exception); it still writes the tests and the code that keeps the 100% rule, builds the target it needs (`make build/bernie-max`, `build/render-shots` for pictures), and says in the report that the gate was left to GitHub (not run here). A red run on GitHub is then the next thing to fix.
 
 A change is done only when: `make` has **zero warnings**, `make test` and `make checks` pass, **`make coverage` passes (100%
@@ -68,11 +70,15 @@ A rule the user states for one thing means the whole class. **[checks]** = `make
 
 Creatures: every blow strikes it (fist, Claire, boomerang, fireball, snowball where there is snow, Icy Sword freezes) **[checks]**; Bernie bounces and it makes a sound of its own **[checks]**; a struck one is thrown at once and leaves the screen, never vanishing on it **[checks]** (a creature that stays is listed in `k_stays`, `check_creatures.c`), on the penguin's arc, spinning; a dead boss stays; skeletons break and get up.
 
-Pictures: one connected shape, standing on the floor, not cut off by its box **[checks]**; nothing floats or hangs; the forest's art style (outline, tones, evil red eyes); a state is drawn on the creature, never a box round it; a picture never stretches at run time; what stands on the ground has no ink line under it.
+Pictures: one connected shape, standing on the floor, not cut off by its box **[checks]**; nothing floats or hangs; the forest's art style (outline, tones, evil red eyes); a state is drawn on the creature, never a box round it; a picture never stretches at run time; what stands on the ground has no ink line under it; what stands on the floor in front of creatures hides their feet (`render/draw_foot_snow.h`, 2026-12-23); see-through is a smooth fade (`toon_fade`), never a checkerboard.
 
 World: what he can stand on or touch is painted; movers never overlap tiles; every platform is reachable and no gap is wider than a jump; ground looks the same whatever stands on it and shows snow under blocks; thrown things break where they hit; gates retract, they never pop.
 
-Items and stages: every held item is put back where he fell and is in `Carry`; money is always kept; every new stage has its own music, enemy sounds and item sounds; every stage has a key; one transition everywhere.
+Items and stages: whatever weapon he holds still frees captives and breaks blocks and breakable walls (`world/game_breaks.c`; the user, 2026-12-21); every held item is put back where he fell and is in `Carry`; money is always kept; every new stage has its own music, enemy sounds and item sounds; every stage has a key; one transition everywhere.
+
+Light (2026-12-23): every sun, moon, flame, lamp, lit window and light beam glows as the Cold Cemetery's moon does, through `render/soft_glow.h` (the sprite glows of `render/lighting.c` are the same curve). Never paint a banded, ringed or checkered halo.
+
+Weapons everywhere (2026-12-21): every weapon works every lever, switch and cage (2026-12-23, `world/game_thing_blows.h`) and works the same in every stage, against its creatures and its shots, with its sounds and pictures **[checks]**, each painted by its own painter only, lying and held (`check_weapons.c`, 2026-12-23) (the watch holds, `world/game_time_stop.h`; the staff and fan knock shots down, `world/game_ward.h`; a new shot is one line in `world/foe_shots.c`). Nothing just disappears: what ends goes in a burst, shatters, or stays. Nothing is too high (2026-12-22): every ledge, coin and captive is had with a single jump or a ladder, no puzzle (`tests/test_reach.c`; a ladder stands one tile above its ledge).
 
 ## Art is approved before it is built (2026-12-21, the user)
 
@@ -87,7 +93,7 @@ The class rules asked of every creature, prop and pickup at once; part of the pl
 **For every update, whatever it touches, check that `scripts/install/install.{sh,ps1}`, `scripts/uninstall/uninstall.{sh,ps1}` and `scripts/update/update.{sh,ps1}` still work, and say what was and was not checked in the report.** They build the game from source, so any change can break them
 (a new source directory, a new library or SDL call, a Makefile edit, a renamed target, a new file the link needs).
 
-1. **Every update, run the Linux flow for real** in a throwaway `HOME` and working folder under the scratchpad (never touch `build/.bernie-max.json`):
+1. **Every update, run the Linux flow for real** in a throwaway `HOME`, working folder and `TMPDIR` on disk under `../bernie-max-crew/`, never the scratchpad (never touch `build/.bernie-max.json`):
    `BERNIE_MAX_SRC=<this tree> bash scripts/install/install.sh` must end with exactly one file (`bernie-max`) in that folder, an empty temp folder, and an executable that starts (run it briefly: `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 2 ./bernie-max --no-menu`);
    then `bash scripts/uninstall/uninstall.sh` removes it and keeps the save, `--purge` removes the save too. Also run `BERNIE_MAX_SRC=<this tree> bash scripts/update/update.sh` over an installed game with a save (the exe is rebuilt, the save is byte-identical, the temp folder is gone) and once with a source that cannot build (the old exe must come back). Also `bash -n` on all the `.sh` files.
 2. **The scripts build `make build/bernie-max`**: if the Makefile's default build target, `SDL_CFLAGS`/`SDL_LIBS`, `APP_ICON`, the link rule, or the list of files the build needs changes, re-read both install scripts against it (the Windows one links statically with `-static` and `SDL_LIBS` from `pkg-config --static`; macOS passes `SDL_CFLAGS`/`SDL_LIBS` itself).
@@ -176,7 +182,7 @@ The class rules asked of every creature, prop and pickup at once; part of the pl
 
 - It **cannot hear** audio and **cannot see the live game**. Sounds/music are verified
   numerically (levels, clicks, seams, pitch); visuals through `make shots` BMPs converted to PNG
-  (PIL) in the scratchpad and viewed with Read. Say so in the report and expect tweak requests.
+  (PIL) in `../bernie-max-crew/` (on disk) and viewed with Read. Say so in the report and expect tweak requests.
 - Do not claim "looks great" about something you did not look at. Do not claim a bug fixed that
   was only reasoned about; reproduce it in a test or a shot first.
 
@@ -188,7 +194,7 @@ has not confirmed. No recap of the request, no marketing language.
 
 ## Stage history: read before touching a stage
 
-Each stage's design, decisions, what was not built and what the user rejected is in `docs/stages/<key>.md`: `house`, `ember-caverns`, `glimmer-lake`, `aurora-ridge`, `gingerbread-village`, `elf-workshop`, `blizzard-pass`, `abandoned-mine`, `icebound-wreck`, `glacier-slide`, `reindeer-stables`, `snow-fort`, `arctic-falls`; plus `claire.md` and `map-and-flow.md` (map, stage chaining, saves, controller, music per place: read it before changing any of those). Past mistakes and the rule each left: `docs/mistakes.md`.
+Each stage's design, decisions, what was not built and what the user rejected is in `docs/stages/<key>.md`: `house`, `ember-caverns`, `glimmer-lake`, `aurora-ridge`, `gingerbread-village`, `elf-workshop`, `blizzard-pass`, `abandoned-mine`, `icebound-wreck`, `glacier-slide`, `reindeer-stables`, `snow-fort`, `arctic-falls`, `clocktower`, `hot-springs`, `snow-queens-halls`; plus `claire.md` and `map-and-flow.md` (map, stage chaining, saves, controller, music per place: read it before changing any of those). Past mistakes and the rule each left: `docs/mistakes.md`.
 
 A stage is a row in `world/stage.c` (key, name, difficulty), rolled with a fresh seed each time; `make stage STAGE=<key>` plays one. Finishing a stage starts the next at once; the pause menu's MAP keeps the running game.
 

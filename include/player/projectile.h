@@ -35,6 +35,7 @@ typedef struct Projectile {
     Body body;
     float timer;    /* age while flying, time since impact while bursting */
     PassBand pass;  /* tiles it flies through (a snowman's own platform) */
+    bool held;      /* hung still in stopped time (the Clocktower's watch): it cannot hit him */
 } Projectile;
 
 typedef struct ProjectilePool {

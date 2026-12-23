@@ -326,9 +326,10 @@ int sealions_strike(SealionField *sealions, Rect area, int dir)
         Sealion *s = &sealions->items[i];
         const bool open = s->phase == SEALION_ASLEEP || s->phase == SEALION_WAKING || s->phase == SEALION_CHARGING ||
                           s->phase == SEALION_BREACH;
-        if (!s->active || !open || s->frozen > 0.0f || !rect_overlaps(sealion_rect(s), area)) {
+        if (!s->active || !open || freeze_iced(s->frozen) || !rect_overlaps(sealion_rect(s), area)) {
             continue;
         }
+        s->frozen = 0.0f;                                   /* (a blow lets go of one that time had stopped) */
         enter(s, SEALION_STUNNED);
         s->facing = dir < 0 ? 1 : -1;                       /* it faces what hit it */
         s->body.vel = (Vec2){ (dir < 0 ? -1.0f : 1.0f) * SEALION_KNOCK_SPEED, -SEALION_KNOCK_LIFT };

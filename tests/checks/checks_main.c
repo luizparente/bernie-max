@@ -76,6 +76,7 @@ int main(int argc, char **argv)
     check_creatures();
     check_pictures();
     check_props();
+    check_weapons();
     check_docs();
 
     int bad = read_known();

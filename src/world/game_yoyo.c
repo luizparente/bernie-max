@@ -3,6 +3,8 @@
  */
 #include "world/game_yoyo.h"
 
+#include "world/game_item_blow.h"
+
 #include "player/player_lantern.h"
 #include "player/player_punch.h"
 
@@ -46,14 +48,14 @@ void game_strike_penguins_with_yoyo(Game *game)
 {
     Rect box;
     int dir;
-    if (!game_yoyo_blow(game, &box, &dir)) {
+    if (!game_item_blow(game, &box, &dir)) {      /* whatever strikes from that hand: the yo-yo, the staff's ring, the shield's dash, the fan's gust */
         return;
     }
     for (int i = 0; i < MAX_PENGUINS; i++) {
         const Penguin *penguin = &game->penguins.items[i];
         if (penguin_can_be_struck(penguin) && rect_overlaps(box, penguin_rect(penguin))) {
             penguins_throw(&game->penguins, i, dir);
-            game_yoyo_landed(game);
+            game_item_landed(game);
         }
     }
 }

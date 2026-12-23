@@ -4,6 +4,15 @@
 #include <string.h>
 
 #include "core/mathutil.h"
+#include "sound/sfx_ghosts.h"
+#include "sound/sfx_zombies.h"
+#include "sound/sfx_witch_boss.h"
+#include "sound/sfx_finale.h"
+#include "sound/sfx_dark_hole.h"
+#include "sound/sfx_courtiers.h"
+#include "sound/sfx_glass_sentinels.h"
+#include "sound/sfx_halls.h"
+#include "sound/sfx_prism_sprites.h"
 #include "sound/sfx_balls.h"
 #include "sound/sfx_boomerang.h"
 #include "sound/sfx_coins.h"
@@ -63,9 +72,22 @@
 #include "sound/sfx_troopers.h"
 #include "sound/sfx_piranhas.h"
 #include "sound/sfx_walruses.h"
+#include "sound/sfx_cog_beetles.h"
+#include "sound/sfx_cuckoos.h"
+#include "sound/sfx_gargoyles.h"
+#include "sound/sfx_clock_works.h"
+#include "sound/sfx_watch.h"
+#include "sound/sfx_clock_finale.h"
+#include "sound/sfx_fan.h"
+#include "sound/sfx_geyser_toads.h"
+#include "sound/sfx_hot_hazards.h"
+#include "sound/sfx_kettle_wisps.h"
+#include "sound/sfx_steam_macaques.h"
 #include "sound/sfx_geysers.h"
 #include "sound/sfx_harpoon.h"
 #include "sound/sfx_shield.h"
+#include "sound/sfx_breaks.h"
+#include "sound/sfx_ward.h"
 #include "sound/sfx_snowlings.h"
 #include "sound/sfx_kite_scouts.h"
 #include "sound/sfx_ice_knights.h"
@@ -133,6 +155,11 @@ void sfx_update(Sfx *sfx, const Game *game)
 {
     sfx->count = 0;
     follow_level(sfx, game);
+    if (game->finale.kind != FINALE_NONE && finale_scene(&game->finale) != SCENE_LEVEL) {
+        sfx_observe_dialog(sfx, game);              /* the ride and the last words: nothing of the level is left to hear */
+        sfx_observe_finale(sfx, game);
+        return;
+    }
     sfx_observe_pickups(sfx, game);
     sfx_observe_player(sfx, game);
     sfx_observe_claire(sfx, game);
@@ -146,6 +173,13 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_balls(sfx, game, &game->foe_balls, MAX_PROJECTILES);
     sfx_observe_snowmen(sfx, game);
     sfx_observe_stage_clear(sfx, game);
+    sfx_observe_dark_hole(sfx, game);
+    sfx_observe_finale(sfx, game);
+    sfx_observe_witch_boss(sfx, game);
+    sfx_observe_zombies(sfx, game);
+    sfx_observe_ghosts(sfx, game);
+    sfx_wanderer_field(sfx, game, &game->finale.skeletons);
+    sfx_crow_field(sfx, game, &game->finale.crows);
     sfx_observe_fireball(sfx, game);
     sfx_observe_bats(sfx, game);
     sfx_observe_burrowers(sfx, game);
@@ -158,6 +192,16 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_crushers(sfx, game);
     sfx_observe_tank(sfx, game);
     sfx_observe_villagers(sfx, game);
+    sfx_observe_cog_beetles(sfx, game);
+    sfx_observe_cuckoos(sfx, game);
+    sfx_observe_gargoyles(sfx, game);
+    sfx_observe_clock_works(sfx, game);
+    sfx_observe_watch(sfx, game);
+    sfx_observe_clock_finale(sfx, game);
+    sfx_observe_courtiers(sfx, game);
+    sfx_observe_prism_sprites(sfx, game);
+    sfx_observe_glass_sentinels(sfx, game);
+    sfx_observe_halls(sfx, game);
     sfx_observe_constructs(sfx, game);
     sfx_observe_birds(sfx, game);
     sfx_observe_sealions(sfx, game);
@@ -185,6 +229,11 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_troopers(sfx, game);
     sfx_observe_piranhas(sfx, game);
     sfx_observe_walruses(sfx, game);
+    sfx_observe_fan(sfx, game);
+    sfx_observe_geyser_toads(sfx, game);
+    sfx_observe_hot_hazards(sfx, game);
+    sfx_observe_kettle_wisps(sfx, game);
+    sfx_observe_steam_macaques(sfx, game);
     sfx_observe_geysers(sfx, game);
     sfx_observe_harpoon(sfx, game);
     sfx_observe_stables(sfx, game);
@@ -192,6 +241,8 @@ void sfx_update(Sfx *sfx, const Game *game)
     sfx_observe_cannoneers(sfx, game);
     sfx_observe_ship_bells(sfx, game);
     sfx_observe_shield(sfx, game);
+    sfx_observe_breaks(sfx, game);
+    sfx_observe_ward(sfx, game);
     sfx_observe_snowlings(sfx, game);
     sfx_observe_kite_scouts(sfx, game);
     sfx_observe_ice_knights(sfx, game);

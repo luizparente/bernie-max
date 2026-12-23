@@ -570,31 +570,6 @@ static void paint_grave(Pen p)
     run(p, 0, 6, 6, SNOW_M);
 }
 
-static void paint_keep(Pen p)
-{
-    stone_block(p, 7, 9, 10, 15, PURPLE_L, PURPLE_M, PURPLE_D);   /* the keep */
-    stone_block(p, 0, 13, 7, 11, PURPLE_L, PURPLE_M, PURPLE_D);    /* two towers */
-    stone_block(p, 17, 13, 7, 11, PURPLE_L, PURPLE_M, PURPLE_D);
-    tri(p, 11, 0, 9, 5, 0x8a2236, 0x5e1426);                       /* spires, dark red */
-    tri(p, 3, 7, 7, 4, 0x8a2236, 0x5e1426);
-    tri(p, 20, 7, 7, 4, 0x8a2236, 0x5e1426);
-    dot(p, 11, 0, GOLD);                                           /* horns */
-    dot(p, 6, 8, PURPLE_L);
-    dot(p, 0, 12, PURPLE_L);
-    dot(p, 23, 12, PURPLE_L);
-    box(p, 9, 18, 6, 6, DARK);                                     /* the gate, glowing red inside */
-    run(p, 10, 13, 17, DARK);
-    run(p, 10, 13, 22, EMBER);
-    run(p, 11, 12, 21, 0xff3a2a);
-    box(p, 10, 12, 1, 2, EMBER);                                   /* windows */
-    box(p, 13, 12, 1, 2, EMBER);
-    box(p, 2, 16, 1, 2, EMBER);
-    box(p, 21, 16, 1, 2, EMBER);
-    dot(p, 8, 19, EMBER);                                          /* torches either side */
-    dot(p, 15, 19, EMBER);
-    run(p, 0, 23, 23, PURPLE_D);
-}
-
 static void paint_tower(Pen p)
 {
     dome(p, 7, 29, 7, 6, SNOW_L, SNOW_M);                          /* the snowy hill it stands on */
@@ -668,7 +643,6 @@ static const struct { int w; int h; PropPainter paint; } k_props[MAP_PROP_COUNT]
     [MAP_PROP_CLOUD] = { 18, 8, paint_cloud },
     [MAP_PROP_DEAD_TREE] = { 9, 13, paint_dead_tree },
     [MAP_PROP_GRAVE] = { 7, 7, paint_grave },
-    [MAP_PROP_KEEP] = { 24, 24, paint_keep },
     [MAP_PROP_TOWER] = { 15, 30, paint_tower },
     [MAP_PROP_DOT_GOLD] = { 14, 9, paint_dot_gold },
     [MAP_PROP_DOT_GREEN] = { 14, 9, paint_dot_green },

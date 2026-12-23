@@ -10,10 +10,10 @@
 #include "render/draw_util.h"
 #include "render/lighting.h"
 #include "render/paint.h"
+#include "render/draw_layer.h"
+#include "render/soft_glow.h"
 #include "world/level_builder.h"
 
-#define SILVER     0xdce6ff
-#define SILVER_DEEP 0x7a88b4
 #define FOG_ROWS   5
 
 void draw_pass_front(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int camera_px, int view_w, float time)
@@ -38,7 +38,7 @@ void draw_pass_front(SDL_Renderer *renderer, const SpriteSheet *sheet, const Gam
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 }
 
-void draw_pass_exit(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int origin_x, int view_w, float time)
+void draw_pass_exit(SDL_Renderer *renderer, const Game *game, int origin_x)
 {
     if (game->clear_ticks <= 0 || !game->has_goal) {
         return;
@@ -54,27 +54,11 @@ void draw_pass_exit(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game
             if (fabsf(t) > reach) {
                 continue;
             }
-            const int level = dither_level(open * (1.0f - fabsf(t) / reach) * 1.6f * (0.6f + 0.4f * (float)y / (float)ground), x, y);
-            if (level > 0) {
-                SDL_SetRenderDrawColor(renderer, (Uint8)(12 * level), (Uint8)(18 * level), (Uint8)(30 * level), 255);
-                SDL_RenderDrawPoint(renderer, x, y);
+            const int alpha = soft_glow_alpha(1.0f - fabsf(t) / reach, 150.0f * open * (0.6f + 0.4f * (float)y / (float)ground), x, y);
+            if (alpha > 0) {
+                draw_layer_add(renderer, x, y, 0x5078d0u, alpha);
             }
         }
     }
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
-    const int rx = gx + 24;                                                       /* the sleigh runner: a long curved silver blade lying in the snow */
-    for (int k = 0; k < 22; k++) {
-        const int lift = k > 15 ? (k - 15) * (k - 15) / 5 : 0;
-        fill_square(renderer, 0x1b2146, rx + k - 1, ground - 3 - lift, 1);
-        fill_square(renderer, k % 5 == 0 ? 0xffffff : SILVER, rx + k, ground - 4 - lift, 1);
-        fill_square(renderer, SILVER_DEEP, rx + k, ground - 3 - lift, 1);
-    }
-    if (((int)floorf(time * 3.0f) & 1) == 0) {                                    /* a glint */
-        fill_square(renderer, 0xffffff, rx + 8, ground - 6, 1);
-        fill_square(renderer, 0xffffff, rx + 7, ground - 5, 1);
-        fill_square(renderer, 0xffffff, rx + 9, ground - 5, 1);
-        fill_square(renderer, 0xffffff, rx + 8, ground - 4, 1);
-        lighting_glow(renderer, &sheet->lighting, GLOW_ICE, rx + 8, ground - 5, 120);
-    }
-    (void)view_w;
 }

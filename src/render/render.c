@@ -3,6 +3,9 @@
 #include "core/config.h"
 #include "core/mathutil.h"
 
+#include "render/draw_finale.h"
+#include "render/draw_floor_break.h"
+#include "render/draw_sleigh_scene.h"
 #include "render/draw_boomerang.h"
 #include "render/draw_cannon.h"
 #include "render/draw_fire_lantern.h"
@@ -10,6 +13,21 @@
 #include "render/draw_fort_gate.h"
 #include "render/draw_fireball.h"
 #include "render/draw_canes.h"
+#include "render/backdrop_clocktower.h"
+#include "render/draw_chrono_watch.h"
+#include "render/draw_chime_ring.h"
+#include "render/draw_clock_doors.h"
+#include "render/draw_clock_finale.h"
+#include "render/draw_clock_front.h"
+#include "render/draw_clock_machines.h"
+#include "render/draw_clock_mice.h"
+#include "render/draw_clock_props.h"
+#include "render/draw_clocktower_peek.h"
+#include "render/draw_hotsprings_peek.h"
+#include "render/draw_cog_beetles.h"
+#include "render/draw_cuckoos.h"
+#include "render/draw_gargoyles.h"
+#include "render/draw_watch_pulse.h"
 #include "render/draw_coins.h"
 #include "render/draw_countdown.h"
 #include "render/draw_debris.h"
@@ -18,6 +36,23 @@
 #include "render/draw_flight.h"
 #include "render/draw_witch.h"
 #include "render/draw_goal.h"
+#include "render/backdrop_hotsprings.h"
+#include "render/draw_fan.h"
+#include "render/draw_geyser_toads.h"
+#include "render/draw_hot_cave.h"
+#include "render/draw_hot_drips.h"
+#include "render/draw_hot_fog.h"
+#include "render/draw_hot_front.h"
+#include "render/draw_hot_geysers.h"
+#include "render/draw_hot_movers.h"
+#include "render/draw_hot_pools.h"
+#include "render/draw_hot_props.h"
+#include "render/draw_hot_rocks.h"
+#include "render/draw_hot_stilts.h"
+#include "render/draw_hot_vents.h"
+#include "render/draw_kettle_wisps.h"
+#include "render/draw_snow_monkeys.h"
+#include "render/draw_steam_macaques.h"
 #include "render/draw_sky_gate.h"
 #include "render/draw_slide.h"
 #include "render/draw_wind_streaks.h"
@@ -25,6 +60,7 @@
 #include "render/draw_lava.h"
 #include "render/draw_lava_spits.h"
 #include "render/draw_dialog.h"
+#include "render/draw_witch_meter.h"
 #include "render/draw_money.h"
 #include "render/draw_particles.h"
 #include "render/draw_penguins.h"
@@ -38,6 +74,7 @@
 #include "render/draw_crushers.h"
 #include "render/draw_claire.h"
 #include "render/draw_tank.h"
+#include "render/draw_tank_meter.h"
 #include "render/draw_villagers.h"
 #include "render/draw_trundlers.h"
 #include "render/draw_wanderers.h"
@@ -67,6 +104,22 @@
 #include "render/draw_mine_opening.h"
 #include "render/draw_quake.h"
 #include "render/draw_miner_torch.h"
+#include "render/backdrop_halls.h"
+#include "render/draw_courtiers.h"
+#include "render/draw_glass_sentinels.h"
+#include "render/draw_halls_beams.h"
+#include "render/draw_halls_chandeliers.h"
+#include "render/draw_halls_doors.h"
+#include "render/draw_halls_fairies.h"
+#include "render/draw_halls_front.h"
+#include "render/draw_halls_glasshouse.h"
+#include "render/draw_halls_mirrors.h"
+#include "render/draw_halls_peek.h"
+#include "render/draw_halls_platforms.h"
+#include "render/draw_halls_props.h"
+#include "render/draw_halls_supports.h"
+#include "render/draw_prism_sprites.h"
+#include "render/draw_sunlight_mirror.h"
 #include "render/draw_rockfall.h"
 #include "render/backdrop_mine.h"
 #include "render/draw_pass_fog.h"
@@ -123,6 +176,7 @@
 #include "render/draw_valves.h"
 #include "render/draw_rollers.h"
 #include "render/draw_constructs.h"
+#include "render/draw_foot_snow.h"
 #include "render/draw_snipers.h"
 #include "render/draw_gulls.h"
 #include "render/draw_sealions.h"
@@ -194,6 +248,34 @@ static void render_falls_polar(SDL_Renderer *renderer, const SpriteSheet *sheet,
     backdrop_falls_draw(renderer, &sheet->falls_backdrop, &sheet->lighting, camera_px, fx->time);
     lighting_vignette(renderer, &sheet->lighting);
     draw_snowfall(renderer, fx, camera_px, SNOW_BEHIND);
+}
+
+/* The Snow Queen's Halls: the palace behind, then the mirrors on its wall. What stands before the mirrors is painted first onto the reflection sheet, which the floor shows too. */
+static void render_halls_wall(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, const Fx *fx, int camera_px)
+{
+    const int view_w = sheet->view_w, origin_x = -camera_px;
+    const float time = fx->time;
+    if (halls_capture_begin(renderer, sheet)) {
+        draw_tiles(renderer, sheet, fx, &game->map, origin_x, view_w, time, game->params.theme);
+        draw_halls_props(renderer, sheet, game, origin_x, view_w, time);
+        draw_halls_platforms(renderer, sheet, game, origin_x, view_w, time);
+        draw_halls_fairies(renderer, sheet, game, origin_x, view_w, time);
+        draw_courtiers(renderer, sheet, game, origin_x, view_w);
+        draw_glass_sentinels(renderer, sheet, game, origin_x, view_w);
+        draw_prism_sprites(renderer, sheet, game, origin_x, view_w);
+        draw_claire(renderer, sheet, game, &fx->claire, origin_x);
+        draw_player(renderer, sheet, &game->player, &fx->bernie, origin_x);
+        draw_held_sunlight_mirror(renderer, sheet, game, origin_x, time);
+        halls_capture_end(renderer);
+    }
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+    backdrop_halls_draw(renderer, &sheet->halls_backdrop, &sheet->lighting, camera_px, time);
+    lighting_vignette(renderer, &sheet->lighting);
+    draw_halls_glasshouse(renderer, game, origin_x, view_w, time);
+    draw_halls_supports(renderer, game, origin_x, view_w);             /* nothing of the palace hangs in the air */
+    draw_halls_mirrors(renderer, sheet, game, origin_x, view_w, time);
+    draw_halls_doors(renderer, sheet, game, origin_x, view_w, time);
 }
 
 /* Aurora Ridge: nothing but sky, the finish gate, the plane with Bernie in it and the air round it (no ground, no snow, no tiles). */
@@ -273,6 +355,13 @@ static void render_workshop_hall(SDL_Renderer *renderer, const SpriteSheet *shee
     lighting_vignette(renderer, &sheet->lighting);
 }
 
+/* The Hot Springs: the rosy sunset over the valley, a little snow still falling far off. */
+static void render_hotsprings_valley(SDL_Renderer *renderer, const SpriteSheet *sheet, const Fx *fx, int camera_px)
+{
+    backdrop_hotsprings_draw(renderer, &sheet->hotsprings_backdrop, &sheet->lighting, camera_px, fx->time);
+    draw_snowfall(renderer, fx, camera_px, SNOW_BEHIND);
+}
+
 void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
                   const Game *game, const Fx *fx)
 {
@@ -281,6 +370,12 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     const int origin_x = -camera_px;
     const float time = fx->time;
 
+    if (draw_finale_screen(renderer, sheet, game, time)) {
+        if (finale_scene(&game->finale) == SCENE_SLEIGH) {
+            draw_particles(renderer, sheet, fx, 0);  /* (the throws and the landings, in screen pixels) */
+        }
+        return;                                      /* the sleigh ride and the last words: whole screens of their own */
+    }
     if (game_flying(game)) {
         render_flight(renderer, sheet, game, fx);
         return;
@@ -304,10 +399,19 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         if (game->has_goal) {
             draw_cave_exit(renderer, sheet, game, origin_x, camera_px, time);      /* the day outside, at the end: a peek at the next stage */
         }
+    } else if (game->finale.kind != FINALE_NONE) {
+        draw_finale_wall(renderer, game, camera_px, view_w, time);        /* the catacombs' old stone, the cemetery's night */
+    } else if (game->halls.present) {
+        render_halls_wall(renderer, sheet, game, fx, camera_px);
     } else if (game->params.theme == LEVEL_THEME_LAKE) {
         render_lake_day(renderer, sheet, fx, camera_px);
+    } else if (game->hotsprings.present) {
+        render_hotsprings_valley(renderer, sheet, fx, camera_px);
     } else if (game->falls.present) {
         render_falls_polar(renderer, sheet, fx, camera_px);
+    } else if (game->clocktower.present) {
+        backdrop_clocktower_draw(renderer, &sheet->clock_backdrop, &sheet->lighting, camera_px, fx->time);
+        lighting_vignette(renderer, &sheet->lighting);
     } else if (game->params.theme == LEVEL_THEME_VILLAGE) {
         render_village_day(renderer, sheet, fx, game, camera_px);
     } else if (game->params.theme == LEVEL_THEME_PASS) {
@@ -350,20 +454,49 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
             /* The way on: a glimpse of Arctic Falls on the keep's roof, past the fort's pole (scenery only; the user, 2026-12-21: "at the very end... as a glimpse of Arctic Falls"). */
             draw_falls_peek(renderer, sheet, game, origin_x, view_w, time);
         }
+        if (game->falls.present && !game->indoors) {
+            /* The way on: the great Clocktower itself, past the falls' pole (scenery only). */
+            draw_clocktower_peek(renderer, sheet, origin_x + (game->goal_col + CLOCKTOWER_PEEK_COLS_AFTER_POLE) * TILE_SIZE, game->goal_row * TILE_SIZE, time);
+        }
+        if (game->clocktower.present && !game->indoors) {
+            /* The way on: the Hot Springs' steaming pool, past the tower's pole (scenery only). */
+            draw_hotsprings_peek(renderer, sheet, origin_x + (game->goal_col + 1) * TILE_SIZE, game->goal_row * TILE_SIZE, time);
+        }
+        if (game->hotsprings.present && !game->indoors) {
+            /* The way on: the Snow Queen's doors, past the lookout's pole (scenery only). */
+            draw_halls_peek(renderer, sheet, origin_x + (game->goal_col + 1) * TILE_SIZE, game->goal_row * TILE_SIZE, time);
+        }
         if (game->wreck.present && !game->indoors) {
             /* The way on: the foot of Glacier Slide, past the wreck's pole (the user, 2026-12-19: "hook this up to the tail of the last stage"; the sledge they ride off on). */
             draw_wreck_slide_way(renderer, sheet, game, fx, origin_x, view_w, time);
         }
     }
     draw_present_glows(renderer, sheet, fx, &game->map, origin_x, view_w);
-    draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, false);
+    draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, false, game->params.theme);
     if (!game->indoors) {
         if (game->params.theme == LEVEL_THEME_WORKSHOP) {
             draw_attic_back(renderer, sheet, game, origin_x, view_w, time);                   /* the hidden loft's wall, under the tiles (the gift boxes are tiles) */
         }
+        if (game->clocktower.present) {
+            draw_clock_supports(renderer, game, origin_x, view_w);                        /* posts and hangers, behind the floor */
+            draw_clock_door_posts(renderer, game, origin_x, view_w);                      /* the wooden post under each cuckoo clock */
+        }
         draw_wreck_hold(renderer, sheet, game, origin_x, view_w);                                  /* the hold is black inside: under the tiles */
         draw_falls_cave_back(renderer, game, origin_x, view_w, time);                              /* ...and so is the Falls Cave */
+        if (game->hotsprings.present) {
+            draw_hot_cave_back(renderer, sheet, game, origin_x, view_w, time);                     /* inside the rock of the cave spring: under the tiles */
+            draw_hot_stilts(renderer, game, origin_x, view_w);                                     /* the posts under the decks: the tiles and the pools cover their feet */
+        }
         draw_tiles(renderer, sheet, fx, &game->map, origin_x, view_w, time, game->params.theme);
+        if (game->hotsprings.present) {
+            draw_hot_pools(renderer, game, origin_x, view_w, time);                                /* the scalding water in the gaps */
+            draw_hot_props(renderer, sheet, game, origin_x, view_w, time);                         /* bathhouse, pines, lanterns, buckets: all behind him */
+            draw_hot_rocks(renderer, game, origin_x, view_w);
+            draw_hot_vents(renderer, game, origin_x, view_w);
+            draw_hot_geysers(renderer, game, origin_x, view_w, time);
+            draw_hot_movers(renderer, game, origin_x, view_w, time);
+            draw_hot_drips(renderer, game, origin_x, view_w, time);
+        }
         if (game->params.theme == LEVEL_THEME_LAKE || game->wreck.present || game->fort.present || game->falls.present) {
             draw_thin_cracks(renderer, game, origin_x, view_w, time);
         }
@@ -376,6 +509,14 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
             draw_portcullises(renderer, sheet, game, origin_x, view_w, time);
             draw_catapults(renderer, sheet, game, origin_x, view_w, time);
         }
+        if (game->halls.present) {
+            draw_halls_floor_reflection(renderer, sheet, game, origin_x, view_w, time);             /* the polish gives back what stands on it */
+            draw_halls_platforms(renderer, sheet, game, origin_x, view_w, time);
+            draw_halls_chandeliers(renderer, sheet, game, origin_x, view_w, time);
+            draw_halls_props(renderer, sheet, game, origin_x, view_w, time);
+            draw_halls_fairies(renderer, sheet, game, origin_x, view_w, time);
+            draw_halls_beams(renderer, sheet, game, origin_x, view_w, time);
+        }
         if (game->falls.present) {
             draw_falls_props(renderer, sheet, game, origin_x, view_w, time);                        /* the camp's huts and racks, standing on the floor line */
             draw_falls_floes(renderer, sheet, game, origin_x, view_w, time);                       /* the floes he rides over the water gaps */
@@ -387,13 +528,18 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
             draw_wreck_movers(renderer, sheet, game, origin_x, view_w, time);                    /* the hoists and booms he rides: they were never painted, and he stood on nothing */
             draw_wreck_props(renderer, sheet, game, origin_x, view_w, time, false);
         }
+        if (game->clocktower.present) {
+            draw_clock_machines(renderer, sheet, game, origin_x, view_w);                  /* gears, pendulums, platforms, hands */
+            draw_clock_doors(renderer, sheet, game, origin_x, view_w);                           /* the sentries' little doors, on the wall */
+            draw_clock_props(renderer, sheet, game, origin_x, view_w, time);
+        }
         if (game->pass.present) {
             draw_pass_props(renderer, sheet, game, origin_x, view_w, time);
             draw_sleds(renderer, sheet, game, origin_x, view_w);
             draw_rope_bridges(renderer, sheet, game, origin_x, view_w, time);
             draw_ledge_cracks(renderer, game, origin_x, view_w, time);
             draw_icicles(renderer, sheet, game, origin_x, view_w);
-            draw_pass_exit(renderer, sheet, game, origin_x, view_w, time);
+            draw_pass_exit(renderer, game, origin_x);
         }
         if (game->params.theme == LEVEL_THEME_WORKSHOP) {
             draw_workshop_exit_windows(renderer, sheet, game, origin_x, view_w, time);
@@ -407,10 +553,13 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
             draw_attic_hatch(renderer, game, origin_x, view_w);
         }
     }
-    draw_snowmen(renderer, sheet, fx, &game->snowmen, origin_x, view_w);
-    if (game->pass.present && !game->indoors) {
-        draw_bell_calm(renderer, game, origin_x, view_w, time);          /* the staff's bubble: under him and the creatures (its dither is fixed to the screen), over the scenery */
+    draw_floor_break(renderer, game, camera_px);                            /* (the Halls' floor giving way) */
+    if (game->finale.kind != FINALE_NONE) {
+        draw_finale_actors(renderer, game, camera_px, view_w, time);        /* Santa and his cage, the dead, the Witch: behind the children */
     }
+    draw_snowmen(renderer, sheet, fx, &game->snowmen, origin_x, view_w);
+    draw_watch_pulse(renderer, game, origin_x);              /* the watch's pulse (he may carry it on): under him and the creatures, over the scenery */
+    draw_bell_calm(renderer, game, origin_x, view_w, time);              /* the staff's bubble, in any stage: under him and the creatures (its dither is fixed to the screen), over the scenery */
     const bool down = game_player_down(game);      /* fallen: out of the game */
     const bool aboard = game_takeoff_aboard(game); /* the lake's plane is taking him away: he is in it, and the plane is the flying one */
     const bool rides_off = game_sledge_off_aboard(game);   /* the wreck's sledge has them: they are painted on it (draw_wreck_slide_way), not on their own */
@@ -430,6 +579,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_rockfall(renderer, game, origin_x, view_w, time);
     }
     draw_snipers(renderer, sheet, game, origin_x, view_w);
+    draw_foot_snow(renderer, sheet, game, origin_x, view_w, !down && !aboard && !rides_off);      /* no feet showing under what stands on the floor in front of them */
     draw_constructs(renderer, sheet, game, origin_x, view_w);
     if (game->params.theme == LEVEL_THEME_WORKSHOP) {
         draw_elves(renderer, sheet, game, origin_x, view_w, time);
@@ -443,10 +593,23 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_pups(renderer, sheet, game, origin_x, view_w, time);
     } else if (game->stables.present) {
         draw_calves(renderer, sheet, game, origin_x, view_w, time);
+    } else if (game->hotsprings.present) {
+        draw_snow_monkeys(renderer, sheet, game, origin_x, view_w, time);
+        draw_hot_cave_front(renderer, game, origin_x, view_w, time);                               /* the steam curtain and the bamboo gate, over the captives behind them */
     } else if (game->falls.present) {
         draw_seals(renderer, sheet, game, origin_x, view_w, time);
+    } else if (game->clocktower.present) {
+        draw_clock_mice(renderer, sheet, game, origin_x, view_w, time);
+    } else if (game->halls.present) {
+        draw_halls_captives(renderer, sheet, game, origin_x, view_w, time);
     } else {
         draw_villagers(renderer, sheet, game, origin_x, view_w, time);
+    }
+    if (game->clocktower.present) {
+        draw_cog_beetles(renderer, sheet, game, origin_x, view_w);
+        draw_cuckoos(renderer, sheet, game, origin_x, view_w);
+        draw_gargoyles(renderer, sheet, game, origin_x, view_w);
+        draw_chime_rings(renderer, sheet, game, origin_x, view_w);
     }
     draw_crushers(renderer, sheet, game, origin_x, view_w);
     draw_trundlers(renderer, sheet, game, origin_x, view_w);
@@ -469,6 +632,12 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_walruses(renderer, sheet, game, origin_x, view_w);
         draw_geysers(renderer, sheet, game, origin_x, view_w, time);
     }
+    if (game->hotsprings.present) {
+        draw_steam_macaques(renderer, sheet, game, origin_x, view_w);
+        draw_geyser_toads(renderer, sheet, game, origin_x, view_w);
+        draw_geyser_toad_water(renderer, game, origin_x, view_w, time);
+        draw_kettle_wisps(renderer, sheet, game, origin_x, view_w);
+    }
     if (game->wreck.present) {
         draw_scuttlers(renderer, sheet, game, origin_x, view_w);
         draw_cannoneers(renderer, sheet, game, origin_x, view_w);
@@ -478,6 +647,11 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_snowlings(renderer, sheet, game, origin_x, view_w);
         draw_ice_knights(renderer, sheet, game, origin_x, view_w);
         draw_kite_scouts(renderer, sheet, game, origin_x, view_w);
+    }
+    if (game->halls.present) {
+        draw_courtiers(renderer, sheet, game, origin_x, view_w);
+        draw_glass_sentinels(renderer, sheet, game, origin_x, view_w);
+        draw_prism_sprites(renderer, sheet, game, origin_x, view_w);
     }
     draw_tank(renderer, sheet, game, origin_x, view_w, time);
     draw_bats(renderer, sheet, game, origin_x, view_w);
@@ -540,9 +714,9 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     if (game->pass.present && !game->indoors) {
         draw_drifts(renderer, sheet, game, origin_x, view_w, time);          /* in front of him: he is seen to wade through them */
         draw_avalanche(renderer, sheet, game, origin_x, view_w);
-        draw_bell_ring(renderer, sheet, game, origin_x, time);
     }
-    draw_debris(renderer, sheet, &game->debris, fx, origin_x);
+    draw_bell_ring(renderer, sheet, game, origin_x, time);                   /* (the staff goes on to later stages; nothing unless it has rung) */
+    draw_debris(renderer, sheet, &game->debris, fx, origin_x, game->params.theme);
     draw_coins(renderer, sheet, game, fx, origin_x, view_w);
     /* The blade in his hand cuts through the pieces it has just made. */
     if (!blink && !aboard && !rides_off) {
@@ -558,8 +732,11 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_held_bow(renderer, sheet, &game->player, origin_x, time);
         draw_held_harpoon(renderer, sheet, game, origin_x, time);
         draw_held_shield(renderer, sheet, &game->player, origin_x, time);
+        draw_held_chrono_watch(renderer, sheet, &game->player, origin_x);
         draw_held_reins(renderer, sheet, &game->player, origin_x, time, (game->fireball.kind == FIREBALL_LASSO && fireball_present(&game->fireball)) || game->player.swinging);
         draw_held_torch(renderer, sheet, &game->player, origin_x, time);
+        draw_held_fan(renderer, sheet, game, origin_x, time);
+        draw_held_sunlight_mirror(renderer, sheet, game, origin_x, time);
         lift_end(renderer, ride);
     }
     /* In the air it is in front of him, and of the pieces it has made. */
@@ -577,11 +754,23 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     draw_shield_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     draw_reins_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     draw_torch_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
+    draw_chrono_watch_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
+    draw_fan_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
+    if (game->hotsprings.present) {
+        /* The weather of the springs, over everything that stands in it: the creatures' steam, the vents, the fog banks, and the fan's gust cutting through them. */
+        draw_steam_macaque_curls(renderer, game, origin_x, view_w, time);
+        draw_kettle_wisp_steam(renderer, game, origin_x, view_w, time);
+        draw_hot_vent_steam(renderer, game, origin_x, view_w, time);
+        draw_hot_fog(renderer, game, origin_x, view_w, time);
+    }
+    draw_hot_finish(renderer, sheet, game, origin_x, view_w, time);                              /* the lookout's reward, once the pole is his */
+    draw_fan_gust(renderer, game, origin_x, time);                                               /* (the fan goes on to later stages: its gust is drawn in any) */
+    draw_sunlight_mirror_item(renderer, sheet, &game->lantern_item, origin_x, view_w, time);
     /*
      * Trees in front go over everything of his, the cane in his hand and the
      * pieces his blows make included: all of it is behind the tree with him.
      */
-    draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, true);
+    draw_trees(renderer, sheet, &game->map, &game->trees, origin_x, view_w, true, game->params.theme);
     draw_stables_lamps(renderer, sheet, game, origin_x, view_w);                      /* the stable's lamp posts: in front of everything of his, on the floor */
     if (game->indoors && fx->front_over_him) {
         draw_room_front(renderer, sheet, game->room, camera_px);           /* up on the stairs: over him */
@@ -591,19 +780,31 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         draw_goal_glow(renderer, sheet, game, origin_x, time);
     }
 
+    if (game->finale.kind != FINALE_NONE) {
+        draw_finale_front(renderer, game, camera_px, view_w, time);        /* her shots, the sleigh's near side, the dark and the fog */
+    }
     if (game->mine.present && !game->indoors) {
         draw_mine_darkness(renderer, game, camera_px, view_w, time);         /* over everything of the world... */
         draw_mine_glints(renderer, game, origin_x, view_w, time);            /* ...but for the little that the dark does not hide */
         draw_mine_lamp_bloom(renderer, sheet, game, origin_x, view_w, time); /* and the amber bloom of the flames over it */
         draw_mine_daylight(renderer, game, origin_x, view_w, time);          /* and, at the end, the pale light of the surface */
     }
-    if (!game->indoors && game->params.theme != LEVEL_THEME_CAVE && game->params.theme != LEVEL_THEME_WORKSHOP && game->params.theme != LEVEL_THEME_MINE) {       /* no snow falls in a cave, in the toy factory or in a mine */
+    if (!game->indoors && game->params.theme != LEVEL_THEME_CAVE && game->params.theme != LEVEL_THEME_WORKSHOP && game->params.theme != LEVEL_THEME_MINE && !game->clocktower.present && !game->hotsprings.present && game->finale.kind == FINALE_NONE) {       /* no snow falls in a cave, in the toy factory or in a mine */
         draw_snowfall(renderer, fx, camera_px, SNOW_IN_FRONT);
+    }
+    if (game->hotsprings.present) {
+        draw_hot_front(renderer, sheet, camera_px, view_w, time);                                  /* wisps, droplets, melting flakes and dark silhouettes, nearest of all */
+    }
+    if (game->halls.present && !game->indoors) {
+        draw_halls_front(renderer, sheet, camera_px, view_w, time);          /* swags and crystal strands: the nearest things of all */
     }
     if (game->pass.present && !game->indoors) {
         draw_pass_banners(renderer, sheet, game, origin_x, view_w, time);
         draw_pass_front(renderer, sheet, game, camera_px, view_w, time);
         draw_avalanche_warning(renderer, game, view_w);
+    }
+    if (game->clocktower.present && !game->indoors) {
+        draw_clock_front(renderer, game, camera_px, view_w, time);                       /* the nearest things: steam, motes, oil, chains */
     }
     if (game->params.theme == LEVEL_THEME_WORKSHOP && !game->indoors) {
         draw_workshop_front(renderer, sheet, game, camera_px, view_w, workshop_motion_time(game, time));                    /* the garlands and the motes: the nearest things of all */
@@ -616,10 +817,14 @@ void render_game(SDL_Renderer *renderer, const SpriteSheet *sheet,
     const int view_w = sheet->view_w;
     const int origin_x = -to_pixel(game->camera.x);
 
-    const bool thrown = draw_quake_begin(renderer, game, view_w);          /* (Abandoned Mine's earthquake throws the whole frame) */
+    const bool thrown = draw_quake_begin(renderer, game, view_w) || draw_clock_shudder_begin(renderer, game, view_w);     /* (Abandoned Mine's earthquake, the Clocktower's midnight: they throw the whole frame) */
     render_world(renderer, sheet, game, fx);
-    draw_respawn_countdown(renderer, game, view_w);
-    draw_money(renderer, sheet, fx, view_w);
+    if (finale_scene(&game->finale) == SCENE_LEVEL) {
+        draw_respawn_countdown(renderer, game, view_w);
+        draw_money(renderer, sheet, fx, view_w);
+        draw_witch_meter(renderer, game, view_w, fx->time);
+        draw_tank_meter(renderer, game, view_w, fx->time);
+    }
     draw_dialog(renderer, &game->dialog, view_w, fx->time);
     draw_quake_end(renderer, thrown);
 

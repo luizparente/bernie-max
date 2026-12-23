@@ -5,6 +5,8 @@
  */
 #include "render/draw_util.h"
 
+#include "render/draw_layer.h"
+
 #include "core/config.h"
 #include "render/frost.h"
 #include "render/paint.h"
@@ -56,6 +58,10 @@ static void put_pixel(SDL_Renderer *renderer, int x, int y, uint32_t rgb)
 
 void fill_row(SDL_Renderer *renderer, int x, int y, int w, uint32_t rgb)
 {
+    if (draw_layer_active()) {
+        draw_layer_fill(rgb, x, y, w, 1);
+        return;
+    }
     SDL_SetRenderDrawColor(renderer, (Uint8)rgb_r(rgb), (Uint8)rgb_g(rgb),
                            (Uint8)rgb_b(rgb), 255);
     const SDL_Rect run = tumble_rect((SDL_Rect){ x, y, w, 1 });
@@ -65,6 +71,10 @@ void fill_row(SDL_Renderer *renderer, int x, int y, int w, uint32_t rgb)
 void fill_square(SDL_Renderer *renderer, uint32_t colour, int x, int y,
                  int size)
 {
+    if (draw_layer_active()) {                      /* a whole-screen scene being painted in memory */
+        draw_layer_fill(colour, x, y, size, size);
+        return;
+    }
     if (frost_active()) {                           /* a frozen creature is painted through the frost filter, pixel by pixel */
         for (int dy = 0; dy < size; dy++) {
             for (int dx = 0; dx < size; dx++) {
@@ -77,6 +87,12 @@ void fill_square(SDL_Renderer *renderer, uint32_t colour, int x, int y,
                            (Uint8)rgb_b(colour), 255);
     const SDL_Rect box = tumble_rect((SDL_Rect){ x, y, size, size });
     SDL_RenderFillRect(renderer, &box);
+}
+
+void blend_pixel(SDL_Renderer *renderer, uint32_t colour, int alpha, int x, int y)
+{
+    const SDL_Rect dot = tumble_rect((SDL_Rect){ x, y, 1, 1 });
+    draw_layer_veil(renderer, dot.x, dot.y, frost_active() ? frost_apply(colour, x, y) : colour, alpha);
 }
 
 int fade_alpha(float progress, int max_alpha)

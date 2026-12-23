@@ -65,6 +65,11 @@ void wind_update(Wind *wind)
             wind->events |= WIND_EVENT_GUST;
         }
     }
+    wind_calm_tick(wind);
+}
+
+void wind_calm_tick(Wind *wind)
+{
     wind->calm_left = maxf(wind->calm_left - TICK_DT, 0.0f);
 }
 

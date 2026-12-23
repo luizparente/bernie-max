@@ -24,8 +24,11 @@ Carry carry_of(const Game *game)
     carry.lantern_is_bow = player->has_lantern && player->lantern_is_bow;
     carry.lantern_is_torch = player->has_lantern && player->lantern_is_torch;
     carry.lantern_is_harpoon = player->has_lantern && player->lantern_is_harpoon;
+    carry.lantern_is_fan = player->has_lantern && player->lantern_is_fan;
     carry.lantern_is_shield = player->has_lantern && player->lantern_is_shield;
     carry.lantern_is_reins = player->has_lantern && player->lantern_is_reins;
+    carry.lantern_is_watch = player->has_lantern && player->lantern_is_watch;
+    carry.lantern_is_mirror = player->has_lantern && player->lantern_is_mirror;
     if (player_has_sword(player)) {
         carry.sword_hits = player->sword_hits;
     } else if (player->snow_active && player->cane_throw && player->cane_grabbed &&
@@ -43,7 +46,7 @@ void carry_apply(Game *game, const Carry *carry)
     game->money = carry->money;
     if (carry->claire) {
         game_bring_claire(game);
-    } else if (game->claire.present) {
+    } else if (game->claire.present && game->finale.kind == FINALE_NONE) {      /* (the ending: the two have long since met) */
         game->meeting = MEETING_PENDING;                /* he has not met her yet: they talk (game_meeting.h) */
     }
     if (carry->has_boomerang) {
@@ -60,9 +63,13 @@ void carry_apply(Game *game, const Carry *carry)
         game->player.lantern_is_shield = carry->lantern_is_shield;
         game->player.lantern_is_reins = carry->lantern_is_reins;
         game->player.lantern_is_harpoon = carry->lantern_is_harpoon;
+        game->player.lantern_is_watch = carry->lantern_is_watch;
+        game->player.lantern_is_fan = carry->lantern_is_fan;
+        game->player.lantern_is_mirror = carry->lantern_is_mirror;
         if (game->lantern_item.cannon == carry->lantern_is_cannon && game->lantern_item.yoyo == carry->lantern_is_yoyo && game->lantern_item.bell == carry->lantern_is_bell &&
             game->lantern_item.bow == carry->lantern_is_bow && game->lantern_item.torch == carry->lantern_is_torch && game->lantern_item.shield == carry->lantern_is_shield &&
-            game->lantern_item.reins == carry->lantern_is_reins && game->lantern_item.harpoon == carry->lantern_is_harpoon) {
+            game->lantern_item.reins == carry->lantern_is_reins && game->lantern_item.harpoon == carry->lantern_is_harpoon &&
+            game->lantern_item.watch == carry->lantern_is_watch && game->lantern_item.fan == carry->lantern_is_fan && game->lantern_item.mirror == carry->lantern_is_mirror) {
             game->lantern_item.active = false;         /* his one: its base stays, for a fall (the other kind lies on: he can swap) */
         }
     } else {

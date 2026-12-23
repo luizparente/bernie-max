@@ -10,4 +10,7 @@
 
 void fx_observe_pass(Fx *fx, const Game *game);
 
+/* A field of skeletons, wherever it walks (the Pass, the catacombs, the cemetery): the bones that fly when one is struck, the shimmer as it knits. */
+void fx_wanderer_field(Fx *fx, const WandererField *field);
+
 #endif /* BERNIE_FX_PASS_H */

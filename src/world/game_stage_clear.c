@@ -2,6 +2,7 @@
 
 #include "core/config.h"
 #include "core/tuning.h"
+#include "world/game_dark_hole.h"
 #include "world/game_sledge_off.h"
 
 static int ticks_of(float seconds)
@@ -23,10 +24,18 @@ bool game_stage_cleared(const Game *game)
     return game->clear_ticks > 0;
 }
 
-/* How long the finish lasts: a ride off on the wreck's sledge takes longer than a hop for joy. */
+/* How long the finish lasts: a ride off on the wreck's sledge, or a fall through the Halls' floor, takes longer than a hop for joy. */
 static int total_ticks(const Game *game)
 {
+    if (game_ends_in_dark_hole(game)) {
+        return ticks_of(DARK_HOLE_SECONDS);
+    }
     return ticks_of(game_leaves_by_sledge(game) ? SLEDGE_OFF_SECONDS : STAGE_CLEAR_SECONDS);
+}
+
+void game_end_stage_now(Game *game)
+{
+    game->clear_ticks = total_ticks(game);
 }
 
 bool game_stage_over(const Game *game)
@@ -48,7 +57,7 @@ float game_stage_fade(const Game *game)
 Input game_clear_input(const Game *game)
 {
     Input input = { 0, 0, 0 };
-    if (game_leaves_by_sledge(game)) {
+    if (game_leaves_by_sledge(game) || game_ends_in_dark_hole(game) || game->finale.kind != FINALE_NONE) {
         return input;                                   /* they have somewhere to be: no hops for joy (game_sledge_off.h) */
     }
     const int since = game->clear_ticks - ticks_of(STAGE_CLEAR_CHEER_DELAY);

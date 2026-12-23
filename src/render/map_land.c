@@ -74,7 +74,6 @@ typedef enum Ground {
     GROUND_CANDY,
     GROUND_MOUNTAIN,
     GROUND_CHURCHYARD,
-    GROUND_KEEP,
     GROUND_SPRING,
     GROUND_FLOE,                /* ice on the sea, round the wreck */
     GROUND_COUNT
@@ -96,7 +95,6 @@ static const Patch k_patches[] = {
     { GROUND_CANDY, 127.0f, 160.0f, 26.0f, 14.0f },
     { GROUND_MOUNTAIN, 150.0f, 96.0f, 40.0f, 22.0f },
     { GROUND_CHURCHYARD, 34.0f, 76.0f, 22.0f, 14.0f },
-    { GROUND_KEEP, 30.0f, 136.0f, 17.0f, 11.0f },
     { GROUND_SPRING, 127.0f, 50.0f, 18.0f, 8.0f },
     { GROUND_FLOE, 206.0f, 191.0f, 22.0f, 6.0f },
 };
@@ -157,8 +155,6 @@ static uint32_t ground_at(const Patch *patch, uint32_t snow, float bx, float by,
         return tinted(snow, 0xa1aed0, depth * 0.8f, x, y);
     case GROUND_CHURCHYARD:
         return tinted(snow, (h & 7u) == 0u ? 0x6f6ba0 : 0x8e8bbc, depth, x, y);
-    case GROUND_KEEP:
-        return tinted(snow, (h & 7u) == 0u ? 0x6f6590 : 0x8c81ac, depth, x, y);
     case GROUND_SPRING:
     case GROUND_FLOE:           /* (the floes are painted on the sea, never through here) */
     case GROUND_COUNT:

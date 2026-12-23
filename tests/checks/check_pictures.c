@@ -7,14 +7,16 @@
 
 #include "../foes.h"
 #include "checks.h"
+#include "core/tuning.h"
 #include "painters.h"
 #include "render/shape_canvas.h"
+#include "world/level_builder.h"
 
 /* The creatures that walk: their lowest painted row is the one on the floor. */
 static bool walks(int kind)
 {
     switch (kind) {
-    case FOE_BAT: case FOE_BURROWER: case FOE_GULL: case FOE_PARROT: case FOE_SWOOPER: case FOE_KITE: case FOE_PIRANHA: case FOE_ROLLER: return false;
+    case FOE_BAT: case FOE_BURROWER: case FOE_GULL: case FOE_PARROT: case FOE_SWOOPER: case FOE_KITE: case FOE_PIRANHA: case FOE_CUCKOO: case FOE_ROLLER: case FOE_WISP: case FOE_PRISM_SPRITE: case FOE_GHOST: return false;
     default: return true;
     }
 }
@@ -80,6 +82,46 @@ static Look look_at(Shot *shot, int kind, Pose pose)
     return look;
 }
 
+/* A toad sitting in the water, every frame of it facing both ways: below the pool's lip its painting stays over the water, none of it on the rock at either side. */
+static void check_toad_in_its_pool(Shot *shot)
+{
+    static const struct { GeyserToadState state; int ticks; } k_states[] = { { TOAD_SITTING, 150 }, { TOAD_INFLATING, 42 }, { TOAD_SPITTING, 27 }, { TOAD_STRUCK, 12 } };
+    static Mask mask;
+    const int feet = 204, lip = BASE_SURFACE_ROW * TILE_SIZE, middle = SHOT_W / 2;
+    Game game;
+    pose_creature(&game, FOE_TOAD, POSE_IDLE, 0);
+    game.camera.x = 0.0f;
+    GeyserToad *toad = &game.hotsprings.toads.items[0];
+    toad->body.pos = (Vec2){ (float)middle - toad->body.size.x / 2.0f, (float)feet - toad->body.size.y };
+    int worst = 0;
+    for (size_t s = 0; s < sizeof k_states / sizeof k_states[0]; s++) {
+        for (int tick = 0; tick < k_states[s].ticks; tick += 3) {
+            for (int facing = -1; facing <= 1; facing += 2) {
+                toad->state = k_states[s].state;
+                toad->timer = (float)tick / 60.0f;
+                toad->facing = facing;
+                creature_on_screen(shot, FOE_TOAD, &game, &mask);
+                for (int y = lip; y < SHOT_H; y++) {
+                    for (int x = 0; x < SHOT_W; x++) {
+                        if (!mask.on[y * SHOT_W + x]) {
+                            continue;
+                        }
+                        const int over = x < middle - TOAD_ART_HALF_PX ? middle - TOAD_ART_HALF_PX - x : x - (middle + TOAD_ART_HALF_PX - 1);
+                        if (over > worst) {
+                            worst = over;
+                            g_worst_cut = mask;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    game_free(&game);
+    char why[96];
+    snprintf(why, sizeof why, "it reaches %d px over the rock beside its pool", worst);
+    ask(FOE_TOAD, "in-its-pool", worst == 0, why, &g_worst_cut);
+}
+
 void check_pictures(void)
 {
     static Shot shot;
@@ -103,5 +145,6 @@ void check_pictures(void)
         const Look frozen = look_at(&shot, kind, POSE_FROZEN);
         ask(kind, "box-frozen", !frozen.cut, "frozen, it reaches the edge of the painter's box", &g_worst_cut);
     }
+    check_toad_in_its_pool(&shot);
     shot_close(&shot);
 }

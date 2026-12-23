@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "../foes.h"
+#include "../test.h"
 #include "checks.h"
 #include "core/tuning.h"
 #include "items/boomerang.h"
@@ -31,13 +32,14 @@ static const struct {
     { "villager", "the trapped friends: freed, not struck (every captive is in check_props.c)" },
     { "snowman", "scenery that throws: it cannot be struck" },
     { "tank", "a boss with rules of its own (tests/test_tank.c)" },
+    { "witch_boss", "a boss with rules of its own: a blow counts while she is dizzy, else her ward rings it off (tests/test_finale.c)" },
     { "bone_ground", "a helper" }, { "enemy_ramp", "a helper" }, { "fling", "a helper" }, { "freeze", "a helper" },
     { "skeleton_fall", "a helper" }, { "wake", "a helper" }, { "worm_colour", "a helper" },
 };
 
 /* Creatures his one punch does not throw off the screen; every other one is watched leaving. */
 static const char *const k_stays[] = {
-    "golem", "ice_knight", "brute", "walrus", "crusher", "cannoneer", "chugger",       /* several blows */
+    "golem", "ice_knight", "brute", "walrus", "crusher", "cannoneer", "chugger", "gargoyle", "geyser_toad", "glass_sentinel",       /* several blows */
     "wanderer", "swordsman", "archer",                                                /* skeletons: they break up and get up again */
     "burrower", "sealion", "jumper", "roller",                                        /* goes under, is stunned where it is, goes back in its box, pops */
 };
@@ -130,9 +132,20 @@ static float frozen_of(const Game *game, int kind)
     case FOE_TROOPER: return game->falls.troopers.items[0].frozen;
     case FOE_PIRANHA: return game->falls.piranhas.items[0].frozen;
     case FOE_WALRUS: return game->falls.walruses.items[0].frozen;
+    case FOE_MACAQUE: return game->hotsprings.macaques.items[0].frozen;
+    case FOE_WISP: return game->hotsprings.wisps.items[0].frozen;
+    case FOE_TOAD: return game->hotsprings.toads.items[0].frozen;
+    case FOE_COURTIER: return game->halls.courtiers.items[0].frozen;
+    case FOE_PRISM_SPRITE: return game->halls.prisms.items[0].frozen;
+    case FOE_GLASS_SENTINEL: return game->halls.sentinels.items[0].frozen;
+    case FOE_ZOMBIE: return game->finale.zombies.items[0].frozen;
+    case FOE_GHOST: return game->finale.ghosts.items[0].frozen;
     case FOE_TRUNDLER: return game->workshop.trundlers.items[0].frozen;
     case FOE_JUMPER: return game->workshop.jumpers.items[0].frozen;
     case FOE_CHUGGER: return game->workshop.chuggers.items[0].frozen;
+    case FOE_BEETLE: return game->clocktower.beetles.items[0].frozen;
+    case FOE_CUCKOO: return game->clocktower.cuckoos.items[0].frozen;
+    case FOE_GARGOYLE: return game->clocktower.gargoyles.items[0].frozen;
     default: return 0.0f;
     }
 }
@@ -191,6 +204,79 @@ static bool snow_at_home(int kind)
     const bool snowy = !game.player.snowless;
     game_free(&game);
     return snowy;
+}
+
+/* Every weapon that is not a bare fist, used with the buttons he uses: the user's rule is that each works on every enemy of every stage. */
+typedef enum Arm { ARM_LANTERN, ARM_CANNON, ARM_YOYO, ARM_BELL, ARM_BOW, ARM_TORCH, ARM_SHIELD, ARM_REINS, ARM_HARPOON, ARM_FAN, ARM_MIRROR, ARM_CANE, ARMS } Arm;
+
+static const char *const k_arm_names[ARMS] = { "lantern", "cannon", "yoyo", "bell", "bow", "torch", "shield", "reins", "harpoon", "fan", "mirror", "cane" };
+
+static void take(Player *p, Arm arm)
+{
+    p->has_lantern = arm <= ARM_MIRROR;
+    p->lantern_is_cannon = arm == ARM_CANNON;   p->lantern_is_yoyo = arm == ARM_YOYO;     p->lantern_is_bell = arm == ARM_BELL;
+    p->lantern_is_bow = arm == ARM_BOW;         p->lantern_is_torch = arm == ARM_TORCH;   p->lantern_is_shield = arm == ARM_SHIELD;
+    p->lantern_is_reins = arm == ARM_REINS;     p->lantern_is_harpoon = arm == ARM_HARPOON; p->lantern_is_fan = arm == ARM_FAN;
+    p->lantern_is_mirror = arm == ARM_MIRROR;
+    p->sword_hits = arm == ARM_CANE ? PLAYER_SWORD_HITS : 0;
+}
+
+static void stop_time(Game *game, Rect at)
+{
+    game->clocktower.pulse_at = (Vec2){ at.x + at.w / 2.0f, at.y + at.h / 2.0f };
+    game->clocktower.pulse_wide = true;
+    game->clocktower.stop_left = 30.0f;
+}
+
+/* One use of `arm` with the creature just ahead: tapped, then held (and, for the shield, run in with). Was it struck? */
+static bool arm_strikes(int kind, Arm arm, int how)
+{
+    static Game game;
+    Rect box;
+    stand_up(&game, kind, BLOW_FIST, true, &box);
+    take(&game.player, arm);
+    stop_time(&game, box);                              /* (it stands where it is put, so each weapon is asked the same question) */
+    const uint32_t press = arm == ARM_CANE ? BUTTON_PUNCH : (BUTTON_FIRE | BUTTON_SNOW);
+    Input input = { 0, 0, 0 };
+    bool struck = false;
+    for (int t = 0; t < 120 && !struck; t++) {
+        input_update(&input, t >= 1 && t < (how != 0 ? 80 : 2) ? press | (how == 2 ? BUTTON_RIGHT : 0u) : 0u);
+        game_update(&game, &input);
+        struck = foe_struck(&game, kind);
+    }
+    game_free(&game);
+    return struck;
+}
+
+/* The Chrono Pocket Watch, in the creature's own stage: it stands exactly as it was, it cannot hurt him, and it can still be struck. */
+static void check_watch(int kind)
+{
+    static Game game;
+    Rect box;
+    stand_up(&game, kind, BLOW_FIST, true, &box);
+    size_t size = 0;
+    const void *item = foe_item(&game, kind, &size);
+    static unsigned char before[4096];
+    CHECK(size <= sizeof before);
+    memcpy(before, item, size);
+    stop_time(&game, box);
+    for (int t = 0; t < 120; t++) {
+        game_update(&game, &(Input){ 0 });
+    }
+    ask(kind, "watch-stops", memcmp(before, item, size) == 0, "the pocket watch's ring does not stop it dead");
+    game.player.body.pos = (Vec2){ box.x - game.player.body.size.x / 2.0f, box.y };
+    bool hurt = false;
+    for (int t = 0; t < 30; t++) {
+        game_update(&game, &(Input){ 0 });
+        hurt = hurt || game.player.stagger_timer > 0.0f || game.respawn_ticks > 0;
+    }
+    ask(kind, "watch-harmless", !hurt, "it hurts him while time is stopped");
+    game_free(&game);
+
+    stand_up(&game, kind, BLOW_FIST, true, &box);
+    stop_time(&game, box);
+    ask(kind, "watch-fist", land(&game, kind, BLOW_FIST, box), "stopped, his punch no longer strikes it");
+    game_free(&game);
 }
 
 static void check_one(int kind)
@@ -315,6 +401,12 @@ void check_creatures(void)
     check_rule("completeness:screen", open, "no picture can be painted");
     for (int kind = 0; kind < FOE_ALL; kind++) {
         check_one(kind);
+        check_watch(kind);
+        for (int arm = 0; arm < ARMS; arm++) {
+            char rule[32];
+            snprintf(rule, sizeof rule, "with-%s", k_arm_names[arm]);
+            ask(kind, rule, arm_strikes(kind, (Arm)arm, 0) || arm_strikes(kind, (Arm)arm, 1) || arm_strikes(kind, (Arm)arm, 2), "this weapon does nothing to it");
+        }
         if (open && !stays(kind)) {
             check_thrown(&shot, kind);
         }

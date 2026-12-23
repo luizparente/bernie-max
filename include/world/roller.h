@@ -37,6 +37,7 @@ typedef struct Roller {
     float spin;         /* radians turned: for the painter */
     float popped;       /* seconds since a blow popped it; 0 = whole */
     uint8_t events;
+    float frozen;           /* seconds held still (stopped time: world/game_time_stop.h) */
 } Roller;
 
 enum {

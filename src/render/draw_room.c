@@ -55,25 +55,19 @@ static void draw_bulb(SDL_Renderer *renderer, int x, int y, uint32_t rgb, int st
 /* The colours the star's glow runs through, one into the next. */
 static const uint32_t k_hues[7] = { 0xff4a3a, 0xffb02a, 0xfff06a, 0x4aff7a, 0x4ac8ff, 0xc06aff, 0xff6ac8 };
 
-/* The glow of the tree's star: a heart, two rings of dither and four long rays, in a colour that wanders and a size that breathes. */
-static void draw_glow(SDL_Renderer *renderer, int x, int y, float time)
+/* The glow of the tree's star: the game's glow round a heart, and four long rays, in a colour that wanders, breathing. */
+static void draw_glow(SDL_Renderer *renderer, const Lighting *lighting, int x, int y, float time)
 {
     const float t = time * 0.9f;
     const int i = (int)t % 7;
     const float f = t - floorf(t);
     const uint32_t rgb = rgb_mix(k_hues[i], k_hues[(i + 1) % 7], (int)(f * 4.0f) * 64);   /* four steps between two hues */
     const float breath = 0.5f + 0.5f * sinf(time * 3.1f);                                  /* 0 .. 1 */
-    const int ring_a = 14 + (int)(10.0f * breath);
-    const int ring_b = 40 + (int)(36.0f * breath);
-    for (int dy = -8; dy <= 8; dy++) {
-        for (int dx = -8; dx <= 8; dx++) {
-            const int d2 = dx * dx + dy * dy;
-            if (d2 <= 4) {
+    lighting_glow_tinted(renderer, lighting, GLOW_STAR, x, y, rgb, 130 + (int)(70.0f * breath));
+    for (int dy = -2; dy <= 2; dy++) {
+        for (int dx = -2; dx <= 2; dx++) {
+            if (dx * dx + dy * dy <= 4) {
                 pixel(renderer, x + dx, y + dy, rgb, 210);                                 /* the heart */
-            } else if (d2 <= ring_a && ((dx + dy) & 1) == 0) {
-                pixel(renderer, x + dx, y + dy, rgb, 175);                                 /* the near ring: a checker */
-            } else if (d2 <= ring_b && (dx & 1) == 0 && (dy & 1) == 0) {
-                pixel(renderer, x + dx, y + dy, rgb, 125);                                 /* the far ring: every fourth pixel */
             }
         }
     }
@@ -123,13 +117,19 @@ void draw_room(SDL_Renderer *renderer, const SpriteSheet *sheet, HouseRoom room,
             continue;
         }
         if (light->glow) {
-            draw_glow(renderer, x, light->y, time);
+            draw_glow(renderer, &sheet->lighting, x, light->y, time);
+            continue;
+        }
+        if (light->rate == 0.0f) {                                  /* a lamp: it burns steadily */
+            lighting_glow_tinted(renderer, &sheet->lighting, GLOW_STAR, x, light->y, light->rgb, 110);
             continue;
         }
         const int state = light_state(light, time);
         if (state == LIGHT_OFF) {
             continue;
         }
+        static const int k_shed[4] = { 0, 40, 75, 110 };            /* what a bulb sheds, by its state */
+        lighting_glow_tinted(renderer, &sheet->lighting, GLOW_BULB, x, light->y, light->rgb, k_shed[state]);
         draw_bulb(renderer, x, light->y, light->rgb, state);
     }
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);

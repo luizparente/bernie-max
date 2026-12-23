@@ -108,7 +108,7 @@ static void paint_lantern(SDL_Renderer *renderer, int cx, int foot_y, int glass_
 void draw_fire_lantern_item(SDL_Renderer *renderer, const SpriteSheet *sheet, const FireLanternPickup *item,
                          int origin_x, int view_w, float time)
 {
-    if (!item->active || item->cannon || item->yoyo || item->bell || item->bow || item->torch || item->shield || item->reins) {
+    if (!item->active || item->cannon || item->yoyo || item->bell || item->bow || item->torch || item->harpoon || item->shield || item->reins || item->watch || item->fan || item->mirror) {
         return;
     }
     const int x = origin_x + to_pixel(item->base.x);
@@ -130,7 +130,7 @@ void draw_fire_lantern_item(SDL_Renderer *renderer, const SpriteSheet *sheet, co
 void draw_held_fire_lantern(SDL_Renderer *renderer, const SpriteSheet *sheet, const Player *player, int origin_x,
                          float time)
 {
-    if (!player->has_lantern || player->lantern_is_cannon || player->lantern_is_yoyo || player->lantern_is_bell || player->lantern_is_bow || player->lantern_is_torch || player->lantern_is_shield || player->lantern_is_reins || player->lantern_is_harpoon) {
+    if (!player->has_lantern || player->lantern_is_cannon || player->lantern_is_yoyo || player->lantern_is_bell || player->lantern_is_bow || player->lantern_is_torch || player->lantern_is_shield || player->lantern_is_reins || player->lantern_is_harpoon || player->lantern_is_watch || player->lantern_is_fan || player->lantern_is_mirror) {
         return;
     }
     const Vec2 hand = player_boomerang_hand(player);

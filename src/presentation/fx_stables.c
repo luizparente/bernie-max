@@ -25,12 +25,26 @@ static void glint(Fx *fx, Vec2 at, float phase)
     fx_emit(fx, PARTICLE_SPARKLE, TINT_GOLD, fx_vec2(at.x + rng_float(&fx->rng, -5.0f, 5.0f), at.y + rng_float(&fx->rng, -5.0f, 5.0f)), fx_vec2(rng_float(&fx->rng, -3.0f, 3.0f), -8.0f), rng_float(&fx->rng, 0.5f, 0.8f));
 }
 
+void fx_crow_field(Fx *fx, const CrowField *field)
+{
+    static const Tint feathers[3] = { TINT_SOOT, TINT_SOOT, TINT_PLUM };
+    static const Tint iron[3] = { TINT_FLAME, TINT_GOLD, TINT_SNOW };
+    for (int i = 0; i < MAX_CROWS; i++) {
+        const Crow *c = &field->items[i];
+        if (c->events & CROW_EVENT_STRUCK) {
+            fx_emit_burst(fx, PARTICLE_FLECK, feathers, 3, middle_of(&c->body), 12, 80.0f, 0.8f);
+        }
+        if (c->events & CROW_EVENT_CLANG) {
+            fx_emit_burst(fx, PARTICLE_EMBER, iron, 3, c->shoe, 6, 70.0f, 0.4f);
+        }
+    }
+}
+
 void fx_observe_stables(Fx *fx, const Game *game)
 {
     static const Tint straw[3] = { TINT_GOLD, TINT_CREAM, TINT_DIRT };
-    static const Tint feathers[3] = { TINT_SOOT, TINT_SOOT, TINT_PLUM };
-    static const Tint iron[3] = { TINT_FLAME, TINT_GOLD, TINT_SNOW };
     static const Tint splinters[3] = { TINT_COCOA, TINT_DIRT, TINT_GOLD };
+    static const Tint iron[3] = { TINT_FLAME, TINT_GOLD, TINT_SNOW };
     const FireLanternPickup *item = &game->lantern_item;
     if (item->active && item->reins) {                                    /* the Reins glint on their peg... */
         glint(fx, fx_vec2(item->base.x, item->base.y - 12.0f), 0.0f);
@@ -57,15 +71,7 @@ void fx_observe_stables(Fx *fx, const Game *game)
             fx_emit_burst(fx, PARTICLE_PUFF, straw, 2, middle_of(&s->body), 3, 22.0f, 0.5f);
         }
     }
-    for (int i = 0; i < MAX_CROWS; i++) {
-        const Crow *c = &game->stables.crows.items[i];
-        if (c->events & CROW_EVENT_STRUCK) {
-            fx_emit_burst(fx, PARTICLE_FLECK, feathers, 3, middle_of(&c->body), 12, 80.0f, 0.8f);
-        }
-        if (c->events & CROW_EVENT_CLANG) {
-            fx_emit_burst(fx, PARTICLE_EMBER, iron, 3, c->shoe, 6, 70.0f, 0.4f);
-        }
-    }
+    fx_crow_field(fx, &game->stables.crows);
     for (int i = 0; i < MAX_BRUTES; i++) {
         const Brute *b = &game->stables.brutes.items[i];
         if (b->events & (BRUTE_EVENT_HIT | BRUTE_EVENT_STRUCK)) {

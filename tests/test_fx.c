@@ -4,6 +4,9 @@
 #include "world/stage.h"
 #include "core/config.h"
 #include "presentation/fx.h"
+#include "presentation/fx_fireball.h"
+#include "presentation/fx_harpoon.h"
+#include "presentation/fx_pass.h"
 #include "world/game.h"
 #include "ui/hud.h"
 #include "core/input.h"
@@ -124,6 +127,51 @@ static void test_landing_raises_dust(void)
     step(&game, &fx, &input, 0, 200);                   /* let it all clear */
     CHECK(game.player.on_ground);
     CHECK(fx_particle_count(&fx) >= 0);
+    game_free(&game);
+}
+
+/* Nothing just disappears (the user): a spent arrow splinters, an ice step shatters, the rope's end glints. */
+static void test_what_expires_goes_with_a_burst_and_never_just_blinks_out(void)
+{
+    Game game;
+    static Fx fx;
+    CHECK(game_init_test_room(&game, VIEW_W));
+    fx_init(&fx, VIEW_W, 7);
+    fx_update(&fx, &game);
+    game.pass.present = true;
+
+    StuckArrow *stuck = &game.pass.archers.stuck[0];
+    *stuck = (StuckArrow){ true, { 60.0f, 100.0f }, 1.0f, 1.0f };
+    fx_observe_pass(&fx, &game);
+    CHECK(count_kind(&fx, PARTICLE_FLECK) == 0);
+    stuck->active = false;                                              /* its time is up... */
+    fx_observe_pass(&fx, &game);
+    const int splinters = count_kind(&fx, PARTICLE_FLECK);
+    CHECK(splinters > 0);
+    *stuck = (StuckArrow){ true, { 60.0f, 100.0f }, 1.0f, 1.0f };
+    fx_observe_pass(&fx, &game);
+    stuck->pos.x = 90.0f;                                               /* ...or a newer arrow takes its place */
+    fx_observe_pass(&fx, &game);
+    CHECK(count_kind(&fx, PARTICLE_FLECK) > splinters);
+
+    HarpoonStep *ledge = &game.harpoon_steps.items[0];
+    *ledge = (HarpoonStep){ true, 5, 6, 1, 0.0f };
+    fx_observe_harpoon(&fx, &game);
+    CHECK(count_kind(&fx, PARTICLE_SHARD) == 0);
+    ledge->active = false;
+    fx_observe_harpoon(&fx, &game);
+    CHECK(count_kind(&fx, PARTICLE_SHARD) > 0);
+
+    memset(fx.particles, 0, sizeof fx.particles);
+    game.fireball = (Fireball){ 0 };
+    game.fireball.kind = FIREBALL_LASSO;
+    game.fireball.state = FIREBALL_FLYING;
+    game.fireball.pos = (Vec2){ 80.0f, 80.0f };
+    fx_observe_fireball(&fx, &game);
+    CHECK(count_kind(&fx, PARTICLE_SPARKLE) == 0);
+    fireball_clear(&game.fireball);
+    fx_observe_fireball(&fx, &game);
+    CHECK(count_kind(&fx, PARTICLE_SPARKLE) > 0);
     game_free(&game);
 }
 
@@ -1460,6 +1508,7 @@ void test_fx(void)
     test_braking_on_snow_kicks_up_puffs_and_a_somersault_throws_glints();
     test_thrown_snow_and_canes_shed_flecks_and_glints();
     test_the_small_lookups_say_no_for_what_is_not_there();
+    test_what_expires_goes_with_a_burst_and_never_just_blinks_out();
     test_a_boomerang_in_flight_leaves_a_trail_and_a_hit_a_burst();
     test_a_penguin_struck_throws_a_burst_and_a_second_blow_a_bigger_one();
 }

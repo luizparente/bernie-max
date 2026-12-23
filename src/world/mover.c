@@ -8,6 +8,7 @@
 
 #include "core/config.h"
 #include "core/mathutil.h"
+#include "world/clock_machines.h"
 
 #define TAU_F 6.2831853f
 
@@ -18,6 +19,9 @@ void movers_clear(MoverField *movers)
 
 static Vec2 position_at(const Mover *mover)
 {
+    if (mover->kind == MOVER_DRIVEN) {
+        return mover->from;
+    }
     if (mover->kind == MOVER_GEAR) {
         const float angle = TAU_F * mover->phase / mover->period - TAU_F / 4.0f;       /* 0 s = the top of the turn */
         return (Vec2){ mover->from.x + cosf(angle) * mover->radius - mover->width / 2.0f, mover->from.y + sinf(angle) * mover->radius };
@@ -59,7 +63,11 @@ void movers_update(MoverField *movers)
     for (int i = 0; i < MAX_MOVERS; i++) {
         Mover *mover = &movers->items[i];
         mover->events = 0;
-        if (!mover->active) {
+        if (mover->active && clock_in_ring(mover_rect(mover), movers->stop_at, movers->stop_radius)) {
+            mover->delta = (Vec2){ 0.0f, 0.0f };
+            continue;
+        }
+        if (!mover->active || mover->kind == MOVER_DRIVEN) {       /* (a driven one is moved by its owner, pos and delta both) */
             continue;
         }
         const float half = mover->period / 2.0f;

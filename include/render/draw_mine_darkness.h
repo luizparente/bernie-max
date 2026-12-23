@@ -12,7 +12,6 @@
 #include "world/game.h"
 #include "world/mine_light.h"
 
-#define MINE_DARK_LEVELS 4
 
 /* How lit screen point (x, y) is, 0 (black) .. 1 (full light), given the lights of this moment in screen px: the strongest of them (for the tests and the glints). */
 float mine_lit_at(const MineLight *lights, int count, int x, int y);

@@ -34,6 +34,7 @@
 #include "render/render.h"
 #include "render/render_menu.h"
 #include "render/text.h"
+#include "render/soft_glow.h"
 
 enum {
     ATLAS_PAD = 1
@@ -126,6 +127,27 @@ static void draw_prop(SDL_Renderer *renderer, const WorldMapArt *art, MapProp pr
     const SDL_Rect src = { r->x, r->y, r->w, r->h };
     const SDL_Rect dst = { x - (r->w - 2) / 2 - ATLAS_PAD, y - (r->h - 2) - ATLAS_PAD + 1, r->w, r->h };
     SDL_RenderCopy(renderer, art->atlas, &src, &dst);
+}
+
+/* What is lit on each little building (map_props.c), by the pixels of its picture: each sheds the game's glow. */
+static void draw_window_glows(SDL_Renderer *renderer, const WorldMapArt *art, MapProp prop, int x, int y)
+{
+    static const struct {
+        MapProp prop;
+        SDL_Rect lit;
+    } k_windows[] = {
+        { MAP_PROP_HOUSE, { 8, 8, 2, 2 } },    { MAP_PROP_WORKSHOP, { 3, 10, 3, 3 } }, { MAP_PROP_WORKSHOP, { 12, 10, 3, 3 } },
+        { MAP_PROP_MINE, { 7, 6, 1, 1 } },     { MAP_PROP_BARN, { 6, 3, 3, 2 } },      { MAP_PROP_FORT, { 2, 8, 1, 1 } },
+        { MAP_PROP_FORT, { 18, 8, 1, 1 } },    { MAP_PROP_TOWER, { 6, 15, 3, 4 } },
+    };
+    const MapPropRect *r = &art->props[prop];
+    const int left = x - (r->w - 2) / 2 - ATLAS_PAD + 1, top = y - (r->h - 2) - ATLAS_PAD + 2;
+    for (size_t i = 0; i < sizeof k_windows / sizeof k_windows[0]; i++) {
+        if (k_windows[i].prop == prop) {
+            const SDL_Rect lit = { left + k_windows[i].lit.x, top + k_windows[i].lit.y, k_windows[i].lit.w, k_windows[i].lit.h };
+            soft_glow_draw(renderer, lit, 4, 0xffe27au, SOFT_GLOW_PEAK);
+        }
+    }
 }
 
 /* ---- Roads ---------------------------------------------------------------------------------- */
@@ -223,6 +245,9 @@ static void draw_pine_lights(SDL_Renderer *renderer, int x, int y, int height, f
     for (int i = 0; i < 3; i++) {
         const float lit = fmodf(time * 0.8f + (float)i / 3.0f + (float)(seed % 5) * 0.2f, 1.0f);
         const int alpha = lit < 0.5f ? 255 : 70;
+        if (alpha == 255) {
+            soft_glow_draw(renderer, (SDL_Rect){ x + 1 - i, y - height + 4 + 3 * i, 1, 1 }, 3, k_bulb[i], SOFT_GLOW_PEAK);
+        }
         menu_fill(renderer, x + 1 - i, y - height + 4 + 3 * i, 1, 1, k_bulb[i], alpha);
     }
 }
@@ -246,6 +271,7 @@ static void draw_scenery(SDL_Renderer *renderer, const SpriteSheet *sheet, const
     /* The wreck is afloat: it rocks on the swell. */
     const int bob = place->prop == MAP_PROP_WRECK ? (int)lroundf(sinf(time * 1.7f)) : 0;
     draw_prop(renderer, art, place->prop, x, place->y + bob);
+    draw_window_glows(renderer, art, place->prop, x, place->y + bob);
     if (place->prop == MAP_PROP_PINE_SMALL || place->prop == MAP_PROP_PINE_LARGE) {
         draw_pine_lights(renderer, x, place->y, art->props[place->prop].h - 2, time, (uint32_t)place->x);
     } else if (place->prop == MAP_PROP_HOUSE) {

@@ -73,6 +73,16 @@ int main(void)
     RUN_SUITE(test_fort);
     RUN_SUITE(test_fort_creatures);
     RUN_SUITE(test_falls);
+    RUN_SUITE(test_clocktower);
+    RUN_SUITE(test_clock_works);
+    RUN_SUITE(test_clock_creatures);
+    RUN_SUITE(test_clock_game);
+    RUN_SUITE(test_hotsprings);
+    RUN_SUITE(test_halls);
+    RUN_SUITE(test_finale_creatures);
+    RUN_SUITE(test_finale);
+    RUN_SUITE(test_breaks);
+    RUN_SUITE(test_reach);
     RUN_SUITE(test_mover_floor);
     RUN_SUITE(test_wreck_game);
     RUN_SUITE(test_stables_creatures);

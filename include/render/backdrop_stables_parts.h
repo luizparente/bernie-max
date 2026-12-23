@@ -11,8 +11,8 @@
 /* A fir with its feet at (x, base), `tall` px high, in tone 0 (near, brightest) .. 2 (far, darkest). */
 void stables_paint_fir(SDL_Surface *s, int x, int base, int tall, int tone);
 
-/* A barn lantern (9 px wide, 13 high) with its top at (cx, top), and its glow: `glow` px of radius (0: none). */
-void stables_paint_lantern(SDL_Surface *s, int cx, int top, int glow);
+/* A barn lantern (11 px wide, 19 high) with its top at (cx, top). Its painter's caller sheds its light after (soft_glow_lit). */
+void stables_paint_lantern(SDL_Surface *s, int cx, int top);
 
 /* A windmill whose tower stands on `ground` with its middle at x, `tall` px high; its four lattice sails turned `turn` radians. */
 void stables_paint_windmill(SDL_Surface *s, int x, int ground, int tall, float turn);

@@ -181,6 +181,45 @@
 #include "sound/voice_walrus_slam.h"
 #include "sound/voice_walrus_hit.h"
 #include "sound/voice_blow.h"
+#include "sound/voice_courtier_glide.h"
+#include "sound/voice_courtier_bow.h"
+#include "sound/voice_courtier_raise.h"
+#include "sound/voice_courtier_spin.h"
+#include "sound/voice_courtier_hit.h"
+#include "sound/voice_prism_tinkle.h"
+#include "sound/voice_prism_chime.h"
+#include "sound/voice_prism_fire.h"
+#include "sound/voice_prism_hit.h"
+#include "sound/voice_sentinel_step.h"
+#include "sound/voice_sentinel_plant.h"
+#include "sound/voice_sentinel_stamp.h"
+#include "sound/voice_sentinel_hurt.h"
+#include "sound/voice_sentinel_break.h"
+#include "sound/voice_mirror_pickup.h"
+#include "sound/voice_mirror_charged.h"
+#include "sound/voice_mirror_flash.h"
+#include "sound/voice_mirror_wide.h"
+#include "sound/voice_mirror_bounce.h"
+#include "sound/voice_mirror_hit.h"
+#include "sound/voice_socket_lit.h"
+#include "sound/voice_halls_bridge.h"
+#include "sound/voice_halls_panel_warn.h"
+#include "sound/voice_halls_panel_slam.h"
+#include "sound/voice_halls_panel_open.h"
+#include "sound/voice_halls_lever.h"
+#include "sound/voice_halls_sweep.h"
+#include "sound/voice_halls_beam_on.h"
+#include "sound/voice_halls_icicle.h"
+#include "sound/voice_halls_spikes.h"
+#include "sound/voice_halls_crumble.h"
+#include "sound/voice_halls_shatter.h"
+#include "sound/voice_halls_coin.h"
+#include "sound/voice_halls_warp.h"
+#include "sound/voice_fairy_crack.h"
+#include "sound/voice_fairy_freed.h"
+#include "sound/voice_fairy_cheer.h"
+#include "sound/voice_fairies_freed.h"
+#include "sound/voice_halls_mirrors_break.h"
 #include "sound/voice_walrus_crack.h"
 #include "sound/voice_geyser_bubble.h"
 #include "sound/voice_geyser_erupt.h"
@@ -352,6 +391,120 @@
 #include "sound/voice_deckhand_freed.h"
 #include "sound/voice_deckhand_cheer.h"
 #include "sound/voice_deckhands_freed.h"
+#include "sound/voice_cog_tick.h"
+#include "sound/voice_cog_rear.h"
+#include "sound/voice_cog_nip.h"
+#include "sound/voice_cog_hit.h"
+#include "sound/voice_sentry_chime.h"
+#include "sound/voice_sentry_launch.h"
+#include "sound/voice_sentry_clack.h"
+#include "sound/voice_sentry_shut.h"
+#include "sound/voice_sentry_hit.h"
+#include "sound/voice_gargoyle_rear.h"
+#include "sound/voice_gargoyle_slam.h"
+#include "sound/voice_gargoyle_ring.h"
+#include "sound/voice_gargoyle_hurt.h"
+#include "sound/voice_gargoyle_hit.h"
+#include "sound/voice_pendulum_tock.h"
+#include "sound/voice_pawl_click.h"
+#include "sound/voice_pawl_snap.h"
+#include "sound/voice_weight_drop.h"
+#include "sound/voice_weight_thud.h"
+#include "sound/voice_teeth_clank.h"
+#include "sound/voice_clock_lever.h"
+#include "sound/voice_clock_wind.h"
+#include "sound/voice_tube_in.h"
+#include "sound/voice_tube_out.h"
+#include "sound/voice_brass_panel.h"
+#include "sound/voice_mouse_crack.h"
+#include "sound/voice_mouse_freed.h"
+#include "sound/voice_mouse_cheer.h"
+#include "sound/voice_mice_freed.h"
+#include "sound/voice_watch_pickup.h"
+#include "sound/voice_watch_charged.h"
+#include "sound/voice_watch_pulse.h"
+#include "sound/voice_watch_wide.h"
+#include "sound/voice_watch_end.h"
+#include "sound/voice_midnight_toll.h"
+#include "sound/voice_gear_free.h"
+#include "sound/voice_macaque_step.h"
+#include "sound/voice_vent_hiss.h"
+#include "sound/voice_macaque_hop.h"
+#include "sound/voice_macaque_land.h"
+#include "sound/voice_macaque_adjust.h"
+#include "sound/voice_macaque_hit.h"
+#include "sound/voice_wisp_whistle.h"
+#include "sound/voice_wisp_burst.h"
+#include "sound/voice_wisp_hit.h"
+#include "sound/voice_toad_gurgle.h"
+#include "sound/voice_toad_spit.h"
+#include "sound/voice_toad_splash.h"
+#include "sound/voice_toad_hop.h"
+#include "sound/voice_toad_land.h"
+#include "sound/voice_toad_hurt.h"
+#include "sound/voice_toad_hit.h"
+#include "sound/voice_spring_bubble.h"
+#include "sound/voice_spring_erupt.h"
+#include "sound/voice_vent_puff.h"
+#include "sound/voice_drip_shake.h"
+#include "sound/voice_drip_shatter.h"
+#include "sound/voice_rock_spike.h"
+#include "sound/voice_scald_splash.h"
+#include "sound/voice_plank_creak.h"
+#include "sound/voice_plank_break.h"
+#include "sound/voice_fan_pickup.h"
+#include "sound/voice_fan_gust.h"
+#include "sound/voice_fan_gale.h"
+#include "sound/voice_fan_glide.h"
+#include "sound/voice_curtain_part.h"
+#include "sound/voice_bamboo_gate.h"
+#include "sound/voice_spring_lever.h"
+#include "sound/voice_bun_coin.h"
+#include "sound/voice_spring_charm.h"
+#include "sound/voice_monkey_crack.h"
+#include "sound/voice_monkey_freed.h"
+#include "sound/voice_monkey_cheer.h"
+#include "sound/voice_monkeys_freed.h"
+#include "sound/voice_zombie_rise.h"
+#include "sound/voice_zombie_groan.h"
+#include "sound/voice_zombie_haul.h"
+#include "sound/voice_zombie_hit.h"
+#include "sound/voice_zombie_sink.h"
+#include "sound/voice_ghost_moan.h"
+#include "sound/voice_ghost_lunge.h"
+#include "sound/voice_ghost_hit.h"
+#include "sound/voice_hag_enter.h"
+#include "sound/voice_hag_cackle.h"
+#include "sound/voice_hag_cast.h"
+#include "sound/voice_hag_hex.h"
+#include "sound/voice_hag_burst.h"
+#include "sound/voice_hag_swoop.h"
+#include "sound/voice_hag_shake.h"
+#include "sound/voice_skull_fall.h"
+#include "sound/voice_skull_break.h"
+#include "sound/voice_hag_summon.h"
+#include "sound/voice_hag_dizzy.h"
+#include "sound/voice_hag_hurt.h"
+#include "sound/voice_hag_shield.h"
+#include "sound/voice_hag_shriek.h"
+#include "sound/voice_hag_wail.h"
+#include "sound/voice_hag_thud.h"
+#include "sound/voice_hag_flee.h"
+#include "sound/voice_santa_cage_hit.h"
+#include "sound/voice_santa_cage_break.h"
+#include "sound/voice_santa_ho.h"
+#include "sound/voice_santa_dash.h"
+#include "sound/voice_passage_grind.h"
+#include "sound/voice_passage_enter.h"
+#include "sound/voice_hex_mark.h"
+#include "sound/voice_gift_throw.h"
+#include "sound/voice_gift_land.h"
+#include "sound/voice_sleigh_arrive.h"
+#include "sound/voice_sleigh_take_off.h"
+#include "sound/voice_end_chime.h"
+#include "sound/voice_dedication_bell.h"
+#include "sound/voice_floor_crack.h"
+#include "sound/voice_floor_break.h"
 
 /* Samples at the start and end of a sound that are faded in and out, so it
  * never pops: far too short to soften an attack the ear can notice. */
@@ -608,8 +761,83 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_WALRUS_BELLOW] = { 0.85f, 0.7f, 431u, voice_walrus_bellow, false },
     [SOUND_WALRUS_SLAM] = { 0.65f, 0.8f, 432u, voice_walrus_slam, false },
     [SOUND_WALRUS_HIT] = { 0.46f, 0.65f, 433u, voice_walrus_hit, false },
+    [SOUND_COG_TICK] = { 0.07f, 0.28f, 500u, voice_cog_tick, false },
+    [SOUND_COG_REAR] = { 0.38f, 0.45f, 501u, voice_cog_rear, false },
+    [SOUND_COG_NIP] = { 0.18f, 0.50f, 502u, voice_cog_nip, false },
+    [SOUND_COG_HIT] = { 0.45f, 0.60f, 503u, voice_cog_hit, false },
+    [SOUND_SENTRY_CHIME] = { 0.55f, 0.55f, 504u, voice_sentry_chime, false },
+    [SOUND_SENTRY_LAUNCH] = { 0.34f, 0.50f, 505u, voice_sentry_launch, false },
+    [SOUND_SENTRY_CLACK] = { 0.09f, 0.38f, 506u, voice_sentry_clack, false },
+    [SOUND_SENTRY_SHUT] = { 0.22f, 0.45f, 507u, voice_sentry_shut, false },
+    [SOUND_SENTRY_HIT] = { 0.40f, 0.65f, 508u, voice_sentry_hit, false },
+    [SOUND_GARGOYLE_REAR] = { 0.70f, 0.65f, 509u, voice_gargoyle_rear, false },
+    [SOUND_GARGOYLE_SLAM] = { 0.90f, 0.85f, 510u, voice_gargoyle_slam, false },
+    [SOUND_GARGOYLE_RING] = { 0.80f, 0.45f, 511u, voice_gargoyle_ring, false },
+    [SOUND_GARGOYLE_HURT] = { 0.45f, 0.65f, 512u, voice_gargoyle_hurt, false },
+    [SOUND_GARGOYLE_HIT] = { 0.90f, 0.75f, 513u, voice_gargoyle_hit, false },
+    [SOUND_PENDULUM_TOCK] = { 0.16f, 0.34f, 514u, voice_pendulum_tock, false },
+    [SOUND_PAWL_CLICK] = { 0.12f, 0.45f, 515u, voice_pawl_click, false },
+    [SOUND_PAWL_SNAP] = { 0.24f, 0.65f, 516u, voice_pawl_snap, false },
+    [SOUND_WEIGHT_DROP] = { 0.50f, 0.45f, 517u, voice_weight_drop, false },
+    [SOUND_WEIGHT_THUD] = { 0.35f, 0.70f, 518u, voice_weight_thud, false },
+    [SOUND_TEETH_CLANK] = { 0.30f, 0.60f, 519u, voice_teeth_clank, false },
+    [SOUND_CLOCK_LEVER] = { 0.34f, 0.55f, 520u, voice_clock_lever, false },
+    [SOUND_CLOCK_WIND] = { 0.60f, 0.50f, 521u, voice_clock_wind, false },
+    [SOUND_TUBE_IN] = { 0.55f, 0.60f, 522u, voice_tube_in, false },
+    [SOUND_TUBE_OUT] = { 0.40f, 0.55f, 523u, voice_tube_out, false },
+    [SOUND_BRASS_PANEL] = { 0.90f, 0.55f, 524u, voice_brass_panel, false },
+    [SOUND_MOUSE_CRACK] = { 0.30f, 0.50f, 525u, voice_mouse_crack, false },
+    [SOUND_MOUSE_FREED] = { 0.55f, 0.60f, 526u, voice_mouse_freed, false },
+    [SOUND_MOUSE_CHEER] = { 0.16f, 0.34f, 527u, voice_mouse_cheer, false },
+    [SOUND_MICE_FREED] = { 1.20f, 0.65f, 528u, voice_mice_freed, false },
+    [SOUND_WATCH_PICKUP] = { 0.80f, 0.65f, 529u, voice_watch_pickup, false },
+    [SOUND_WATCH_CHARGED] = { 0.32f, 0.50f, 530u, voice_watch_charged, false },
+    [SOUND_WATCH_PULSE] = { 0.80f, 0.65f, 531u, voice_watch_pulse, false },
+    [SOUND_WATCH_WIDE] = { 1.30f, 0.80f, 532u, voice_watch_wide, false },
+    [SOUND_WATCH_END] = { 0.45f, 0.45f, 533u, voice_watch_end, false },
+    [SOUND_MIDNIGHT_TOLL] = { 2.20f, 0.90f, 534u, voice_midnight_toll, false },
+    [SOUND_GEAR_FREE] = { 1.40f, 0.75f, 535u, voice_gear_free, false },
     [SOUND_BLOW] = { 0.16f, 0.60f, 721u, voice_blow, false },
     [SOUND_WALRUS_CRACK] = { 0.55f, 0.55f, 434u, voice_walrus_crack, false },
+    [SOUND_COURTIER_GLIDE] = { 0.22f, 0.27f, 600u, voice_courtier_glide, false },
+    [SOUND_COURTIER_BOW] = { 0.50f, 0.35f, 601u, voice_courtier_bow, false },
+    [SOUND_COURTIER_RAISE] = { 0.50f, 0.45f, 602u, voice_courtier_raise, false },
+    [SOUND_COURTIER_SPIN] = { 0.50f, 0.50f, 603u, voice_courtier_spin, false },
+    [SOUND_COURTIER_HIT] = { 0.34f, 0.60f, 604u, voice_courtier_hit, false },
+    [SOUND_PRISM_TINKLE] = { 0.30f, 0.28f, 605u, voice_prism_tinkle, false },
+    [SOUND_PRISM_CHIME] = { 0.50f, 0.55f, 606u, voice_prism_chime, false },
+    [SOUND_PRISM_FIRE] = { 0.42f, 0.55f, 607u, voice_prism_fire, false },
+    [SOUND_PRISM_HIT] = { 0.32f, 0.55f, 608u, voice_prism_hit, false },
+    [SOUND_SENTINEL_STEP] = { 0.30f, 0.50f, 609u, voice_sentinel_step, false },
+    [SOUND_SENTINEL_PLANT] = { 0.95f, 0.70f, 610u, voice_sentinel_plant, false },
+    [SOUND_SENTINEL_STAMP] = { 0.70f, 0.80f, 611u, voice_sentinel_stamp, false },
+    [SOUND_SENTINEL_HURT] = { 0.45f, 0.65f, 612u, voice_sentinel_hurt, false },
+    [SOUND_SENTINEL_BREAK] = { 0.80f, 0.75f, 613u, voice_sentinel_break, false },
+    [SOUND_MIRROR_PICKUP] = { 0.95f, 0.65f, 614u, voice_mirror_pickup, false },
+    [SOUND_MIRROR_CHARGED] = { 0.35f, 0.45f, 615u, voice_mirror_charged, false },
+    [SOUND_MIRROR_FLASH] = { 0.30f, 0.55f, 616u, voice_mirror_flash, false },
+    [SOUND_MIRROR_WIDE] = { 0.70f, 0.70f, 617u, voice_mirror_wide, false },
+    [SOUND_MIRROR_BOUNCE] = { 0.18f, 0.40f, 618u, voice_mirror_bounce, false },
+    [SOUND_MIRROR_HIT] = { 0.30f, 0.55f, 619u, voice_mirror_hit, false },
+    [SOUND_SOCKET_LIT] = { 1.00f, 0.65f, 620u, voice_socket_lit, false },
+    [SOUND_HALLS_BRIDGE] = { 0.90f, 0.50f, 621u, voice_halls_bridge, false },
+    [SOUND_HALLS_PANEL_WARN] = { 0.60f, 0.55f, 622u, voice_halls_panel_warn, false },
+    [SOUND_HALLS_PANEL_SLAM] = { 0.40f, 0.70f, 623u, voice_halls_panel_slam, false },
+    [SOUND_HALLS_PANEL_OPEN] = { 0.55f, 0.40f, 624u, voice_halls_panel_open, false },
+    [SOUND_HALLS_LEVER] = { 0.30f, 0.50f, 625u, voice_halls_lever, false },
+    [SOUND_HALLS_SWEEP] = { 0.60f, 0.35f, 626u, voice_halls_sweep, false },
+    [SOUND_HALLS_BEAM_ON] = { 0.30f, 0.35f, 627u, voice_halls_beam_on, false },
+    [SOUND_HALLS_ICICLE] = { 0.35f, 0.45f, 628u, voice_halls_icicle, false },
+    [SOUND_HALLS_SPIKES] = { 0.26f, 0.50f, 629u, voice_halls_spikes, false },
+    [SOUND_HALLS_CRUMBLE] = { 0.55f, 0.50f, 630u, voice_halls_crumble, false },
+    [SOUND_HALLS_SHATTER] = { 0.60f, 0.65f, 631u, voice_halls_shatter, false },
+    [SOUND_HALLS_COIN] = { 0.28f, 0.45f, 632u, voice_halls_coin, false },
+    [SOUND_HALLS_WARP] = { 0.60f, 0.55f, 633u, voice_halls_warp, false },
+    [SOUND_FAIRY_CRACK] = { 0.34f, 0.45f, 634u, voice_fairy_crack, false },
+    [SOUND_FAIRY_FREED] = { 0.70f, 0.55f, 635u, voice_fairy_freed, false },
+    [SOUND_FAIRY_CHEER] = { 0.26f, 0.35f, 636u, voice_fairy_cheer, false },
+    [SOUND_FAIRIES_FREED] = { 1.30f, 0.65f, 637u, voice_fairies_freed, false },
+    [SOUND_HALLS_MIRRORS_BREAK] = { 1.40f, 0.70f, 638u, voice_halls_mirrors_break, false },
     [SOUND_GEYSER_BUBBLE] = { 0.6f, 0.35f, 440u, voice_geyser_bubble, false },
     [SOUND_GEYSER_ERUPT] = { 0.85f, 0.7f, 441u, voice_geyser_erupt, false },
     [SOUND_FLOE_CREAK] = { 0.55f, 0.35f, 442u, voice_floe_creak, false },
@@ -696,6 +924,46 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_SCARECROW_RAISE] = { 0.4f, 0.4f, 902u, voice_scarecrow_raise, false },
     [SOUND_SCARECROW_LUNGE] = { 0.3f, 0.55f, 903u, voice_scarecrow_lunge, false },
     [SOUND_SCARECROW_HIT] = { 0.4f, 0.6f, 904u, voice_scarecrow_hit, false },
+    [SOUND_ZOMBIE_RISE] = { 0.75f, 0.6f, 1200u, voice_zombie_rise, false },
+    [SOUND_ZOMBIE_GROAN] = { 0.9f, 0.55f, 1201u, voice_zombie_groan, false },
+    [SOUND_ZOMBIE_HAUL] = { 0.22f, 0.35f, 1202u, voice_zombie_haul, false },
+    [SOUND_ZOMBIE_HIT] = { 0.35f, 0.65f, 1203u, voice_zombie_hit, false },
+    [SOUND_ZOMBIE_SINK] = { 0.6f, 0.45f, 1204u, voice_zombie_sink, false },
+    [SOUND_GHOST_MOAN] = { 1.1f, 0.45f, 1205u, voice_ghost_moan, false },
+    [SOUND_GHOST_LUNGE] = { 0.45f, 0.55f, 1206u, voice_ghost_lunge, false },
+    [SOUND_GHOST_HIT] = { 0.5f, 0.55f, 1207u, voice_ghost_hit, false },
+    [SOUND_HAG_ENTER] = { 0.9f, 0.6f, 1208u, voice_hag_enter, false },
+    [SOUND_HAG_CACKLE] = { 1.15f, 0.6f, 1209u, voice_hag_cackle, false },
+    [SOUND_HAG_CAST] = { 0.8f, 0.5f, 1210u, voice_hag_cast, false },
+    [SOUND_HAG_HEX] = { 0.3f, 0.55f, 1211u, voice_hag_hex, false },
+    [SOUND_HAG_BURST] = { 0.35f, 0.5f, 1212u, voice_hag_burst, false },
+    [SOUND_HAG_SWOOP] = { 0.6f, 0.65f, 1213u, voice_hag_swoop, false },
+    [SOUND_HAG_SHAKE] = { 0.7f, 0.65f, 1214u, voice_hag_shake, false },
+    [SOUND_SKULL_FALL] = { 0.5f, 0.4f, 1215u, voice_skull_fall, false },
+    [SOUND_SKULL_BREAK] = { 0.3f, 0.6f, 1216u, voice_skull_break, false },
+    [SOUND_HAG_SUMMON] = { 1.2f, 0.6f, 1217u, voice_hag_summon, false },
+    [SOUND_HAG_DIZZY] = { 1.0f, 0.45f, 1218u, voice_hag_dizzy, false },
+    [SOUND_HAG_HURT] = { 0.4f, 0.65f, 1219u, voice_hag_hurt, false },
+    [SOUND_HAG_SHIELD] = { 0.25f, 0.4f, 1220u, voice_hag_shield, false },
+    [SOUND_HAG_SHRIEK] = { 0.8f, 0.6f, 1221u, voice_hag_shriek, false },
+    [SOUND_HAG_WAIL] = { 1.6f, 0.6f, 1222u, voice_hag_wail, false },
+    [SOUND_HAG_THUD] = { 0.35f, 0.75f, 1223u, voice_hag_thud, false },
+    [SOUND_HAG_FLEE] = { 1.0f, 0.55f, 1224u, voice_hag_flee, false },
+    [SOUND_SANTA_CAGE_HIT] = { 0.55f, 0.65f, 1225u, voice_santa_cage_hit, false },
+    [SOUND_SANTA_CAGE_BREAK] = { 1.1f, 0.7f, 1226u, voice_santa_cage_break, false },
+    [SOUND_SANTA_HO] = { 1.15f, 0.65f, 1227u, voice_santa_ho, false },
+    [SOUND_SANTA_DASH] = { 0.7f, 0.45f, 1228u, voice_santa_dash, false },
+    [SOUND_PASSAGE_GRIND] = { 1.4f, 0.65f, 1229u, voice_passage_grind, false },
+    [SOUND_PASSAGE_ENTER] = { 0.7f, 0.4f, 1230u, voice_passage_enter, false },
+    [SOUND_HEX_MARK] = { 0.4f, 0.55f, 1231u, voice_hex_mark, false },
+    [SOUND_GIFT_THROW] = { 0.3f, 0.45f, 1232u, voice_gift_throw, false },
+    [SOUND_GIFT_LAND] = { 0.5f, 0.3f, 1233u, voice_gift_land, false },
+    [SOUND_SLEIGH_ARRIVE] = { 1.6f, 0.55f, 1234u, voice_sleigh_arrive, false },
+    [SOUND_SLEIGH_TAKE_OFF] = { 1.7f, 0.6f, 1235u, voice_sleigh_take_off, false },
+    [SOUND_END_CHIME] = { 2.4f, 0.6f, 1236u, voice_end_chime, false },
+    [SOUND_DEDICATION_BELL] = { 2.0f, 0.4f, 1237u, voice_dedication_bell, false },
+    [SOUND_FLOOR_CRACK] = { 0.75f, 0.6f, 1238u, voice_floor_crack, false },
+    [SOUND_FLOOR_BREAK] = { 1.2f, 0.7f, 1239u, voice_floor_break, false },
     [SOUND_CROW_CAW] = { 0.5f, 0.5f, 905u, voice_crow_caw, false },
     [SOUND_CROW_FLAP] = { 0.2f, 0.3f, 906u, voice_crow_flap, false },
     [SOUND_CROW_DROP] = { 0.7f, 0.4f, 907u, voice_crow_drop, false },
@@ -714,6 +982,45 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_CALF_CRACK] = { 0.35f, 0.55f, 920u, voice_calf_crack, false },
     [SOUND_CALF_FREED] = { 0.5f, 0.6f, 921u, voice_calf_freed, false },
     [SOUND_CALF_BLEAT] = { 0.3f, 0.4f, 922u, voice_calf_bleat, false },
+    /* the Hot Springs */
+    [SOUND_MACAQUE_STEP] = { 0.09f, 0.35f, 1500u, voice_macaque_step, false },
+    [SOUND_MACAQUE_HOP] = { 0.24f, 0.50f, 1501u, voice_macaque_hop, false },
+    [SOUND_MACAQUE_LAND] = { 0.16f, 0.40f, 1502u, voice_macaque_land, false },
+    [SOUND_MACAQUE_ADJUST] = { 0.55f, 0.35f, 1503u, voice_macaque_adjust, false },
+    [SOUND_MACAQUE_HIT] = { 0.40f, 0.60f, 1504u, voice_macaque_hit, false },
+    [SOUND_WISP_WHISTLE] = { 0.50f, 0.42f, 1505u, voice_wisp_whistle, false },
+    [SOUND_WISP_BURST] = { 0.60f, 0.65f, 1506u, voice_wisp_burst, false },
+    [SOUND_WISP_HIT] = { 0.45f, 0.60f, 1507u, voice_wisp_hit, false },
+    [SOUND_TOAD_GURGLE] = { 0.70f, 0.55f, 1508u, voice_toad_gurgle, false },
+    [SOUND_TOAD_SPIT] = { 0.26f, 0.55f, 1509u, voice_toad_spit, false },
+    [SOUND_TOAD_SPLASH] = { 0.45f, 0.55f, 1510u, voice_toad_splash, false },
+    [SOUND_TOAD_HOP] = { 0.30f, 0.50f, 1511u, voice_toad_hop, false },
+    [SOUND_TOAD_LAND] = { 0.36f, 0.50f, 1512u, voice_toad_land, false },
+    [SOUND_TOAD_HURT] = { 0.32f, 0.60f, 1513u, voice_toad_hurt, false },
+    [SOUND_TOAD_HIT] = { 0.60f, 0.65f, 1514u, voice_toad_hit, false },
+    [SOUND_SPRING_BUBBLE] = { 0.70f, 0.45f, 1515u, voice_spring_bubble, false },
+    [SOUND_SPRING_ERUPT] = { 0.90f, 0.68f, 1516u, voice_spring_erupt, false },
+    [SOUND_VENT_PUFF] = { 0.55f, 0.45f, 1517u, voice_vent_puff, false },
+    [SOUND_DRIP_SHAKE] = { 0.36f, 0.40f, 1518u, voice_drip_shake, false },
+    [SOUND_DRIP_SHATTER] = { 0.34f, 0.50f, 1519u, voice_drip_shatter, false },
+    [SOUND_ROCK_SPIKE] = { 0.30f, 0.55f, 1520u, voice_rock_spike, false },
+    [SOUND_SCALD_SPLASH] = { 0.80f, 0.72f, 1521u, voice_scald_splash, false },
+    [SOUND_PLANK_CREAK] = { 0.36f, 0.45f, 1522u, voice_plank_creak, false },
+    [SOUND_PLANK_BREAK] = { 0.45f, 0.60f, 1523u, voice_plank_break, false },
+    [SOUND_FAN_PICKUP] = { 0.85f, 0.70f, 1524u, voice_fan_pickup, false },
+    [SOUND_FAN_GUST] = { 0.45f, 0.60f, 1525u, voice_fan_gust, false },
+    [SOUND_FAN_GALE] = { 0.95f, 0.75f, 1526u, voice_fan_gale, false },
+    [SOUND_FAN_GLIDE] = { 0.40f, 0.40f, 1527u, voice_fan_glide, false },
+    [SOUND_CURTAIN_PART] = { 0.95f, 0.60f, 1528u, voice_curtain_part, false },
+    [SOUND_BAMBOO_GATE] = { 0.85f, 0.60f, 1529u, voice_bamboo_gate, false },
+    [SOUND_SPRING_LEVER] = { 0.45f, 0.55f, 1530u, voice_spring_lever, false },
+    [SOUND_BUN_COIN] = { 0.22f, 0.45f, 1531u, voice_bun_coin, false },
+    [SOUND_SPRING_CHARM] = { 0.65f, 0.55f, 1532u, voice_spring_charm, false },
+    [SOUND_MONKEY_CRACK] = { 0.36f, 0.55f, 1533u, voice_monkey_crack, false },
+    [SOUND_MONKEY_FREED] = { 0.55f, 0.65f, 1534u, voice_monkey_freed, false },
+    [SOUND_MONKEY_CHEER] = { 0.22f, 0.40f, 1535u, voice_monkey_cheer, false },
+    [SOUND_VENT_HISS] = { 0.45f, 0.35f, 1600u, voice_vent_hiss, false },
+    [SOUND_MONKEYS_FREED] = { 1.10f, 0.80f, 1536u, voice_monkeys_freed, false },
     [SOUND_CALVES_FREED] = { 1.0f, 0.6f, 923u, voice_calves_freed, false }
 };
 

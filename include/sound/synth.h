@@ -366,7 +366,162 @@ typedef enum SoundId {
     SOUND_SEAL_FREED,  /* a seal pup breaks free: the ice bursting, and two happy barks */
     SOUND_SEAL_CHEER,  /* a freed pup hops for joy: one small bright bark */
     SOUND_SEALS_FREED,  /* all five seal pups are free: a rising fanfare of icy bells and a happy bark */
+    /* The Clocktower: its three sentries, its works, the clock-mice, the Chrono Pocket Watch and midnight (net new, 2026-12-21) */
+    SOUND_COG_TICK,  /* a Cog Beetle's clockwork ticks as it walks: two tiny clicks (it repeats: mild) */
+    SOUND_COG_REAR,  /* the beetle winds itself up to nip: a ratchet of clicks that quicken and climb */
+    SOUND_COG_NIP,  /* its pincers snip shut: two bright clacks of brass */
+    SOUND_COG_HIT,  /* the beetle is struck: a spring lets go with a sproing and its tin shell clatters */
+    SOUND_SENTRY_CHIME,  /* a Cuckoo Sentry's door flaps open: two sour music-box notes, the warning */
+    SOUND_SENTRY_LAUNCH,  /* it is thrown out on its spring: a rising boing and a rush of air */
+    SOUND_SENTRY_CLACK,  /* its wooden wings clack like castanets */
+    SOUND_SENTRY_SHUT,  /* the little door shuts behind it: a wooden knock and the latch */
+    SOUND_SENTRY_HIT,  /* the cuckoo is struck: a cracked two-note squawk and splintering wood */
+    SOUND_GARGOYLE_REAR,  /* the Chime Gargoyle rears: a low bell tone that swells under grinding stone */
+    SOUND_GARGOYLE_SLAM,  /* the hammer strikes its bell: one great clang */
+    SOUND_GARGOYLE_RING,  /* the ring of sound races out along the floor: a wavering hum falling away */
+    SOUND_GARGOYLE_HURT,  /* the first blow: a stone grunt and its bell knocked askew */
+    SOUND_GARGOYLE_HIT,  /* the gargoyle is thrown: stone cracking apart and the bell tumbling after */
+    SOUND_PENDULUM_TOCK,  /* a great pendulum passes the bottom of its swing: a deep wooden tock */
+    SOUND_PAWL_CLICK,  /* a spring pawl draws back with a click: the warning */
+    SOUND_PAWL_SNAP,  /* the pawl snaps across: hard steel on steel */
+    SOUND_WEIGHT_DROP,  /* a counterweight is let go: its chain runs rattling over the wheel */
+    SOUND_WEIGHT_THUD,  /* it reaches the bottom: a heavy iron thud */
+    SOUND_TEETH_CLANK,  /* the works catch him: a clank of teeth and a jangle */
+    SOUND_CLOCK_LEVER,  /* a lever box is thrown: a brass clunk and a small bright ping */
+    SOUND_CLOCK_WIND,  /* the winding key goes round: three turns of the ratchet, each higher */
+    SOUND_TUBE_IN,  /* the mail tube takes him: a sucking rush of air that climbs, and a thoonk */
+    SOUND_TUBE_OUT,  /* ...and spits him out: a hollow pop and a hiss */
+    SOUND_BRASS_PANEL,  /* a brass panel grinds up into the roof and seats with a clunk */
+    SOUND_MOUSE_CRACK,  /* a clock-mouse's glass case cracks: a sharp tick of glass and a worried squeak */
+    SOUND_MOUSE_FREED,  /* the case shatters and the mouse squeaks for joy, twice */
+    SOUND_MOUSE_CHEER,  /* a freed mouse hops: one small squeak */
+    SOUND_MICE_FREED,  /* all five mice are free: the music box plays up its comb and they squeak along */
+    SOUND_WATCH_PICKUP,  /* he takes the Chrono Pocket Watch: its lid clicks and the music box inside chimes up */
+    SOUND_WATCH_CHARGED,  /* the watch is wound full: two quick ticks and a high ting */
+    SOUND_WATCH_PULSE,  /* time slows: a shimmering swell that sags down, its ticks drawing apart */
+    SOUND_WATCH_WIDE,  /* the charged pulse: a deep stroke under a wider, longer sag of time */
+    SOUND_WATCH_END,  /* time runs true again: ticks hurrying back up */
+    SOUND_MIDNIGHT_TOLL,  /* the great bell tolls midnight: one vast, slow stroke */
+    SOUND_GEAR_FREE,  /* the jammed gear snaps free: a crack of metal and the whole works whirring up */
     SOUND_BLOW,         /* his blow lands on any creature: a short solid "whack" (a crack, a wooden tok, a low thump), under that creature's own cry */
+    /* The Hot Springs: the Silver Crane Fan, the three creatures, the hazards, the scenery and the baby monkeys (net new, 2026-12-21) */
+    SOUND_MACAQUE_STEP,    /* a macaque's paw pats the wet rock: a small soft slap */
+    SOUND_MACAQUE_HOP,     /* it gathers itself and hops: a cheeky two-note 'ee-ip!' that leaps up */
+    SOUND_MACAQUE_LAND,    /* it lands: a soft double thump and the flap of its towel */
+    SOUND_MACAQUE_ADJUST,  /* it sits and pushes its towel back up: a grumbling little 'hrm-hm-hm' and a rustle of cloth */
+    SOUND_MACAQUE_HIT,     /* a macaque is struck: a shrill screech that shoots up and cracks */
+    SOUND_WISP_WHISTLE,    /* a Kettle Wisp is about to blow: its whistle rises for the whole warning, the lid starting to chatter */
+    SOUND_WISP_BURST,      /* the kettle blows: a sharp cone of steam bursts from the spout and the lid rattles */
+    SOUND_WISP_HIT,        /* a kettle is struck: a tin 'bong' and its whistle running out of puff */
+    SOUND_TOAD_GURGLE,     /* a Geyser Toad's throat swells: a deep wet gurgle that climbs */
+    SOUND_TOAD_SPIT,       /* the toad spits: a wet 'ptoo!' and the water whistling up into its arc */
+    SOUND_TOAD_SPLASH,     /* the scalding arc comes down: a broad splat of water and a sizzle */
+    SOUND_TOAD_HOP,        /* the toad heaves itself out of its pool: a rubbery rising croak and water sliding off */
+    SOUND_TOAD_LAND,       /* it drops into another pool: a fat plunge and rings lapping */
+    SOUND_TOAD_HURT,       /* the first blow only staggers it: a gruff, offended 'gronk' */
+    SOUND_TOAD_HIT,        /* the toad is thrown: a great croak that tumbles away, bubbles after it */
+    SOUND_SPRING_BUBBLE,   /* a hot-spring geyser stirs: fat bubbles rising quicker and quicker */
+    SOUND_SPRING_ERUPT,    /* the geyser goes up: a warm roar of water, a hollow boom under it and the spray pattering back */
+    SOUND_VENT_PUFF,       /* a bathhouse vent grate puffs: an iron tick and a soft breath of steam */
+    SOUND_DRIP_SHAKE,      /* a snowmelt icicle loosens: a thin creak and two drips */
+    SOUND_DRIP_SHATTER,    /* the icicle bursts on the wet rock: a bright splintering and a splash */
+    SOUND_ROCK_SPIKE,      /* he runs onto volcanic spikes: a gritty stony crunch and a sharp stab */
+    SOUND_SCALD_SPLASH,    /* he drops into the scalding water: a deep sploosh and a long angry hiss */
+    SOUND_PLANK_CREAK,     /* a bamboo plank starts to give under him: a hollow creak with two little cracks */
+    SOUND_PLANK_BREAK,     /* the planks give way: bamboo snapping, hollow poles knocking as they fall */
+    SOUND_FAN_PICKUP,      /* he takes up the Silver Crane Fan: a silk flick opening and four high silver chimes on a rising breeze */
+    SOUND_FAN_GUST,        /* one beat of the fan: the silk snaps and a puff of wind rushes off */
+    SOUND_FAN_GALE,        /* the charged fan lets a gale go: a great sweep of wind across the screen, a crane's two-note cry in it */
+    SOUND_FAN_GLIDE,       /* the fan opens over his head and catches the air: a soft silken flutter */
+    SOUND_CURTAIN_PART,    /* the steam curtain is blown apart: a long sighing whoosh and a glassy shimmer from the cave behind */
+    SOUND_BAMBOO_GATE,     /* the bamboo gate draws up into the rock: poles knocking in a quickening run, a rope creaking */
+    SOUND_SPRING_LEVER,    /* a bathhouse lever is thrown: a wooden clack, then water gurgling off through its new pipe */
+    SOUND_BUN_COIN,        /* a steamed bun coin: a soft warm 'pop' and a little two-note ting */
+    SOUND_SPRING_CHARM,    /* a hidden charm from a fog bank: a small temple bell and three twinkles */
+    SOUND_MONKEY_CRACK,    /* a monkey's bamboo cage cracks: a dry split and a worried little 'oo?' */
+    SOUND_MONKEY_FREED,    /* a baby monkey is free: poles tumbling and a happy 'oo-oo-ee!' climbing */
+    SOUND_MONKEY_CHEER,    /* a freed baby monkey hops for joy: one tiny bright 'eep!' */
+    SOUND_MONKEYS_FREED,   /* all five baby monkeys are free: temple bells running up a five-note scale and a chatter of delight as the coins rain */
+    SOUND_VENT_HISS,       /* a vent grate is about to puff: a thin hiss that swells and a ping of hot iron */
+    SOUND_COURTIER_GLIDE,  /* a courtier glides: a soft swish of silk over polished ice */
+    SOUND_COURTIER_BOW,  /* a courtier bows: a little porcelain creak and a polite two-note chink */
+    SOUND_COURTIER_RAISE,  /* the courtier raises its arm: a thin glassy note sliding up, the warning */
+    SOUND_COURTIER_SPIN,  /* the courtier pirouettes: a whirl of skirts, round and round */
+    SOUND_COURTIER_HIT,  /* a courtier is struck: porcelain cracking and a startled "oh" */
+    SOUND_PRISM_TINKLE,  /* a prism sprite circles: a faint tinkle of crystal */
+    SOUND_PRISM_CHIME,  /* a prism sprite gathers light: a rising chime, four notes climbing with the rose flash */
+    SOUND_PRISM_FIRE,  /* a prism sprite fires: a bright searing zing that falls away */
+    SOUND_PRISM_HIT,  /* a prism sprite is struck: crystal shards scattering and a squeak */
+    SOUND_SENTINEL_STEP,  /* a glass sentinel steps: a heavy glassy thud that rings */
+    SOUND_SENTINEL_PLANT,  /* the sentinel plants its halberd: one deep bell-like chime, long and solemn */
+    SOUND_SENTINEL_STAMP,  /* the sentinel stamps: a great boom and the mirror floor splitting away from it */
+    SOUND_SENTINEL_HURT,  /* the sentinel is cracked but stands: a sharp split and a low groan of glass */
+    SOUND_SENTINEL_BREAK,  /* the sentinel is felled: the whole statue bursting into shards */
+    SOUND_MIRROR_PICKUP,  /* the Sunlight Hand Mirror is lifted: a warm rising arpeggio of light */
+    SOUND_MIRROR_CHARGED,  /* the mirror has gathered its light: one high clear "ting" */
+    SOUND_MIRROR_FLASH,  /* the mirror flashes: a quick bright "shwing" of sunlight */
+    SOUND_MIRROR_WIDE,  /* the charged mirror: a wide blaze of light, a chord that swells and shimmers */
+    SOUND_MIRROR_BOUNCE,  /* the beam glances off a mirror: a bright "pink" */
+    SOUND_MIRROR_HIT,  /* sunlight strikes a creature: a sizzling flare and a chink of glass */
+    SOUND_SOCKET_LIT,  /* a prism socket drinks the light: a rainbow of bells opening outward */
+    SOUND_HALLS_BRIDGE,  /* a bridge of light forms: a humming swell with sparkles climbing over it */
+    SOUND_HALLS_PANEL_WARN,  /* a sliding mirror panel is about to move: a clear glass chime, twice */
+    SOUND_HALLS_PANEL_SLAM,  /* the mirror panel slams back: a heavy glassy clap */
+    SOUND_HALLS_PANEL_OPEN,  /* the mirror panel slides aside: a long smooth glide of glass on silver */
+    SOUND_HALLS_LEVER,  /* a silver lever is thrown: a clunk and a small bright latch */
+    SOUND_HALLS_SWEEP,  /* a low chandelier swings through: a whoosh with its crystals jingling */
+    SOUND_HALLS_BEAM_ON,  /* a fixed prism beam flashes on: a sharp snap of light */
+    SOUND_HALLS_ICICLE,  /* an icicle chandelier is bumped: a sharp clink of hanging ice */
+    SOUND_HALLS_SPIKES,  /* a crystal spike cluster pricks him: a brittle jab */
+    SOUND_HALLS_CRUMBLE,  /* a crumbling ledge of ice gives way: a creak, then pieces falling */
+    SOUND_HALLS_SHATTER,  /* an ice sculpture shatters, coins chinking out of it */
+    SOUND_HALLS_COIN,  /* a silver crystal coin: two quick glassy notes */
+    SOUND_HALLS_WARP,  /* a mirror takes him in: a shimmering dive through glass */
+    SOUND_FAIRY_CRACK,  /* a snow-fairy's lantern cracks: a little snap and a hopeful tinkle */
+    SOUND_FAIRY_FREED,  /* a snow-fairy flies free: a giggling flutter of tiny bells */
+    SOUND_FAIRY_CHEER,  /* a freed fairy sings one small bright note */
+    SOUND_FAIRIES_FREED,  /* all five snow-fairies are free: a choir of bells rising into a chord */
+    SOUND_HALLS_MIRRORS_BREAK,  /* the palace mirrors shatter into a shower of light */
+    SOUND_ZOMBIE_RISE,  /* the earth breaks and something low groans up out of it */
+    SOUND_ZOMBIE_GROAN,  /* a slow, hollow "uuurgh" */
+    SOUND_ZOMBIE_HAUL,  /* a hand drags it on over the grit */
+    SOUND_ZOMBIE_HIT,  /* a wet squelch and it is sent flying */
+    SOUND_ZOMBIE_SINK,  /* the ground takes it back */
+    SOUND_GHOST_MOAN,  /* a far "ooOOoo" that swells and wavers */
+    SOUND_GHOST_LUNGE,  /* it rushes him: a rising shriek of air */
+    SOUND_GHOST_HIT,  /* the spirit is popped: a fluttering whistle falling away */
+    SOUND_HAG_ENTER,  /* she sweeps in on the broom */
+    SOUND_HAG_CACKLE,  /* "hee-hee-hee-heee!", each one higher */
+    SOUND_HAG_CAST,  /* the wand gathers its light: a hum climbing */
+    SOUND_HAG_HEX,  /* the hex leaps off the wand */
+    SOUND_HAG_BURST,  /* a hex fizzes out on the stones */
+    SOUND_HAG_SWOOP,  /* she dives flat past him */
+    SOUND_HAG_SHAKE,  /* she shakes the roof: a grinding rumble */
+    SOUND_SKULL_FALL,  /* a skull whistles down */
+    SOUND_SKULL_BREAK,  /* old bone cracks and skitters */
+    SOUND_HAG_SUMMON,  /* she calls the dead: a dark chord climbing */
+    SOUND_HAG_DIZZY,  /* her head spins: little stars going round */
+    SOUND_HAG_HURT,  /* a sharp "yeow!" */
+    SOUND_HAG_SHIELD,  /* the blow glances off her ward */
+    SOUND_HAG_SHRIEK,  /* a furious screech: the next round is worse */
+    SOUND_HAG_WAIL,  /* beaten: a long wail sliding down */
+    SOUND_HAG_THUD,  /* she lands in a heap */
+    SOUND_HAG_FLEE,  /* off she goes, laughing into the distance */
+    SOUND_SANTA_CAGE_HIT,  /* his fist rings on the iron bars */
+    SOUND_SANTA_CAGE_BREAK,  /* the bars burst apart and a bright chord answers */
+    SOUND_SANTA_HO,  /* "ho! ho! ho!", round and deep, with a jingle */
+    SOUND_SANTA_DASH,  /* boots and jingle bells hurrying off */
+    SOUND_PASSAGE_GRIND,  /* stone grinding on stone as the way opens */
+    SOUND_PASSAGE_ENTER,  /* the cold night air takes them */
+    SOUND_HEX_MARK,  /* a sour sting: the Witch has caught him */
+    SOUND_GIFT_THROW,  /* a present swished over the side */
+    SOUND_GIFT_LAND,  /* far below, a small chime: it has found its home */
+    SOUND_SLEIGH_ARRIVE,  /* sleigh bells coming nearer */
+    SOUND_SLEIGH_TAKE_OFF,  /* bells, a rush of air and they are up */
+    SOUND_END_CHIME,  /* a shimmering chord climbing as the words are written */
+    SOUND_DEDICATION_BELL,  /* one soft, warm bell */
+    SOUND_FLOOR_CRACK,  /* the ice floor creaks and splits, quicker and quicker */
+    SOUND_FLOOR_BREAK,  /* it gives way, and they are falling */
     SOUND_COUNT
 } SoundId;
 

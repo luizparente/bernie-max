@@ -18,6 +18,12 @@ void draw_crow_at(SDL_Renderer *renderer, const Crow *crow, int sx, int sy);
 /* A falling horseshoe at its middle (sx, sy), turned `spin` radians. */
 void draw_crow_shoe(SDL_Renderer *renderer, int sx, int sy, float spin);
 
+/* What one of them lets fall: a horseshoe in the stables, a little skull in the cemetery. */
+typedef void (*CrowDrop)(SDL_Renderer *renderer, int sx, int sy, float spin);
+
+/* A whole field of them. */
+void draw_crow_field(SDL_Renderer *renderer, const CrowField *field, int origin_x, int view_w, CrowDrop drop);
+
 void draw_crows(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int origin_x, int view_w);
 
 #endif /* BERNIE_DRAW_CROWS_H */

@@ -3,7 +3,7 @@
  */
 #include "world/game_barrels.h"
 
-#include "world/game_blows.h"
+#include "world/game_thing_blows.h"
 #include "world/game_player.h"
 
 static int smash_barrels(void *field, Rect box, int dir)
@@ -17,7 +17,7 @@ void game_update_barrels(Game *game)
     BarrelField *field = &game->wreck.barrels;
     const float left = game->camera.x;
     barrels_update(field, &game->map, left, left + (float)game->view_w, game_player_center_x(game));
-    game_apply_blows(game, smash_barrels, field);
+    game_strike_machines(game, smash_barrels, field);
 }
 
 void game_shove_player_from_barrels(Game *game)

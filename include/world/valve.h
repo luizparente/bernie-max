@@ -1,9 +1,9 @@
 /*
  * valve.[ch] - The Elf Workshop's valve wheels and wall levers.
  *
- * A valve is a wheel (or a lever) on a pipe stub in the wall at the height of his fist, a few tiles before a cluster of steam vents. Only the Clockwork Yo-Yo can turn it from
- * where he stands (a yo-yo strike, `valves_strike`): it spins for VALVE_SPIN_TIME and every vent of its group is shut for VALVE_SHUT_TIME (steam.h, game_valves.h). A blow of any
- * other kind does nothing to it. No SDL.
+ * A valve is a wheel (or a lever) on a pipe stub in the wall at the height of his fist, a few tiles before a cluster of steam vents. A blow of ANY weapon turns it (the user,
+ * 2026-12-23; it used to take the Clockwork Yo-Yo; game_thing_blows.h): it spins for VALVE_SPIN_TIME and every vent of its group is shut for VALVE_SHUT_TIME (steam.h,
+ * game_valves.h). No SDL.
  */
 #ifndef BERNIE_VALVE_H
 #define BERNIE_VALVE_H

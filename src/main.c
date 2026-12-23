@@ -14,6 +14,7 @@
 #include "core/config.h"
 #include "presentation/fx.h"
 #include "world/carry.h"
+#include "world/finale_parts.h"
 #include "world/game.h"
 #include "core/input.h"
 #include "world/levelgen.h"
@@ -57,6 +58,7 @@ typedef struct Options {
     bool skip_menu;
     bool in_house;          /* `--stage house`: the whole house, from the playroom, as a new game starts (world/housewalk.h) */
     const Stage *stage;     /* `--stage KEY`: just that stage, a new level of it */
+    const char *part;       /* ...or one part of the ending, in its stage (world/finale_parts.h) */
     MapSwitch world_map;
     bool have_seed;
     uint32_t seed;
@@ -79,7 +81,9 @@ static void print_usage(const char *program)
            "  --no-menu        skip the menu and play at once\n"
            "  --stage KEY      play only that stage, at once (to test it): `house` is the whole\n"
            "                   house, stitched together, from the playroom; the others are the\n"
-           "                   stages' keys (frozen-forest) that are built\n"
+           "                   stages' keys (frozen-forest) that are built, or a part\n"
+           "                   of the ending: dark-hole, secret-chamber, witch-fight,\n"
+           "                   witch-showdown, sleigh-ride, the-end\n"
            "  --seed N         play the random level built from seed N, with no\n"
            "                   map (each level's seed is printed as it starts)\n"
            "  --difficulty D   from 0 (gentle) to 1 (demanding), default %.1f;\n"
@@ -149,7 +153,9 @@ static bool parse_args(int argc, char **argv, Options *options)
             const char *key = argv[++i];
             const StageList stages = stage_list();
             options->in_house = strcmp(key, HOUSE_STAGE_KEY) == 0;
-            options->stage = stage_at(&stages, stage_find(&stages, key));
+            const char *stage_key = finale_part_stage_key(key);
+            options->part = stage_key != NULL ? key : NULL;
+            options->stage = stage_at(&stages, stage_find(&stages, stage_key != NULL ? stage_key : key));
             if (!options->in_house && (options->stage == NULL || options->stage->coming_soon)) {
                 fprintf(stderr, "no such stage (or not built yet): %s\n", key);
                 return false;
@@ -535,6 +541,7 @@ typedef struct Session {
     HouseWalk walk;
     const Stage *stage;     /* the stage the map shows him in (the one he entered, or the one a plane carried him on into) */
     bool live;              /* `game` is kept */
+    const char *part;       /* a test run: the part of the ending to jump to, once (finale_parts.h) */
 } Session;
 
 static void session_drop(Session *session)
@@ -601,6 +608,8 @@ static RunEnd play_stage(Platform *platform, const SpriteSheet *sheet, Audio *au
         return RUN_FAILED;
     }
     carry_apply(&session->game, carry);
+    finale_part_apply(&session->game, session->part);
+    session->part = NULL;                   /* the stages after it are played from their starts */
     printf("stage: %s\n", stage->name);
     housewalk_init(&session->walk, fresh_seed());            /* (the lake's plane flies on into the sky: housewalk.h) */
     return session_run(platform, sheet, audio, session, carry, fade_in, has_map, ended);
@@ -766,7 +775,7 @@ int main(int argc, char **argv)
             if (stage_first) {
                 stage_first = false;
                 RunEnd end = RUN_FAILED;
-                Session session = { .live = false };      /* (a test run has no map to leave for: never kept) */
+                Session session = { .live = false, .part = options.part };      /* (a test run has no map to leave for: never kept) */
                 if (options.in_house) {
                     const Stage *entered = NULL;
                     end = run_house(&platform, &sheet, &audio, options.seed, &carry, &session, false, &entered);

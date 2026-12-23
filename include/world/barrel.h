@@ -48,6 +48,7 @@ typedef struct Barrel {
     float timer;            /* seconds in the state */
     float spin;             /* radians turned (the painter) */
     uint8_t events;
+    float frozen;           /* seconds held still (stopped time: world/game_time_stop.h) */
 } Barrel;
 
 typedef struct BarrelZone {

@@ -5,11 +5,13 @@
 
 #include <math.h>
 
+#include "core/mathutil.h"
 #include "core/config.h"
 #include "core/tuning.h"
 #include "render/draw_flame_light.h"
 #include "render/draw_mine_lamps.h"
 #include "render/draw_util.h"
+#include "render/soft_glow.h"
 
 #define INK        0x2a1a1a
 #define WOOD_LIT   0x9c6a44
@@ -41,22 +43,11 @@ static void box(SDL_Renderer *renderer, int x, int y, int w, int h, uint32_t rgb
     }
 }
 
-/* Light spilling out of a lit window or lantern: a thin bloom hugging the frame (x0..x1, y0..y1), three pixels deep at most,
- * thinning outwards (a solid pixel, then a checker, then a sparse one that breathes), never wider than `max_x` so it stays on the wall. */
+/* Light spilling out of a lit window: the game's glow round the frame (x0..x1, y0..y1), never wider than `max_x` so it stays on the wall. */
 static void bloom(SDL_Renderer *renderer, int x0, int y0, int x1, int y1, int max_x, float time)
 {
-    const int breathe = sinf(time * 3.1f) > -0.3f;
-    for (int y = y0 - 3; y <= y1 + 3; y++) {
-        for (int x = x0 - 3; x <= x1 + 3 && x <= max_x; x++) {
-            const int dx = x < x0 ? x0 - x : (x > x1 ? x - x1 : 0);
-            const int dy = y < y0 ? y0 - y : (y > y1 ? y - y1 : 0);
-            const int d = dx > dy ? dx : dy;
-            const int on = (d == 1) || (d == 2 && ((x + y) & 1) == 0) || (d == 3 && breathe && ((x & 1) == 0) && ((y & 1) == 0));
-            if (d > 0 && on) {
-                fill_square(renderer, WARM_DEEP, x, y, 1);
-            }
-        }
-    }
+    const int reach = clampi(max_x - x1, 1, 9);
+    soft_glow_draw(renderer, (SDL_Rect){ x0, y0, x1 - x0 + 1, y1 - y0 + 1 }, reach, WARM_DEEP, 130.0f + 14.0f * sinf(time * 3.1f));
 }
 
 static void paint_smoke(SDL_Renderer *renderer, int cx, int top, float time)

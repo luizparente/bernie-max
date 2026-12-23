@@ -50,7 +50,7 @@ PlayerPose player_pose(const Player *player)
     if (!player->on_ground) {
         const bool reaching = player->present_overhead &&
                               player->body.vel.y < 0.0f;
-        return reaching || player->uppercut_timer > 0.0f
+        return reaching || player->uppercut_timer > 0.0f || player->gliding
             ? PLAYER_POSE_UPPERCUT : PLAYER_POSE_JUMP;
     }
     return moving ? PLAYER_POSE_WALK : PLAYER_POSE_IDLE;

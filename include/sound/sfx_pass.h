@@ -12,6 +12,9 @@
 #define SFX_PASS_WIND_GAIN_REST 0.30f
 #define SFX_PASS_WIND_GAIN_GUST 0.60f
 
+/* One field of skeletons heard (the pass's, or the ending's). */
+void sfx_wanderer_field(Sfx *sfx, const Game *game, const WandererField *field);
+
 void sfx_observe_pass(Sfx *sfx, const Game *game);
 
 #endif /* BERNIE_SFX_PASS_H */

@@ -44,6 +44,7 @@ typedef struct Catapult {
     float burst;            /* seconds the burst still lasts (0 = none) */
     bool burst_harmless;    /* it burst on him or on his raised shield: the splash does not shove a second time */
     uint8_t events;
+    float frozen;           /* seconds held still (stopped time: world/game_time_stop.h) */
     Rng rng;                /* its own stream: the gaps between shots */
 } Catapult;
 

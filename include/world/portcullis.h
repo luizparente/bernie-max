@@ -34,6 +34,7 @@ typedef struct Portcullis {
     int col;
     int top_row;                    /* its first row of bars */
     int rows;                       /* how many rows of bars */
+    int cols;                       /* how many columns, from `col` on (0: one; the Snow Queen's sliding mirror panels are two) */
     float timer;                    /* seconds in the state */
     float rise;                     /* seconds left of the slide up into the roof after it was shut (0: all the way up) */
     bool held;                      /* the lever has been thrown: it stays up */

@@ -104,7 +104,8 @@ int main(int argc, char **argv)
     const bool falls = argc > 4 && strcmp(argv[4], "falls") == 0;
     const bool fort = argc > 4 && strcmp(argv[4], "fort") == 0;
     const bool stables = argc > 4 && strcmp(argv[4], "stables") == 0;
-    const LevelParams params = level_params_for_theme(falls ? LEVEL_THEME_FALLS : fort ? LEVEL_THEME_FORT : stables ? LEVEL_THEME_STABLES : mine ? LEVEL_THEME_MINE : wreck ? LEVEL_THEME_WRECK : pass ? LEVEL_THEME_PASS : workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
+    const bool halls = argc > 4 && strcmp(argv[4], "halls") == 0;
+    const LevelParams params = level_params_for_theme(halls ? LEVEL_THEME_HALLS : falls ? LEVEL_THEME_FALLS : fort ? LEVEL_THEME_FORT : stables ? LEVEL_THEME_STABLES : mine ? LEVEL_THEME_MINE : wreck ? LEVEL_THEME_WRECK : pass ? LEVEL_THEME_PASS : workshop ? LEVEL_THEME_WORKSHOP : village ? LEVEL_THEME_VILLAGE : lake ? LEVEL_THEME_LAKE : cave ? LEVEL_THEME_CAVE : LEVEL_THEME_FOREST,
                                                       difficulty);
     Level level;
     if (width <= 0 || !level_generate(&level, &params, (uint32_t)seed)) {

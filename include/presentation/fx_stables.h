@@ -7,6 +7,9 @@
 
 #include "presentation/fx.h"
 
+/* A field of crows, wherever it flies (the stables, the cemetery): feathers from a struck one, sparks off a horseshoe. */
+void fx_crow_field(Fx *fx, const CrowField *field);
+
 void fx_observe_stables(Fx *fx, const Game *game);
 
 #endif /* BERNIE_FX_STABLES_H */

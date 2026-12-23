@@ -256,10 +256,7 @@ void draw_archers(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *
     for (int i = 0; i < MAX_STUCK_ARROWS; i++) {                                    /* the arrows that missed: scenery, in the snow */
         const StuckArrow *stuck = &field->stuck[i];
         if (stuck->active) {
-            const float fade = clampf(stuck->life / 0.6f, 0.0f, 1.0f);
-            if (fade > 0.5f) {
-                draw_arrow_at(renderer, origin_x + to_pixel(stuck->pos.x), to_pixel(stuck->pos.y), cosf(stuck->angle), sinf(stuck->angle));
-            }
+            draw_arrow_at(renderer, origin_x + to_pixel(stuck->pos.x), to_pixel(stuck->pos.y), cosf(stuck->angle), sinf(stuck->angle));     /* (whole till it splinters: fx_pass) */
         }
     }
     for (int i = 0; i < MAX_ARCHERS; i++) {

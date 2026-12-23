@@ -19,6 +19,9 @@
 /* Starts the finish (once: later calls change nothing). */
 void game_finish_stage(Game *game);
 
+/* The stage is won and over at once: no hops, no fanfare (the game's last words have been read). */
+void game_end_stage_now(Game *game);
+
 /* True from the tick he touched the pole. */
 bool game_stage_cleared(const Game *game);
 

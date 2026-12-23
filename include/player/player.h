@@ -75,6 +75,7 @@ typedef struct Player {
     bool present_overhead;      /* a present is within reach above his head */
     bool on_snow;               /* standing on ground with snow on top */
     bool on_ice;                /* the tile under his feet is ice (set each tick: he slides, see player_run.c) */
+    bool polished;                 /* this stage's ice is a polished floor (the Snow Queen's Halls): he slides farther still (POLISH_*) */
     bool blow_landed;           /* his fist or sword struck a creature this tick (set by player_recoil_from_blow, cleared at the start of every game tick): the one hook the "whack" sound listens to */
     bool snowless;              /* he is somewhere with no snow at all (the house, the cave): set by the game every tick; there
                                  * is nothing to scoop, so no snowball can be thrown, and he never stands "on snow" */
@@ -119,13 +120,23 @@ typedef struct Player {
     bool lantern_is_bow;           /* ...or it is the Ghost Bow (the Icebound Wreck's): a cast looses a ghost arrow (a FIREBALL_ARROW), fast, level, through every creature on its line, stuck in the first wall */
     bool lantern_is_harpoon;       /* ...or it is the Narwhal Harpoon (Arctic Falls'): a tap throws it (a FIREBALL_HARPOON) that sticks in ice as a step, a hold of HARPOON_CHARGE_TIME a long one that opens a cracked wall (harpoon.h) */
     float harpoon_cooldown;        /* seconds until the harpoon may be thrown again (HARPOON_COOLDOWN) */
+    bool lantern_is_watch;         /* ...or it is the Chrono Pocket Watch (the Clocktower's): a tap is a pulse that stops time round him, a hold of WATCH_CHARGE_TIME a wide one */
+    bool lantern_is_mirror;        /* ...or it is the Sunlight Hand Mirror (the Snow Queen's Halls'): a tap casts a shaft of light (FIREBALL_SUNBEAM), a hold of MIRROR_CHARGE_TIME a wide one (sunbeam.h) */
+    float mirror_cooldown;         /* seconds until the mirror may flash again (MIRROR_COOLDOWN) */
+    int mirror_aim;                /* -1 up (Up held), +1 down (Down held in the air), 0 level: where the next shaft goes */
     bool lantern_is_shield;        /* ...or it is the Holly Shield (the Snow Fort's): holding fire raises it (frontal projectiles glance off), holding it and pressing forward dashes (player_shield.h) */
     bool shield_up;                /* the shield is raised now */
     float shield_dash;             /* seconds of dash left (SHIELD_DASH_TIME), 0 = not dashing */
     float shield_cooldown;         /* seconds until he may dash again (SHIELD_DASH_COOLDOWN) */
     unsigned shield_events;        /* what happened this tick (SHIELD_EVENT_*), cleared at the start of each: the sound and the sparks read them */
     float shield_glance;           /* seconds of the glance's spark left */
+    bool fan_gust;                 /* the arm has come forward on a fan cast: the game blows it (game_fan.h) and clears this */
+    bool gliding;                  /* the fan is open over his head and he sinks slowly (player_glide.h) */
+    float fan_cooldown;            /* seconds until the next gust (FAN_COOLDOWN) */
+    bool lantern_is_fan;           /* ...or it is the Silver Crane Fan (the Hot Springs'): a cast sends a gust, a hold of FAN_CHARGE_TIME a wide one */
     bool yoyo_throw;               /* the arm has come forward on a yo-yo cast: the game throws it (game_yoyo.h) and clears this */
+    int watch_pulse;               /* the watch has opened (1) or opened wide (2): the game starts the pulse (game_watch.h) and clears this */
+    float watch_cooldown;          /* seconds before the watch can open again */
     bool cannon_charging;          /* the cannon: fire is held and charging... */
     float cannon_charge;           /* ...seconds so far (CANNON_CHARGE_TIME is a full charge) */
     bool cannon_swirl;             /* the cast that is under way fires the charged swirl (else the disc) */

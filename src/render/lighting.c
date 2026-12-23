@@ -5,37 +5,40 @@
 
 #include "core/config.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 #include "presentation/tilestyle.h"
 
+/* Every glow is the one glow of the game (soft_glow.h): full at its middle and fading along the same curve to nothing at `radius`. */
 typedef struct GlowSpec {
     int radius;
-    int bands;          /* brightness steps from edge to centre */
     uint32_t rgb;
-    float falloff;      /* >1 pulls the light in toward the centre */
 } GlowSpec;
 
 static const GlowSpec k_glows[GLOW_COUNT] = {
-    [GLOW_MOON] = { 60, 6, 0x6a8fd8, 2.0f },
-    [GLOW_WARM] = { 15, 4, 0xff9a40, 1.6f },
-    [GLOW_GOLD] = { 14, 4, 0xffd55a, 1.6f },
-    [GLOW_ICE]  = { 11, 3, 0xa6ccff, 1.8f },
+    [GLOW_MOON] = { 76, 0x6a8fd8 },
+    [GLOW_WARM] = { 20, 0xff9a40 },
+    [GLOW_GOLD] = { 18, 0xffd55a },
+    [GLOW_ICE]  = { 14, 0xa6ccff },
     /* A floating present's glow is the colour of its box. */
-    [GLOW_PRESENT_0] = { 18, 3, 0xe0352b, 1.3f },
-    [GLOW_PRESENT_1] = { 18, 3, 0x2f9a4a, 1.3f },
-    [GLOW_PRESENT_2] = { 18, 3, 0x4a7de0, 1.3f },
-    [GLOW_EVIL_EYE]  = { 7, 4, 0xff2a1a, 1.5f },
-    [GLOW_EVIL_AURA] = { 20, 4, 0xc01820, 2.2f },
-    [GLOW_EMBER] = { 9, 4, 0xff6a1e, 1.7f },
-    [GLOW_FIRE]  = { 24, 5, 0xff8a1e, 1.6f },
-    [GLOW_LAVA]  = { 36, 5, 0xff4a10, 2.1f },
-    [GLOW_SPIRIT] = { 30, 5, 0x3ae6f2, 1.8f },
-    [GLOW_GHOST] = { 18, 3, 0x6dffa0, 1.3f },       /* a present's own numbers (radius, bands, falloff), green: the user asked for it "exactly like the presents" */
-    [GLOW_LAMP_OUTER]  = { 15, 8, 0xd8501a, 1.9f },
-    [GLOW_LAMP_MID]    = { 10, 8, 0xff9a30, 1.6f },
-    [GLOW_LAMP_CORE]   = {  5, 8, 0xffe8b0, 1.3f },
-    [GLOW_TORCH_OUTER] = { 24, 8, 0xd8501a, 1.9f },
-    [GLOW_TORCH_MID]   = { 15, 8, 0xff9a30, 1.6f },
-    [GLOW_TORCH_CORE]  = {  8, 8, 0xffe8b0, 1.3f },
+    [GLOW_PRESENT_0] = { 23, 0xe0352b },
+    [GLOW_PRESENT_1] = { 23, 0x2f9a4a },
+    [GLOW_PRESENT_2] = { 23, 0x4a7de0 },
+    [GLOW_EVIL_EYE]  = { 9, 0xff2a1a },
+    [GLOW_EVIL_AURA] = { 24, 0xc01820 },
+    [GLOW_EMBER] = { 12, 0xff6a1e },
+    [GLOW_FIRE]  = { 30, 0xff8a1e },
+    [GLOW_LAVA]  = { 46, 0xff4a10 },
+    [GLOW_SPIRIT] = { 38, 0x3ae6f2 },
+    [GLOW_GHOST] = { 23, 0x6dffa0 },       /* a present's own size, green: the user asked for it "exactly like the presents" */
+    /* A flame's three layers keep their radii (the user, 2026-12-18: "I didn't mean increase its radius"). */
+    [GLOW_LAMP_OUTER]  = { 15, 0xd8501a },
+    [GLOW_LAMP_MID]    = { 10, 0xff9a30 },
+    [GLOW_LAMP_CORE]   = {  5, 0xffe8b0 },
+    [GLOW_TORCH_OUTER] = { 24, 0xd8501a },
+    [GLOW_TORCH_MID]   = { 15, 0xff9a30 },
+    [GLOW_TORCH_CORE]  = {  8, 0xffe8b0 },
+    [GLOW_BULB] = {  8, 0xffffff },
+    [GLOW_STAR] = { 24, 0xffffff },
 };
 
 static SDL_Texture *make_glow(SDL_Renderer *renderer, const GlowSpec *spec)
@@ -49,15 +52,9 @@ static SDL_Texture *make_glow(SDL_Renderer *renderer, const GlowSpec *spec)
         for (int x = 0; x < size; x++) {
             const float dx = (float)(x - spec->radius);
             const float dy = (float)(y - spec->radius);
-            const float d = sqrtf(dx * dx + dy * dy) / (float)spec->radius;
-            if (d >= 1.0f) {
-                continue;
-            }
-            const float strength = powf(1.0f - d, spec->falloff);
-            const int level = dither_level(strength * (float)spec->bands, x, y);
-            if (level > 0) {
-                const int alpha = level * 255 / spec->bands;      /* level <= bands: strength <= 1 */
-                paint_put(s, x, y, spec->rgb, alpha);
+            const int alpha = soft_glow_alpha(1.0f - sqrtf(dx * dx + dy * dy) / (float)spec->radius, 255.0f, x, y);
+            if (alpha > 0) {
+                paint_put(s, x, y, spec->rgb, alpha > 255 ? 255 : alpha);
             }
         }
     }
@@ -144,6 +141,13 @@ void lighting_glow(SDL_Renderer *renderer, const Lighting *lighting,
     SDL_SetTextureAlphaMod(lighting->glow[kind],
                            (Uint8)(strength > 255 ? 255 : strength));
     SDL_RenderCopy(renderer, lighting->glow[kind], NULL, &dst);
+}
+
+void lighting_glow_tinted(SDL_Renderer *renderer, const Lighting *lighting, GlowKind kind, int x, int y, uint32_t rgb, int strength)
+{
+    SDL_SetTextureColorMod(lighting->glow[kind], (Uint8)(rgb >> 16), (Uint8)(rgb >> 8), (Uint8)rgb);
+    lighting_glow(renderer, lighting, kind, x, y, strength);
+    SDL_SetTextureColorMod(lighting->glow[kind], 255, 255, 255);
 }
 
 void lighting_vignette(SDL_Renderer *renderer, const Lighting *lighting)

@@ -36,7 +36,6 @@ typedef enum MapProp {
     MAP_PROP_CLOUD,             /* stage 17 */
     MAP_PROP_DEAD_TREE,         /* stage 18 */
     MAP_PROP_GRAVE,
-    MAP_PROP_KEEP,              /* stage 19 */
     MAP_PROP_TOWER,             /* stage 20: Santa's cell */
     /* The marks on the paths: a stage's flat round marker in each state (its flag is drawn: draw_map_marker.h). */
     MAP_PROP_DOT_GOLD,          /* open, to be played */

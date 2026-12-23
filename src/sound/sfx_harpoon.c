@@ -9,9 +9,6 @@
 
 void sfx_observe_harpoon(Sfx *sfx, const Game *game)
 {
-    if (!game->falls.present) {
-        return;
-    }
     const Fireball *fireball = &game->fireball;
     const float x = fireball->pos.x;
     if (fireball->events & FIREBALL_EVENT_STUCK) {

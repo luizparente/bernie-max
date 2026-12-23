@@ -11,6 +11,12 @@
 
 #include <stdbool.h>
 
+/* A creature held by stopped time (world/game_time_stop.h) has its clock set to this for the length of one tick; the Icy Sword still takes it. */
+#define FREEZE_HELD 1.0e6f
+
+/* Is it encased in ice? (A creature only held by stopped time is not.) */
+bool freeze_iced(float frozen);
+
 /* Freezes (sets the clock to FREEZE_SECONDS) unless already frozen. True when this is what froze it. */
 bool freeze_start(float *frozen);
 

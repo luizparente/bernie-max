@@ -20,4 +20,7 @@ void player_bump_head(Player *player, TileMap *map, DebrisPool *debris);
 void player_try_punch(Player *player, const Input *input, TileMap *map,
                       PenguinField *penguins, DebrisPool *debris);
 
+/* The same box while any swing is live, a weapon's cast included: what a held weapon frees and breaks (world/game_breaks.h). */
+bool player_swing_rect(const Player *player, Rect *out);
+
 #endif /* BERNIE_PLAYER_PUNCH_H */

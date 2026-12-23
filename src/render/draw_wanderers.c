@@ -154,11 +154,10 @@ void draw_wanderer_at(SDL_Renderer *renderer, const Wanderer *wanderer, int sx, 
     }
 }
 
-void draw_wanderers(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int origin_x, int view_w)
+void draw_wanderer_field(SDL_Renderer *renderer, const WandererField *field, int origin_x, int view_w)
 {
-    (void)sheet;
     for (int i = 0; i < MAX_WANDERERS; i++) {
-        const Wanderer *wanderer = &game->pass.wanderers.items[i];
+        const Wanderer *wanderer = &field->items[i];
         if (!wanderer->active) {
             continue;
         }
@@ -168,4 +167,10 @@ void draw_wanderers(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game
         }
         draw_wanderer_at(renderer, wanderer, sx, to_pixel(wanderer->body.pos.y + wanderer->body.size.y));
     }
+}
+
+void draw_wanderers(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int origin_x, int view_w)
+{
+    (void)sheet;
+    draw_wanderer_field(renderer, &game->pass.wanderers, origin_x, view_w);
 }

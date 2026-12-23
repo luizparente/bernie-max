@@ -6,7 +6,7 @@
 #include "world/game_player.h"
 #include "world/game_item_blow.h"
 
-/* The workshop's elves are in toy-crate cages, and Blizzard Pass's travelers in blocks of ice, and Abandoned Mine's miners behind rubble, that any blow opens: the fist, the boomerang, the fireball, the Yo-Yo (only the Pop Cannon's swirl frees the village's). */
+/* Every captive but the village's is in something any blow opens: the fist, the boomerang, the fireball, the Yo-Yo. */
 static void open_cages(Game *game)
 {
     VillagerField *villagers = &game->villagers;
@@ -36,8 +36,8 @@ void game_update_villagers(Game *game)
     if (fireball_flying(&game->fireball) && game->fireball.kind == FIREBALL_SWIRL && villagers_swirl(villagers, fireball_rect(&game->fireball)) > 0) {
         game->fireball.events |= FIREBALL_EVENT_STRUCK;
     }
-    if (game->params.theme == LEVEL_THEME_WORKSHOP || game->pass.present || game->wreck.present || game->mine.present || game->fort.present || game->stables.present || game->falls.present) {
-        open_cages(game);
+    if (game->params.theme != LEVEL_THEME_VILLAGE) {
+        open_cages(game);                       /* (the village's icing does not give to a bare fist: a weapon or the swirl, game_breaks.h) */
     }
     if (villagers_all_freed(villagers) && !villagers->rewarded) {
         villagers->rewarded = true;

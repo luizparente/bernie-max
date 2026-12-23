@@ -41,6 +41,20 @@ void game_update_icy_sword(Game *game)
     froze += troopers_freeze(&game->falls.troopers, blade);
     froze += piranhas_freeze(&game->falls.piranhas, blade);
     froze += walruses_freeze(&game->falls.walruses, blade);
+    froze += cog_beetles_freeze(&game->clocktower.beetles, blade);
+    froze += cuckoos_freeze(&game->clocktower.cuckoos, blade);
+    froze += gargoyles_freeze(&game->clocktower.gargoyles, blade);
+    froze += steam_macaques_freeze(&game->hotsprings.macaques, blade);
+    froze += kettle_wisps_freeze(&game->hotsprings.wisps, blade);
+    froze += geyser_toads_freeze(&game->hotsprings.toads, blade);
+    froze += courtiers_freeze(&game->halls.courtiers, blade);
+    froze += prism_sprites_freeze(&game->halls.prisms, blade);
+    froze += glass_sentinels_freeze(&game->halls.sentinels, blade);
+    froze += wanderers_freeze(&game->finale.skeletons, blade);
+    froze += zombies_freeze(&game->finale.zombies, blade);
+    froze += ghosts_freeze(&game->finale.ghosts, blade);
+    froze += crows_freeze(&game->finale.crows, blade);
+    froze += witch_boss_freeze(&game->finale.witch, blade);
     if (froze > 0) {
         game_recoil_from_blow(game);                                    /* the blade landed: he bounces */
     }

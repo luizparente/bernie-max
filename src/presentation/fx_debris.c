@@ -46,7 +46,8 @@ void fx_observe_debris(Fx *fx, const Game *game)
         }
         const Vec2 centre = fx_vec2(d->pos.x + half - 2.0f, d->pos.y + half - 2.0f);
         if (d->tile == TILE_PRESENT) {
-            fx_emit_burst(fx, PARTICLE_SPARKLE, present, 4, centre, 11, 95.0f,
+            const bool casket = game->params.theme == LEVEL_THEME_HALLS;          /* crystal breaks white and blue, not in ribbon colours */
+            fx_emit_burst(fx, PARTICLE_SPARKLE, casket ? ice : present, casket ? 2 : 4, centre, 11, 95.0f,
                        0.85f);
         } else {
             fx_emit_burst(fx, PARTICLE_SPARKLE, ice, 2, centre, 6, 75.0f, 0.6f);

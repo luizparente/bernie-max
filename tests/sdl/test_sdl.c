@@ -171,6 +171,26 @@ static void test_the_house_is_played(void)
     silence_audio(0);
 }
 
+/* The ending's test keys (world/finale_parts.h): each stands the player at its moment, and it is drawn and heard. */
+static void test_each_part_of_the_ending_is_played_alone(void)
+{
+    static const char *const k_parts[] = { "dark-hole", "secret-chamber", "witch-fight", "witch-showdown", "sleigh-ride", "the-end" };
+    const Step run[] = {
+        { 30, STEP_KEY_DOWN, SDL_SCANCODE_RIGHT },
+        { 120, STEP_TAP, SDL_SCANCODE_Z },
+        { 500, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
+        { 600, STEP_QUIT, 0 },
+    };
+    silence_audio(1);
+    for (int i = 0; i < COUNT(k_parts); i++) {
+        fault_reset();
+        const char *const args[] = { "--stage", k_parts[i] };
+        CHECK(play(run, COUNT(run), 1500, 2, args) == EXIT_SUCCESS);
+        CHECK(!script_overran());
+    }
+    silence_audio(0);
+}
+
 static void test_a_stage_is_played_alone_to_test_it(void)
 {
     fault_reset();
@@ -1230,6 +1250,7 @@ int main(void)
     RUN(test_a_level_is_played);
     RUN(test_the_house_is_played);
     RUN(test_a_stage_is_played_alone_to_test_it);
+    RUN(test_each_part_of_the_ending_is_played_alone);
     RUN(test_the_first_stage_from_the_map_starts_in_the_house_and_its_kitchen_door_leads_to_the_forest);
     RUN(test_a_screen_without_vsync);
     RUN(test_the_menu_and_the_pause_menu);
@@ -1252,11 +1273,14 @@ int main(void)
     RUN(test_the_pass_drawn);
     RUN(test_the_slide_drawn);
     RUN(test_the_wreck_drawn);
+    RUN(test_the_ending_drawn);
     RUN(test_the_falls_drawn);
     RUN(test_the_fort_drawn);
     RUN(test_the_ice_shards_and_ground_tops_drawn);
     RUN(test_the_mine_drawn);
     RUN(test_the_flame_light_drawn);
+    RUN(test_the_one_glow);
+    RUN(test_no_feet_show_under_what_stands);
     RUN(test_the_ground_is_drawn_the_same_before_and_after_the_blocks_on_it_are_broken);
     RUN(test_the_tumble_drawn);
     RUN(test_claire_drawn);

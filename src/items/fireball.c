@@ -4,10 +4,13 @@
 #include "items/fireball.h"
 
 #include <math.h>
+#include <stddef.h>
 
 #include "core/config.h"
 #include "core/tuning.h"
 #include "items/harpoon.h"
+#include "items/sunbeam.h"
+#include "items/shot_break.h"
 #include "player/player_punch.h"
 
 void fireball_clear(Fireball *fireball)
@@ -37,6 +40,9 @@ bool fireball_launch_kind(Fireball *fireball, Vec2 origin, int dir, FireballKind
     const float grow_y = kind == FIREBALL_ARROW ? (BOW_ARROW_H - FIREBALL_SIZE) / 2.0f : (kind == FIREBALL_LASSO ? (REINS_LASSO_H - FIREBALL_SIZE) / 2.0f : (harpoon ? (HARPOON_H - FIREBALL_SIZE) / 2.0f : grow));
     *fireball = (Fireball){ .state = FIREBALL_FLYING, .kind = kind, .dir = dir < 0 ? -1 : 1, .pos = { origin.x - grow_x, origin.y - grow_y },
                             .fresh = true, .events = FIREBALL_EVENT_LAUNCHED, .start_x = origin.x, .vy = kind == FIREBALL_TORCH ? -TORCH_BALL_RISE : 0.0f };
+    if (sunbeam_is(kind)) {
+        sunbeam_aim(fireball, 0);                                        /* level, until the caster aims it */
+    }
     if (kind == FIREBALL_STREAM && fireball->dir < 0) {
         fireball->pos.x -= TORCH_STREAM_LEN_PX - FIREBALL_SIZE;      /* the jet runs out from his fist: to the left, its box starts that much further back */
     }
@@ -50,6 +56,9 @@ bool fireball_launch(Fireball *fireball, Vec2 origin, int dir)
 
 Rect fireball_rect(const Fireball *fireball)
 {
+    if (sunbeam_is(fireball->kind)) {
+        return fireball->sun.sweep;
+    }
     if (fireball->kind == FIREBALL_ARROW) {
         return (Rect){ fireball->pos.x, fireball->pos.y, BOW_ARROW_W, BOW_ARROW_H };
     }
@@ -69,6 +78,17 @@ Rect fireball_rect(const Fireball *fireball)
     return (Rect){ fireball->pos.x, fireball->pos.y, size, size };
 }
 
+/* Whatever it is passing through that breaks, breaks: presents, and the breakable walls. */
+static void burn(Fireball *fireball, TileMap *map, DebrisPool *debris)
+{
+    if (player_break_tiles(map, fireball_rect(fireball), debris) > 0) {
+        fireball->events |= FIREBALL_EVENT_BURNED;
+    }
+    if (shot_break_walls(map, fireball_rect(fireball), debris) > 0) {
+        fireball->events |= FIREBALL_EVENT_SMASHED;
+    }
+}
+
 void fireball_update(Fireball *fireball, TileMap *map, DebrisPool *debris, float screen_left, float screen_right)
 {
     if (fireball->fresh) {
@@ -78,7 +98,7 @@ void fireball_update(Fireball *fireball, TileMap *map, DebrisPool *debris, float
     fireball->events = 0;
     if (fireball->state == FIREBALL_FLARE) {
         fireball->age += TICK_DT;
-        if (fireball->age >= FIREBALL_BURST_TIME) {
+        if (fireball->age >= (sunbeam_is(fireball->kind) ? SUN_BEAM_LINGER_TIME : FIREBALL_BURST_TIME)) {
             fireball_clear(fireball);
         }
         return;
@@ -93,15 +113,17 @@ void fireball_update(Fireball *fireball, TileMap *map, DebrisPool *debris, float
     if (fireball->state != FIREBALL_FLYING) {
         return;
     }
+    if (sunbeam_is(fireball->kind)) {
+        sunbeam_fly(fireball, map, debris, NULL, 0, screen_left, screen_right);      /* (the game gives it the crystals: game_fireball.c) */
+        return;
+    }
     if (fireball->kind == FIREBALL_HARPOON || fireball->kind == FIREBALL_HARPOON_LONG) {
         harpoon_fly(fireball, map, debris, screen_left, screen_right);
         return;
     }
     if (fireball->kind == FIREBALL_STREAM) {
         fireball->age += TICK_DT;                                         /* a jet stays where it was shot, and burns presents in it, until it is spent */
-        if (player_break_tiles(map, fireball_rect(fireball), debris) > 0) {
-            fireball->events |= FIREBALL_EVENT_BURNED;
-        }
+        burn(fireball, map, debris);
         if (fireball->age >= TORCH_STREAM_TIME) {
             fireball_clear(fireball);
             fireball->events = FIREBALL_EVENT_GONE;
@@ -113,9 +135,7 @@ void fireball_update(Fireball *fireball, TileMap *map, DebrisPool *debris, float
         fireball->vy += TORCH_BALL_GRAVITY * TICK_DT;
         fireball->pos.y += fireball->vy * TICK_DT;
         fireball->age += TICK_DT;
-        if (player_break_tiles(map, fireball_rect(fireball), debris) > 0) {
-            fireball->events |= FIREBALL_EVENT_BURNED;
-        }
+        burn(fireball, map, debris);
         if (tilemap_rect_is_blocked(map, fireball_rect(fireball))) {
             fireball->pos.y = floorf((fireball->pos.y + FIREBALL_SIZE) / (float)TILE_SIZE) * (float)TILE_SIZE - FIREBALL_SIZE;        /* down on the floor it hit (or beside a wall, fallen to the floor at its foot) */
             while (tilemap_rect_is_blocked(map, fireball_rect(fireball)) && fireball->pos.y > 0.0f) {
@@ -140,9 +160,7 @@ void fireball_update(Fireball *fireball, TileMap *map, DebrisPool *debris, float
     }
     fireball->age += TICK_DT;
     /* Presents in its way are burned open and no longer in it; what is left that is solid ends it. */
-    if (fireball->kind != FIREBALL_DISC && player_break_tiles(map, fireball_rect(fireball), debris) > 0) {
-        fireball->events |= FIREBALL_EVENT_BURNED;
-    }
+    burn(fireball, map, debris);
     if (fireball->kind == FIREBALL_LASSO && fireball->age * speed >= REINS_LASSO_RANGE_PX) {
         fireball_clear(fireball);                                         /* the rope is all out: it is drawn back */
         fireball->events = FIREBALL_EVENT_GONE;

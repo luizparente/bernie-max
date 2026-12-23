@@ -4,7 +4,7 @@
 #include "world/game_catapults.h"
 
 #include "player/player_shield.h"
-#include "world/game_blows.h"
+#include "world/game_thing_blows.h"
 #include "world/game_player.h"
 
 static int strike_catapults(void *field, Rect box, int dir)
@@ -17,7 +17,7 @@ void game_update_catapults(Game *game)
 {
     CatapultField *field = &game->fort.catapults;
     catapults_update(field, &game->map, body_rect(&game->player.body));
-    game_apply_blows(game, strike_catapults, field);
+    game_strike_machines(game, strike_catapults, field);
 }
 
 void game_shove_player_from_catapults(Game *game)

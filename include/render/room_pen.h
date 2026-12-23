@@ -85,6 +85,12 @@ void pen_light(const RoomPen *pen, int x, int y, uint32_t rgb);
 /* Records a glow, cycling through colours, around (x, y) of the piece (draw_room draws it). */
 void pen_glow(const RoomPen *pen, int x, int y);
 
+/* Records a lamp that burns steadily at (x, y) of the piece (draw_room sheds its glow). */
+void pen_lamp(const RoomPen *pen, int x, int y, uint32_t rgb);
+
+/* The light a lamp throws on the wall: the game's glow (soft_glow.h), an ellipse `rx` by `ry` round (cx, cy), from row `top` of the piece down; what is under it is mixed towards `light`, `peak` of 255 at the middle. */
+void pen_pool(const RoomPen *pen, int cx, int cy, float rx, float ry, int top, uint32_t light, float peak);
+
 /* The colour of the pixel at (x, y) of the piece (what is there now), for a painter that tints it. */
 uint32_t pen_peek(const RoomPen *pen, int x, int y);
 

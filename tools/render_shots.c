@@ -2393,11 +2393,29 @@ static bool shoot_maps(const char *dir)
 #include "pass_shots.h"
 #include "wreck_shots.h"
 #include "falls_shots.h"
+#include "hotsprings_shots.h"
+#include "render/courtier_art.h"
+#include "render/draw_glass_sentinels.h"
+#include "render/draw_halls_chandeliers.h"
+#include "render/draw_halls_fairies.h"
+#include "render/draw_halls_peek.h"
+#include "render/draw_halls_props.h"
+#include "render/draw_halls_shardfall.h"
+#include "render/draw_prism_sprites.h"
+#include "render/draw_sunlight_mirror.h"
+#include "render/prism_sprite_art.h"
+#include "render/sentinel_art.h"
+#include "render/shape_art.h"
+#include "render/shape_canvas.h"
+#include "render/text.h"
+#include "halls_shots.h"
 #include "stables_shots.h"
 #include "mine_shots.h"
 #include "sky_shots.h"
 #include "slide_shots.h"
 #include "fort_shots.h"
+#include "clocktower_shots.h"
+#include "finale_shots.h"
 
 int main(int argc, char **argv)
 {
@@ -2412,9 +2430,13 @@ int main(int argc, char **argv)
     const bool only_slide = argc > 2 && strcmp(argv[2], "slide") == 0;       /* just Glacier Slide: quick */
     const bool only_wreck = argc > 2 && strcmp(argv[2], "wreck") == 0;       /* just the Icebound Wreck: quick */
     const bool only_falls = argc > 2 && strcmp(argv[2], "falls") == 0;       /* just Arctic Falls: quick */
+    const bool only_hotsprings = argc > 2 && strcmp(argv[2], "hotsprings") == 0; /* just the Hot Springs' art: quick */
+    const bool only_halls = argc > 2 && strcmp(argv[2], "halls") == 0;       /* just the Snow Queen's Halls: quick */
     const bool only_stables = argc > 2 && strcmp(argv[2], "stables") == 0;   /* just Reindeer Stables: quick */
     const bool only_mine = argc > 2 && strcmp(argv[2], "mine") == 0;         /* just Abandoned Mine: quick */
     const bool only_fort = argc > 2 && strcmp(argv[2], "fort") == 0;         /* just the Snow Fort: quick */
+    const bool only_clocktower = argc > 2 && strcmp(argv[2], "clocktower") == 0;   /* just the Clocktower: quick */
+    const bool only_finale = argc > 2 && strcmp(argv[2], "finale") == 0;     /* just the ending: quick */
     mkdir("build", 0777);
     mkdir(dir, 0777);
 
@@ -2425,6 +2447,11 @@ int main(int argc, char **argv)
 
     if (only_room) {
         const bool done = shoot_rooms(dir, argc > 3 ? argv[3] : NULL);
+        SDL_Quit();
+        return done ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    if (only_finale) {
+        const bool done = shoot_finale(dir);
         SDL_Quit();
         return done ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -2448,8 +2475,23 @@ int main(int argc, char **argv)
         SDL_Quit();
         return done ? EXIT_SUCCESS : EXIT_FAILURE;
     }
+    if (only_hotsprings) {
+        const bool done = shoot_hotsprings(dir);
+        SDL_Quit();
+        return done ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    if (only_halls) {
+        const bool done = shoot_halls(dir);
+        SDL_Quit();
+        return done ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
     if (only_falls) {
         const bool done = shoot_falls(dir);
+        SDL_Quit();
+        return done ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    if (only_clocktower) {
+        const bool done = shoot_clocktower(dir);
         SDL_Quit();
         return done ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -2516,6 +2558,8 @@ int main(int argc, char **argv)
     ok = ok && shoot_slide(dir);
     ok = ok && shoot_wreck(dir);
     ok = ok && shoot_fort(dir);
+    ok = ok && shoot_clocktower(dir);
+    ok = ok && shoot_finale(dir);
     ok = ok && shoot_stables(dir);
     ok = ok && shoot_mine(dir);
     ok = ok && shoot_coins(dir);

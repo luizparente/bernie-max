@@ -9,6 +9,7 @@
 #include "core/config.h"
 #include "render/backdrop_parts.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 /* Icy blue overhead to sunrise coral at the horizon. */
 static const uint32_t k_sky[] = { 0x3b78d4, 0x5a93e0, 0x7cabea, 0x9cc1f0, 0xbcd4f2, 0xdbdff2, 0xf4dcec, 0xffd6d0, 0xffcdb4 };
@@ -26,7 +27,6 @@ static const BackdropRange k_peaks = { 90, 100, 62, 22, 44, 56, 0xe9a8b8, 0x7b8f
 static const BackdropPine k_far_pine = { 0x3a3c66, 0x4d6fa0, 0x7fa0cc, 0xeef4ff };
 static const BackdropPine k_near_pine = { 0x2b2a4a, 0x2c5a6c, 0x4a8a8a, 0xf4f9ff };
 
-#define SUN_HALO_RADIUS 54
 
 enum { LAYER_CLOUDS, LAYER_PEAKS, LAYER_LAKE, LAYER_MIST, LAYER_FAR_PINES, LAYER_NEAR_PINES };
 
@@ -42,8 +42,8 @@ static SDL_Surface *paint_sky(int view_w, int *sun_x, int *sun_y)
     backdrop_paint_depths(s, k_depths);
     *sun_x = view_w * 206 / MIN_SCREEN_W;           /* upper right, where the light of every stage comes from */
     *sun_y = BACKDROP_HORIZON_Y - 26;                /* a low sun: just over the peaks */
-    backdrop_paint_halo(s, *sun_x, *sun_y, SUN_HALO_RADIUS, 0xffd2b0);
     backdrop_paint_orb(s, *sun_x, *sun_y, k_sun, false);
+    soft_glow_orb(s, *sun_x, *sun_y, BACKDROP_ORB_RADIUS, 0xffd2b0);
     return s;
 }
 
@@ -118,9 +118,9 @@ void backdrop_slide_destroy(SlideBackdrop *bd)
 
 void backdrop_slide_draw(SDL_Renderer *renderer, const SlideBackdrop *bd, const Lighting *lighting, int camera_px, float time)
 {
+    (void)lighting;                                     /* its sun's light is painted into the sky (soft_glow.h) */
     const SDL_Rect screen = { 0, 0, bd->view_w, SCREEN_H };
     SDL_RenderCopy(renderer, bd->sky, NULL, &screen);
-    lighting_glow(renderer, lighting, GLOW_MOON, bd->sun_x, bd->sun_y, (int)(150.0f + 14.0f * sinf(time * 0.5f)));
     for (int i = 0; i < SLIDE_BACKDROP_LAYERS; i++) {
         backdrop_layer_draw(renderer, &bd->layers[i], camera_px, time, bd->view_w);
     }

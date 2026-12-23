@@ -11,11 +11,16 @@
 
 bool freeze_start(float *frozen)
 {
-    if (*frozen > 0.0f) {
+    if (*frozen > 0.0f && *frozen < FREEZE_HELD / 2.0f) {
         return false;
     }
     *frozen = FREEZE_SECONDS;
     return true;
+}
+
+bool freeze_iced(float frozen)
+{
+    return frozen > 0.0f && frozen < FREEZE_HELD / 2.0f;
 }
 
 bool freeze_tick(float *frozen, bool *thawed)

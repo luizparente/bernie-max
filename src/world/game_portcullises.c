@@ -3,7 +3,7 @@
  */
 #include "world/game_portcullises.h"
 
-#include "world/game_blows.h"
+#include "world/game_thing_blows.h"
 
 static int strike_levers(void *game, Rect box, int dir)
 {
@@ -15,5 +15,5 @@ static int strike_levers(void *game, Rect box, int dir)
 void game_update_portcullises(Game *game)
 {
     portcullises_update(&game->fort.gates, &game->map, body_rect(&game->player.body));
-    game_apply_blows(game, strike_levers, game);
+    game_strike_things(game, strike_levers, game);
 }

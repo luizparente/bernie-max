@@ -847,6 +847,28 @@ static BotRun bot_play_theme(uint32_t seed, float difficulty, LevelTheme theme)
     scarecrows_clear(&game.stables.scarecrows);     /* (nor the stables' scarecrows, crows and brutes: they shove him, and he does not dodge; the rotted boards and the paddock's wide gaps stay) */
     crows_clear(&game.stables.crows);
     brutes_clear(&game.stables.brutes);
+    steam_macaques_clear(&game.hotsprings.macaques);    /* (nor the springs' macaques, wisps, toads, geysers, vents and falling snowmelt: he does not dodge; the pools, planks, rocks' wet stone and the climb stay) */
+    kettle_wisps_clear(&game.hotsprings.wisps);
+    geyser_toads_clear(&game.hotsprings.toads);
+    geysers_clear(&game.hotsprings.geysers);
+    steams_clear(&game.hotsprings.vents);
+    icicles_clear(&game.hotsprings.drips);
+    spikes_clear(&game.hotsprings.spikes);
+    courtiers_clear(&game.halls.courtiers);         /* (nor the Snow Queen's court, her beams, spikes, icicles and low chandeliers: they shove him, and he does not dodge; the polished floor, the panels and the crumbling ledges stay) */
+    prism_sprites_clear(&game.halls.prisms);
+    glass_sentinels_clear(&game.halls.sentinels);
+    game.halls.beam_count = 0;
+    game.halls.sweep_count = 0;
+    for (int i = 0; i < MAX_HALLS_PROPS; i++) {
+        HallsProp *prop = &game.halls.props.items[i];
+        prop->active = prop->active && prop->kind != QPROP_SPIKES && prop->kind != QPROP_ICICLES;
+    }
+    for (int i = 0; i < game.halls.layout.part_count; i++) {       /* (riding a chandelier or a crystal is a matter of timing the plain bot cannot do: their drops get a footbridge here, and test_halls.c rides one for real) */
+        const HallsPart *part = &game.halls.layout.parts[i];
+        for (int c = 0; (part->kind == HPART_CHASM || part->kind == HPART_PLATFORMS) && c < part->cols; c++) {
+            tilemap_set(&game.map, part->col + c, part->row, TILE_SHELF);
+        }
+    }
     cogs_clear(&game.workshop.cogs);                /* (nor the wall gears teeth that shove him; the tinsel only slows him, so it stays: the bot must still get through it) */
 
     Input input = { 0, 0, 0 };
@@ -925,6 +947,20 @@ static void test_a_simple_bot_finishes_every_mine_level(void)
 }
 
 /* The stables: the hall's rotted boards (they fall 0.6 s after he steps on them, the ribs hold), wide gaps in the paddock, the loft's deck, creatures that do not matter to a bot that only runs and jumps. */
+static void test_a_simple_bot_finishes_every_hot_springs_level(void)
+{
+    static const float k_difficulty[3] = { 0.0f, 0.5f, 1.0f };
+    for (uint32_t seed = 1; seed <= 8; seed++) {
+        for (int d = 0; d < 3; d++) {
+            const BotRun run = bot_play_theme(seed, k_difficulty[d], LEVEL_THEME_HOTSPRINGS);
+            CHECK(run.completed);
+            if (!run.completed) {
+                fprintf(stderr, "  springs bot, seed %u, difficulty %.1f: %s after %d ticks\n", (unsigned)seed, (double)k_difficulty[d], run.why, run.ticks);
+            }
+        }
+    }
+}
+
 static void test_a_simple_bot_finishes_every_stables_level(void)
 {
     const float difficulties[] = { 0.0f, 0.5f, 1.0f };
@@ -957,6 +993,21 @@ static void test_a_simple_bot_finishes_every_falls_level(void)
 }
 
 /* The lake: slippery ice and thin patches (that break behind him, five seconds after he steps on them, so he is long gone), no pits. */
+static void test_a_simple_bot_finishes_every_halls_level(void)
+{
+    static const float difficulties[] = { 0.0f, 0.5f, 1.0f };
+    for (int d = 0; d < 3; d++) {
+        for (int i = 1; i <= 8; i++) {
+            const BotRun run = bot_play_theme((uint32_t)i * 12007u, difficulties[d], LEVEL_THEME_HALLS);
+            if (!run.completed) {
+                printf("halls seed %d difficulty %.1f: %s\n", i * 12007, (double)difficulties[d], run.why);
+            }
+            CHECK(run.completed);
+            CHECK(run.deaths == 0);
+        }
+    }
+}
+
 static void test_a_simple_bot_finishes_every_lake_level(void)
 {
     const float difficulties[] = { 0.0f, 0.5f, 1.0f };
@@ -1110,8 +1161,10 @@ void test_levelgen(void)
     test_a_simple_bot_finishes_every_fort_level();
     test_a_simple_bot_finishes_every_lake_level();
     test_a_simple_bot_finishes_every_falls_level();
+    test_a_simple_bot_finishes_every_halls_level();
     test_a_simple_bot_finishes_every_mine_level();
     test_a_simple_bot_finishes_every_stables_level();
+    test_a_simple_bot_finishes_every_hot_springs_level();
     test_a_simple_bot_reaches_the_arena_of_every_village_level();
     test_a_terrace_cannot_be_forced_where_there_is_no_ground_to_build_on();
     test_with_no_hazard_wanted_the_level_is_flat_and_still_ends();

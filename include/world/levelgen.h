@@ -47,6 +47,7 @@
 #include "npc/sealion.h"
 #include "npc/penguin.h"
 #include "core/geometry.h"
+#include "world/finale.h"
 #include "npc/snowman.h"
 #include "world/tilemap.h"
 #include "world/tree.h"
@@ -56,6 +57,9 @@
 #include "world/slide_course.h"
 #include "world/wreck.h"
 #include "world/falls.h"
+#include "world/clocktower.h"
+#include "world/hotsprings.h"
+#include "world/halls.h"
 #include "world/fort.h"
 #include "world/workshop.h"
 
@@ -76,7 +80,12 @@ typedef enum LevelTheme {
     LEVEL_THEME_MINE,           /* Abandoned Mine: a dark, forgotten mine; he sees only a short way round him (level_mine.h) */
     LEVEL_THEME_FORT,           /* Snow Fort: the Sugar Plum Baron's fortress of packed snow and ice, at twilight (level_fort.h) */
     LEVEL_THEME_STABLES,        /* Reindeer Stables: a lantern-lit timber stable at the edge of the Pole: yard, stall hall, hayloft and paddock (level_stables.h) */
-    LEVEL_THEME_FALLS           /* Arctic Falls: a frozen river, a tiered waterfall, a fishing camp and the rapids above it (level_falls.h) */
+    LEVEL_THEME_FALLS,          /* Arctic Falls: a frozen river, a tiered waterfall, a fishing camp and the rapids above it (level_falls.h) */
+    LEVEL_THEME_CLOCKTOWER,     /* the Clocktower: brass gears, pendulums and clock hands inside the great tower (clocktower.h) */
+    LEVEL_THEME_HOTSPRINGS,     /* the Hot Springs: steam, jade pools and geysers in a warm valley (hotsprings.h) */
+    LEVEL_THEME_HALLS,          /* the Snow Queen's Halls: a mirrored palace of ice (halls.h) */
+    LEVEL_THEME_CATACOMBS,      /* the Secret Catacombs under them: dark stone, and Santa's cage at the end (finale.h) */
+    LEVEL_THEME_CEMETERY        /* the Cold Cemetery, the last stage (finale.h) */
 } LevelTheme;
 
 /* Where the village's parts stand, in columns (all 0 outside a village): what the renderer, the enemies and the boss read. */
@@ -161,6 +170,7 @@ typedef struct LevelParams {
 
     /* Glacier Slide (zero elsewhere): how thick its obstacles are, in percent of the base (the stage's difficulty sets it). */
     int slide_density_percent;
+    int tower_percent;          /* the Clocktower: how thick its creatures are, percent */
 } LevelParams;
 
 /*
@@ -214,6 +224,10 @@ typedef struct Level {
     Wreck wreck;                /* the Icebound Wreck: its layout, list, barrels, creatures, and scenery (wreck.h) */
     Mine mine;                  /* Abandoned Mine: its layout, lights, machines, creatures and scenery (mine.h) */
     Falls falls;                /* Arctic Falls: its layout, creatures, machines and scenery (falls.h) */
+    Clocktower clocktower;      /* the Clocktower: its layout, creatures, works and scenery (clocktower.h) */
+    Hotsprings hotsprings;      /* the Hot Springs: the same for stage 15 (hotsprings.h) */
+    Halls halls;                /* the Snow Queen's Halls: its layout, creatures, machines and mirrors (halls.h) */
+    Finale finale;              /* the catacombs' and the cemetery's: its furniture, creatures and script (finale.h) */
     Fort fort;                  /* the Snow Fort: its layout, creatures, machines and scenery (fort.h) */
     Stables stables;            /* Reindeer Stables: its layout, creatures, hazards and scenery (stables.h) */
     Vec2 spawn;                 /* where Bernie's feet start (the sky: where the plane's middle starts) */

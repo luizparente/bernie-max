@@ -8,6 +8,7 @@
 #include "render/paint.h"
 #include "render/room_bedroom_colors.h"
 #include "render/room_colors.h"
+#include "render/soft_glow.h"
 
 #define TRIM 6                  /* the frame's width at the sides... */
 #define LINTEL 7                /* ...and at the top */
@@ -30,13 +31,13 @@ void room_bedroom_doorway_paint(const RoomPen *pen, int variant)
     /* The landing wall beyond: lighter than the bedroom's, warm. */
     pen_ramp(pen, TRIM, LINTEL, in_w, in_h, LN_HI, LN_LO, 5);
     pen_speckle(pen, TRIM, LINTEL, in_w, in_h, LN_LO, 8, 0xd001u);
-    /* The cool light up the stairwell, dithered into the wall's bottom corner. */
+    /* The cool light up the stairwell, fading out from the wall's bottom corner. */
     for (int y = h - 38; y < h; y++) {
         for (int x = TRIM; x < w - TRIM; x++) {
             const float f = (float)(y - (h - 38)) / 38.0f * (1.0f - (float)(x - TRIM) / (float)in_w * 0.6f);
-            const int level = dither_level(f * 3.0f, pen->wx + x, pen->wy + y);
-            if (level > 0) {
-                pen_dot(pen, x, y, rgb_mix(pen_peek(pen, x, y), SPILL, level * 52));
+            const int alpha = soft_glow_alpha(f, 170.0f, pen->wx + x, pen->wy + y);
+            if (alpha > 0) {
+                pen_dot(pen, x, y, rgb_mix(pen_peek(pen, x, y), SPILL, alpha));
             }
         }
     }

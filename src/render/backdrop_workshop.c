@@ -11,6 +11,7 @@
 #include "render/backdrop_parts.h"
 #include "render/draw_util.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 #define STRIP_W BACKDROP_STRIP_W
 #define TAU_F 6.28318531f
@@ -249,6 +250,8 @@ static SDL_Surface *paint_machines(void)
         }
         n++;
     }
+    static const uint32_t k_lit_windows[] = { WINDOW, 0xffe8a0 };
+    soft_glow_lit(s, k_lit_windows, 2, 11, WINDOW, 90.0f);
     return s;
 }
 

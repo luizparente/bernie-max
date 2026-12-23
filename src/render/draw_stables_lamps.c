@@ -8,6 +8,7 @@
 #include "render/draw_trees.h"
 #include "render/draw_util.h"
 #include "render/stables_tiles.h"
+#include "render/soft_glow.h"
 
 #define LAMP_FIRST_OFFSET_COLS 8        /* a segment's lamp is looked for from this far in... */
 #define LAMP_JITTER_COLS       10       /* ...plus up to this many more (its own hash), then up to LAMP_TRIES columns on to find flat floor */
@@ -58,7 +59,9 @@ void draw_stables_lamps(SDL_Renderer *renderer, const SpriteSheet *sheet, const 
         if (x > view_w || x + STABLES_LAMP_W < 0) {
             continue;
         }
+        const SDL_Rect flame = { x + STABLES_LAMP_POST_X + 21, row * TILE_SIZE - STABLES_LAMP_TALL + 19, 3, 3 };
+        soft_glow_draw(renderer, flame, 30, 0xffc45au, 150.0f);                             /* its light (soft_glow.h), behind the iron and the glass */
         draw_sprite(renderer, sheet, SPRITE_STABLES_LAMP, x, row * TILE_SIZE - STABLES_LAMP_GROUND, false);
-        draw_plant_in_snow(renderer, sheet, &game->map, row, col * TILE_SIZE + TILE_SIZE / 2, STABLES_LAMP_FOOT_HALF, origin_x);       /* the foot sinks into the snow like a pine's trunk: his shadow, feet and whatever lies there are covered */
+        draw_plant_in_snow(renderer, sheet, &game->map, game->params.theme, row, col * TILE_SIZE + TILE_SIZE / 2, STABLES_LAMP_FOOT_HALF, origin_x);       /* the foot sinks into the snow like a pine's trunk: his shadow, feet and whatever lies there are covered */
     }
 }

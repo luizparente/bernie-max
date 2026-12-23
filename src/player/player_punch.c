@@ -12,8 +12,13 @@
 
 bool player_fist_rect(const Player *player, Rect *out)
 {
+    return !player->lantern_cast && player_swing_rect(player, out);       /* (a cast is a punch that strikes nothing) */
+}
+
+bool player_swing_rect(const Player *player, Rect *out)
+{
     const float elapsed = PLAYER_PUNCH_DURATION - player->punch_timer;
-    if (player->punch_timer <= 0.0f || player->lantern_cast ||       /* (a cast is a punch that strikes nothing) */
+    if (player->punch_timer <= 0.0f ||
         elapsed < PLAYER_PUNCH_ACTIVE_START ||
         elapsed > PLAYER_PUNCH_ACTIVE_END) {
         return false;

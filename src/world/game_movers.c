@@ -36,7 +36,7 @@ static bool step_onto_shelf(Game *game)
 
 void game_update_movers(Game *game)
 {
-    MoverField *movers = &game->workshop.movers;
+    MoverField *movers = game->hotsprings.present ? &game->hotsprings.movers : &game->workshop.movers;
     Player *player = &game->player;
     Body *body = &player->body;
     movers_update(movers);

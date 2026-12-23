@@ -15,6 +15,7 @@ static void head(const RoomPen *pen, int x0, int y0, int x1, int y1)
     pen_stroke(pen, x0 - 3, y0 + 3, x1 - 3, y1 + 3, 3, BLACK_LO);             /* the shaded side */
     pen_disc(pen, x1, y1, 4, 4, LIGHT_WARM, LIGHT_PEACH);                      /* the lens, glowing */
     pen_disc(pen, x1 + 1, y1 - 1, 2, 2, LIGHT_HOT, LIGHT_WARM);
+    pen_lamp(pen, x1, y1, LIGHT_WARM);
 }
 
 void room_lamp_paint(const RoomPen *pen, int variant)

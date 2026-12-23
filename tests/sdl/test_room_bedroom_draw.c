@@ -127,10 +127,17 @@ static void test_the_window_shows_the_night(SDL_Surface *room, const RoomLights 
 {
     const uint32_t sky = pixel(room, 624, 24 + 20);
     CHECK(rgb_b(sky) > rgb_r(sky) + 10 && brightness(sky) < 3 * 0x60);
-    CHECK(lights->count >= 3);
+    int twinkling = 0, lamps = 0;
     for (int i = 0; i < lights->count; i++) {
+        if (lights->items[i].rate == 0.0f) {                /* the two table lamps, which burn steadily */
+            lamps++;
+            continue;
+        }
+        twinkling++;
         CHECK(lights->items[i].x >= 564 && lights->items[i].x < 704 && lights->items[i].y >= 40 && lights->items[i].y < 128);
     }
+    CHECK(twinkling >= 3);
+    CHECK(lamps == 2);
 }
 
 /* A room that is not in the house has no picture (the renderer is never touched): the one gap the generic room tests leave in room_art.c. */

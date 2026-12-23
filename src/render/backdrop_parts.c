@@ -418,21 +418,3 @@ void backdrop_paint_pines(SDL_Surface *s, uint32_t seed, int min_gap, int jitter
 }
 
 
-void backdrop_paint_halo(SDL_Surface *s, int cx, int cy, int radius, uint32_t tint)
-{
-    for (int y = cy - radius; y <= cy + radius; y++) {
-        for (int x = cx - radius; x <= cx + radius; x++) {
-            const float d = sqrtf((float)((x - cx) * (x - cx) + (y - cy) * (y - cy)));
-            uint32_t rgb;
-            int alpha;
-            if (d > (float)radius || !paint_get(s, x, y, &rgb, &alpha)) {
-                continue;
-            }
-            const float fall = 1.0f - d / (float)radius;
-            const int level = dither_level(fall * fall * 3.0f, x, y);
-            if (level > 0) {
-                paint_put(s, x, y, rgb_mix(rgb, tint, level * 52), 255);
-            }
-        }
-    }
-}

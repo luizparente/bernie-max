@@ -34,6 +34,7 @@ typedef struct Builder {
     FallsLayout falls_layout;   /* Arctic Falls': where its climb has been laid (the zones read it while the floor is built) */
     FortLayout fort_layout;     /* the Snow Fort's: where its maze and keep have been laid (the zones read it while the floor is built) */
     StablesLayout stables_layout;   /* Reindeer Stables': where its hayloft has been laid (the zones read it while the floor is built) */
+    HallsLayout halls_layout;   /* the Snow Queen's Halls': the set pieces laid so far */
     MineLayout mine_layout;     /* Abandoned Mine's: where its rail run, cavern and shaft have been laid (the zones read it while the floor is built) */
 } Builder;
 

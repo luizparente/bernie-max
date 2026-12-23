@@ -6,9 +6,14 @@
 #include "core/mathutil.h"
 #include "core/tuning.h"
 #include "world/level_boomerang.h"
+#include "world/level_catacombs.h"
 #include "world/level_cave.h"
+#include "world/level_cemetery.h"
+#include "world/level_clocktower.h"
 #include "world/level_fort.h"
 #include "world/level_falls.h"
+#include "world/level_hotsprings.h"
+#include "world/level_halls.h"
 #include "world/level_hazards.h"
 #include "world/level_lake.h"
 #include "world/level_mine.h"
@@ -43,6 +48,16 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
             tilemap_free(&level->map);
             return false;
         }
+        return true;
+    }
+
+    if (p.theme == LEVEL_THEME_CLOCKTOWER) {
+        level->theme = p.theme;
+        carve_clocktower(level, &p, seed);        /* a tower of its own works, laid whole */
+        return true;
+    }
+    if (p.theme == LEVEL_THEME_HOTSPRINGS) {
+        level_build_hotsprings(level, &p, seed);      /* a walk of its own: pools, terraces, a geyser field, a cave and a climb (level_hotsprings.h) */
         return true;
     }
 
@@ -111,6 +126,9 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
         if (p.theme == LEVEL_THEME_MINE && mine_shaft_due(&b, &b.mine_layout, limit)) {
             mine_emit_shaft(&b, &b.mine_layout);                /* the Deep Shaft: a pit and the surface bank after it */
         }
+        if (p.theme == LEVEL_THEME_HALLS) {
+            halls_emit_parts(&b, limit);                        /* the palace's set pieces, each once, in the order of its rooms */
+        }
         const Hazard h = plan_hazard(&b);
         if (h.kind == HAZARD_NONE ||
             b.col + h.cols + p.flat_min_cols > limit) {
@@ -149,6 +167,13 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     if (p.theme == LEVEL_THEME_FALLS) {
         falls_emit_exit(&b, &b.falls_layout);                   /* the last run to the pole */
         level->falls.layout = b.falls_layout;
+    }
+    if (p.theme == LEVEL_THEME_CATACOMBS || p.theme == LEVEL_THEME_CEMETERY) {
+        b.elevation = 0;                                        /* the ground of the fight lies at the base */
+    }
+    if (p.theme == LEVEL_THEME_HALLS) {
+        halls_emit_exit(&b);                                    /* the throne terrace, up its last stairs */
+        level->halls.layout = b.halls_layout;
     }
     emit_flat(&b, p.length_cols - b.col, false);
 
@@ -191,6 +216,18 @@ bool level_generate(Level *level, const LevelParams *params, uint32_t seed)
     }
     if (p.theme == LEVEL_THEME_FALLS) {
         carve_falls(level, &p, seed);       /* ice, water and a harpoon: no pines, no canes, no snowmen */
+        return true;
+    }
+    if (p.theme == LEVEL_THEME_HALLS) {
+        carve_halls(level, &p, seed);       /* mirrors, chandeliers and a queen's court: no pines, no canes, no snowmen */
+        return true;
+    }
+    if (p.theme == LEVEL_THEME_CATACOMBS) {
+        carve_catacombs(level, &p, seed);   /* old stone, torches, Santa's cage: no pines, no canes, no snowmen */
+        return true;
+    }
+    if (p.theme == LEVEL_THEME_CEMETERY) {
+        carve_cemetery(level, &p, seed);    /* tombs, crows and ghosts */
         return true;
     }
     if (p.theme == LEVEL_THEME_MINE) {

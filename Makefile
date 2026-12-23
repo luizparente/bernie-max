@@ -73,6 +73,10 @@ MUSIC_SRC  += src/sound/music_stables_score.c src/sound/music_stables.c src/soun
 MUSIC_SRC  += src/sound/music_wreck_score.c src/sound/music_wreck.c src/sound/music_wreck_guns.c      # the Icebound Wreck's two tracks
 MUSIC_SRC  += src/sound/music_fort.c      # the Snow Fort's three tracks
 MUSIC_SRC  += src/sound/music_falls.c      # Arctic Falls' two tracks
+MUSIC_SRC  += src/sound/music_clocktower.c      # the Clocktower's waltz (and its racing twin)
+MUSIC_SRC  += src/sound/music_hotsprings.c      # the Hot Springs' two tracks
+MUSIC_SRC  += src/sound/music_halls.c      # the Snow Queen's Halls' two tracks
+MUSIC_SRC  += src/sound/music_finale_band.c src/sound/music_crypt.c src/sound/music_cemetery.c src/sound/music_sleigh.c      # the ending's six tracks
 SOUND_SRC  := src/sound/synth.c $(MUSIC_SRC) src/sound/sfx.c $(VOICE_SRC) $(SFX_SRC)
 FX_SRC     := $(wildcard src/presentation/fx_*.c)          # one file per thing that has effects
 PRESENTATION_SRC := src/presentation/fx.c src/presentation/bernie_anim.c src/presentation/wind_down.c \
@@ -85,6 +89,19 @@ WORLD_SRC  += src/world/drawbridge.c src/world/portcullis.c src/world/catapult.c
 NPC_SRC    += src/npc/snowling.c src/npc/kite_scout.c src/npc/ice_knight.c      # the Snow Fort's creatures
 NPC_SRC    += src/npc/scarecrow.c src/npc/crow.c src/npc/brute.c        # Reindeer Stables' creatures
 NPC_SRC    += src/npc/trooper.c src/npc/piranha.c src/npc/walrus.c      # Arctic Falls' creatures
+NPC_SRC    += src/npc/cog_beetle.c src/npc/cuckoo.c src/npc/gargoyle.c      # the Clocktower's creatures
+WORLD_SRC  += src/world/clock_props.c src/world/clock_machines.c src/world/clock_switches.c src/world/clock_panels.c      # the Clocktower's works and scenery
+NPC_SRC    += src/npc/steam_macaque.c src/npc/kettle_wisp.c src/npc/geyser_toad.c      # the Hot Springs' creatures
+WORLD_SRC  += src/world/hot_props.c src/world/hot_pools.c      # ...their furniture, pools and fog banks
+NPC_SRC    += src/npc/courtier.c src/npc/prism_sprite.c src/npc/glass_sentinel.c      # the Snow Queen's Halls' creatures
+WORLD_SRC  += src/world/halls_props.c src/world/halls.c src/world/halls_supports.c
+WORLD_SRC  += src/world/game_time_stop.c   # the watch's stopped time, in every stage
+WORLD_SRC  += src/world/foe_shots.c src/world/game_ward.c      # every enemy shot, and the powers that knock them down
+WORLD_SRC  += src/world/game_breaks.c      # what a held weapon frees and breaks
+WORLD_SRC  += src/world/finale.c src/world/finale_script.c src/world/finale_parts.c      # the ending: its state and its words
+NPC_SRC    += src/npc/zombie.c src/npc/ghost.c src/npc/witch_boss.c   # the Cold Cemetery's dead and the Witch
+ITEMS_SRC  += src/items/sunbeam.c
+ITEMS_SRC  += src/items/shot_break.c   # what a shot breaks
 
 ENGINE_SRC := $(CORE_SRC) $(WORLD_SRC) $(PLAYER_SRC) $(NPC_SRC) $(ITEMS_SRC) \
               $(UI_SRC) $(SOUND_SRC) $(PRESENTATION_SRC)
@@ -99,7 +116,7 @@ PLATFORM_SRC := src/platform/platform.c src/platform/gamepad.c src/platform/audi
                 src/render/map_bernie.c src/render/map_props.c src/render/map_land.c \
                 src/render/map_scenery.c src/render/map_aurora.c \
                 src/render/backdrop.c src/render/backdrop_aurora.c src/render/backdrop_parts.c src/render/frost.c src/render/backdrop_cave.c src/render/backdrop_lake.c src/render/backdrop_falls.c src/render/backdrop_pass.c src/render/backdrop_mine.c src/render/mine_tiles.c src/render/pass_tiles.c src/render/skeleton_parts.c src/render/skeleton_heap.c src/render/skeleton_break.c src/render/backdrop_village.c src/render/backdrop_workshop.c src/render/backdrop_sky.c src/render/backdrop_slide.c src/render/lighting.c src/render/paint.c src/render/shape_canvas.c src/render/tumble.c src/render/shape_tone.c src/render/part_shapes.c \
-                src/render/text.c $(DRAW_SRC) $(SPRITE_SRC) $(ROOM_SRC)
+                src/render/text.c src/render/text_small.c src/render/soft_glow.c $(DRAW_SRC) $(SPRITE_SRC) $(ROOM_SRC)
 
 # The key bindings are data that needs only SDL's scancode header, so the tests
 # can cover them without linking SDL.
@@ -110,7 +127,14 @@ PLATFORM_SRC += src/render/parrot_art.c src/render/bow_art.c src/render/deckhand
 PLATFORM_SRC += src/render/backdrop_fort.c src/render/fort_tiles.c src/render/snowling_art.c src/render/kite_art.c src/render/knight_art.c      # the Snow Fort's scenery and creature art
 PLATFORM_SRC += src/render/stables_tiles.c src/render/backdrop_stables.c src/render/backdrop_stables_parts.c      # Reindeer Stables' scenery
 PLATFORM_SRC += src/render/harpoon_art.c
+PLATFORM_SRC += src/render/santa_art.c      # Santa, pixel by pixel
+PLATFORM_SRC += src/render/zombie_art.c     # the Grave Crawler, pixel by pixel
+PLATFORM_SRC += src/render/reindeer_art.c   # Santa's reindeer, pixel by pixel
 PLATFORM_SRC += src/render/trooper_art.c src/render/walrus_art.c src/render/sprite_falls_ledge.c      # Arctic Falls' hand-pixelled creatures
+PLATFORM_SRC += src/render/clock_paint.c src/render/clock_art.c src/render/backdrop_clocktower.c src/render/clock_beetle_art.c src/render/clock_cuckoo_art.c src/render/clock_door_art.c src/render/clock_gargoyle_art.c src/render/clock_mouse_art.c src/render/clock_watch_art.c src/render/clock_prop_art.c      # the Clocktower's art (generated by tools/clocktower_art.py)
+PLATFORM_SRC += src/render/hot_frame.c src/render/hot_puff.c src/render/steam_macaque_art.c src/render/kettle_wisp_art.c src/render/geyser_toad_art.c      # the Hot Springs' creature frames (generated by tools/hotsprings_art/emit.py)
+PLATFORM_SRC += src/render/hot_prop_art.c src/render/hot_house_art.c src/render/fan_art.c src/render/snow_monkey_art.c src/render/hotsprings_tiles.c src/render/backdrop_hotsprings.c      # ...the fan, the captives, the tiles and the backdrop
+PLATFORM_SRC += src/render/backdrop_flight.c src/render/backdrop_catacombs.c src/render/backdrop_cemetery.c src/render/backdrop_halls.c src/render/courtier_art.c src/render/prism_sprite_art.c src/render/sentinel_art.c      # the Snow Queen's Halls' scenery and creature art
 APP_SRC   := src/main.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
 TEST_SRC  := $(wildcard tests/*.c) $(KEYMAP_SRC) $(ENGINE_SRC)
 CHECKS_SRC := $(wildcard tests/checks/*.c) tests/foes.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)
@@ -125,8 +149,8 @@ SDLTEST_WRAPS := SDL_Init SDL_InitSubSystem SDL_CreateWindow SDL_CreateRenderer 
     mini_bernie_paint menu_init menu_art_create worldmap_art_create worldmap_init game_init game_init_stage game_init_room \
     sprites_create audio_init save_store world_get stage_at SDL_GetPerformanceCounter SDL_Delay \
     SDL_GetKeyboardState SDL_RenderPresent game_update carry_apply SDL_GetRendererOutputSize SDL_JoystickOpen
-SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_creature_draw.c tests/sdl/test_village_draw.c tests/sdl/test_workshop_draw.c tests/sdl/test_pass_draw.c tests/sdl/test_slide_draw.c tests/sdl/test_wreck_draw.c tests/sdl/test_fort_draw.c tests/sdl/test_stables_draw.c tests/sdl/test_ice_draw.c tests/sdl/test_mine_draw.c tests/sdl/test_flame_light_draw.c tests/sdl/test_tile_uniformity.c tests/sdl/test_tumble_draw.c tests/sdl/test_claire_draw.c tests/sdl/test_icon.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC) tests/sdl/test_falls_draw.c
-SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c $(MUSIC_SRC) $(VOICE_SRC) src/core/rng.c src/world/game_foundry.c src/world/game_fort_music.c src/world/game_stables_music.c src/world/game_slide_music.c src/world/slide_course.c src/world/sledge.c src/world/game_boiler.c src/world/game_cart.c src/world/game_player.c src/world/avalanche.c src/world/barrel.c src/npc/cannoneer.c src/npc/bone_ground.c src/npc/enemy_ramp.c src/npc/fling.c src/npc/freeze.c src/world/listing.c src/world/physics.c src/world/tilemap.c src/world/game_rapids.c
+SDLTEST_SRC := tests/sdl/test_sdl.c tests/sdl/test_draw.c tests/sdl/test_creature_draw.c tests/sdl/test_village_draw.c tests/sdl/test_workshop_draw.c tests/sdl/test_pass_draw.c tests/sdl/test_slide_draw.c tests/sdl/test_wreck_draw.c tests/sdl/test_fort_draw.c tests/sdl/test_stables_draw.c tests/sdl/test_ice_draw.c tests/sdl/test_mine_draw.c tests/sdl/test_flame_light_draw.c tests/sdl/test_soft_glow.c tests/sdl/test_foot_snow.c tests/sdl/test_tile_uniformity.c tests/sdl/test_tumble_draw.c tests/sdl/test_claire_draw.c tests/sdl/test_icon.c tests/sdl/test_map_draw.c tests/sdl/test_room_draw.c $(wildcard tests/sdl/test_room_*_draw.c) tests/sdl/sdl_harness.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC) tests/sdl/test_falls_draw.c tests/sdl/test_finale_draw.c
+SOUNDS_SRC := tools/render_sounds.c src/sound/synth.c $(MUSIC_SRC) $(VOICE_SRC) src/core/rng.c src/world/game_foundry.c src/world/game_fort_music.c src/world/game_stables_music.c src/world/game_slide_music.c src/world/slide_course.c src/world/sledge.c src/world/game_boiler.c src/world/game_cart.c src/world/game_player.c src/world/avalanche.c src/world/barrel.c src/npc/cannoneer.c src/npc/bone_ground.c src/npc/enemy_ramp.c src/npc/fling.c src/npc/freeze.c src/world/listing.c src/world/physics.c src/world/tilemap.c src/world/game_rapids.c src/world/game_bell_chamber.c src/world/finale.c
 
 comma := ,
 obj = $(patsubst %.c,$(BUILD)/obj/%.o,$(1))
@@ -236,8 +260,15 @@ $(BUILD)/icon.o: $(BUILD)/icon.ico
 $(ICON_BIN): $(call obj,$(ICON_SRC))
 	$(CC) $(LDFLAGS) $^ -o $@ $(SDL_LIBS) $(LDLIBS)
 
+# Windows takes at most 32767 characters for one command and the game's object list is longer than that, so there it is handed to gcc in a file.
+# (Windows only: the make that macOS ships is too old to write one.)
 $(APP_BIN): $(call obj,$(APP_SRC)) $(APP_ICON)
+ifeq ($(OS),Windows_NT)
+	$(file >$@.objs,$^)
+	$(CC) $(LDFLAGS) @$@.objs -o $@ $(SDL_LIBS) $(LDLIBS)
+else
 	$(CC) $(LDFLAGS) $^ -o $@ $(SDL_LIBS) $(LDLIBS)
+endif
 
 $(SHOTS_BIN): $(call obj,$(SHOTS_SRC))
 	$(CC) $(LDFLAGS) $^ -o $@ $(SDL_LIBS) $(LDLIBS)

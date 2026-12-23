@@ -13,6 +13,7 @@
 #include "render/draw_util.h"
 #include "render/paint.h"
 #include "render/sprite_tree.h"
+#include "render/soft_glow.h"
 #include "world/tree.h"
 
 #define STRIP_W BACKDROP_STRIP_W
@@ -38,7 +39,6 @@ static const BackdropRange k_near_range = { 21, 64, 24, 8, 14, 40, 0x5f89c8, 0x4
 
 /* ---- The sky and the sun ----------------------------------------------------------------------------- */
 
-#define SUN_HALO_RADIUS 46
 
 /* The sun: the moon's sphere in warm tones with a halo that fades into the sky in dithered steps (the forest's moon has its glow too). */
 static SDL_Surface *paint_sky(int view_w, int *sun_x, int *sun_y)
@@ -51,8 +51,8 @@ static SDL_Surface *paint_sky(int view_w, int *sun_x, int *sun_y)
     backdrop_paint_depths(s, k_depths);
     *sun_x = view_w * 206 / MIN_SCREEN_W;           /* where the forest's moon is: upper right, at any width */
     *sun_y = 38;
-    backdrop_paint_halo(s, *sun_x, *sun_y, SUN_HALO_RADIUS, 0xfff6d0);
     backdrop_paint_orb(s, *sun_x, *sun_y, k_sun, false);
+    soft_glow_orb(s, *sun_x, *sun_y, BACKDROP_ORB_RADIUS, 0xfff6d0);
     return s;
 }
 
@@ -226,9 +226,9 @@ void backdrop_lake_destroy(LakeBackdrop *bd)
 void backdrop_lake_draw(SDL_Renderer *renderer, const LakeBackdrop *bd, const Lighting *lighting, int camera_px,
                         float time)
 {
+    (void)lighting;                                     /* its sun's light is painted into the sky (soft_glow.h) */
     const SDL_Rect screen = { 0, 0, bd->view_w, SCREEN_H };
     SDL_RenderCopy(renderer, bd->sky, NULL, &screen);
-    lighting_glow(renderer, lighting, GLOW_MOON, bd->sun_x, bd->sun_y, (int)(120.0f + 14.0f * sinf(time * 0.6f)));
     for (int i = 0; i < LAKE_BACKDROP_LAYERS; i++) {
         backdrop_layer_draw(renderer, &bd->layers[i], camera_px, time, bd->view_w);
         if (i == LAYER_FAR_PINES) {

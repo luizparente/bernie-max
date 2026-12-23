@@ -7,10 +7,10 @@
 
 #include "presentation/fx_emit.h"
 
-#define BRISTLES_DX (-42.0f)     /* where the straw ends, in her own picture (witch_point) */
-#define BRISTLES_DY 5.5f
-#define HEAD_DX      7.0f
-#define HEAD_DY    (-17.5f)
+#define BRISTLES_DX (-44.0f)     /* where the straw ends, in her own picture (witch_point) */
+#define BRISTLES_DY 7.0f
+#define HEAD_DX      9.0f
+#define HEAD_DY    (-24.0f)
 
 /* The screen point `at` (pixels of the screen) as a world point of the particles. */
 static Vec2 in_world(const Game *game, Vec2 at)

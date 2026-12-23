@@ -205,7 +205,7 @@ bool projectile_strike(ProjectilePool *pool, Rect target, DebrisPool *debris,
 {
     for (int i = 0; i < MAX_PROJECTILES; i++) {
         Projectile *projectile = &pool->items[i];
-        if (projectile->state != PROJECTILE_FLYING ||
+        if (projectile->state != PROJECTILE_FLYING || projectile->held ||
             !rect_overlaps(body_rect(&projectile->body), target)) {
             continue;
         }

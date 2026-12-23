@@ -1,8 +1,10 @@
 #include "render/room_pen.h"
 
+#include <math.h>
 #include <stdlib.h>
 
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 /* Floor division, so that a coordinate left of the box maps to the left of it. */
 static int floor_div(int a, int b)
@@ -205,6 +207,11 @@ void pen_glow(const RoomPen *pen, int x, int y)
     record(pen, x, y, 0xffffff, 0.0f, 1.0f, true);
 }
 
+void pen_lamp(const RoomPen *pen, int x, int y, uint32_t rgb)
+{
+    record(pen, x, y, rgb, 0.0f, 0.0f, false);
+}
+
 uint32_t pen_peek(const RoomPen *pen, int x, int y)
 {
     uint32_t rgb = 0;
@@ -216,4 +223,17 @@ uint32_t pen_peek(const RoomPen *pen, int x, int y)
         (void)paint_get(pen->surface, pen->ox + x, pen->oy + y, &rgb, &alpha);
     }
     return rgb;
+}
+
+void pen_pool(const RoomPen *pen, int cx, int cy, float rx, float ry, int top, uint32_t light, float peak)
+{
+    for (int y = top; y < pen->h; y++) {
+        for (int x = 0; x < pen->w; x++) {
+            const float u = (float)(x - cx) / rx, v = (float)(y - cy) / ry;
+            const int alpha = soft_glow_alpha(1.0f - sqrtf(u * u + v * v), peak, pen->wx + x, pen->wy + y);
+            if (alpha > 0) {
+                pen_dot(pen, x, y, rgb_mix(pen_peek(pen, x, y), light, alpha));
+            }
+        }
+    }
 }

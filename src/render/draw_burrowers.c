@@ -2,6 +2,7 @@
  * draw_burrowers.[ch] - The worms that burst out of the cave floor.
  */
 #include "core/config.h"
+#include "core/mathutil.h"
 #include "render/draw_frozen.h"
 #include "npc/freeze.h"
 #include "render/draw_burrowers.h"
@@ -29,9 +30,11 @@ void draw_burrowers(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game
         const int floor_y = to_pixel(burrower->spot.y);
         /* The soil: a mound of loose earth that shivers, with a dark crack across it. */
         const int shiver = pose.shake > 0.0f ? (int)floorf(2.0f * sinf(burrower->time * 70.0f)) : 0;
-        fill_row(renderer, x - 7 + shiver, floor_y - 1, 14, SOIL_MID);
-        fill_row(renderer, x - 4 + shiver, floor_y - 2, 8, SOIL_MID);
-        fill_row(renderer, x - 2, floor_y - 1, 4, SOIL_DARK);
+        /* As the worm goes back under, the mound settles with it: it sinks to nothing instead of blinking out. */
+        const float whole = burrower->phase == BURROWER_RETREAT ? clampf(2.0f * pose.out / BURROWER_RISE_PX, 0.0f, 1.0f) : 1.0f;
+        fill_row(renderer, x - to_pixel(7.0f * whole) + shiver, floor_y - 1, to_pixel(14.0f * whole), SOIL_MID);
+        fill_row(renderer, x - to_pixel(4.0f * whole) + shiver, floor_y - 2, to_pixel(8.0f * whole), SOIL_MID);
+        fill_row(renderer, x - to_pixel(2.0f * whole), floor_y - 1, to_pixel(4.0f * whole), SOIL_DARK);
         for (int speck = 0; speck < 4 && pose.shake > 0.0f; speck++) {
             const int hop = (int)floorf(3.0f * fabsf(sinf(burrower->time * 24.0f + (float)speck * 1.7f)) * pose.shake);
             fill_square(renderer, SOIL_MID, x - 6 + speck * 4, floor_y - 3 - hop, 1);

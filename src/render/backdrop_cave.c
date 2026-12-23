@@ -8,6 +8,7 @@
 
 #include "core/config.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 /* Every strip is this wide, so each repeats seamlessly. */
 #define STRIP_W 1056
@@ -47,12 +48,12 @@ static SDL_Surface *paint_wall(int view_w)
     for (int y = SCREEN_H / 2; y < SCREEN_H; y++) {
         const float haze = (float)(y - SCREEN_H / 2) / (float)(SCREEN_H / 2);
         for (int x = 0; x < view_w; x++) {
-            const int level = dither_level(haze * haze * 3.0f, x, y);
+            const int level = soft_glow_alpha(haze, 130.0f, x, y);
             if (level > 0) {
                 uint32_t rgb;
                 int alpha;
                 (void)paint_get(s, x, y, &rgb, &alpha);
-                paint_put(s, x, y, rgb_mix(rgb, LAVA_HAZE, level * 40), 255);
+                paint_put(s, x, y, rgb_mix(rgb, LAVA_HAZE, level), 255);
             }
         }
     }

@@ -89,6 +89,9 @@ static bool put_down(Player *player, ItemKind kind, Spot spot, int avoid,
         lantern->harpoon = player->lantern_is_harpoon;
         lantern->shield = player->lantern_is_shield;
         lantern->reins = player->lantern_is_reins;
+        lantern->watch = player->lantern_is_watch;
+        lantern->fan = player->lantern_is_fan;
+        lantern->mirror = player->lantern_is_mirror;
         player->has_lantern = false;
         player->lantern_cast = false;
         player->lantern_is_cannon = false;
@@ -101,6 +104,12 @@ static bool put_down(Player *player, ItemKind kind, Spot spot, int avoid,
         player->shield_dash = 0.0f;
         player->lantern_is_reins = false;
         player->lantern_is_harpoon = false;
+        player->lantern_is_watch = false;
+        player->watch_pulse = 0;
+        player->lantern_is_fan = false;
+        player->fan_gust = false;
+        player->gliding = false;
+        player->lantern_is_mirror = false;
         player->bell_ring = false;
         player->yoyo_throw = false;
         player->cannon_charging = false;
@@ -113,7 +122,7 @@ static bool put_down(Player *player, ItemKind kind, Spot spot, int avoid,
 }
 
 /* Makes `kind` (a cane with `hits_left` hits, the boomerang or the lantern) the thing in his hand (it is empty). */
-static void take_up(Player *player, ItemKind kind, int hits_left, bool cannon, bool yoyo, bool bell, bool bow, bool torch, bool shield, bool reins, bool harpoon)
+static void take_up(Player *player, ItemKind kind, int hits_left, bool cannon, bool yoyo, bool bell, bool bow, bool torch, bool shield, bool reins, bool harpoon, bool watch, bool fan, bool mirror)
 {
     switch (kind) {
     case ITEM_BOOMERANG:
@@ -130,6 +139,9 @@ static void take_up(Player *player, ItemKind kind, int hits_left, bool cannon, b
         player->lantern_is_harpoon = harpoon;
         player->lantern_is_shield = shield;
         player->lantern_is_reins = reins;
+        player->lantern_is_watch = watch;
+        player->lantern_is_fan = fan;
+        player->lantern_is_mirror = mirror;
         break;
     case ITEM_CANE:
     case ITEM_NONE:
@@ -181,6 +193,9 @@ void player_try_pick_up(Player *player, const Input *input, CaneField *canes,
     const bool lantern_is_harpoon = lantern != NULL && lantern->harpoon;
     const bool lantern_is_shield = lantern != NULL && lantern->shield;
     const bool lantern_is_reins = lantern != NULL && lantern->reins;
+    const bool lantern_is_watch = lantern != NULL && lantern->watch;
+    const bool lantern_is_fan = lantern != NULL && lantern->fan;
+    const bool lantern_is_mirror = lantern != NULL && lantern->mirror;
 
     /* Lift it out of the ground, remembering how it stood... */
     const Cane planted = target == ITEM_CANE ? canes->items[cane] : (Cane){ 0 };
@@ -221,6 +236,6 @@ void player_try_pick_up(Player *player, const Input *input, CaneField *canes,
     }
 
     /* ...and the other is his. */
-    take_up(player, target, spot.hits_left, lantern_is_cannon, lantern_is_yoyo, lantern_is_bell, lantern_is_bow, lantern_is_torch, lantern_is_shield, lantern_is_reins, lantern_is_harpoon);
+    take_up(player, target, spot.hits_left, lantern_is_cannon, lantern_is_yoyo, lantern_is_bell, lantern_is_bow, lantern_is_torch, lantern_is_shield, lantern_is_reins, lantern_is_harpoon, lantern_is_watch, lantern_is_fan, lantern_is_mirror);
     player->pickup_lock = true;
 }

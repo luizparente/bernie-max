@@ -7,6 +7,9 @@
 
 #include "sound/sfx.h"
 
+/* One field of crows heard (the stables', or the ending's). */
+void sfx_crow_field(Sfx *sfx, const Game *game, const CrowField *field);
+
 void sfx_observe_stables(Sfx *sfx, const Game *game);
 
 #endif /* BERNIE_SFX_STABLES_H */

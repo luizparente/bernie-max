@@ -181,11 +181,10 @@ void draw_crow_shoe(SDL_Renderer *renderer, int sx, int sy, float spin)
     shape_end(renderer, sx, sy, OUTLINE, 90);
 }
 
-void draw_crows(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int origin_x, int view_w)
+void draw_crow_field(SDL_Renderer *renderer, const CrowField *field, int origin_x, int view_w, CrowDrop drop)
 {
-    (void)sheet;
     for (int i = 0; i < MAX_CROWS; i++) {
-        const Crow *crow = &game->stables.crows.items[i];
+        const Crow *crow = &field->items[i];
         if (!crow->active) {
             continue;
         }
@@ -201,7 +200,13 @@ void draw_crows(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *ga
         draw_crow_at(renderer, crow, sx, sy - MID_UP);
         tumble_end();
         if (crow->shoe_active) {
-            draw_crow_shoe(renderer, origin_x + to_pixel(crow->shoe.x), to_pixel(crow->shoe.y), crow->shoe_spin);
+            drop(renderer, origin_x + to_pixel(crow->shoe.x), to_pixel(crow->shoe.y), crow->shoe_spin);
         }
     }
+}
+
+void draw_crows(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int origin_x, int view_w)
+{
+    (void)sheet;
+    draw_crow_field(renderer, &game->stables.crows, origin_x, view_w, draw_crow_shoe);
 }

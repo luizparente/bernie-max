@@ -448,6 +448,8 @@ static void test_the_lamp_posts_stand_on_the_floor_in_front_of_everything(void)
         }
     }
     CHECK(over > 20);
+    const int lantern_y = floor_y - STABLES_LAMP_TALL + 20, beside = post_x + 22 + 8;       /* the lantern hangs 22 px right of the post: its light round it, fading */
+    CHECK((px[lantern_y * BIG_W + beside] & 0xffffffu) != (px[lantern_y * BIG_W + beside + 34] & 0xffffffu));
     CHECK((px[(floor_y - 1) * BIG_W + post_x] & 0xffffffu) != (SENTINEL & 0xffffffu));    /* its foot is in a drift on the floor's top... */
     for (int y = floor_y; y < floor_y + 4; y++) {                                          /* ...and what goes into the ground is covered by the snow, as a pine's trunk is: no iron, no ink under the floor line */
         for (int x = post_x - STABLES_LAMP_FOOT_HALF; x <= post_x + STABLES_LAMP_FOOT_HALF; x++) {

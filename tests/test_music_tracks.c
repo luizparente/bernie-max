@@ -7,6 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "sound/music_cemetery.h"
+#include "sound/music_crypt.h"
+#include "sound/music_sleigh.h"
 #include "core/config.h"
 #include "core/tuning.h"
 #include "sound/music_cave.h"
@@ -14,6 +17,9 @@
 #include "sound/music_house.h"
 #include "sound/music_map.h"
 #include "sound/music_falls.h"
+#include "sound/music_clocktower.h"
+#include "sound/music_hotsprings.h"
+#include "sound/music_halls.h"
 #include "sound/music_lake.h"
 #include "sound/music_sky.h"
 #include "sound/music_village.h"
@@ -84,6 +90,18 @@ static const int k_frames[MUSIC_TRACK_COUNT] = {
     [MUSIC_TRACK_STABLES_TENSE] = MUSIC_STABLES_FRAMES,
     [MUSIC_TRACK_FALLS] = MUSIC_FALLS_FRAMES,
     [MUSIC_TRACK_FALLS_RAPIDS] = MUSIC_FALLS_RAPIDS_FRAMES,
+    [MUSIC_TRACK_CLOCKTOWER] = MUSIC_CLOCKTOWER_FRAMES,
+    [MUSIC_TRACK_CLOCKTOWER_BELL] = MUSIC_CLOCKTOWER_BELL_FRAMES,
+    [MUSIC_TRACK_HOTSPRINGS] = MUSIC_HOTSPRINGS_FRAMES,
+    [MUSIC_TRACK_HOTSPRINGS_BOIL] = MUSIC_HOTSPRINGS_BOIL_FRAMES,
+    [MUSIC_TRACK_HALLS] = MUSIC_HALLS_FRAMES,
+    [MUSIC_TRACK_THRONE] = MUSIC_THRONE_FRAMES,
+    [MUSIC_TRACK_CATACOMBS] = MUSIC_CATACOMBS_FRAMES,
+    [MUSIC_TRACK_WITCH] = MUSIC_WITCH_FRAMES,
+    [MUSIC_TRACK_CEMETERY] = MUSIC_CEMETERY_FRAMES,
+    [MUSIC_TRACK_SHOWDOWN] = MUSIC_SHOWDOWN_FRAMES,
+    [MUSIC_TRACK_SLEIGH] = MUSIC_SLEIGH_FRAMES,
+    [MUSIC_TRACK_THE_END] = MUSIC_THE_END_FRAMES
 };
 
 static void test_every_loop_is_a_whole_number_of_bars(void)
@@ -105,6 +123,12 @@ static void test_every_loop_is_a_whole_number_of_bars(void)
     CHECK(MUSIC_STABLES_FRAMES == 1568000);                 /* 16 bars of 4/4 at 108 BPM: 35.6 s */
     CHECK(MUSIC_FALLS_FRAMES == 1411200);                   /* 16 bars at 120 BPM: 32 s */
     CHECK(MUSIC_FALLS_RAPIDS_FRAMES == 1128960);            /* 16 bars at 150 BPM: 25.6 s */
+    CHECK(MUSIC_CLOCKTOWER_FRAMES == 1323000);              /* 24 bars of 3/4 at 144 BPM: 30 s */
+    CHECK(MUSIC_CLOCKTOWER_BELL_FRAMES == 1058400);         /* the same at 180 BPM: 24 s */
+    CHECK(MUSIC_HOTSPRINGS_FRAMES == 1512000);              /* 16 bars at 112 BPM: 34.3 s */
+    CHECK(MUSIC_HOTSPRINGS_BOIL_FRAMES == 1209600);         /* 16 bars at 140 BPM: 27.4 s */
+    CHECK(MUSIC_HALLS_FRAMES == 1764000);                   /* 32 bars of 3/4 at 144 BPM: 40 s */
+    CHECK(MUSIC_THRONE_FRAMES == 1693440);                  /* 32 bars of 3/4 at 150 BPM: 38.4 s */
     for (int t = 0; t < MUSIC_TRACK_COUNT; t++) {
         const Music *music = soundtrack((MusicTrack)t);
         CHECK(music->data != NULL);

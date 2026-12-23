@@ -107,6 +107,9 @@ int tilemap_break_in_rect(TileMap *map, Rect rect, TileCell *broken,
 /* Like tilemap_break_in_rect, but for the Snow Fort's cracked snow-brick walls (TILE_CRACKED), which no fist breaks: only the Holly Shield's dash does. */
 int tilemap_smash_cracked_in_rect(TileMap *map, Rect rect, TileCell *broken, int capacity);
 
+/* The falls' frost wall (TILE_FROST_WALL): every frost tile `rect` overlaps goes, with all of its column's run above and below (the door is walked upright). Counted and listed as above. */
+int tilemap_break_frost_in_rect(TileMap *map, Rect rect, TileCell *broken, int capacity);
+
 /* Map height in pixels (used to detect falling out of the world). */
 float tilemap_pixel_height(const TileMap *map);
 

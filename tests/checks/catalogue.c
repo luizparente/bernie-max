@@ -12,29 +12,53 @@
 #include "render/draw_calves.h"
 #include "render/draw_cannon.h"
 #include "render/draw_catapults.h"
+#include "render/draw_chrono_watch.h"
+#include "render/draw_clock_doors.h"
+#include "render/draw_clock_mice.h"
+#include "render/draw_clock_props.h"
 #include "render/draw_deckhands.h"
 #include "render/draw_elves.h"
 #include "render/draw_falls_props.h"
+#include "render/draw_fan.h"
 #include "render/draw_fire_lantern.h"
 #include "render/draw_fort_props.h"
 #include "render/draw_harpoon.h"
+#include "render/draw_hot_props.h"
+#include "render/draw_halls_fairies.h"
+#include "render/draw_halls_props.h"
+#include "render/draw_sunlight_mirror.h"
 #include "render/draw_miners.h"
 #include "render/draw_pass_props.h"
 #include "render/draw_pups.h"
 #include "render/draw_reins.h"
+#include "render/draw_snow_monkeys.h"
 #include "render/draw_holly_shield.h"
 #include "render/draw_miner_torch.h"
 #include "render/draw_villagers.h"
 #include "render/draw_wreck_props.h"
 #include "render/draw_yoyo.h"
 
-enum { G_FORT, G_PASS, G_WRECK, G_FALLS, G_ITEM, G_CAPTIVE, G_CATAPULT, GROUPS };
+enum { G_FORT, G_PASS, G_WRECK, G_FALLS, G_ITEM, G_CAPTIVE, G_CATAPULT, G_CLOCK, G_DOOR, G_SPRINGS, G_HALLS, G_HALLS_FAIRY, GROUPS };
 
 static const char *const k_fort[FORT_PROP_KIND_COUNT] = { "snowballs", "shovel", "bucket", "sled", "keep-out", "tally", "standard", "footprints", "dummy", "rack", "torch" };
 static const char *const k_pass[PROP_KIND_COUNT] = { "skull", "ribcage", "femurs", "spine", "sword", "shield", "footprints", "drag", "bone-pile", "wreck",
                                                      "dead-tree", "banner", "shelter-rock", "lantern-post", "headstone", "grave-marker" };
 static const char *const k_wreck[WPROP_KIND_COUNT] = { "coins", "goblet", "cutlass", "pistol", "sail", "rope", "cask", "map", "chest", "flag", "lantern", "bell", "cannon", "wheel" };
+/* The Snow Queen's Halls' standing things (the hung ones and the mirrors on the wall are not floor props). */
+static const struct { const char *name; HallsPropKind kind; int state; } k_halls[] = {
+    { "candelabra", QPROP_CANDELABRA, 0 }, { "crystal-spikes", QPROP_SPIKES, 0 }, { "rose-petals", QPROP_PETALS, 0 }, { "shards", QPROP_SHARDS, 0 },
+    { "dropped-mask", QPROP_MASK, 0 }, { "dropped-fan", QPROP_FAN, 0 }, { "dropped-glove", QPROP_GLOVE, 0 }, { "ice-swan", QPROP_SWAN, 0 },
+    { "ice-angel", QPROP_ANGEL, 0 }, { "frozen-roses", QPROP_ROSES, 0 }, { "lever-off", QPROP_LEVER, 0 }, { "lever-on", QPROP_LEVER, 1 },
+    { "socket-dark", QPROP_SOCKET, 0 }, { "socket-lit", QPROP_SOCKET, 1 }, { "crystal-coin", QPROP_COIN, 0 },
+    { "balustrade", QPROP_BALUSTRADE, 0 },
+};
+
 static const char *const k_falls[FPROP_KIND_COUNT] = { "hut", "rack", "crates", "barrel", "lamp" };
+static const char *const k_springs[HPROP_KIND_COUNT] = { "bucket", "ladle", "towels", "cairn", "footprints", "sign", "flag", "lantern", "spout", "pipe", "lever", "pine", "bamboo",
+                                                         "bathhouse", "cave", "bun", "charm" };
+
+static const char *const k_clock[CPROP_KIND_COUNT] = { "cogs", "spring", "screws", "sprocket", "oil-can", "wrench", "hammer", "spare-hand", "valve", "lever-box", "winding-key",
+                                                      "mail-tube", "brass-panel", "great-bell", "cog-coin" };
 
 typedef struct Named {
     const char *name, *painter;
@@ -46,10 +70,15 @@ static const Named k_items[] = {
     { "winter-staff", "bell_item", LEVEL_THEME_PASS }, { "bow", "bow_item", LEVEL_THEME_WRECK }, { "harpoon", "harpoon_item", LEVEL_THEME_FALLS },
     { "torch", "torch_item", LEVEL_THEME_MINE }, { "shield", "shield_item", LEVEL_THEME_FORT }, { "whip", "reins_item", LEVEL_THEME_STABLES },
     { "boomerang", "boomerang_item", LEVEL_THEME_FOREST },
+    { "chrono-watch", "chrono_watch_item", LEVEL_THEME_CLOCKTOWER },
+    { "fan", "fan_item", LEVEL_THEME_HOTSPRINGS },
+    { "sunlight-mirror", "sunlight_mirror_item", LEVEL_THEME_HALLS },
 };
 static const Named k_captives[] = {
     { "gingerbread-villager", "villager_at", LEVEL_THEME_VILLAGE }, { "elf", "elf_at", LEVEL_THEME_WORKSHOP }, { "calf", "calf_at", LEVEL_THEME_STABLES },
     { "deckhand", "deckhand_at", LEVEL_THEME_WRECK }, { "miner", "miner_at", LEVEL_THEME_MINE }, { "pup", "pup_at", LEVEL_THEME_FORT },
+    { "clock-mouse", "mouse_at", LEVEL_THEME_CLOCKTOWER },
+    { "snow-monkey", "snow_monkey_at", LEVEL_THEME_HOTSPRINGS },
 };
 
 #define LEN(a) ((int)(sizeof (a) / sizeof (a)[0]))
@@ -91,6 +120,19 @@ int catalogue_count(void)
             add("captive", k_captives[i].name, k_captives[i].theme, G_CAPTIVE, i);
         }
         add("fort", "catapult", LEVEL_THEME_FORT, G_CATAPULT, 0);
+        for (int i = 0; i < CPROP_KIND_COUNT; i++) {
+            add("clock", k_clock[i], LEVEL_THEME_CLOCKTOWER, G_CLOCK, i);
+        }
+        add("clock", "door-shut", LEVEL_THEME_CLOCKTOWER, G_DOOR, 0);
+        add("clock", "door-open", LEVEL_THEME_CLOCKTOWER, G_DOOR, 2);
+        for (int i = 0; i < HPROP_KIND_COUNT; i++) {
+            add("springs", k_springs[i], LEVEL_THEME_HOTSPRINGS, G_SPRINGS, i);
+        }
+        for (int i = 0; i < LEN(k_halls); i++) {
+            add("halls", k_halls[i].name, LEVEL_THEME_HALLS, G_HALLS, i);
+        }
+        add("captive", "snow-fairy", LEVEL_THEME_HALLS, G_HALLS_FAIRY, 0);
+        add("captive", "snow-fairy-freed", LEVEL_THEME_HALLS, G_HALLS_FAIRY, 1);
     }
     return g_count;
 }
@@ -112,7 +154,7 @@ bool catalogue_covers(const char *painter)
             return true;
         }
     }
-    static const char *const k_others[] = { "fort_prop_at", "pass_prop_at", "wreck_prop_at", "falls_props", "catapult_at" };
+    static const char *const k_others[] = { "fort_prop_at", "pass_prop_at", "wreck_prop_at", "falls_props", "catapult_at", "clock_prop_at", "hotsprings_prop_at", "halls_prop_at" };
     for (int i = 0; i < LEN(k_others); i++) {
         if (strcmp(k_others[i], painter) == 0) {
             return true;
@@ -136,6 +178,9 @@ static void paint_item(Shot *shot, int kind, int sx)
     case 6: item.torch = true; draw_torch_item(r, s, &item, 0, SHOT_W, 0.0f); break;
     case 7: item.shield = true; draw_shield_item(r, s, &item, 0, SHOT_W, 0.0f); break;
     case 8: item.reins = true; draw_reins_item(r, s, &item, 0, SHOT_W, 0.0f); break;
+    case 10: item.watch = true; draw_chrono_watch_item(r, s, &item, 0, SHOT_W, 0.0f); break;
+    case 11: item.fan = true; draw_fan_item(r, s, &item, 0, SHOT_W, 0.0f); break;
+    case 12: item.mirror = true; draw_sunlight_mirror_item(r, s, &item, 0, SHOT_W, 0.0f); break;
     default: {
         const BoomerangPickup boomerang = { .active = true, .base = item.base };
         draw_boomerang_item(r, s, &boomerang, 0, SHOT_W, 0.0f);
@@ -175,9 +220,24 @@ static void paint_entry(Shot *shot, const void *context)
         case 2: draw_calf_at(r, &captive, sx, floor, 0.0f); break;
         case 3: draw_deckhand_at(r, &captive, sx, floor, 0.0f); break;
         case 4: draw_miner_at(r, s, &captive, sx, floor, 0.0f); break;
-        default: draw_pup_at(r, villager_pose(&captive), sx, floor, 0.0f); break;
+        case 5: draw_pup_at(r, villager_pose(&captive), sx, floor, 0.0f); break;
+        case 6: draw_mouse_at(r, &captive, sx, floor, 0.0f); break;
+        default: draw_snow_monkey_at(r, &captive, sx, floor, 0.0f); break;
         }
         break;
+    case G_CLOCK: {
+        const ClockProp prop = { .active = true, .kind = (ClockPropKind)entry->kind, .x = (float)sx, .floor_y = FOE_FLOOR_Y };
+        draw_clock_prop_at(r, &prop, sx, floor, 0.0f);
+        break;
+    }
+    case G_DOOR: draw_clock_door_at(r, entry->kind, sx, floor); break;
+    case G_SPRINGS: {
+        const HotProp prop = { .active = true, .kind = (HotPropKind)entry->kind, .x = (float)sx, .floor_y = FOE_FLOOR_Y };
+        draw_hotsprings_prop_at(r, s, &prop, sx, floor, 0.0f);
+        break;
+    }
+    case G_HALLS: draw_halls_prop_at(r, s, k_halls[entry->kind].kind, k_halls[entry->kind].state, sx, floor, 0.0f); break;
+    case G_HALLS_FAIRY: draw_fairy_at(r, s, entry->kind, entry->kind != 0, sx, floor, 0.0f); break;
     default: draw_catapult_at(r, s, sx, floor, 0.0f, false, true); break;
     }
 }

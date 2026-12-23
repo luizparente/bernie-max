@@ -168,8 +168,18 @@ typedef struct Fx {
     int last_deaths;
     int last_levels;
     int last_room_entries;              /* a rise is a cut too: another room or stage */
+    int finale_scene;                   /* the ending's FinaleScene last tick: a new screen starts clean */
+    bool boss_hex[MAX_BOSS_HEXES];      /* the Witch's hexes and skulls in the air last tick: each bursts as it ends */
+    bool boss_skull[MAX_BOSS_SKULLS];
     ProjectileState last_projectile[2 * MAX_PROJECTILES];   /* Bernie's, then the snowmen's */
     bool cane_standing[MAX_CANES];      /* which canes stood last tick */
+    bool arrow_stuck[MAX_STUCK_ARROWS];         /* which spent arrows stood in the snow last tick, and where: each splinters as it goes */
+    Vec2 arrow_at[MAX_STUCK_ARROWS];
+    bool step_standing[HARPOON_MAX_STEPS];      /* the harpoon's ice steps last tick (cell by cell): each shatters as it lets go */
+    int step_col[HARPOON_MAX_STEPS];
+    int step_row[HARPOON_MAX_STEPS];
+    bool lasso_out;                             /* the Golden Reins' rope was out last tick, its end at lasso_tip: it goes in a glint */
+    Vec2 lasso_tip;
     int8_t penguin_state[MAX_PENGUINS];    /* each penguin's PenguinState last tick, -1 if none */
     PresentDip dips[FX_MAX_DIPS];
     uint8_t debris_look[MAX_DEBRIS];    /* wrapping a shattered present wore */

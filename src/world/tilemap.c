@@ -279,6 +279,34 @@ int tilemap_smash_cracked_in_rect(TileMap *map, Rect rect, TileCell *broken, int
     return count;
 }
 
+int tilemap_break_frost_in_rect(TileMap *map, Rect rect, TileCell *broken, int capacity)
+{
+    const int col_lo = tile_first_overlapped(rect.x);
+    const int col_hi = tile_last_overlapped(rect.x + rect.w);
+    const int row_lo = tile_first_overlapped(rect.y);
+    const int row_hi = tile_last_overlapped(rect.y + rect.h);
+    int count = 0;
+    for (int row = row_lo; row <= row_hi; row++) {
+        for (int col = col_lo; col <= col_hi; col++) {
+            if (tilemap_get(map, col, row) != TILE_FROST_WALL) {
+                continue;
+            }
+            int top = row;
+            while (tilemap_get(map, col, top - 1) == TILE_FROST_WALL) {
+                top--;
+            }
+            for (int r = top; tilemap_get(map, col, r) == TILE_FROST_WALL; r++) {
+                if (broken != NULL && count < capacity) {
+                    broken[count] = (TileCell){ col, r, TILE_FROST_WALL };
+                }
+                tilemap_set(map, col, r, TILE_EMPTY);
+                count++;
+            }
+        }
+    }
+    return count;
+}
+
 float tilemap_pixel_height(const TileMap *map)
 {
     return (float)(map->rows * TILE_SIZE);

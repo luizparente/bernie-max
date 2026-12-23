@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "core/config.h"
+#include "npc/freeze.h"
 #include "core/mathutil.h"
 #include "core/rng.h"
 
@@ -150,6 +151,9 @@ void rollers_update(RollerField *rollers, const TileMap *map, float near_x, floa
             continue;
         }
         roller->events = 0;
+        if (freeze_tick(&roller->frozen, NULL)) {
+            continue;
+        }
         if (roller->popped > 0.0f) {
             roller->popped += TICK_DT;
             roller->active = roller->popped < ROLLER_POP_TIME;
@@ -177,7 +181,7 @@ int rollers_touching(const RollerField *rollers, Rect body)
 {
     for (int i = 0; i < MAX_ROLLERS; i++) {
         const Roller *roller = &rollers->items[i];
-        if (roller->active && roller->popped <= 0.0f && rect_overlaps(roller_rect(roller), body)) {
+        if (roller->active && roller->popped <= 0.0f && roller->frozen <= 0.0f && rect_overlaps(roller_rect(roller), body)) {
             return i;
         }
     }

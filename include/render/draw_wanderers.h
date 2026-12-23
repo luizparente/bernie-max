@@ -13,6 +13,9 @@
 #define SKELETON_MID_UP 19      /* the box's middle, in px above the feet */
 
 /* One wanderer with its feet at screen (sx, sy). */
+/* A whole field of them. */
+void draw_wanderer_field(SDL_Renderer *renderer, const WandererField *field, int origin_x, int view_w);
+
 void draw_wanderer_at(SDL_Renderer *renderer, const Wanderer *wanderer, int sx, int sy);
 
 void draw_wanderers(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int origin_x, int view_w);

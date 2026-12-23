@@ -204,6 +204,11 @@ LevelParams level_params_for_theme(LevelTheme theme, float difficulty)
         params.overhead_percent = lerp_int(40, 30, t);
         params.finish_cols = STABLES_EXIT_COLS;         /* the generator stops here; the last run is marked in level_stables.c */
     }
+    if (theme == LEVEL_THEME_HOTSPRINGS) {
+        const float t = clampf(difficulty, 0.0f, 1.0f);
+        params.flat_min_cols = lerp_int(8, 6, t);       /* the springs lay their own walk (level_hotsprings.c): shorter flats bring its hazards and creatures closer */
+        params.flat_max_cols = lerp_int(13, 10, t);
+    }
     if (theme == LEVEL_THEME_FALLS) {
         const float t = clampf(difficulty, 0.0f, 1.0f);
         params.pit_weight = lerp_int(3, 4, t);          /* plain gaps of water: on the shelf and, over the rapids, between the slabs */
@@ -221,6 +226,23 @@ LevelParams level_params_for_theme(LevelTheme theme, float difficulty)
         params.overhead_percent = lerp_int(35, 25, t);
         params.finish_cols = FALLS_EXIT_COLS;           /* the generator stops here; the last run is marked in level_falls.c */
     }
+    if (theme == LEVEL_THEME_HALLS) {
+        const float t = clampf(difficulty, 0.0f, 1.0f);
+        params.pit_weight = lerp_int(3, 4, t);          /* open gaps in the polished floor */
+        params.pit_min_cols = HALLS_PIT_MIN_COLS;
+        params.pit_max_cols = HALLS_PIT_MAX_COLS;
+        params.step_weight = 0;                         /* the floor changes only where the stairs are laid in */
+        params.step_max_rows = 1;                       /* (nonzero so that the stairs' elevation holds: level_hazards.c) */
+        params.block_weight = lerp_int(5, 6, t);        /* plinths and presents */
+        params.bar_weight = lerp_int(3, 4, t);          /* low balconies to duck under */
+        params.block_present_percent = 30;
+        params.flat_min_cols = lerp_int(8, 6, t);
+        params.flat_max_cols = lerp_int(15, 11, t);
+        params.max_elevation_rows = HALLS_TERRACE_ROWS;
+        params.terrace_percent = 0;                     /* no snowy terraces: its lofts are its own */
+        params.overhead_percent = lerp_int(30, 24, t);
+        params.finish_cols = HALLS_EXIT_COLS;           /* the generator stops here; the terrace is laid in level_halls.c */
+    }
     if (theme == LEVEL_THEME_MINE) {
         const float t = clampf(difficulty, 0.0f, 1.0f);
         params.pit_weight = lerp_int(4, 6, t);          /* shaft gaps: bottomless, hidden in the dark until he is near; the rail run's are jump gaps */
@@ -236,6 +258,28 @@ LevelParams level_params_for_theme(LevelTheme theme, float difficulty)
         params.terrace_percent = 0;                     /* no snowy terraces: its scaffolds are its own */
         params.overhead_percent = lerp_int(30, 22, t);
         params.finish_cols = MINE_EXIT_COLS;            /* the generator stops here; the surface bank is laid in level_mine.c */
+    }
+    if (theme == LEVEL_THEME_CLOCKTOWER) {
+        params.tower_percent = lerp_int(80, 100, clampf(difficulty, 0.0f, 1.0f));     /* the tower is laid by level_clocktower.c: only how long it is and how thick its creatures */
+        params.terrace_percent = 0;
+    }
+    if (theme == LEVEL_THEME_CATACOMBS || theme == LEVEL_THEME_CEMETERY) {
+        const bool under = theme == LEVEL_THEME_CATACOMBS;
+        params.length_cols = under ? FINALE_CATACOMB_COLS : FINALE_CEMETERY_COLS;       /* about a minute in the dark */
+        params.pit_weight = 2;                          /* drops into black; open graves */
+        params.pit_min_cols = 2;
+        params.pit_max_cols = 3;
+        params.step_weight = 3;
+        params.step_max_rows = 1;
+        params.max_elevation_rows = 2;
+        params.block_weight = 2;                        /* old bricks and presents */
+        params.block_present_percent = 30;
+        params.bar_weight = under ? 2 : 0;              /* low arches to duck under: none in the open */
+        params.flat_min_cols = 7;
+        params.flat_max_cols = 12;
+        params.overhead_percent = 0;
+        params.terrace_percent = 0;
+        params.finish_cols = FINALE_CHAMBER_COLS + 4;   /* the ground of the fight, and a step's room before it */
     }
     if (theme == LEVEL_THEME_SKY) {
         params.length_cols = SKY_LENGTH_COLS;       /* no ground, so none of the ground's numbers matter: only how long the sky is */
@@ -283,6 +327,7 @@ void level_params_sanitize(LevelParams *p)
     p->thin_ice_weight = (p->theme == LEVEL_THEME_LAKE || p->theme == LEVEL_THEME_MINE || p->theme == LEVEL_THEME_STABLES || p->theme == LEVEL_THEME_FALLS) ? clampi(p->thin_ice_weight, 0, MAX_WEIGHT) : 0;   /* a lake thing */
     p->crevasse_weight = (p->theme == LEVEL_THEME_PASS || p->theme == LEVEL_THEME_WRECK || p->theme == LEVEL_THEME_FORT || p->theme == LEVEL_THEME_FALLS) ? clampi(p->crevasse_weight, 0, MAX_WEIGHT) : 0;   /* a pass and wreck thing */
     p->slide_density_percent = p->theme == LEVEL_THEME_SLIDE ? clampi(p->slide_density_percent, 40, 220) : 0;   /* a slide thing */
+    p->tower_percent = p->theme == LEVEL_THEME_CLOCKTOWER ? clampi(p->tower_percent, 0, 100) : 0;   /* a tower thing */
     p->lava_field_min_cols = clampi(p->lava_field_min_cols, level_limit_pit_cols() + 2, MAX_LAVA_FIELD_COLS);
     p->lava_field_max_cols = clampi(p->lava_field_max_cols, p->lava_field_min_cols, MAX_LAVA_FIELD_COLS);
     p->bar_max_cols = clampi(p->bar_max_cols, 1, MAX_BAR_COLS);

@@ -184,7 +184,7 @@ static void test_broken_bricks_and_earth_fly_apart(Rig *rig)
     DebrisPool pool;
     memset(&pool, 0, sizeof pool);
     blank(r);
-    draw_debris(r, &rig->sheet, &pool, &rig->fx, 0);
+    draw_debris(r, &rig->sheet, &pool, &rig->fx, 0, LEVEL_THEME_FOREST);
     const uint32_t none = screen_hash(r);
     const TileType kinds[] = { TILE_BRICK, TILE_GROUND };
     for (int i = 0; i < COUNT(kinds); i++) {
@@ -194,7 +194,7 @@ static void test_broken_bricks_and_earth_fly_apart(Rig *rig)
         pool.items[0].tile = kinds[i];
         pool.items[0].pos = (Vec2){ 80.0f, 60.0f };
         blank(r);
-        draw_debris(r, &rig->sheet, &pool, &rig->fx, 0);
+        draw_debris(r, &rig->sheet, &pool, &rig->fx, 0, LEVEL_THEME_FOREST);
         CHECK(screen_hash(r) != none);
     }
 }
@@ -236,11 +236,11 @@ static void test_a_tree_that_stands_in_the_air(Rig *rig)
     TreeField trees;
     memset(&trees, 0, sizeof trees);
     blank(r);
-    draw_trees(r, &rig->sheet, &rig->game.map, &trees, 0, view_w, false);
+    draw_trees(r, &rig->sheet, &rig->game.map, &trees, 0, view_w, false, LEVEL_THEME_FOREST);
     const uint32_t none = screen_hash(r);
     trees.items[0] = (Tree){ true, { 100.0f, 3.0f * TILE_SIZE }, 1, 0, false, true };
     blank(r);
-    draw_trees(r, &rig->sheet, &rig->game.map, &trees, 0, view_w, true);
+    draw_trees(r, &rig->sheet, &rig->game.map, &trees, 0, view_w, true, LEVEL_THEME_FOREST);
     CHECK(screen_hash(r) != none);                       /* drawn in front, with no snow to plant it in */
 }
 

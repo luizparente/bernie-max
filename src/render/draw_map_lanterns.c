@@ -5,6 +5,7 @@
 #include "core/config.h"
 #include "render/menu_style.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 enum {
     LANTERNS = 14
@@ -26,7 +27,7 @@ void draw_map_lanterns(SDL_Renderer *renderer, int view_w, int island_x, int isl
         const int y = SCREEN_H - 6 - (int)(u * (float)(SCREEN_H - 20));
         const int fade = (int)(255.0f * fminf(fminf(u * 8.0f, (1.0f - u) * 3.0f), 1.0f));
         const int size = u > 0.5f ? 2 : 3;                                          /* it dwindles as it climbs away */
-        menu_fill(renderer, x - 4, y - 4, 9, 10, 0xff9a3c, fade / 9);                /* its glow */
+        soft_glow_draw(renderer, (SDL_Rect){ x - size / 2, y - size, size, size + 2 }, 7, 0xff9a3cu, SOFT_GLOW_PEAK * (float)fade / 255.0f);
         menu_fill(renderer, x - size / 2, y - size, size, size + 2, 0xffcf6a, fade); /* the paper */
         menu_fill(renderer, x - size / 2, y - size, size, 1, 0xd8742c, fade);        /* its dark rim */
         menu_fill(renderer, x, y, 1, 2, 0xfff4c8, fade);                             /* the flame inside */

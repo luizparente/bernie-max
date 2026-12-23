@@ -12,6 +12,7 @@
 #include "render/backdrop_parts.h"
 #include "render/draw_util.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 #define TWO_PI 6.2831853f
 #define STRIP_W BACKDROP_STRIP_W
@@ -28,10 +29,9 @@ static const BackdropRange k_far_range = { 40, 88, 52, 18, 34, 56, 0x2e4478, 0x1
 #define MOON_X_NUM 206          /* of MIN_SCREEN_W: where the forest's moon is, at any width */
 #define MOON_Y 44
 
-/* The moon: a huge pale disc, lit from the upper right, with maria and craters, a bright rim on the lit side and a halo that dithers out into the sky. */
+/* The moon: a huge pale disc, lit from the upper right, with maria and craters, a bright rim on the lit side and the game's glow. */
 static void paint_moon(SDL_Surface *s, int cx, int cy)
 {
-    backdrop_paint_halo(s, cx, cy, 70, 0xa9c4ff);
     for (int dy = -MOON_R; dy <= MOON_R; dy++) {
         for (int dx = -MOON_R; dx <= MOON_R; dx++) {
             const float d2 = (float)(dx * dx + dy * dy);
@@ -65,6 +65,7 @@ static void paint_moon(SDL_Surface *s, int cx, int cy)
             }
         }
     }
+    soft_glow_orb(s, cx, cy, MOON_R, 0x8fb0c4);
 }
 
 static SDL_Surface *paint_sky(PassBackdrop *bd, int view_w)
@@ -309,7 +310,6 @@ void backdrop_pass_draw(SDL_Renderer *renderer, const PassBackdrop *bd, const Li
     const SDL_Rect screen = { 0, 0, bd->view_w, SCREEN_H };
     SDL_RenderCopy(renderer, bd->sky, NULL, &screen);
     backdrop_aurora_draw(renderer, bd->aurora, bd->view_w, 10, 10, 34, time);                   /* a mild shimmer: the sky is the moon's */
-    lighting_glow(renderer, lighting, GLOW_MOON, bd->moon_x, bd->moon_y, (int)(150.0f + 12.0f * sinf(time * 0.5f)));
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_ADD);                                    /* the stars that twinkle */
     for (int i = 0; i < PASS_STARS; i += 4) {
         if (bd->star_x[i] != 0 && sinf(time * (1.2f + (float)(i % 5) * 0.4f) + (float)i) > 0.55f) {

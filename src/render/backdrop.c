@@ -8,6 +8,7 @@
 #include "core/mathutil.h"
 #include "render/backdrop_parts.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 #include "core/rng.h"
 
 #define HORIZON_Y BACKDROP_HORIZON_Y
@@ -217,6 +218,7 @@ bool backdrop_create(Backdrop *bd, SDL_Renderer *renderer, int view_w)
         backdrop_paint_sky(sky, k_sky, SKY_COUNT);
         backdrop_paint_depths(sky, k_abyss);
         backdrop_paint_orb(sky, bd->moon_x, bd->moon_y, k_moon, true);
+        soft_glow_orb(sky, bd->moon_x, bd->moon_y, BACKDROP_ORB_RADIUS, 0x8fb0c4);
     }
     bd->sky = paint_texture(renderer, sky);
     bd->aurora = backdrop_aurora_make(renderer, view_w);
@@ -327,8 +329,6 @@ void backdrop_draw(SDL_Renderer *renderer, const Backdrop *bd,
     SDL_RenderCopy(renderer, bd->sky, NULL, &screen);
     draw_stars(renderer, bd, time);
     backdrop_aurora_draw(renderer, bd->aurora, bd->view_w, BACKDROP_AURORA_BASE_Y, BACKDROP_AURORA_ALPHA_MIN, BACKDROP_AURORA_ALPHA_SPAN, time);
-    lighting_glow(renderer, lighting, GLOW_MOON, bd->moon_x, bd->moon_y,
-                  (int)(120.0f + 14.0f * sinf(time * 0.6f)));
 
     for (int i = 0; i < BACKDROP_LAYERS; i++) {
         const int shift = layer_shift(&bd->layers[i], camera_px, time);

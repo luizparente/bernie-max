@@ -45,6 +45,9 @@ void shot_mask(Shot *shot, PaintFn paint, const void *context, Mask *mask)
     paint_over(shot, GROUND_B, paint, context, other);
     for (int i = 0; i < SHOT_W * SHOT_H; i++) {
         mask->on[i] = (mask->rgb[i] & 0xffffffu) == (other[i] & 0xffffffu);
+        const int red = (int)((mask->rgb[i] >> 16) & 0xffu) - (int)((other[i] >> 16) & 0xffu);        /* the grounds are full red and none */
+        mask->through[i] = (uint8_t)(red < 0 ? 0 : red);
+        mask->paint[i] = (other[i] & 0xff00ffu) | (mask->rgb[i] & 0x00ff00u);      /* each channel from the ground that had none of it */
     }
 }
 

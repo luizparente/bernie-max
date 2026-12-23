@@ -1,6 +1,6 @@
 # Bernie Max and the Rescue of Santa Claus
 
-An 80's-arcade platformer in C11 and SDL2, with modern pixel art and Super Mario Bros / Alex Kidd style play. Santa has been taken: run, jump, punch and throw snow through the house, a frozen forest, a lava cave, a frozen lake, the sky, a candy village, the elves' toy workshop a blizzard-swept mountain pass and an abandoned mine to get him back.
+An 80's-arcade platformer in C11 and SDL2, with modern pixel art and Super Mario Bros / Alex Kidd style play. Santa has been taken: run, jump, punch and throw snow through the house, a frozen forest, a lava cave, a frozen lake, the sky, a candy village, the elves' toy workshop, a blizzard-swept mountain pass, an abandoned mine, a clocktower, hot springs and the Snow Queen's halls to get him back.
 
 Everything is made by the code itself: no image, sound or music files.
 
@@ -80,7 +80,13 @@ A USB controller works in any port with nothing to set up. It has one attack but
 10. **Glacier Slide**: Bernie and Claire ride a sledge down a snow mountain, ahead of an avalanche.
 11. **Reindeer Stables**: a lantern-lit timber stable with scarecrows, crows and stablehands, rotted floorboards, five trapped reindeer calves to free, and the Golden Reins to lasso iron rings and swing across the paddock.
 
-**Arctic Falls** (after the Snow Fort; `make stage STAGE=arctic-falls` starts it alone): a frozen river and a tiered waterfall, with the Narwhal Harpoon, penguin troopers, piranhas, walruses and five trapped seal pups.
+12. **Snow Fort**: a fortress of packed snow at twilight, with drawbridges, catapults, five caged pups and the Holly Shield.
+13. **Arctic Falls**: a frozen river and a tiered waterfall, with the Narwhal Harpoon, penguin troopers, piranhas, walruses and five trapped seal pups.
+14. **The Clocktower**: gears, pendulums and clock hands, with the Chrono Pocket Watch that stops time around him.
+15. **Hot Springs**: steam, geysers and baby snow monkeys, with the Silver Crane Fan (hold jump in the air to glide).
+16. **Snow Queen's Halls**: a palace of mirrors and chandeliers, with the Sunlight Hand Mirror.
+17. **Secret Catacombs**: dark tunnels under the palace, and whoever is locked up at the bottom of them.
+18. **Cold Cemetery**: fog, tombs, ghosts and the last of the Evil Witch.
 
 Finishing a stage starts the next one at once. The map is in the pause menu.
 

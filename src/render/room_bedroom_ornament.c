@@ -77,6 +77,7 @@ static void lamp(const RoomPen *pen)
         pen_dot(pen, inset, y, CREAM_LO);
     }
     pen_run(pen, 0, w - 1, 8, CREAM_LO);
+    pen_lamp(pen, w / 2, 6, LIGHT_WARM);
 }
 
 static void books(const RoomPen *pen)

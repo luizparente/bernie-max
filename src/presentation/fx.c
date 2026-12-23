@@ -26,11 +26,18 @@
 #include "presentation/fx_water.h"
 #include "presentation/fx_sealions.h"
 #include "presentation/fx_grunts.h"
+#include "presentation/fx_halls.h"
 #include "presentation/fx_crushers.h"
 #include "presentation/fx_claire.h"
+#include "presentation/fx_dark_hole.h"
+#include "presentation/fx_dead.h"
+#include "presentation/fx_finale.h"
+#include "presentation/fx_witch_boss.h"
 #include "presentation/fx_tank.h"
 #include "presentation/fx_villagers.h"
+#include "presentation/fx_hotsprings.h"
 #include "presentation/fx_pass.h"
+#include "presentation/fx_ward.h"
 #include "presentation/fx_slide.h"
 #include "presentation/fx_fort_works.h"
 #include "presentation/fx_icicles.h"
@@ -135,6 +142,13 @@ void fx_update(Fx *fx, const Game *game)
         for (int i = 0; i < MAX_PENGUINS; i++) {
             fx->penguin_state[i] = fx_penguin_state_of(&game->penguins.items[i]);
         }
+        for (int i = 0; i < MAX_STUCK_ARROWS; i++) {
+            fx->arrow_stuck[i] = false;             /* (what stands already is seen on the next tick) */
+        }
+        for (int i = 0; i < HARPOON_MAX_STEPS; i++) {
+            fx->step_standing[i] = false;
+        }
+        fx->lasso_out = false;
         fx->was_on_ground = game->player.on_ground;
         fx->last_vy = 0.0f;
         fx->last_walk_distance = game->player.walk_distance;
@@ -144,6 +158,11 @@ void fx_update(Fx *fx, const Game *game)
         fx->seen = true;
     }
 
+    if (finale_scene(&game->finale) != SCENE_LEVEL) {       /* the sleigh ride and the last words: the level's watchers are done (its last events would repeat) */
+        update_particles(fx);
+        fx_observe_finale(fx, game);
+        return;
+    }
     const bool flying = game_flying(game) || game_takeoff_aboard(game);
     fx->bernie.wind = flying ? fx_plane_wind(fx, game) : fx_wind(fx, 1000) * BERNIE_WIND_SHARE;
     fx->bernie.ripple = flying ? PLANE_SCARF_RIPPLE : BERNIE_BREEZE_RIPPLE;
@@ -190,7 +209,10 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_tank(fx, game);
     fx_observe_claire(fx, game);
     fx_observe_villagers(fx, game);
+    fx_observe_hotsprings(fx, game);
+    fx_observe_halls(fx, game);
     fx_observe_pass(fx, game);
+    fx_observe_ward(fx, game);
     fx_observe_slide(fx, game);
     fx_observe_icicles(fx, game);
     fx_observe_fort_works(fx, game);
@@ -209,6 +231,12 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_tinsel(fx, game);
     fx_observe_attic(fx, game);
     fx_observe_yoyo(fx, game);
+    fx_observe_dark_hole(fx, game);
+    fx_observe_finale(fx, game);
+    if (game->finale.kind != FINALE_NONE) {
+        fx_observe_dead(fx, game);
+        fx_observe_witch_boss(fx, game);
+    }
     fx_observe_birds(fx, game);
     fx_observe_frozen(fx, game);
     fx_observe_penguins(fx, game);

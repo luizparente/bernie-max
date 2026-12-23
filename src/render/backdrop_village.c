@@ -12,6 +12,7 @@
 #include "render/backdrop_parts.h"
 #include "render/draw_util.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 #define STRIP_W BACKDROP_STRIP_W
 
@@ -33,7 +34,6 @@ static const BackdropRange k_near_range = { 21, 64, 24, 8, 14, 40, 0x8a5638, 0x5
 #define HAZE_RGB          0xe6a898
 #define HOUSES_HAZE_PERCENT 100         /* of 256: the houses are well into the haze... */
 #define TREES_HAZE_PERCENT   26         /* ...the gumdrop trees barely */
-#define SUN_HALO_RADIUS      54
 
 #define OUTLINE   0x2c1608
 #define ICING     0xfff4ec
@@ -56,8 +56,8 @@ static SDL_Surface *paint_sky(int view_w, int *sun_x, int *sun_y)
     backdrop_paint_depths(s, k_depths);
     *sun_x = view_w * 206 / MIN_SCREEN_W;           /* where the forest's moon is: upper right, at any width */
     *sun_y = 58;                                    /* ...but lower: the sun is going down */
-    backdrop_paint_halo(s, *sun_x, *sun_y, SUN_HALO_RADIUS, 0xffc890);
     backdrop_paint_orb(s, *sun_x, *sun_y, k_sun, false);
+    soft_glow_orb(s, *sun_x, *sun_y, BACKDROP_ORB_RADIUS, 0xffc890);
     return s;
 }
 
@@ -199,6 +199,8 @@ static SDL_Surface *paint_houses(VillageBackdrop *bd)
         x += w + 8 + (int)((state >> 26) % 24u);
     }
     haze_strip(s, HAZE_RGB, HOUSES_HAZE_PERCENT);
+    static const uint32_t k_lit_windows[] = { WINDOW };
+    soft_glow_lit(s, k_lit_windows, 1, 9, WINDOW, 90.0f);
     return s;
 }
 
@@ -426,7 +428,6 @@ void backdrop_village_draw(SDL_Renderer *renderer, const VillageBackdrop *bd, co
     const SDL_Rect screen = { 0, 0, bd->view_w, SCREEN_H };
     dusk_tint(bd->sky, dusk);
     SDL_RenderCopy(renderer, bd->sky, NULL, &screen);
-    lighting_glow(renderer, lighting, GLOW_MOON, bd->sun_x, bd->sun_y, (int)((120.0f + 14.0f * sinf(time * 0.6f)) * (float)(100 - dusk / 2) / 100.0f));
     for (int i = 0; i < VILLAGE_BACKDROP_LAYERS; i++) {
         dusk_tint(bd->layers[i].texture, dusk);
         backdrop_layer_draw(renderer, &bd->layers[i], camera_px, time, bd->view_w);

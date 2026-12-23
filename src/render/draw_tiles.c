@@ -6,6 +6,7 @@
 #include "render/stables_tiles.h"
 #include "render/draw_tiles.h"
 #include "render/fort_tiles.h"
+#include "render/hotsprings_tiles.h"
 
 #include "core/config.h"
 #include "render/draw_util.h"
@@ -269,7 +270,9 @@ static bool is_rope_sprite(SpriteId id)
 {
     return (id >= SPRITE_VILLAGE_ROPE_0 && id < SPRITE_VILLAGE_ROPE_0 + VILLAGE_ROPE_PIECES) ||      /* a rope is as wide as its tile: no overhang... */
            (id >= SPRITE_PASS_ICEWALL_0 && id < SPRITE_PASS_ICEWALL_0 + PASS_ICEWALL_PIECES) ||        /* ...and so is an ice wall... */
-           (id >= SPRITE_WRECK_NET_0 && id < SPRITE_WRECK_NET_0 + WRECK_NET_PIECES);                    /* ...and a frozen rope net */
+           (id >= SPRITE_WRECK_NET_0 && id < SPRITE_WRECK_NET_0 + WRECK_NET_PIECES) ||                    /* ...and a frozen rope net */
+           (id >= SPRITE_HOT_LADDER_0 && id < SPRITE_HOT_LADDER_0 + 2) ||                              /* ...and the springs' rope ladder */
+           (id >= SPRITE_CLOCK_LADDER_0 && id < SPRITE_CLOCK_LADDER_0 + CLOCK_LADDER_PIECES);             /* ...and the tower's chain ladder */
 }
 
 /* The pass is lit by the moon: a cool blue cast over everything but the presents (they keep their wrapping). */
@@ -282,9 +285,93 @@ static void set_moonlight(const SpriteSheet *sheet, bool on, bool earth)
     SDL_SetTextureColorMod(sheet->atlas, on ? 150 : 255, on ? 172 : 255, on ? 236 : 255);
 }
 
+/*
+ * The Clocktower's version of a tile: the brass floor plate over its girder work, engraved blocks, gear boxes for the breakable blocks, a brass catwalk for the one-way ledge, a chain
+ * ladder, and the panelled wall for the rock. One plate in six is stencilled with a numeral or chalked.
+ */
+static SpriteId clock_tile_sprite(const TileMap *map, int col, int row)
+{
+    const int edges = (is_open(map, col - 1, row) ? TILE_EDGE_LEFT : 0) + (is_open(map, col + 1, row) ? TILE_EDGE_RIGHT : 0);
+    switch (tilemap_get(map, col, row)) {
+    case TILE_GROUND: {
+        if (!tilemap_is_snowy(map, col, row)) {                 /* ground lies above: girder work */
+            const int weep = tile_variant(col, row, 9);          /* verdigris only here and there */
+            return SPRITE_CLOCK_DEEP_0 + (weep == 0 ? 2 : weep % 2) * 4 + edges;
+        }
+        const int roll = tile_variant(col, row, 12);
+        const int look = roll == 0 ? 3 : (roll == 1 ? 4 : roll % 3);
+        return SPRITE_CLOCK_FLOOR_0 + look * 4 + edges;
+    }
+    case TILE_BRICK:
+        return SPRITE_CLOCK_BLOCK_0 + tile_variant(col, row, CLOCK_BLOCK_LOOKS) * 2 + (is_open(map, col, row - 1) ? 1 : 0);
+    case TILE_PRESENT:
+        return SPRITE_CLOCK_GEARBOX;
+    case TILE_SHELF: {
+        const bool before = tilemap_get(map, col - 1, row) == TILE_SHELF;
+        const bool after = tilemap_get(map, col + 1, row) == TILE_SHELF;
+        return SPRITE_CLOCK_SHELF_0 + (before && !after ? 2 : (after && !before ? 0 : 1));
+    }
+    case TILE_LADDER:
+        return SPRITE_CLOCK_LADDER_0 + (tilemap_get(map, col, row - 1) != TILE_LADDER ? 2 : row % 2);
+    case TILE_ROCK:
+        return SPRITE_CLOCK_WALL_0 + tile_variant(col, row, CLOCK_WALL_LOOKS);
+    default:
+        return SPRITE_COUNT;
+    }
+}
+
+/*
+ * The Snow Queen's Halls: the mirror-ice floor (and deep blue marble under it), mirrored treads where a marble block is open above and white marble where it is not, the ice balconies and the crumbling
+ * ledges. A tile's picture depends only on its place and its neighbours' tiles, never on what stands on it.
+ */
+static SpriteId halls_tile_sprite(const TileMap *map, int col, int row)
+{
+    const int edges = (is_open(map, col - 1, row) ? TILE_EDGE_LEFT : 0) + (is_open(map, col + 1, row) ? TILE_EDGE_RIGHT : 0);
+    const TileType type = tilemap_get(map, col, row);
+    switch (type) {
+    case TILE_ICE:
+        return tilemap_get(map, col, row - 1) == TILE_ICE || tilemap_get(map, col, row - 1) == TILE_GROUND
+                   ? SPRITE_HALLS_DEEP_0 + tile_variant(col, row, HALLS_BLOCK_LOOKS) * 4 + edges
+                   : SPRITE_HALLS_FLOOR_0 + tile_variant(col, row, HALLS_FLOOR_LOOKS) * 4 + edges;
+    case TILE_GROUND:
+        return SPRITE_HALLS_DEEP_0 + tile_variant(col, row, HALLS_BLOCK_LOOKS) * 4 + edges;
+    case TILE_PRESENT:
+        return SPRITE_HALLS_CASKET_0 + tile_variant(col, row, HALLS_CASKET_LOOKS);
+    case TILE_BRICK:
+        return (is_open(map, col, row - 1) ? SPRITE_HALLS_STEP_0 : SPRITE_HALLS_WALL_0) + tile_variant(col, row, HALLS_BLOCK_LOOKS) * 4 + edges;
+    case TILE_HARPOON_STEP:                                 /* the bridge of light: draw_halls_platforms.c */
+    case TILE_GATE:                                         /* the sliding panel: draw_halls_mirrors.c */
+        return SPRITE_COUNT;
+    case TILE_SHELF:
+    case TILE_THIN_ICE: {
+        const int piece = tilemap_get(map, col - 1, row) != type ? 0 : (tilemap_get(map, col + 1, row) != type ? 2 : 1);
+        return (type == TILE_SHELF ? SPRITE_HALLS_LEDGE_0 : SPRITE_HALLS_CRUMBLE_0) + piece;
+    }
+    default:
+        return tile_sprite(map, col, row);
+    }
+}
+
+/* The catacombs' flagstones and the cemetery's frosted earth: a face where the ground is open above, the deep of it below. Everything else is the forest's. */
+static SpriteId finale_tile_sprite(const TileMap *map, int col, int row, SpriteId top, SpriteId deep, int looks)
+{
+    if (tilemap_get(map, col, row) != TILE_GROUND) {
+        return tile_sprite(map, col, row);
+    }
+    const int edges = (is_open(map, col - 1, row) ? TILE_EDGE_LEFT : 0) + (is_open(map, col + 1, row) ? TILE_EDGE_RIGHT : 0);
+    const SpriteId row_of = tilemap_get(map, col, row - 1) == TILE_GROUND ? deep : top;
+    return (SpriteId)((int)row_of + tile_variant(col, row, looks) * 4 + edges);
+}
+
 SpriteId themed_tile_sprite(const TileMap *map, int col, int row, LevelTheme theme)
 {
     switch (theme) {
+    case LEVEL_THEME_HALLS:
+        return halls_tile_sprite(map, col, row);
+    case LEVEL_THEME_CATACOMBS:
+        return finale_tile_sprite(map, col, row, SPRITE_CATACOMB_FLOOR_0, SPRITE_CATACOMB_DEEP_0, CATACOMB_TILE_LOOKS);
+    case LEVEL_THEME_CEMETERY:
+        return finale_tile_sprite(map, col, row, SPRITE_CEMETERY_GROUND_0, SPRITE_CEMETERY_DEEP_0, CEMETERY_TILE_LOOKS);
     case LEVEL_THEME_WORKSHOP:
         return workshop_tile_sprite(map, col, row);
     case LEVEL_THEME_VILLAGE:
@@ -303,10 +390,62 @@ SpriteId themed_tile_sprite(const TileMap *map, int col, int row, LevelTheme the
         return mine_tile_sprite(map, col, row);
     case LEVEL_THEME_FORT:
         return fort_tile_sprite(map, col, row);
+    case LEVEL_THEME_HOTSPRINGS:
+        return hotsprings_tile_sprite(map, col, row);
     case LEVEL_THEME_STABLES:
         return stables_tile_sprite(map, col, row);
+    case LEVEL_THEME_CLOCKTOWER:
+        return clock_tile_sprite(map, col, row);
     default:
         return tile_sprite(map, col, row);
+    }
+}
+
+/* The colours a tile takes where it lies: deep earth darkens, and some places tint the sprites they share. untint_tile undoes it. */
+static void tint_tile(const SpriteSheet *sheet, const TileMap *map, int col, int row, SpriteId id, LevelTheme theme)
+{
+    const bool crypt = theme == LEVEL_THEME_CATACOMBS || theme == LEVEL_THEME_CEMETERY;       /* stone blocks, not ice */
+    const bool brick_id = id >= SPRITE_TILE_BRICK_0 && id < SPRITE_TILE_PRESENT_0;
+    const bool earth = id >= SPRITE_TILE_EARTH_0 && id < SPRITE_TILE_BRICK_0;
+    if (earth) {
+        set_depth_tint(sheet, ground_depth(map, col, row));
+    }
+    if (theme == LEVEL_THEME_PASS && !(id >= SPRITE_TILE_PRESENT_0 && id < SPRITE_TILE_PRESENT_0 + PRESENT_VARIANTS)) {
+        set_moonlight(sheet, true, earth);
+    }
+    if (theme == LEVEL_THEME_FALLS && id >= SPRITE_LAKE_ICE_0 && id < SPRITE_LAKE_ROCK_0 + LAKE_ROCK_LOOKS) {
+        SDL_SetTextureColorMod(sheet->atlas, 176, 255, 226);      /* the lake's blue ice, gone glacial turquoise */
+    }
+    if ((theme == LEVEL_THEME_CAVE || crypt) && brick_id) {
+        SDL_SetTextureColorMod(sheet->atlas, crypt ? 168 : 238, crypt ? 146 : 176, crypt ? 188 : 124);      /* the ice-blue bricks are stone here: brown in the cave, old violet in the crypt and among the graves */
+    }
+    if (theme == LEVEL_THEME_MINE && id >= SPRITE_CAVE_TOP_0 && id < SPRITE_CAVE_CRACK_0) {
+        SDL_SetTextureColorMod(sheet->atlas, 150, 162, 184);      /* the mine's rock is the cave's, gone cool and grey in the dark */
+    } else if (theme == LEVEL_THEME_MINE && brick_id) {
+        SDL_SetTextureColorMod(sheet->atlas, 176, 184, 204);
+    }
+}
+
+static void untint_tile(const SpriteSheet *sheet)
+{
+    set_depth_tint(sheet, 0);
+}
+
+void draw_ground_rows(SDL_Renderer *renderer, const SpriteSheet *sheet, const TileMap *map, LevelTheme theme, int row, int from_x, int to_x, int top, int rows, int origin_x)
+{
+    for (int x = from_x > 0 ? from_x : 0, next; x < to_x; x = next) {
+        const int col = x / TILE_SIZE;
+        next = (col + 1) * TILE_SIZE < to_x ? (col + 1) * TILE_SIZE : to_x;
+        const SpriteId id = themed_tile_sprite(map, col, row, theme);
+        if (id == SPRITE_COUNT || tilemap_get(map, col, row) != TILE_GROUND) {
+            continue;
+        }
+        const SDL_Rect *tile = &sheet->rects[id];
+        const SDL_Rect part = { tile->x + (x - col * TILE_SIZE), tile->y + top, next - x, rows };
+        const SDL_Rect dst = { origin_x + x, row * TILE_SIZE + top, next - x, rows };
+        tint_tile(sheet, map, col, row, id, theme);
+        SDL_RenderCopy(renderer, sheet->atlas, &part, &dst);
+        untint_tile(sheet);
     }
 }
 
@@ -316,7 +455,7 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
 {
     const bool cave = theme == LEVEL_THEME_CAVE;
     const bool lake = theme == LEVEL_THEME_LAKE;
-    const bool workshop = theme == LEVEL_THEME_WORKSHOP || theme == LEVEL_THEME_WRECK || theme == LEVEL_THEME_FORT;       /* (no snow-glints on wood and iron) */
+    const bool workshop = theme == LEVEL_THEME_WORKSHOP || theme == LEVEL_THEME_WRECK || theme == LEVEL_THEME_FORT || theme == LEVEL_THEME_CLOCKTOWER || theme == LEVEL_THEME_HOTSPRINGS || theme == LEVEL_THEME_HALLS || theme == LEVEL_THEME_CATACOMBS || theme == LEVEL_THEME_CEMETERY;       /* (no snow-glints on wood, iron or grave stone) */
     const bool pass = theme == LEVEL_THEME_PASS;
     const bool falls = theme == LEVEL_THEME_FALLS;
     const bool mine = theme == LEVEL_THEME_MINE;
@@ -336,37 +475,9 @@ void draw_tiles(SDL_Renderer *renderer, const SpriteSheet *sheet,
             const int y = row * TILE_SIZE +
                           (fx_present_floats(map, col, row)
                                ? to_pixel(fx_present_lift(fx, col, row)) : 0);
-            const bool earth = id >= SPRITE_TILE_EARTH_0 &&
-                               id < SPRITE_TILE_BRICK_0;
-            const bool moonlit = pass && !(id >= SPRITE_TILE_PRESENT_0 && id < SPRITE_TILE_PRESENT_0 + PRESENT_VARIANTS);
-            if (earth) {
-                set_depth_tint(sheet, ground_depth(map, col, row));
-            }
-            if (moonlit) {
-                set_moonlight(sheet, true, earth);
-            }
-            const bool teal = falls && id >= SPRITE_LAKE_ICE_0 && id < SPRITE_LAKE_ROCK_0 + LAKE_ROCK_LOOKS;       /* the lake's blue ice, gone glacial turquoise */
-            if (teal) {
-                SDL_SetTextureColorMod(sheet->atlas, 176, 255, 226);
-            }
-            const bool brick = cave && id >= SPRITE_TILE_BRICK_0 && id < SPRITE_TILE_PRESENT_0;
-            if (brick) {
-                SDL_SetTextureColorMod(sheet->atlas, 238, 176, 124);      /* the ice-blue bricks are stone here: brown */
-            }
-            const bool rock = mine && id >= SPRITE_CAVE_TOP_0 && id < SPRITE_CAVE_CRACK_0;      /* the mine's rock is the cave's, gone cool and grey in the dark */
-            const bool block = mine && id >= SPRITE_TILE_BRICK_0 && id < SPRITE_TILE_PRESENT_0;
-            if (rock) {
-                SDL_SetTextureColorMod(sheet->atlas, 150, 162, 184);
-            } else if (block) {
-                SDL_SetTextureColorMod(sheet->atlas, 176, 184, 204);
-            }
+            tint_tile(sheet, map, col, row, id, theme);
             draw_sprite(renderer, sheet, id, x, y, false);
-            if (earth || moonlit) {
-                set_depth_tint(sheet, 0);
-            }
-            if (brick || rock || block || teal) {
-                SDL_SetTextureColorMod(sheet->atlas, 255, 255, 255);
-            }
+            untint_tile(sheet);
             if (mine) {
                 continue;                                   /* (no cracks of lava, no glints of snow: the gold of the mine is drawn over the dark, draw_mine_glints.c) */
             }

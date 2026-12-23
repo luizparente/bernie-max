@@ -50,40 +50,6 @@ static void dot(SDL_Surface *s, int x, int y, uint32_t rgb)
 
 static const int k_bayer[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
 
-/* A round glow in bands: solid warm rings getting fainter outward (a pooled light, not scattered dots), with the dither only on the one-pixel seam between two bands so the edges are never hard. */
-static void glow(SDL_Surface *s, int cx, int cy, int radius, uint32_t rgb)
-{
-    static const int k_alpha[6] = { 150, 104, 70, 44, 24, 10 };
-    for (int y = cy - radius; y <= cy + radius; y++) {
-        for (int x = cx - radius; x <= cx + radius; x++) {
-            const float d = sqrtf((float)((x - cx) * (x - cx) + (y - cy) * (y - cy)));
-            if (d > (float)radius) {
-                continue;
-            }
-            const float t = (d / (float)radius) * 6.0f;                   /* 0 at the middle .. 6 at the rim */
-            int band = (int)t;
-            if (band > 5) {
-                band = 5;
-            }
-            const float into = t - (float)band;
-            if (into > 0.78f && band < 5 && ((x + y) & 1) == 0) {
-                band++;                                                   /* the seam: a checker of the next band's alpha */
-            }
-            const int wx = ((x % s->w) + s->w) % s->w;                      /* over a painted pixel it tints it (so a wall stays a wall); over nothing it is a translucent glow */
-            uint32_t under;
-            int under_alpha;
-            if (!paint_get(s, wx, y, &under, &under_alpha)) {
-                continue;
-            }
-            if (under_alpha == 255) {
-                backdrop_put_wrapped(s, x, y, rgb_mix(under, rgb, k_alpha[band] * 255 / 255 * 7 / 10), 255);
-            } else if (under_alpha == 0) {
-                backdrop_put_wrapped(s, x, y, rgb, k_alpha[band]);
-            }
-        }
-    }
-}
-
 /* ---- Fir -------------------------------------------------------------------------------------------------------------- */
 
 void stables_paint_fir(SDL_Surface *s, int x, int base, int tall, int tone)
@@ -140,12 +106,9 @@ void stables_paint_fir(SDL_Surface *s, int x, int base, int tall, int tone)
 #define BRASS_MID  0xc8923a
 #define BRASS_DK   0x6a4418
 
-/* An iron-and-brass storm lantern, 11 px wide and 19 high: a ringed cap with a finial, a collar, a body of four glass panes round a real flame (white heart, yellow body, a tongue of orange), lit from the upper right, a brass base on three feet. */
-void stables_paint_lantern(SDL_Surface *s, int cx, int top, int radius)
+/* An iron-and-brass storm lantern, 11 px wide and 19 high: a ringed cap with a finial, a collar, a body of four glass panes round a real flame (white heart, yellow body, a tongue of orange), lit from the upper right, a brass base on three feet. Its light is added afterwards (soft_glow_lit). */
+void stables_paint_lantern(SDL_Surface *s, int cx, int top)
 {
-    if (radius > 0) {
-        glow(s, cx, top + 10, radius, AMBER);
-    }
     dot(s, cx, top, INK);                                                       /* the finial */
     dot(s, cx, top + 1, IRON_LIT);
     for (int r = 0; r < 4; r++) {                                               /* the cap: a cone in four steps */
@@ -463,7 +426,7 @@ void stables_paint_fence(SDL_Surface *s, int x0, int x1, int ground)
 void stables_paint_lamp_post(SDL_Surface *s, int x, int ground, int tall)
 {
     const int top = ground - tall;
-    stables_paint_lantern(s, x + 22, top + 10, 30);                       /* first: its glow lies under the post and the arm, never over them */
+    stables_paint_lantern(s, x + 22, top + 10);
     for (int y = top + 4; y < ground + 4; y++) {                          /* the post: four wide, dark left, lit right, a fluting line; it goes 4 rows into the ground (the snow is drawn over that: draw_plant_in_snow) */
         dot(s, x - 2, y, IRON_DARK);
         dot(s, x - 1, y, IRON);

@@ -49,7 +49,7 @@ void game_place_claire(Game *game)
     game->claire = (Claire){ 0 };
     game->dialog = (Dialog){ 0 };
     game->meeting = MEETING_NONE;
-    if (game->params.theme == LEVEL_THEME_WORKSHOP) {
+    if (game->params.theme == LEVEL_THEME_WORKSHOP || game->finale.kind != FINALE_NONE) {
         game_bring_claire(game);                /* he finds her at the start of the Elf Workshop: from then on she is with him (carry.h) */
     }
 }
@@ -68,7 +68,12 @@ bool game_claire_foe_in(const Game *game, Rect zone)
            gremlins_touching(&game->mine.gremlins, zone) >= 0 || swoopers_touching(&game->mine.swoopers, zone) >= 0 || golems_touching(&game->mine.golems, zone) >= 0 ||
            snowlings_touching(&game->fort.snowlings, zone) >= 0 || kite_scouts_touching(&game->fort.kites, zone) >= 0 || ice_knights_touching(&game->fort.knights, zone) >= 0 ||
            scarecrows_touching(&game->stables.scarecrows, zone) >= 0 || crows_touching(&game->stables.crows, zone) >= 0 || brutes_touching(&game->stables.brutes, zone) >= 0 ||
-           troopers_touching(&game->falls.troopers, zone) >= 0 || piranhas_touching(&game->falls.piranhas, zone) >= 0 || walruses_touching(&game->falls.walruses, zone) >= 0;
+           troopers_touching(&game->falls.troopers, zone) >= 0 || piranhas_touching(&game->falls.piranhas, zone) >= 0 || walruses_touching(&game->falls.walruses, zone) >= 0 ||
+           cog_beetles_touching(&game->clocktower.beetles, zone) >= 0 || cuckoos_touching(&game->clocktower.cuckoos, zone) >= 0 || gargoyles_touching(&game->clocktower.gargoyles, zone) >= 0 ||
+           steam_macaques_touching(&game->hotsprings.macaques, zone) >= 0 || kettle_wisps_touching(&game->hotsprings.wisps, zone) >= 0 || geyser_toads_touching(&game->hotsprings.toads, zone) >= 0 ||
+           courtiers_touching(&game->halls.courtiers, zone) >= 0 || prism_sprites_touching(&game->halls.prisms, &game->map, zone, NULL) >= 0 || glass_sentinels_touching(&game->halls.sentinels, zone, NULL) >= 0 ||
+           wanderers_touching(&game->finale.skeletons, zone) >= 0 || zombies_touching(&game->finale.zombies, zone) >= 0 || ghosts_touching(&game->finale.ghosts, zone) >= 0 ||
+           crows_touching(&game->finale.crows, zone) >= 0;
 }
 
 /* The creature within her reach, as the side it is on: the one she is facing first, else the other; 0 for none. */
@@ -135,6 +140,7 @@ void game_update_claire(Game *game, uint32_t her_pad)
         claire_press(claire, her_pad);
     }
     claire->player.snowless = game->player.snowless;       /* the same ground as his: snow, or none (and she carries nothing) */
+    claire->player.polished = game->player.polished;
     player_update(&claire->player, &claire->pad, &game->map, &game->canes, &game->boomerang_item, &game->lantern_item,
                   &game->penguins, &game->projectiles, &game->debris, &game->fireball);
 }

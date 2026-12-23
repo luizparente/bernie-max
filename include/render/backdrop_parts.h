@@ -72,9 +72,6 @@ void backdrop_paint_depths(SDL_Surface *s, const uint32_t depth[4]);
 #define BACKDROP_ORB_RADIUS 14
 void backdrop_paint_orb(SDL_Surface *s, int cx, int cy, const uint32_t tones[4], bool craters);
 
-/* The glow round a sphere: dithered steps of `tint` that fade into whatever is painted, out to `radius` (the sun's halo; the forest's moon has its own light). */
-void backdrop_paint_halo(SDL_Surface *s, int cx, int cy, int radius, uint32_t tint);
-
 /* A strip of clouds: flat-based puffs piled up, lit on top and shaded underneath, drifting layers painted at `salt`. */
 SDL_Surface *backdrop_build_clouds(const BackdropClouds *tones, uint32_t salt);
 

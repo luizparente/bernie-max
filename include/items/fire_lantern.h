@@ -26,7 +26,10 @@ typedef struct FireLanternPickup {
     bool torch;         /* it is the Miner's Torch (an iron-and-timber torch in a wall bracket), Abandoned Mine's: the same hand, the same rules (miners_torch.h) */
     bool shield;        /* it is the Holly Shield (a round wooden shield with a holly rim on a weapon rack), the Snow Fort's: the same hand, the same rules (player_shield.h) */
     bool reins;         /* it is the Golden Reins (a coil of golden lasso on a peg), Reindeer Stables': the same hand, the same rules (a FIREBALL_LASSO, ring.h) */
+    bool fan;           /* it is the Silver Crane Fan (lying open on a flat rock), the Hot Springs': the same hand, the same rules (draw_fan.h) */
+    bool mirror;        /* it is the Sunlight Hand Mirror (on a velvet cushion), the Snow Queen's Halls': the same hand, the same rules (sunbeam.h) */
     bool cannon;        /* it is the Peppermint Pop Cannon (a gift box), the village's, not the cave's lantern: the same hand, the same rules (player_lantern.h) */
+    bool watch;         /* it is the Chrono Pocket Watch (hanging from a gear hub\'s hook), the Clocktower\'s: the same hand, the same rules */
 } FireLanternPickup;
 
 /*

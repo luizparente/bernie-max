@@ -2,6 +2,7 @@
  * test_village_draw.c - Gingerbread Village's creatures and things painted per pixel (grunts, snipers, crushers, the Cannon Tank, the trapped villagers, springs and
  * spikes): the border tests (no state of any of them puts ink on the edge of its box, nothing is cut off, and none spills past it), and that each is drawn at all.
  */
+#include <math.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -18,6 +19,9 @@
 #include "render/draw_grunts.h"
 #include "render/draw_snipers.h"
 #include "render/draw_tank.h"
+#include "render/draw_tank_meter.h"
+#include "render/text.h"
+#include "render/text_small.h"
 #include "render/draw_villagers.h"
 #include "sdl_check.h"
 #include "world/spikes.h"
@@ -369,8 +373,94 @@ static void test_a_wrecked_tank_stays_painted_scorched_and_still(void)
     surf_close(&cleared);
 }
 
+/* The boss bar's letters stand at half the size of the screen font's (the user, 2026-12-23), on a window that shows each art pixel as more than one. */
+static int tall(const Surf *s)
+{
+    int top = SIDE, bottom = -1;
+    for (int y = 0; y < SIDE; y++) {
+        for (int x = 0; x < SIDE; x++) {
+            if ((((const Uint32 *)s->surface->pixels)[y * SIDE + x] & 0xffffffu) != (SENTINEL & 0xffffffu)) {
+                top = y < top ? y : top;
+                bottom = y;
+            }
+        }
+    }
+    return bottom < top ? 0 : bottom - top + 1;
+}
+
+static void test_the_boss_bars_letters_are_half_the_screen_fonts(void)
+{
+    Surf s;
+    CHECK(surf_open(&s));
+    const TextStyle style = text_style_plain(0x000000u, 0xffffffu, 0xffffffu);
+    for (int scale = 1; scale <= 4; scale++) {
+        SDL_RenderSetScale(s.renderer, (float)scale, (float)scale);
+        surf_clear(&s);
+        text_draw(s.renderer, "HIT~", 4, 4, 1, &style);
+        SDL_RenderFlush(s.renderer);
+        const int full = tall(&s);
+        surf_clear(&s);
+        text_small_draw(s.renderer, "HIT~", 4.0f, 4.0f, 0x000000u, 0xffffffu, 0xffffffu);    /* (a letter the font lacks is left out) */
+        SDL_RenderFlush(s.renderer);
+        const int letter = scale / 2 > 1 ? scale / 2 : 1;                                     /* screen pixels to a letter's pixel */
+        CHECK(full == (FONT_H + 2) * scale && tall(&s) == (FONT_H + 2) * letter);
+        CHECK(fabsf(text_small_width(s.renderer, "HIT") * (float)scale - (float)(font_text_columns("HIT") * letter)) < 0.01f);
+    }
+    surf_close(&s);
+}
+
+/* The tank's fight tells him what the Witch's does (the user, 2026-12-23: "be at least consistent"): a pip for every blow left and whether one counts now. */
+static void test_the_tank_fight_has_the_boss_bar(void)
+{
+    static Game game;
+    static Uint32 before[SIDE * SIDE];
+    Surf s;
+    CHECK(surf_open(&s));
+    memset(&game, 0, sizeof game);
+    Tank *tank = &game.tank;
+    static const struct { TankMode mode; bool shown; } k_modes[] = {
+        { TANK_ASLEEP, false }, { TANK_LOBBING, true }, { TANK_CHARGING, true }, { TANK_VENTING, true }, { TANK_DYING, false }, { TANK_WRECKED, false },
+    };
+    tank->hp = TANK_HP;
+    for (int i = 0; i < (int)(sizeof k_modes / sizeof k_modes[0]); i++) {
+        tank->present = true;
+        tank->mode = k_modes[i].mode;
+        surf_clear(&s);
+        draw_tank_meter(s.renderer, &game, SIDE, 0.0f);
+        SDL_RenderFlush(s.renderer);
+        CHECK((tall(&s) > 0) == k_modes[i].shown);
+    }
+    tank->mode = TANK_LOBBING;
+    surf_clear(&s);
+    draw_tank_meter(s.renderer, &game, SIDE, 0.0f);
+    SDL_RenderFlush(s.renderer);
+    memcpy(before, s.surface->pixels, sizeof before);
+    tank->hp = TANK_HP - 1;                             /* a pip gone */
+    surf_clear(&s);
+    draw_tank_meter(s.renderer, &game, SIDE, 0.0f);
+    SDL_RenderFlush(s.renderer);
+    CHECK(memcmp(before, s.surface->pixels, sizeof before) != 0);
+    memcpy(before, s.surface->pixels, sizeof before);
+    tank->mode = TANK_VENTING;                          /* the line changes: strike now */
+    surf_clear(&s);
+    draw_tank_meter(s.renderer, &game, SIDE, 0.0f);
+    SDL_RenderFlush(s.renderer);
+    CHECK(memcmp(before, s.surface->pixels, sizeof before) != 0);
+    game.indoors = true;
+    surf_clear(&s);
+    draw_tank_meter(s.renderer, &game, SIDE, 0.0f);
+    game.indoors = false;
+    tank->present = false;
+    draw_tank_meter(s.renderer, &game, SIDE, 0.0f);
+    SDL_RenderFlush(s.renderer);
+    CHECK(tall(&s) == 0);
+    surf_close(&s);
+}
+
 void test_the_village_drawn(void)
 {
+    test_the_boss_bars_letters_are_half_the_screen_fonts();
+    test_the_tank_fight_has_the_boss_bar();
     test_the_village_backdrop_refuses_a_view_narrower_than_the_smallest_screen();
     test_no_grunt_sniper_or_crusher_in_any_state_is_cut_off();
     test_the_cannon_tank_in_every_mode_phase_and_turn_is_cut_off_nowhere();

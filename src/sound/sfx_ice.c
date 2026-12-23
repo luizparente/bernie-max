@@ -25,14 +25,14 @@ void sfx_observe_ice(Sfx *sfx, const Game *game)
         const ThinPatch *patch = &game->thin_ice.items[i];
         const float x = (float)(patch->col * TILE_SIZE + patch->cols * TILE_SIZE / 2);
         if (patch->events & THIN_ICE_EVENT_CRACK) {
-            sfx_emit(sfx, game, game->mine.present ? SOUND_TIMBER_CRACK : SOUND_ICE_CRACK, x, SFX_ICE_PITCH_SPREAD);
+            sfx_emit(sfx, game, game->halls.present ? SOUND_HALLS_ICICLE : game->hotsprings.present ? SOUND_PLANK_CREAK : game->mine.present ? SOUND_TIMBER_CRACK : SOUND_ICE_CRACK, x, SFX_ICE_PITCH_SPREAD);
         }
         if ((patch->events & THIN_ICE_EVENT_BREAK) && !(patch->events & THIN_ICE_EVENT_SHATTER)) {
-            sfx_emit(sfx, game, game->mine.present ? SOUND_TIMBER_CRACK : SOUND_ICE_BREAK, x, SFX_ICE_PITCH_SPREAD);
+            sfx_emit(sfx, game, game->halls.present ? SOUND_HALLS_CRUMBLE : game->hotsprings.present ? SOUND_PLANK_BREAK : game->mine.present ? SOUND_TIMBER_CRACK : SOUND_ICE_BREAK, x, SFX_ICE_PITCH_SPREAD);
         }
     }
     if (game->water_falls > sfx->last_water_falls) {
-        sfx_emit(sfx, game, SOUND_WATER_SPLASH, game->water_x, 0.0f);
+        sfx_emit(sfx, game, game->hotsprings.present ? SOUND_SCALD_SPLASH : SOUND_WATER_SPLASH, game->water_x, 0.0f);
     }
     sfx->last_water_falls = game->water_falls;
     for (int i = 0; i < MAX_PENGUINS; i++) {
@@ -92,6 +92,23 @@ void sfx_observe_ice(Sfx *sfx, const Game *game)
         const Crow *c = &game->stables.crows.items[i];
         freeze_cue(sfx, game, c->body.pos.x, c->events & CROW_EVENT_FROZEN, c->events & CROW_EVENT_THAWED);
     }
+    for (int i = 0; i < MAX_WANDERERS; i++) {
+        const Wanderer *w = &game->finale.skeletons.items[i];
+        freeze_cue(sfx, game, w->body.pos.x, w->events & WANDERER_EVENT_FROZEN, w->events & WANDERER_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_CROWS; i++) {
+        const Crow *c = &game->finale.crows.items[i];
+        freeze_cue(sfx, game, c->body.pos.x, c->events & CROW_EVENT_FROZEN, c->events & CROW_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_ZOMBIES; i++) {
+        const Zombie *z = &game->finale.zombies.items[i];
+        freeze_cue(sfx, game, z->body.pos.x, z->events & ZOMBIE_EVENT_FROZEN, z->events & ZOMBIE_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_GHOSTS; i++) {
+        const Ghost *g = &game->finale.ghosts.items[i];
+        freeze_cue(sfx, game, g->body.pos.x, g->events & GHOST_EVENT_FROZEN, g->events & GHOST_EVENT_THAWED);
+    }
+    freeze_cue(sfx, game, game->finale.witch.pos.x, (game->finale.witch.events & BOSS_EVENT_FROZEN) != 0u, (game->finale.witch.events & BOSS_EVENT_THAWED) != 0u);
     for (int i = 0; i < MAX_BRUTES; i++) {
         const Brute *b = &game->stables.brutes.items[i];
         freeze_cue(sfx, game, b->body.pos.x, b->events & BRUTE_EVENT_FROZEN, b->events & BRUTE_EVENT_THAWED);
@@ -115,6 +132,42 @@ void sfx_observe_ice(Sfx *sfx, const Game *game)
     for (int i = 0; i < MAX_WALRUSES; i++) {
         const Walrus *w = &game->falls.walruses.items[i];
         freeze_cue(sfx, game, w->body.pos.x, w->events & WALRUS_EVENT_FROZEN, w->events & WALRUS_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_COG_BEETLES; i++) {
+        const CogBeetle *b = &game->clocktower.beetles.items[i];
+        freeze_cue(sfx, game, b->body.pos.x, b->events & BEETLE_EVENT_FROZEN, b->events & BEETLE_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_CUCKOOS; i++) {
+        const Cuckoo *c = &game->clocktower.cuckoos.items[i];
+        freeze_cue(sfx, game, c->body.pos.x, c->events & CUCKOO_EVENT_FROZEN, c->events & CUCKOO_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_GARGOYLES; i++) {
+        const Gargoyle *g = &game->clocktower.gargoyles.items[i];
+        freeze_cue(sfx, game, g->body.pos.x, g->events & GARGOYLE_EVENT_FROZEN, g->events & GARGOYLE_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_MACAQUES; i++) {
+        const SteamMacaque *m = &game->hotsprings.macaques.items[i];
+        freeze_cue(sfx, game, m->body.pos.x, m->events & MACAQUE_EVENT_FROZEN, m->events & MACAQUE_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_WISPS; i++) {
+        const KettleWisp *w = &game->hotsprings.wisps.items[i];
+        freeze_cue(sfx, game, w->body.pos.x, w->events & WISP_EVENT_FROZEN, w->events & WISP_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_TOADS; i++) {
+        const GeyserToad *t = &game->hotsprings.toads.items[i];
+        freeze_cue(sfx, game, t->body.pos.x, t->events & TOAD_EVENT_FROZEN, t->events & TOAD_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_COURTIERS; i++) {
+        const Courtier *c = &game->halls.courtiers.items[i];
+        freeze_cue(sfx, game, c->body.pos.x, c->events & COURTIER_EVENT_FROZEN, c->events & COURTIER_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_PRISM_SPRITES; i++) {
+        const PrismSprite *s = &game->halls.prisms.items[i];
+        freeze_cue(sfx, game, s->body.pos.x, s->events & PRISM_EVENT_FROZEN, s->events & PRISM_EVENT_THAWED);
+    }
+    for (int i = 0; i < MAX_GLASS_SENTINELS; i++) {
+        const GlassSentinel *g = &game->halls.sentinels.items[i];
+        freeze_cue(sfx, game, g->body.pos.x, g->events & SENTINEL_EVENT_FROZEN, g->events & SENTINEL_EVENT_THAWED);
     }
     for (int i = 0; i < MAX_GREMLINS; i++) {
         const Gremlin *g = &game->mine.gremlins.items[i];

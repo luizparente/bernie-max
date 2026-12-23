@@ -21,54 +21,23 @@
 
 #define TREE_SNOW_FADE 7        /* pixels over which the cover thins out at each end */
 
-/* Draws the ground's top rows again over world pixels [from_x, to_x) of `row`,
- * keeping only the pixels the dither lets through when `thin` (the fraction
- * of pixels kept, 0..1, falling away from the tree). */
-static void redraw_snow_pixel_column(SDL_Renderer *renderer,
-                                     const SpriteSheet *sheet,
-                                     const TileMap *map, int row, int x,
-                                     float keep, int origin_x)
+/* One world column of the ground's top rows again, keeping only the pixels the dither lets through (`keep`, 0..1, falling away from the tree). */
+static void redraw_snow_pixel_column(SDL_Renderer *renderer, const SpriteSheet *sheet, const TileMap *map, LevelTheme theme, int row, int x, float keep, int origin_x)
 {
-    const int col = x >= 0 ? x / TILE_SIZE : -1;
-    const SpriteId id = tile_sprite(map, col, row);
-    if (id == SPRITE_COUNT || tilemap_get(map, col, row) != TILE_GROUND) {
-        return;
-    }
-    const SDL_Rect *tile = &sheet->rects[id];
     for (int dy = 0; dy < TREE_SNOW_ROWS; dy++) {
-        if (keep < 1.0f && bayer4(x, row * TILE_SIZE + dy) >= (int)(keep * 16.0f)) {
-            continue;
+        if (bayer4(x, row * TILE_SIZE + dy) < (int)(keep * 16.0f)) {
+            draw_ground_rows(renderer, sheet, map, theme, row, x, x + 1, dy, 1, origin_x);
         }
-        const SDL_Rect part = { tile->x + (x - col * TILE_SIZE), tile->y + dy, 1, 1 };
-        const SDL_Rect dst = { origin_x + x, row * TILE_SIZE + dy, 1, 1 };
-        SDL_RenderCopy(renderer, sheet->atlas, &part, &dst);
     }
 }
 
-void draw_plant_in_snow(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                        const TileMap *map, int row, int centre_x, int half,
-                        int origin_x)
+void draw_plant_in_snow(SDL_Renderer *renderer, const SpriteSheet *sheet, const TileMap *map, LevelTheme theme, int row, int centre_x, int half, int origin_x)
 {
     const int left = centre_x - half;
     const int right = centre_x + half + 1;     /* exclusive */
 
-    /* Solid cover over the boughs, a tile at a time. */
-    for (int col = left / TILE_SIZE - (left < 0 ? 1 : 0);
-         col * TILE_SIZE < right; col++) {
-        const SpriteId id = tile_sprite(map, col, row);
-        if (id == SPRITE_COUNT || tilemap_get(map, col, row) != TILE_GROUND) {
-            continue;
-        }
-        const int from_x = left > col * TILE_SIZE ? left : col * TILE_SIZE;
-        const int to_x = right < (col + 1) * TILE_SIZE ? right
-                                                       : (col + 1) * TILE_SIZE;
-        const SDL_Rect *tile = &sheet->rects[id];
-        const SDL_Rect part = { tile->x + (from_x - col * TILE_SIZE), tile->y,
-                                to_x - from_x, TREE_SNOW_ROWS };
-        const SDL_Rect dst = { origin_x + from_x, row * TILE_SIZE, to_x - from_x,
-                               TREE_SNOW_ROWS };
-        SDL_RenderCopy(renderer, sheet->atlas, &part, &dst);
-    }
+    /* Solid cover over the boughs. */
+    draw_ground_rows(renderer, sheet, map, theme, row, left, right, 0, TREE_SNOW_ROWS, origin_x);
     /*
      * Past each end the cover thins out in a dither (the ground's pixels over
      * the shadow's, fewer and fewer), so a shadow running out from under the
@@ -76,16 +45,14 @@ void draw_plant_in_snow(SDL_Renderer *renderer, const SpriteSheet *sheet,
      */
     for (int i = 0; i < TREE_SNOW_FADE; i++) {
         const float keep = (float)(TREE_SNOW_FADE - i) / (float)(TREE_SNOW_FADE + 1);
-        redraw_snow_pixel_column(renderer, sheet, map, row, left - 1 - i, keep,
-                                 origin_x);
-        redraw_snow_pixel_column(renderer, sheet, map, row, right + i, keep,
-                                 origin_x);
+        redraw_snow_pixel_column(renderer, sheet, map, theme, row, left - 1 - i, keep, origin_x);
+        redraw_snow_pixel_column(renderer, sheet, map, theme, row, right + i, keep, origin_x);
     }
 }
 
 void draw_trees(SDL_Renderer *renderer, const SpriteSheet *sheet,
                 const TileMap *map, const TreeField *trees, int origin_x,
-                int view_w, bool front)
+                int view_w, bool front, LevelTheme theme)
 {
     for (int i = 0; i < MAX_TREES; i++) {
         const Tree *tree = &trees->items[i];
@@ -103,7 +70,7 @@ void draw_trees(SDL_Renderer *renderer, const SpriteSheet *sheet,
                     tree->mirrored);
         if (front) {
             const int row = (int)floorf(tree->base.y / (float)TILE_SIZE);
-            draw_plant_in_snow(renderer, sheet, map, row, to_pixel(tree->base.x),
+            draw_plant_in_snow(renderer, sheet, map, theme, row, to_pixel(tree->base.x),
                                (tree_width(tree->size) - 1) / 2 - TREE_SNOW_INSET, origin_x);
         }
     }

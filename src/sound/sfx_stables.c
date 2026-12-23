@@ -7,6 +7,29 @@
 
 #define SPREAD 0.1f
 
+void sfx_crow_field(Sfx *sfx, const Game *game, const CrowField *field)
+{
+    for (int i = 0; i < MAX_CROWS; i++) {
+        const Crow *c = &field->items[i];
+        const float x = c->body.pos.x + c->body.size.x / 2.0f;
+        if (c->events & CROW_EVENT_RUFFLE) {
+            sfx_emit(sfx, game, SOUND_CROW_CAW, x, SPREAD);
+        }
+        if (c->events & CROW_EVENT_FLAP) {
+            sfx_emit(sfx, game, SOUND_CROW_FLAP, x, SPREAD);
+        }
+        if (c->events & CROW_EVENT_DROP) {
+            sfx_emit(sfx, game, SOUND_CROW_DROP, x, SPREAD);
+        }
+        if (c->events & CROW_EVENT_CLANG) {
+            sfx_emit(sfx, game, SOUND_CROW_CLANG, c->shoe.x, SPREAD);
+        }
+        if (c->events & CROW_EVENT_STRUCK) {
+            sfx_emit(sfx, game, SOUND_CROW_HIT, x, SPREAD);
+        }
+    }
+}
+
 void sfx_observe_stables(Sfx *sfx, const Game *game)
 {
     if (!game->stables.present) {
@@ -35,25 +58,7 @@ void sfx_observe_stables(Sfx *sfx, const Game *game)
             sfx_emit(sfx, game, SOUND_SCARECROW_HIT, x, SPREAD);
         }
     }
-    for (int i = 0; i < MAX_CROWS; i++) {
-        const Crow *c = &game->stables.crows.items[i];
-        const float x = c->body.pos.x + c->body.size.x / 2.0f;
-        if (c->events & CROW_EVENT_RUFFLE) {
-            sfx_emit(sfx, game, SOUND_CROW_CAW, x, SPREAD);
-        }
-        if (c->events & CROW_EVENT_FLAP) {
-            sfx_emit(sfx, game, SOUND_CROW_FLAP, x, SPREAD);
-        }
-        if (c->events & CROW_EVENT_DROP) {
-            sfx_emit(sfx, game, SOUND_CROW_DROP, x, SPREAD);
-        }
-        if (c->events & CROW_EVENT_CLANG) {
-            sfx_emit(sfx, game, SOUND_CROW_CLANG, c->shoe.x, SPREAD);
-        }
-        if (c->events & CROW_EVENT_STRUCK) {
-            sfx_emit(sfx, game, SOUND_CROW_HIT, x, SPREAD);
-        }
-    }
+    sfx_crow_field(sfx, game, &game->stables.crows);
     for (int i = 0; i < MAX_BRUTES; i++) {
         const Brute *b = &game->stables.brutes.items[i];
         const float x = b->body.pos.x + b->body.size.x / 2.0f;

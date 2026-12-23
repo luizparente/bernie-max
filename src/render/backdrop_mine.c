@@ -11,6 +11,7 @@
 #include "render/backdrop_parts.h"
 #include "render/draw_util.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 #define STRIP_W BACKDROP_STRIP_W
 #define HORIZON BACKDROP_HORIZON_Y
@@ -86,14 +87,16 @@ static SDL_Surface *paint_far(void)
             paint_put(s, x + 1, y + 1, GOLD_DIM, 255);
         }
     }
-    for (int y = 0; y < HORIZON - 30; y++) {                                         /* the shaft: a thin pale cone from the hole in the ceiling, dithered, fading toward the floor */
+    for (int y = 0; y < HORIZON - 30; y++) {                                         /* the shaft: a thin pale cone from the hole in the ceiling, fading as every glow does (soft_glow.h), toward the floor too */
         const float u = (float)y / (float)(HORIZON - 30);
         const int half = 1 + (int)(u * 6.0f);
         for (int dx = -half; dx <= half; dx++) {
             const float edge = 1.0f - (float)abs(dx) / (float)(half + 1);
-            const int level = dither_level(edge * (1.0f - u) * 3.2f, SHAFT_X + dx, y);
-            if (level > 0) {
-                paint_put(s, SHAFT_X + dx, 18 + y, level > 2 ? 0xc8d6e4 : (level > 1 ? 0x8a9cb0 : 0x4a5a6c), 255);
+            const int alpha = soft_glow_alpha(edge * (1.0f - u * 0.7f), 210.0f, SHAFT_X + dx, y);
+            uint32_t under;
+            int under_alpha;
+            if (alpha > 0 && paint_get(s, SHAFT_X + dx, 18 + y, &under, &under_alpha)) {
+                paint_put(s, SHAFT_X + dx, 18 + y, soft_glow_add_rgb(under, 0xc8d6e4u, alpha), under_alpha > alpha ? under_alpha : alpha);
             }
         }
     }

@@ -14,7 +14,9 @@ static float ice_top(const Game *game)
 
 void fx_observe_thin_ice(Fx *fx, const Game *game)
 {
-    static const Tint ice[3] = { TINT_ICE, TINT_SNOW, TINT_ICE };
+    static const Tint frozen[3] = { TINT_ICE, TINT_SNOW, TINT_ICE };
+    static const Tint bamboo[3] = { TINT_GOLD, TINT_MINT, TINT_DIRT };       /* the springs' crumbling planks throw splinters, not ice */
+    const Tint *ice = game->hotsprings.present ? bamboo : frozen;
     static const Tint spray[3] = { TINT_WATER, TINT_SNOW, TINT_WATER };
     for (int i = 0; i < game->thin_ice.count; i++) {
         const ThinPatch *patch = &game->thin_ice.items[i];

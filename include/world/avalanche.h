@@ -47,6 +47,7 @@ typedef struct Snowball {
     int variant;            /* which bones (rolled once) */
     int last_sled;          /* the sled it was last thrown up by (-1 none: it is not thrown twice by one) */
     uint8_t events;
+    float frozen;           /* seconds held still (stopped time: world/game_time_stop.h) */
 } Snowball;
 
 typedef struct Sled {

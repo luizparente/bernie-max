@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "render/menu_style.h"
+#include "render/soft_glow.h"
 
 enum {
     BEAM_H = 54,                /* how high the pillar climbs, px */
@@ -17,6 +18,7 @@ enum {
 void draw_map_beacon(SDL_Renderer *renderer, int x, int y, float time)
 {
     const float breath = 0.75f + 0.25f * sinf(time * 2.6f + (float)(x % 13));
+    soft_glow_draw(renderer, (SDL_Rect){ x - 1, y - BEAM_H / 2, 3, BEAM_H / 2 - 2 }, 7, BEAM_HALO, SOFT_GLOW_PEAK * breath);       /* the pillar's halo, the game's glow */
     for (int band = 0; band < BEAM_H / BAND; band++) {
         const float height = (float)band / (float)(BEAM_H / BAND);
         const int top = y - 3 - (band + 1) * BAND;
@@ -24,12 +26,6 @@ void draw_map_beacon(SDL_Renderer *renderer, int x, int y, float time)
         menu_fill(renderer, x - 1, top, 3, BAND, BEAM_CORE, alpha);
         menu_fill(renderer, x - 2, top, 1, BAND, BEAM_EDGE, alpha * 3 / 4);          /* a warm edge shows against the snow */
         menu_fill(renderer, x + 2, top, 1, BAND, BEAM_EDGE, alpha * 3 / 4);
-        /* the halo is a checkerboard, so it is dithered rather than blended */
-        for (int row = 0; row < BAND; row++) {
-            const int shade = (top + row + x) & 1;
-            menu_fill(renderer, x - 3 - (band < 2 ? 1 : 0) + shade, top + row, 1, 1, BEAM_HALO, alpha / 2);
-            menu_fill(renderer, x + 3 + (band < 2 ? 1 : 0) - shade, top + row, 1, 1, BEAM_HALO, alpha / 2);
-        }
     }
     /* the foot of the pillar: a flat ellipse of light on the marker */
     menu_fill(renderer, x - 4, y - 1, 9, 1, BEAM_CORE, (int)(120.0f * breath));

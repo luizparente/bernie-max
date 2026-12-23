@@ -54,16 +54,18 @@ void player_update_horizontal(Player *player, const Input *input, int dir)
          * slows down at the ground's friction, ducked with a longer slide;
          * under Shift the limit is zero, so he comes to a stop. */
         const float limit = ground_speed_limit(player, input);
-        const float friction = player->on_ice ? ICE_GROUND_FRICTION
+        const bool mirrored = player->on_ice && player->polished;       /* the Snow Queen's polished floor: farther than any ice */
+        const float friction = mirrored ? POLISH_GROUND_FRICTION
+                             : player->on_ice ? ICE_GROUND_FRICTION
                              : player->ducking ? PLAYER_DUCK_FRICTION
                                                : PLAYER_GROUND_FRICTION;
         target = (float)dir * limit + wind;
         if (opposing) {
-            rate = player->on_ice ? ICE_TURN_DECEL : PLAYER_TURN_DECEL;
+            rate = mirrored ? POLISH_TURN_DECEL : (player->on_ice ? ICE_TURN_DECEL : PLAYER_TURN_DECEL);
         } else if (dir == 0 || fabsf(vel->x) > limit) {
             rate = friction;
         } else {
-            rate = player->on_ice ? ICE_GROUND_ACCEL : PLAYER_GROUND_ACCEL;
+            rate = mirrored ? POLISH_GROUND_ACCEL : (player->on_ice ? ICE_GROUND_ACCEL : PLAYER_GROUND_ACCEL);
         }
     }
 

@@ -9,6 +9,7 @@
 #define BERNIE_TEST_FOES_H
 
 #include <stdbool.h>
+#include <stddef.h>
 
 #include "core/config.h"
 #include "core/geometry.h"
@@ -20,7 +21,10 @@
 enum {
     FOE_PENGUIN, FOE_BAT, FOE_BURROWER, FOE_GULL, FOE_SEALION, FOE_GRUNT, FOE_SNIPER, FOE_CRUSHER, FOE_WANDERER, FOE_SWORDSMAN, FOE_ARCHER, FOE_SCUTTLER, FOE_PARROT,
     FOE_CANNONEER, FOE_GREMLIN, FOE_SWOOPER, FOE_GOLEM, FOE_SNOWLING, FOE_KITE, FOE_KNIGHT, FOE_SCARECROW, FOE_CROW, FOE_BRUTE, FOE_TROOPER, FOE_PIRANHA,
-    FOE_WALRUS,
+    FOE_WALRUS, FOE_BEETLE, FOE_CUCKOO, FOE_GARGOYLE,
+    FOE_MACAQUE, FOE_WISP, FOE_TOAD,                                  /* the Hot Springs' */
+    FOE_COURTIER, FOE_PRISM_SPRITE, FOE_GLASS_SENTINEL,
+    FOE_ZOMBIE, FOE_GHOST,                                            /* the Cold Cemetery's */
     FOE_KINDS,                              /* the creatures foe_world() can stand up... */
     FOE_TRUNDLER = FOE_KINDS, FOE_JUMPER, FOE_CHUGGER, FOE_ROLLER,      /* ...and the Elf Workshop's toys */
     FOE_ALL
@@ -38,6 +42,9 @@ void foe_world(Game *game, int kind);
 
 /* The creature of kind `kind` where the box `fist` is, in a state in which it can be struck. */
 void put_foe_under_fist(Game *game, int kind, Rect fist);
+
+/* The creature itself (its own struct in the game) and that struct's size. */
+const void *foe_item(const Game *game, int kind, size_t *size);
 
 /* Has the creature of kind `kind` been struck? (its own sign of it) */
 bool foe_struck(const Game *game, int kind);

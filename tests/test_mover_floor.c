@@ -40,7 +40,7 @@ static void test_no_moving_platform_of_any_level_overlaps_a_tile(void)
 {
     int movers = 0;
     int bad = 0;
-    for (int theme = 0; theme <= LEVEL_THEME_FALLS; theme++) {
+    for (int theme = 0; theme <= LEVEL_THEME_HALLS; theme++) {
         if (theme == LEVEL_THEME_SKY || theme == LEVEL_THEME_SLIDE) {
             continue;
         }
@@ -51,7 +51,7 @@ static void test_no_moving_platform_of_any_level_overlaps_a_tile(void)
                 Level level;
                 CHECK(level_generate(&level, &params, seed * 7919u));
                 for (int i = 0; i < MAX_MOVERS; i++) {
-                    const Mover *mover = &level.workshop.movers.items[i];
+                    const Mover *mover = theme == LEVEL_THEME_HOTSPRINGS ? &level.hotsprings.movers.items[i] : &level.workshop.movers.items[i];    /* (the springs keep their own) */
                     if (!mover->active) {
                         continue;
                     }

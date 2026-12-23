@@ -39,6 +39,9 @@ void fill_square(SDL_Renderer *renderer, uint32_t colour, int x, int y,
                  int size);
 
 /* Fading in whole steps, not smoothly: four levels is plenty at this size. */
+/* One pixel of which only `alpha` of 255 covers what is there (frost and tumbling as fill_square has them). */
+void blend_pixel(SDL_Renderer *renderer, uint32_t colour, int alpha, int x, int y);
+
 int fade_alpha(float progress, int max_alpha);
 
 void put_dot(SDL_Renderer *renderer, int x, int y, int w);

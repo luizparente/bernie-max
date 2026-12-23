@@ -6,6 +6,7 @@
 #define BERNIE_DRAW_TREES_H
 
 #include "render/sprites.h"
+#include "world/levelgen.h"
 #include "world/tree.h"
 
 /*
@@ -16,7 +17,7 @@
  */
 void draw_trees(SDL_Renderer *renderer, const SpriteSheet *sheet,
                 const TileMap *map, const TreeField *trees, int origin_x,
-                int view_w, bool front);
+                int view_w, bool front, LevelTheme theme);
 
 /*
  * Plants a foot in the snow, the way a front pine's trunk is: the ground's own
@@ -24,10 +25,10 @@ void draw_trees(SDL_Renderer *renderer, const SpriteSheet *sheet,
  * centre_x + half, with the dithered fade past each end, so whatever stands
  * behind (his shadow, his feet, a pickup) is covered as the snow would cover it
  * and the foot sinks into the ground with no seam. Draw it AFTER the thing.
- * The lamp posts use it too.
+ * The lamp posts use it too. `theme` is the stage's, for its own ground.
  */
 void draw_plant_in_snow(SDL_Renderer *renderer, const SpriteSheet *sheet,
-                        const TileMap *map, int row, int centre_x, int half,
+                        const TileMap *map, LevelTheme theme, int row, int centre_x, int half,
                         int origin_x);
 
 #endif /* BERNIE_DRAW_TREES_H */

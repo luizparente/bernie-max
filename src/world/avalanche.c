@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "core/config.h"
+#include "npc/freeze.h"
 #include "core/mathutil.h"
 
 #define RISE_SPEED     140.0f   /* px/s: how fast a ball climbs a step it rolls over */
@@ -170,6 +171,9 @@ static void roll(AvalancheField *field, Snowball *ball, const TileMap *map)
 static void update_ball(AvalancheField *field, Snowball *ball, const TileMap *map, float screen_left, float screen_right)
 {
     ball->events = 0;
+    if (freeze_tick(&ball->frozen, NULL)) {
+        return;
+    }
     ball->timer += TICK_DT;
     switch (ball->state) {
     case SNOWBALL_WARNING:
@@ -219,7 +223,7 @@ int avalanche_touching(const AvalancheField *field, Rect body)
 {
     for (int i = 0; i < MAX_SNOWBALLS; i++) {
         const Snowball *ball = &field->items[i];
-        if (ball->active && ball->state == SNOWBALL_ROLLING && rect_overlaps(snowball_rect(ball), body)) {
+        if (ball->active && ball->state == SNOWBALL_ROLLING && ball->frozen <= 0.0f && rect_overlaps(snowball_rect(ball), body)) {
             return i;
         }
     }

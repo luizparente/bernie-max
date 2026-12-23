@@ -3,7 +3,7 @@
 #include <stdlib.h>
 
 /*
- * World 1, the north pole: all twenty planned stages (stage.c), laid out as an
+ * World 1, the north pole: all eighteen stages (stage.c), laid out as an
  * island to walk round. Stage numbers below are the 1-based ones the map shows.
  *
  *   - the south coast, west to east: 1 Frozen Forest, 2 Ember Caverns, 3 Glimmer
@@ -14,9 +14,8 @@
  *   - the east coast, going up: 9 Icebound Wreck, 10 Glacier Slide, 11 Reindeer
  *     Stables, 12 Snow Fort in the corner;
  *   - the north coast, east to west: 13 Arctic Falls, 14 Clocktower, 15 Hot
- *     Springs, 16 Snow Queen's Halls, 17 Cloud Run, 18 Midnight Churchyard;
- *   - the west coast, down to 19 Krampus Keep, where a road with two bends runs
- *     inland to 20 Santa's Cell in the middle of the island.
+ *     Springs, 16 Snow Queen's Halls, 17 Secret Catacombs and, at the road's end
+ *     in the north-west corner, 18 Cold Cemetery.
  *
  * A node with no stage is a bend: Bernie walks through it without stopping
  * (worldmap.c). Columns sit 35 px apart from x 22, rows 29 px apart from y 56,
@@ -44,19 +43,14 @@ static const MapNode k_nodes_north_pole[] = {
     N(13, 162, 56),     /* 15: 14 Clocktower */
     N(14, 127, 56),     /* 16: 15 Hot Springs */
     N(15, 92, 56),      /* 17: 16 Snow Queen's Halls */
-    N(16, 57, 56),      /* 18: 17 Cloud Run */
-    N(17, 22, 56),      /* 19: 18 Midnight Churchyard */
-    N(18, 22, 108),     /* 20: 19 Krampus Keep */
-    N(BEND, 64, 108),   /* 21: the road inland... */
-    N(BEND, 64, 94),    /* 22: ...with a kink in it... */
-    N(19, 127, 94),     /* 23: 20 Santa's Cell */
+    N(16, 57, 56),      /* 18: 17 Secret Catacombs */
+    N(17, 22, 56),      /* 19: 18 Cold Cemetery */
 };
 
 static const MapPath k_paths_north_pole[] = {
     { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 3, 5 }, { 5, 6 }, { 6, 7 }, { 7, 8 },
     { 4, 8 }, { 8, 9 }, { 9, 10 }, { 10, 11 }, { 11, 12 }, { 12, 13 }, { 13, 14 },
-    { 14, 15 }, { 15, 16 }, { 16, 17 }, { 17, 18 }, { 18, 19 }, { 19, 20 },
-    { 20, 21 }, { 21, 22 }, { 22, 23 },
+    { 14, 15 }, { 15, 16 }, { 16, 17 }, { 17, 18 }, { 18, 19 },
 };
 
 /* 7 Blizzard Pass lies on two roads, the village's and the workshop's, and opens only when BOTH stages are cleared (the user, 2026-12-14). */

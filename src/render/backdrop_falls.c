@@ -12,6 +12,7 @@
 #include "render/backdrop_parts.h"
 #include "render/draw_util.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 #define STRIP_W BACKDROP_STRIP_W
 
@@ -213,8 +214,8 @@ bool backdrop_falls_create(FallsBackdrop *bd, SDL_Renderer *renderer, int view_w
         backdrop_paint_depths(sky, k_depths);
         bd->sun_x = view_w * 206 / MIN_SCREEN_W;                    /* upper right, as the forest's moon is: low, so near the peaks */
         bd->sun_y = 74;
-        backdrop_paint_halo(sky, bd->sun_x, bd->sun_y, 52, 0xffc8a8);
         backdrop_paint_orb(sky, bd->sun_x, bd->sun_y, k_sun, false);
+        soft_glow_orb(sky, bd->sun_x, bd->sun_y, BACKDROP_ORB_RADIUS, 0xffc8a8);
     }
     bd->sky = paint_texture(renderer, sky);
     bd->aurora = backdrop_aurora_make(renderer, view_w);
@@ -249,10 +250,10 @@ void backdrop_falls_destroy(FallsBackdrop *bd)
 
 void backdrop_falls_draw(SDL_Renderer *renderer, const FallsBackdrop *bd, const Lighting *lighting, int camera_px, float time)
 {
+    (void)lighting;                                     /* its sun's light is painted into the sky (soft_glow.h) */
     const SDL_Rect screen = { 0, 0, bd->view_w, SCREEN_H };
     SDL_RenderCopy(renderer, bd->sky, NULL, &screen);
     backdrop_aurora_draw(renderer, bd->aurora, bd->view_w, 110, 60, 110, time);                  /* mild: it is a sunny sky */
-    lighting_glow(renderer, lighting, GLOW_MOON, bd->sun_x, bd->sun_y, (int)(110.0f + 10.0f * sinf(time * 0.6f)));
     for (int i = 0; i < FALLS_BACKDROP_LAYERS; i++) {
         backdrop_layer_draw(renderer, &bd->layers[i], camera_px, time, bd->view_w);
         if (i == LAYER_FALLS) {

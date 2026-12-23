@@ -1,7 +1,7 @@
 /*
  * music_tracks.h - The game's soundtracks and which one plays where.
  *
- * Twenty-two loops, each composed and mixed in code (nothing is a file) and each its own file:
+ * The loops, each composed and mixed in code (nothing is a file) and each its own file:
  *   WINTER  "Winter Magic" (music.h): the title, the menus, the frozen forest and the endless run;
  *   MAP     "Over the Snowfields" (music_map.h): the world map, a bright and bouncy overworld theme;
  *   HOUSE   "Sunday Morning" (music_house.h): the house, calm and warm, in a major key, never sad;
@@ -16,6 +16,11 @@
  *   SLIDE "Downhill Rush" (music_slide.h): Glacier Slide, a fast chiptune with sleigh bells; SLIDE_STEEP and SLIDE_AVALANCHE are the same score at higher intensity (the Icefall on; the last run).
  *   WRECK "Frozen Shanty" (music_wreck.h): the Icebound Wreck, a stately minor sea shanty (D minor, 6/8) on a reedy accordion; WRECK_GUNS "Guns Awake" (music_wreck_guns.h): the same score with the cannons' rhythm, while a fuse burns or cargo rolls.
  *   STABLES "Hay and Lanterns" (music_stables.h): Reindeer Stables, a warm folksy jig on a fiddle with sleigh bells (G major); STABLES_TENSE "Hayloft Gallop" (music_stables_tense.h): the same score with a driving beat, from the hayloft on.
+ *   CLOCKTOWER "Midnight Waltz" (music_clocktower.h): the Clocktower, a mechanical waltz in E minor, a music box over a ticking beat; CLOCKTOWER_BELL "Racing Hands": the same score faster, in the Bell Chamber.
+ *   HOTSPRINGS "Lantern Bath" (music_hotsprings.h): the Hot Springs, a relaxed bubbly marimba; HOTSPRINGS_BOIL "Rolling Boil": its urgent turn in the geyser field and on the misty cliffs.
+ *   HALLS "Waltz of Mirrors" (music_halls.h): the Snow Queen's Halls, a haunting waltz on harpsichord and glass bells (G minor); THRONE "The Queen's Throne": the same score darker, from the Crystal Atrium on.
+ *   CATACOMBS "Secret Catacombs" and WITCH "The Witch's Fury" (music_crypt.h); CEMETERY "Cold Cemetery" and SHOWDOWN "The Last Stand" (music_cemetery.h); SLEIGH "Sleigh Ride Home" and
+ *   THE_END "To My Dear Ones" (music_sleigh.h): the ending.
  *   BOILER  "Boiler Room" (music_boiler.h): the carol gone industrial (C minor, a driving riff) from WORKSHOP_BOILER_MUSIC_LEAD_COLS before the boiler hall to the end.
  * Every loop is a whole number of bars of a whole number of samples and seamless, as music.h explains. The mixer
  * (platform/audio.c) renders all of them away from the game (the one asked for first), plays the one asked for and moves over to another.
@@ -57,6 +62,18 @@ typedef enum MusicTrack {
     MUSIC_TRACK_STABLES_TENSE,
     MUSIC_TRACK_FALLS,
     MUSIC_TRACK_FALLS_RAPIDS,
+    MUSIC_TRACK_CLOCKTOWER,
+    MUSIC_TRACK_CLOCKTOWER_BELL,
+    MUSIC_TRACK_HOTSPRINGS,
+    MUSIC_TRACK_HOTSPRINGS_BOIL,
+    MUSIC_TRACK_HALLS,
+    MUSIC_TRACK_THRONE,
+    MUSIC_TRACK_CATACOMBS,
+    MUSIC_TRACK_WITCH,
+    MUSIC_TRACK_CEMETERY,
+    MUSIC_TRACK_SHOWDOWN,
+    MUSIC_TRACK_SLEIGH,
+    MUSIC_TRACK_THE_END,
     MUSIC_TRACK_COUNT
 } MusicTrack;
 

@@ -12,14 +12,17 @@
 #include "render/backdrop.h"
 #include "render/backdrop_cave.h"
 #include "render/backdrop_falls.h"
+#include "render/backdrop_halls.h"
 #include "render/backdrop_lake.h"
 #include "render/backdrop_pass.h"
 #include "render/backdrop_wreck.h"
 #include "render/backdrop_fort.h"
+#include "render/backdrop_hotsprings.h"
 #include "render/backdrop_stables.h"
 #include "render/backdrop_mine.h"
 #include "render/backdrop_village.h"
 #include "render/backdrop_workshop.h"
+#include "render/backdrop_clocktower.h"
 #include "render/backdrop_sky.h"
 #include "render/backdrop_slide.h"
 #include "render/lighting.h"
@@ -89,6 +92,17 @@ enum {
     MINE_TIMBER_LOOKS = 2,      /* crumbling timber floor: two patterns */
     MINE_CHEST_LOOKS = 2,       /* an ore chest set in gold-cracked rock: two patterns */
     FALLS_LEDGE_PIECES = 3,     /* Arctic Falls' ice ledge: a left end, a stretch, a right end */
+    CLOCK_FLOOR_LOOKS = 5,      /* the Clocktower's brass floor plate (a look * 4 + edge flags): three plain, a numeral stencil, a chalk mark */
+    CLOCK_DEEP_LOOKS = 3,       /* the girder work under it */
+    CLOCK_BLOCK_LOOKS = 3,      /* engraved brass blocks (each with and without a lit lid) */
+    CLOCK_SHELF_PIECES = 3,     /* a catwalk: a left end, a middle, a right end */
+    CLOCK_LADDER_PIECES = 3,    /* a chain ladder: two stretches, then its top */
+    CLOCK_WALL_LOOKS = 2,       /* the tower's panelled wall */
+    HOT_TILE_LOOKS = 3,         /* the Hot Springs' stone tiles: three patterns each (a look * 4 + edge flags) */
+    HOT_BLOCK_LOOKS = 2,        /* its bathhouse masonry: two carvings (each with and without moss) */
+    HOT_PIECES = 3,             /* its deck and its bamboo ledge: a left end, a stretch, a right end */
+    HALLS_FLOOR_LOOKS = 4, HALLS_BLOCK_LOOKS = 2, HALLS_LEDGE_PIECES = 3, HALLS_CASKET_LOOKS = 2,     /* the Snow Queen's Halls' tiles (sprite_halls_tiles.c) */
+    CATACOMB_TILE_LOOKS = 3, CEMETERY_TILE_LOOKS = 3,     /* the finale's ground */
     CLAIRE_FRAMES = 32,         /* Claire's drawn poses (sprite_claire.c) */
     VILLAGE_IRON_LOOKS = 2,     /* the foundry's iron: two looks, each with its lower row lit by the embers */
 
@@ -272,7 +286,42 @@ typedef enum SpriteId {
     /* Arctic Falls' ice ledge (sprite_falls_ledge.c): the one-way plank of frozen water. */
     SPRITE_FALLS_LEDGE_0 = SPRITE_STABLES_LAMP + 1,
 
-    SPRITE_CLAIRE_0 = SPRITE_FALLS_LEDGE_0 + FALLS_LEDGE_PIECES,   /* his sister's frames, in the order of sprite_claire.c */
+    /* The Clocktower's tiles (sprite_clock_tiles.c). */
+    SPRITE_CLOCK_FLOOR_0 = SPRITE_FALLS_LEDGE_0 + FALLS_LEDGE_PIECES,
+    SPRITE_CLOCK_DEEP_0 = SPRITE_CLOCK_FLOOR_0 + CLOCK_FLOOR_LOOKS * 4,
+    SPRITE_CLOCK_BLOCK_0 = SPRITE_CLOCK_DEEP_0 + CLOCK_DEEP_LOOKS * 4,
+    SPRITE_CLOCK_GEARBOX = SPRITE_CLOCK_BLOCK_0 + CLOCK_BLOCK_LOOKS * 2,
+    SPRITE_CLOCK_SHELF_0 = SPRITE_CLOCK_GEARBOX + 1,
+    SPRITE_CLOCK_LADDER_0 = SPRITE_CLOCK_SHELF_0 + CLOCK_SHELF_PIECES,
+    SPRITE_CLOCK_WALL_0 = SPRITE_CLOCK_LADDER_0 + CLOCK_LADDER_PIECES,
+
+    /* The Hot Springs' tiles (sprite_hotsprings_tiles.c). */
+    SPRITE_HOT_SNOW_0 = SPRITE_CLOCK_WALL_0 + CLOCK_WALL_LOOKS,
+    SPRITE_HOT_MOSS_0 = SPRITE_HOT_SNOW_0 + HOT_TILE_LOOKS * 4,
+    SPRITE_HOT_ROCK_0 = SPRITE_HOT_MOSS_0 + HOT_TILE_LOOKS * 4,
+    SPRITE_HOT_WET_0 = SPRITE_HOT_ROCK_0 + HOT_TILE_LOOKS * 4,
+    SPRITE_HOT_BLOCK_0 = SPRITE_HOT_WET_0 + HOT_TILE_LOOKS * 4,
+    SPRITE_HOT_DECK_0 = SPRITE_HOT_BLOCK_0 + HOT_BLOCK_LOOKS * 2,
+    SPRITE_HOT_BAMBOO_0 = SPRITE_HOT_DECK_0 + HOT_PIECES,
+    SPRITE_HOT_PLANK_0 = SPRITE_HOT_BAMBOO_0 + HOT_PIECES,
+    SPRITE_HOT_LADDER_0 = SPRITE_HOT_PLANK_0 + 4,
+
+    /* The Snow Queen's Halls (sprite_halls_tiles.c): the mirror floor, deep marble, stair treads, marble walls, balconies, crumbling ledges. */
+    SPRITE_HALLS_FLOOR_0 = SPRITE_HOT_LADDER_0 + 2,
+    SPRITE_HALLS_DEEP_0 = SPRITE_HALLS_FLOOR_0 + HALLS_FLOOR_LOOKS * 4,
+    SPRITE_HALLS_STEP_0 = SPRITE_HALLS_DEEP_0 + HALLS_BLOCK_LOOKS * 4,
+    SPRITE_HALLS_WALL_0 = SPRITE_HALLS_STEP_0 + HALLS_BLOCK_LOOKS * 4,
+    SPRITE_HALLS_LEDGE_0 = SPRITE_HALLS_WALL_0 + HALLS_BLOCK_LOOKS * 4,
+    SPRITE_HALLS_CRUMBLE_0 = SPRITE_HALLS_LEDGE_0 + HALLS_LEDGE_PIECES,
+
+    SPRITE_HALLS_CASKET_0 = SPRITE_HALLS_CRUMBLE_0 + HALLS_LEDGE_PIECES,
+    /* The finale's ground: the catacombs' stones (sprite_catacomb_tiles.c) and the Cold Cemetery's frozen earth (sprite_cemetery_tiles.c), look * 4 + TILE_EDGE_* flags. */
+    SPRITE_CATACOMB_FLOOR_0 = SPRITE_HALLS_CASKET_0 + HALLS_CASKET_LOOKS,
+    SPRITE_CATACOMB_DEEP_0 = SPRITE_CATACOMB_FLOOR_0 + CATACOMB_TILE_LOOKS * 4,
+    SPRITE_CEMETERY_GROUND_0 = SPRITE_CATACOMB_DEEP_0 + CATACOMB_TILE_LOOKS * 4,
+    SPRITE_CEMETERY_DEEP_0 = SPRITE_CEMETERY_GROUND_0 + CEMETERY_TILE_LOOKS * 4,
+
+    SPRITE_CLAIRE_0 = SPRITE_CEMETERY_DEEP_0 + CEMETERY_TILE_LOOKS * 4,   /* his sister's frames, in the order of sprite_claire.c */
 
     /* The two of them sitting on Glacier Slide's sledge (sprite_seated.c): their own bitmaps, seated, one sprite for each rider, look and tilt of the slope. */
     SPRITE_SEATED_0 = SPRITE_CLAIRE_0 + CLAIRE_FRAMES,
@@ -397,8 +446,10 @@ typedef struct SpriteSheet {
     SDL_Texture *atlas;
     Backdrop backdrop;          /* sky, stars, aurora, parallax scenery */
     CaveBackdrop cave_backdrop; /* the cave's wall and rock formations */
+    HotspringsBackdrop hotsprings_backdrop;   /* the Hot Springs: a rosy sunset over jade terraces and bathhouses */
     FallsBackdrop falls_backdrop; /* Arctic Falls: a polar sky, the tiered waterfall, ice walls and huts */
     LakeBackdrop lake_backdrop; /* the lake's sunny day: sky, clouds, mountains, pines, yetis */
+    ClockBackdrop clock_backdrop;       /* the Clocktower: the backs of the great faces, gear trains in silhouette, pipes and lamps */
     WorkshopBackdrop workshop_backdrop; /* the Elf Workshop: the hall at night, machines, cogs, pipes, warming toward the boiler hall */
     StablesBackdrop stables_backdrop; /* Reindeer Stables: a midnight valley, the barns with their lit windows, a silo and a windmill, the near posts, beams and lanterns */
     WreckBackdrop wreck_backdrop; /* the Icebound Wreck: a frozen bay at pale dawn, a low sun, wrecks standing off, leaning masts and torn sails, hull ribs and frozen chains */
@@ -408,6 +459,8 @@ typedef struct SpriteSheet {
     VillageBackdrop village_backdrop;   /* Gingerbread Village's golden hour: houses, gumdrop trees, the foundry at the end */
     SlideBackdrop slide_backdrop;   /* Glacier Slide's: a sunrise over the Alps, pink clouds, peaks, pine ridges */
     SkyBackdrop sky_backdrop;   /* Aurora Ridge's: sunny blue, clouds, a sea of cloud and peaks below, a mild aurora */
+    HallsBackdrop halls_backdrop;   /* the Snow Queen's Halls: a crystal vault, a mirrored arcade, carved pillars and drapes */
+    SDL_Texture *halls_capture;     /* a clear sheet the halls' room is painted onto for its mirrors to show (NULL: no mirrors' pictures) */
     Lighting lighting;          /* glows and the vignette */
     RoomArt rooms[HOUSE_ROOM_COUNT];   /* every room of the house, painted whole (see room_art.h) */
     int view_w;                 /* logical screen width the sky was painted for */

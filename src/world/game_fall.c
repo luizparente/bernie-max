@@ -7,6 +7,7 @@
 #include <math.h>
 
 #include "core/config.h"
+#include "core/mathutil.h"
 #include "world/carry.h"
 #include "world/game_lava.h"
 #include "world/game_player.h"
@@ -228,6 +229,9 @@ static void put_back_what_he_held(Game *game, float x)
         game->lantern_item.harpoon = held.lantern_is_harpoon;
         game->lantern_item.shield = held.lantern_is_shield;
         game->lantern_item.reins = held.lantern_is_reins;
+        game->lantern_item.watch = held.lantern_is_watch;
+        game->lantern_item.fan = held.lantern_is_fan;
+        game->lantern_item.mirror = held.lantern_is_mirror;
         if (found) {
             fire_lantern_pickup_set(&game->lantern_item, spot);
         } else {
@@ -249,6 +253,7 @@ static void put_back_what_he_held(Game *game, float x)
 
 static void begin_fall(Game *game, float x)
 {
+    game->clocktower.stop_left = minf(game->clocktower.stop_left, TICK_DT);        /* a fall lets time run again: nothing is left standing where he cannot see it */
     game->deaths++;
     fireball_clear(&game->fireball);
     put_back_what_he_held(game, x);

@@ -6,8 +6,10 @@
 #include <math.h>
 
 #include "core/mathutil.h"
+#include "items/sunbeam.h"
 #include "presentation/fx_fireball.h"
 #include "render/draw_reins.h"
+#include "render/draw_sunlight_mirror.h"
 #include "render/draw_bow.h"
 #include "render/draw_harpoon.h"
 #include "render/draw_cannon.h"
@@ -26,6 +28,10 @@ void draw_fireball(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game 
 {
     const Fireball *ball = &game->fireball;
     if (!fireball_present(ball)) {
+        return;
+    }
+    if (sunbeam_is(ball->kind)) {
+        draw_sunbeam_cast(renderer, sheet, ball, origin_x, time);        /* the Sunlight Hand Mirror's own */
         return;
     }
     if (ball->kind == FIREBALL_LASSO) {

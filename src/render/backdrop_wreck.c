@@ -13,6 +13,7 @@
 #include "render/backdrop_parts.h"
 #include "render/draw_util.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 #define TWO_PI 6.2831853f
 #define STRIP_W BACKDROP_STRIP_W
@@ -46,8 +47,8 @@ static SDL_Surface *paint_sky(WreckBackdrop *bd, int view_w)
         const int y = (int)((h >> 12) % 60u);
         paint_put(s, x, y, i % 4 == 0 ? 0xe6f4ff : 0x9cc0d4, 255);
     }
-    backdrop_paint_halo(s, bd->sun_x, bd->sun_y, 64, 0xffd9a0);
     backdrop_paint_orb(s, bd->sun_x, bd->sun_y, k_sun, false);
+    soft_glow_orb(s, bd->sun_x, bd->sun_y, BACKDROP_ORB_RADIUS, 0xffd9a0);
     return s;
 }
 
@@ -274,10 +275,10 @@ void backdrop_wreck_destroy(WreckBackdrop *bd)
 
 void backdrop_wreck_draw(SDL_Renderer *renderer, const WreckBackdrop *bd, const Lighting *lighting, int camera_px, float time)
 {
+    (void)lighting;                                     /* its light is painted into the sky (soft_glow.h) */
     const SDL_Rect screen = { 0, 0, bd->view_w, SCREEN_H };
     SDL_RenderCopy(renderer, bd->sky, NULL, &screen);
     backdrop_aurora_draw(renderer, bd->aurora, bd->view_w, 8, 12, 30, time);                    /* a mild shimmer high in the dawn sky */
-    lighting_glow(renderer, lighting, GLOW_WARM, bd->sun_x, bd->sun_y, (int)(120.0f + 8.0f * sinf(time * 0.4f)));
     for (int i = 0; i < WRECK_BACKDROP_LAYERS; i++) {
         backdrop_layer_draw(renderer, &bd->layers[i], camera_px, time, bd->view_w);
     }

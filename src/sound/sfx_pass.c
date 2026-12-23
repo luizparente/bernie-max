@@ -56,10 +56,10 @@ static void snowballs(Sfx *sfx, const Game *game)
     }
 }
 
-static void skeletons(Sfx *sfx, const Game *game)
+void sfx_wanderer_field(Sfx *sfx, const Game *game, const WandererField *field)
 {
     for (int i = 0; i < MAX_WANDERERS; i++) {
-        const Wanderer *w = &game->pass.wanderers.items[i];
+        const Wanderer *w = &field->items[i];
         if (w->events & WANDERER_EVENT_STEP) {
             sfx_emit(sfx, game, SOUND_WANDERER_STEP, w->body.pos.x, STEP_SPREAD);
         }
@@ -73,6 +73,11 @@ static void skeletons(Sfx *sfx, const Game *game)
             sfx_emit(sfx, game, SOUND_WANDERER_HIT, w->body.pos.x, SPREAD);
         }
     }
+}
+
+static void skeletons(Sfx *sfx, const Game *game)
+{
+    sfx_wanderer_field(sfx, game, &game->pass.wanderers);
     for (int i = 0; i < MAX_SWORDSMEN; i++) {
         const Swordsman *s = &game->pass.swordsmen.items[i];
         if (s->events & SWORDSMAN_EVENT_STEP) {
@@ -149,13 +154,12 @@ static void snowbanks(Sfx *sfx, const Game *game)
 void sfx_observe_pass(Sfx *sfx, const Game *game)
 {
     wind_loop(sfx, game);
+    bell(sfx, game);                        /* the staff goes on to later stages */
     if (!game->pass.present) {
-        sfx->bell_charged = false;
         return;
     }
     snowballs(sfx, game);
     skeletons(sfx, game);
-    bell(sfx, game);
     snowbanks(sfx, game);
     for (int i = 0; i < game->thin_ice.count; i++) {
         if (game->thin_ice.items[i].events & THIN_ICE_EVENT_BREAK) {

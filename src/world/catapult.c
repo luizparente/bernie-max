@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "core/config.h"
+#include "npc/freeze.h"
 #include "core/mathutil.h"
 #include "npc/bone_ground.h"
 
@@ -166,6 +167,9 @@ void catapults_update(CatapultField *field, const TileMap *map, Rect body)
     for (int i = 0; i < MAX_CATAPULTS; i++) {
         Catapult *c = &field->items[i];
         c->events = 0;
+        if (freeze_tick(&c->frozen, NULL)) {
+            continue;
+        }
         if (!c->active) {
             continue;
         }
@@ -224,7 +228,7 @@ int catapults_touching(const CatapultField *field, Rect body)
 {
     for (int i = 0; field != NULL && i < MAX_CATAPULTS; i++) {
         const Catapult *c = &field->items[i];
-        if (!c->active) {
+        if (!c->active || c->frozen > 0.0f) {
             continue;
         }
         if (c->ball_flying && rect_overlaps(body, catapult_ball_rect(c))) {

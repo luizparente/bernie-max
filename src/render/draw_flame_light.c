@@ -7,12 +7,13 @@
 
 #include "core/mathutil.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 #define OUTER_STRENGTH  125         /* the rim: about what the old glow gave, but in eight steps and ember-red at its edge */
 #define MID_STRENGTH    170
 #define CORE_STRENGTH   190
 #define POOL_ROWS       3
-#define POOL_STEP_ALPHA 34
+#define POOL_ALPHA      136
 
 #define LIGHT_WHITE     0xfff6d0
 #define LIGHT_GOLD      0xffd060
@@ -51,9 +52,8 @@ static void pool(SDL_Renderer *renderer, const FlameLight *flame, float flick)
         const float across = 1.0f - (float)row / (float)POOL_ROWS;
         for (int dx = -half; dx <= half; dx++) {
             const float u = 1.0f - (float)abs(dx) / (float)(half + 1);
-            const float value = u * u * across * 4.0f * flick * clampf(flame->power, 0.0f, 1.2f);
-            const int level = dither_level(value, flame->x + dx, flame->floor_y + row);
-            light_pixel(renderer, flame->x + dx, flame->floor_y + row, LIGHT_POOL, clampi(level, 0, 4) * POOL_STEP_ALPHA);
+            const int alpha = soft_glow_alpha(u * across, (float)POOL_ALPHA * flick * clampf(flame->power, 0.0f, 1.2f), flame->x + dx, flame->floor_y + row);
+            light_pixel(renderer, flame->x + dx, flame->floor_y + row, LIGHT_POOL, alpha);
         }
     }
 }

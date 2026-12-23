@@ -38,8 +38,6 @@ static const MapPlacement k_north_pole[] = {
     { MAP_PROP_DEAD_TREE, 22, 47 }, { MAP_PROP_DEAD_TREE, 10, 68 }, { MAP_PROP_DEAD_TREE, 48, 64 },
     { MAP_PROP_GRAVE, 38, 70 }, { MAP_PROP_GRAVE, 46, 78 }, { MAP_PROP_GRAVE, 37, 85 },
     { MAP_PROP_GRAVE, 10, 80 },
-    /* 19 Krampus Keep */
-    { MAP_PROP_KEEP, 30, 140 },
     /* 20 Santa's Cell, on the mountains in the middle */
     { MAP_PROP_TOWER, 127, 97 }, { MAP_PROP_MOUNTAIN_LARGE, 158, 104 },
     { MAP_PROP_MOUNTAIN_SMALL, 186, 100 },

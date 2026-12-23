@@ -10,6 +10,7 @@
 #include "render/backdrop_aurora.h"
 #include "render/backdrop_parts.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 /* The lake's day sky (the same blues), and below the horizon not the lake's dark water but the pale tops of a sea of cloud. */
 static const uint32_t k_sky[] = { 0x2a62c0, 0x3774d0, 0x4688dd, 0x5c9ce8, 0x76b2f0, 0x92c5f4, 0xb0d8f8, 0xcde8fb, 0xe2f3fe };
@@ -34,7 +35,6 @@ static const BackdropClouds k_front = { 0xffffff, 0xeaf2fc, 0xb9d0ec, 232, 160, 
 /* The ridge: far peaks, hazy blue with snow, rising out of the sea of cloud. */
 static const BackdropRange k_ridge = { 40, 96, 58, 18, 40, 52, 0x9dbbe8, 0x7fa2dc, 0xcfe2f8, 0xffffff, 0xd6e6fa, 0x51a7u, 24 };
 
-#define SUN_HALO_RADIUS 46
 #define AURORA_BASE_Y 14
 #define AURORA_ALPHA_MIN 16         /* mild: well under the forest night's, so the blue stays blue */
 #define AURORA_ALPHA_SPAN 44
@@ -60,8 +60,8 @@ static SDL_Surface *paint_sky(int view_w, int *sun_x, int *sun_y)
     backdrop_paint_depths(s, k_depths);
     *sun_x = view_w * 206 / MIN_SCREEN_W;           /* the same place as the forest's moon and the lake's sun */
     *sun_y = 38;
-    backdrop_paint_halo(s, *sun_x, *sun_y, SUN_HALO_RADIUS, 0xfff6d0);
     backdrop_paint_orb(s, *sun_x, *sun_y, k_sun, false);
+    soft_glow_orb(s, *sun_x, *sun_y, BACKDROP_ORB_RADIUS, 0xfff6d0);
     return s;
 }
 
@@ -109,9 +109,9 @@ void backdrop_sky_destroy(SkyBackdrop *bd)
 
 void backdrop_sky_draw(SDL_Renderer *renderer, const SkyBackdrop *bd, const Lighting *lighting, int camera_px, float time)
 {
+    (void)lighting;                                     /* its sun's light is painted into the sky (soft_glow.h) */
     const SDL_Rect screen = { 0, 0, bd->view_w, SCREEN_H };
     SDL_RenderCopy(renderer, bd->sky, NULL, &screen);
-    lighting_glow(renderer, lighting, GLOW_MOON, bd->sun_x, bd->sun_y, (int)(120.0f + 14.0f * sinf(time * 0.6f)));
     backdrop_aurora_draw(renderer, bd->aurora, bd->view_w, AURORA_BASE_Y, AURORA_ALPHA_MIN, AURORA_ALPHA_SPAN, time);
     for (int i = 0; i < SKY_BACKDROP_LAYERS; i++) {
         backdrop_layer_draw(renderer, &bd->layers[i], camera_px, time, bd->view_w);

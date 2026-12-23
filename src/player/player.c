@@ -1,3 +1,4 @@
+#include "player/player_glide.h"
 #include "player/player.h"
 
 #include <math.h>
@@ -165,6 +166,8 @@ void player_update(Player *player, const Input *input, TileMap *map,
     player->on_snow = player->on_ground && player_standing_on_snow(player, map);
     player->present_overhead = !player->on_ground &&
                                player_present_overhead(player, map);
+
+    player_glide(player, input);        /* the Silver Crane Fan opens over his head (nothing without it) */
 
     if (player->on_ground) {
         player->walk_distance += fabsf(player->body.vel.x) * TICK_DT;

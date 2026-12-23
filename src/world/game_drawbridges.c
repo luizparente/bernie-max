@@ -3,7 +3,7 @@
  */
 #include "world/game_drawbridges.h"
 
-#include "world/game_blows.h"
+#include "world/game_thing_blows.h"
 
 static int strike_levers(void *field, Rect box, int dir)
 {
@@ -15,5 +15,5 @@ void game_update_drawbridges(Game *game)
 {
     DrawbridgeField *field = &game->fort.bridges;
     drawbridges_update(field, &game->map);
-    game_apply_blows(game, strike_levers, field);
+    game_strike_things(game, strike_levers, field);
 }

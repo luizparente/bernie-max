@@ -3,6 +3,7 @@
  */
 #include "presentation/fx_fireball.h"
 
+#include "items/sunbeam.h"
 #include "presentation/fx_emit.h"
 
 bool fx_fireball_trail(const Fx *fx, int age, Vec2 *at)
@@ -22,8 +23,21 @@ void fx_observe_fireball(Fx *fx, const Game *game)
     static const Tint ghost[3] = { TINT_MAGIC_GREEN, TINT_MINT, TINT_CREAM };        /* the Ghost Bow's arrow */
     static const Tint gold[3] = { TINT_GOLD, TINT_CREAM, TINT_SYRUP };                 /* the Golden Reins' lasso */
     const Tint *fire = ball->kind == FIREBALL_FLAME ? flame : (ball->kind == FIREBALL_ARROW ? ghost : (ball->kind == FIREBALL_LASSO ? gold : sugar));
+    static const Tint light[3] = { TINT_CREAM, TINT_GOLD, TINT_ICE };                  /* the Sunlight Hand Mirror's beam */
+    if (sunbeam_is(ball->kind)) {
+        fire = light;
+    }
     const Rect box = fireball_rect(ball);
-    const Vec2 middle = fx_vec2(box.x + box.w / 2.0f, box.y + box.h / 2.0f);
+    const bool rope = ball->kind == FIREBALL_LASSO && fireball_present(ball);
+    if (fx->lasso_out && !rope) {                       /* the rope is all out, or has done its work: its end goes in a glint, it does not just blink off */
+        fx_emit_burst(fx, PARTICLE_SPARKLE, gold, 3, fx->lasso_tip, 8, 50.0f, 0.4f);
+        fx_emit_burst(fx, PARTICLE_EMBER, gold, 3, fx->lasso_tip, 5, 40.0f, 0.4f);
+    }
+    fx->lasso_out = rope;
+    if (rope) {
+        fx->lasso_tip = fx_vec2(box.x + box.w / 2.0f, box.y + box.h / 2.0f);
+    }
+    const Vec2 middle = sunbeam_is(ball->kind) ? fx_vec2(ball->pos.x + FIREBALL_SIZE / 2.0f, ball->pos.y + FIREBALL_SIZE / 2.0f) : fx_vec2(box.x + box.w / 2.0f, box.y + box.h / 2.0f);
 
     if (ball->events & FIREBALL_EVENT_LAUNCHED) {
         fx_emit_burst(fx, PARTICLE_EMBER, fire, 3, middle, 9, 70.0f, 0.5f);

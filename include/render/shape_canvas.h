@@ -15,12 +15,16 @@
 
 #define SHAPE_MAX_RADIUS 96
 #define SHAPE_NO_COLOUR (-1)
+#define SHAPE_SEE_THROUGH (-2)  /* part of the body, left unpainted: what is behind the creature shows through (glass). It takes no ink, and neither does what is round it */
 
 /* Clears the box: `radius` pixels either side of the middle (clamped to SHAPE_MAX_RADIUS). */
 void shape_begin(int radius);
 
 /* The part at box pixel (x, y) from the middle (each -radius .. radius; others are ignored): its colour (0xRRGGBB), depth (0 the front) and group (parts of one group have no outline between them). */
 void shape_set(int x, int y, int colour, int depth, int group);
+
+/* Lets what is behind show through the part at (x, y): `alpha` 0..255 of it is left (the ink round it thins with it). */
+void shape_fade(int x, int y, int alpha);
 
 /* Inks and draws the box with its middle at screen pixel (cx, cy). `outline` is the ink; `rim` (0..256, 0 none) lights the top edge of every part that has nothing above it but the ink: a rim of sky light that rounds the thing (the light is from above). */
 void shape_end(SDL_Renderer *renderer, int cx, int cy, uint32_t outline, int rim);

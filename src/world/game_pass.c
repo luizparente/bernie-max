@@ -5,7 +5,6 @@
 
 #include "world/game_archers.h"
 #include "world/game_avalanche.h"
-#include "world/game_bell.h"
 #include "world/game_icicles.h"
 #include "world/game_swordsmen.h"
 #include "world/game_wanderers.h"
@@ -22,7 +21,6 @@ void game_update_pass(Game *game)
     if (!game->pass.present) {
         return;
     }
-    game_update_bell(game);
     game_update_wanderers(game);
     game_update_swordsmen(game);
     game_update_archers(game);

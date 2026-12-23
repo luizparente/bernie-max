@@ -5,16 +5,13 @@
  */
 #include "render/room_upper_staircase_painters.h"
 
-#include <math.h>
-
 #include "render/paint.h"
 #include "render/room_colors.h"
 #include "render/room_upper_staircase_colors.h"
 
 #define CEILING_Y 10            /* where the ceiling ends and the cords start (the wall painter's lip) */
-#define HALO_REACH 38.0f        /* how far a bulb's warm pool reaches */
-#define HALO_LEVELS 3           /* bands of light in it */
-#define HALO_BAND 42            /* how much of the light each band adds, of 256 */
+#define HALO_REACH 46.0f        /* how far a bulb's warm pool reaches */
+#define HALO_PEAK 170.0f
 
 typedef struct Pendant {
     int cx;                     /* its cord, in the piece */
@@ -29,25 +26,6 @@ static const Pendant k_pendants[3] = {
     { 82, 50, 18, 26 },
     { 110, 38, 16, 22 },
 };
-
-/* The warm pool a bulb at (bx, by) throws: the pixels under it are mixed towards the bulb's light. */
-static void halo(const RoomPen *pen, int bx, int by)
-{
-    for (int y = CEILING_Y; y < pen->h; y++) {
-        for (int x = 0; x < pen->w; x++) {
-            const float dx = (float)(x - bx);
-            const float dy = (float)(y - by) * 1.15f;
-            const float f = 1.0f - sqrtf(dx * dx + dy * dy) / HALO_REACH;
-            if (f <= 0.0f) {
-                continue;
-            }
-            const int level = dither_level(f * (float)HALO_LEVELS, pen->wx + x, pen->wy + y);
-            if (level > 0) {
-                pen_dot(pen, x, y, rgb_mix(pen_peek(pen, x, y), US_BULB_WARM, level * HALO_BAND));
-            }
-        }
-    }
-}
 
 /* One pendant: its cord and canopy, the wire cage (a diamond with a second one inside it and a belt round the middle), the bulb in it. */
 static void pendant(const RoomPen *pen, const Pendant *p)
@@ -78,7 +56,7 @@ void room_upper_staircase_pendants_paint(const RoomPen *pen, int variant)
 {
     (void)variant;
     for (int i = 0; i < 3; i++) {
-        halo(pen, k_pendants[i].cx, k_pendants[i].top + k_pendants[i].h / 2);
+        pen_pool(pen, k_pendants[i].cx, k_pendants[i].top + k_pendants[i].h / 2, HALO_REACH, HALO_REACH / 1.15f, CEILING_Y, US_BULB_WARM, HALO_PEAK);
     }
     for (int i = 0; i < 3; i++) {
         pendant(pen, &k_pendants[i]);

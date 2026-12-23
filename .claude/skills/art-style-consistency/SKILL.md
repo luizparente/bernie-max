@@ -26,6 +26,7 @@ The user, after Glimmer Lake's first backdrop, pines, clouds, creatures and ice 
    dirt `d/D/e`, red `R/r`, yellow `Y/y`, cast shadow `z`...). Add a new glyph only when a colour is truly new, and
    keep it in the same hue family and value range as neighbours.
 3. Soft things (glow, fog, smoke, vignette, halo, shadow fades) are **quantised to a few levels and Bayer-dithered**
+   **Light is the exception (the user, 2026-12-23)**: a glow is `render/soft_glow.h` only, one smooth additive curve in steps of 4/255, dithered between them, with no band, ring or checker to be seen.
    (`src/render/paint.c`), the way 8/16-bit hardware did. Never blur.
 4. **Sprites are painted at the size they are drawn** (per size/frame, never scaled at runtime). Variants
    (leans, sizes, angles) are pre-painted: 11 cane leans, 15 blade angles, 16 coin spin frames, 8 tree sizes.

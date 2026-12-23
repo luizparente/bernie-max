@@ -7,7 +7,9 @@
 
 #include "core/config.h"
 #include "render/draw_util.h"
+#include "render/draw_layer.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 #define CAP_H 12                /* the chequered caps at the top and the foot */
 #define CAP_W 14
@@ -19,21 +21,17 @@ void draw_sky_gate(SDL_Renderer *renderer, const Game *game, int origin_x, float
     if (x < -CAP_W || x > game->view_w + CAP_W) {
         return;
     }
-    /* The light: a column that is brightest down its middle, dithered in four steps and pulsing along it, drawn additively. */
-    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_ADD);
+    /* The light: a column that is brightest down its middle, fading as every glow does (soft_glow.h) and pulsing along it, drawn additively. */
     for (int y = CAP_H; y < SCREEN_H - CAP_H; y++) {
+        const float pulse = 0.78f + 0.22f * sinf(time * 3.4f - (float)y * 0.07f);
         for (int dx = -SKY_GATE_HALF_W; dx <= SKY_GATE_HALF_W; dx++) {
             const float edge = 1.0f - (float)abs(dx) / (float)(SKY_GATE_HALF_W + 1);
-            const float pulse = 0.78f + 0.22f * sinf(time * 3.4f - (float)y * 0.07f);
-            const int level = dither_level(edge * edge * 3.6f * pulse, x + dx, y);
-            if (level > 0) {
-                SDL_SetRenderDrawColor(renderer, (Uint8)(level * 60), (Uint8)(level * 50), (Uint8)(level * 24), 255);
-                const SDL_Rect dot = { x + dx, y, 1, 1 };
-                SDL_RenderFillRect(renderer, &dot);
+            const int alpha = soft_glow_alpha(edge, 255.0f * pulse, x + dx, y);
+            if (alpha > 0) {
+                draw_layer_add(renderer, x + dx, y, 0xf0c860u, alpha);
             }
         }
     }
-    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
     /* The caps: a chequered flag's squares, black and white. */
     for (int cap = 0; cap < 2; cap++) {
         const int y0 = cap == 0 ? 0 : SCREEN_H - CAP_H;

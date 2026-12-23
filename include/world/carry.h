@@ -41,6 +41,9 @@ typedef struct Carry {
     bool lantern_is_harpoon;  /* ...or the Narwhal Harpoon */
     bool lantern_is_shield;   /* ...or the Holly Shield */
     bool lantern_is_reins;    /* ...or the Golden Reins */
+    bool lantern_is_watch;    /* ...or the Chrono Pocket Watch */
+    bool lantern_is_fan;      /* ...or the Silver Crane Fan */
+    bool lantern_is_mirror;   /* ...or the Sunlight Hand Mirror */
 } Carry;
 
 /* What he carries now (nothing, for a NULL game). */

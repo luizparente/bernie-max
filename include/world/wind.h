@@ -72,6 +72,9 @@ bool wind_sheltered(const Wind *wind, float x);
 /* The push at world `x` in px/s: negative (leftward), 0 in a shelter or the bubble, the steady wind alone in a lull. */
 float wind_push_at(const Wind *wind, float x);
 
+/* The calm running out (wind_update does it; where no wind blows, the staff's rule does). */
+void wind_calm_tick(Wind *wind);
+
 /* The bell calms the air within WIND_CALM_RADIUS of `x` for `seconds` (the longer of this and what is left). */
 void wind_calm(Wind *wind, float x, float y, float seconds);
 

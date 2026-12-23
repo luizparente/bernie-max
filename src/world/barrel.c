@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "core/config.h"
+#include "npc/freeze.h"
 #include "core/mathutil.h"
 
 #define SPAWN_SCAN_COLS 6       /* where there is no floor at the edge, it looks this many columns in for one */
@@ -127,6 +128,9 @@ static void roll(Barrel *barrel, const TileMap *map)
 static void update_barrel(Barrel *barrel, const TileMap *map, float screen_left, float screen_right)
 {
     barrel->events = 0;
+    if (freeze_tick(&barrel->frozen, NULL)) {
+        return;
+    }
     barrel->timer += TICK_DT;
     switch (barrel->state) {
     case BARREL_WARNING:
@@ -175,7 +179,7 @@ int barrels_touching(const BarrelField *field, Rect body)
 {
     for (int i = 0; i < MAX_BARRELS; i++) {
         const Barrel *barrel = &field->items[i];
-        if (barrel->active && barrel->state == BARREL_ROLLING && rect_overlaps(barrel_rect(barrel), body)) {
+        if (barrel->active && barrel->state == BARREL_ROLLING && barrel->frozen <= 0.0f && rect_overlaps(barrel_rect(barrel), body)) {
             return i;
         }
     }

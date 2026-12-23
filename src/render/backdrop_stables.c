@@ -13,6 +13,7 @@
 #include "render/backdrop_stables_parts.h"
 #include "render/draw_util.h"
 #include "render/paint.h"
+#include "render/soft_glow.h"
 
 #define HORIZON BACKDROP_HORIZON_Y
 #define STARS 40
@@ -67,8 +68,8 @@ static SDL_Surface *paint_sky(StablesBackdrop *bd, int view_w)
     }
     bd->moon_x = view_w * MOON_X_NUM / MIN_SCREEN_W;
     bd->moon_y = MOON_Y;
-    backdrop_paint_halo(s, bd->moon_x, bd->moon_y, 54, 0xb8c8f0);
     backdrop_paint_orb(s, bd->moon_x, bd->moon_y, k_moon, true);
+    soft_glow_orb(s, bd->moon_x, bd->moon_y, BACKDROP_ORB_RADIUS, 0x8fb0c4);
     return s;
 }
 
@@ -99,6 +100,8 @@ static SDL_Surface *paint_valley(void)
         box(s, x + 1, HORIZON - 15, w - 2, 1, SNOW);
         box(s, x + 3 + (int)(h >> 16) % 4, HORIZON - 10, 3, 3, AMBER);
     }
+    static const uint32_t k_lit_windows[] = { AMBER };
+    soft_glow_lit(s, k_lit_windows, 1, 7, AMBER, 96.0f);
     return s;
 }
 
@@ -148,7 +151,7 @@ static void paint_barn(SDL_Surface *s, int x, int w, int tall)
         backdrop_put_wrapped(s, dx + 2 + (19 - k) * (dw - 5) / 19, base - 20 + k, BEAM_LIT, 255);
     }
     box(s, dx + dw / 2 - 1, base - 20, 2, 20, BEAM);
-    stables_paint_lantern(s, dx + dw / 2, base - 40, 20);                    /* a lantern over the doors, on an iron bracket and a chain, glowing (first: its glow lies under the bracket) */
+    stables_paint_lantern(s, dx + dw / 2, base - 40);                        /* a lantern over the doors, on an iron bracket and a chain */
     box(s, dx + dw / 2 - 8, base - 44, 9, 2, IRON_HOOK);
     box(s, dx + dw / 2 - 8, base - 44, 2, 6, IRON_HOOK);
     box(s, dx + dw / 2 - 1, base - 43, 1, 4, IRON_HOOK);
@@ -182,6 +185,8 @@ static SDL_Surface *paint_farm(void)
     paint_barn(s, 706, 80, 44);
     stables_paint_windmill(s, 890, HORIZON, 76, 0.78f);
     paint_barn(s, 944, 90, 50);
+    static const uint32_t k_lit_windows[] = { AMBER, AMBER_DEEP, 0xfff0b0 };
+    soft_glow_lit(s, k_lit_windows, 3, 12, AMBER, 96.0f);
     return s;
 }
 
@@ -249,10 +254,10 @@ void backdrop_stables_destroy(StablesBackdrop *bd)
 
 void backdrop_stables_draw(SDL_Renderer *renderer, const StablesBackdrop *bd, const Lighting *lighting, int camera_px, float time)
 {
+    (void)lighting;                                     /* its light is painted into the sky (soft_glow.h) */
     const SDL_Rect screen = { 0, 0, bd->view_w, SCREEN_H };
     SDL_RenderCopy(renderer, bd->sky, NULL, &screen);
     backdrop_aurora_draw(renderer, bd->aurora, bd->view_w, 8, 12, 26, time);                  /* a faint aurora over the valley */
-    lighting_glow(renderer, lighting, GLOW_MOON, bd->moon_x, bd->moon_y, (int)(70.0f + 5.0f * sinf(time * 0.3f)));
     for (int i = 0; i < STABLES_BACKDROP_LAYERS; i++) {
         backdrop_layer_draw(renderer, &bd->layers[i], camera_px, time, bd->view_w);
     }

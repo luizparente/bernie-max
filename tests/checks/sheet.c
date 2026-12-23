@@ -13,6 +13,7 @@
 #include "render/draw_util.h"
 #include "render/text.h"
 #include "sheet.h"
+#include "sheet_finale.h"
 #include "world/stage.h"
 
 #define SCALE 3
@@ -20,6 +21,8 @@
 #define SHEET_H 2400
 #define PAD 10
 #define LABEL_H 16
+#define SHOWS 226            /* a pixel that lets this much of the ground through or less is worth showing... */
+#define SPILL 24             /* ...as far as this out from what is solid (a ghost's tail) */
 
 typedef struct Page {
     SDL_Surface *surface;
@@ -38,12 +41,29 @@ static void new_row(Page *page, const char *title)
 }
 
 /* Puts the painted pixels of `mask` on the page at 3x, on the two grounds, with a label. */
+static SDL_Rect shown_bounds(const Mask *mask)
+{
+    const SDL_Rect solid = mask_bounds(mask);
+    int left = solid.x, right = solid.x + solid.w - 1, top = solid.y, bottom = solid.y + solid.h - 1;
+    for (int y = solid.y - SPILL; y < solid.y + solid.h + SPILL; y++) {
+        for (int x = solid.x - SPILL; x < solid.x + solid.w + SPILL; x++) {
+            if (x >= 0 && y >= 0 && x < SHOT_W && y < SHOT_H && mask->through[y * SHOT_W + x] < SHOWS) {
+                left = x < left ? x : left;
+                right = x > right ? x : right;
+                top = y < top ? y : top;
+                bottom = y > bottom ? y : bottom;
+            }
+        }
+    }
+    return (SDL_Rect){ left, top, right - left + 1, bottom - top + 1 };
+}
+
 static void place(Page *page, const Mask *mask, const char *label)
 {
     if (mask_empty(mask)) {
         return;
     }
-    const SDL_Rect from = mask_bounds(mask);
+    const SDL_Rect from = shown_bounds(mask);
     const int w = (from.w + 4) * SCALE, h = (from.h + 4) * SCALE;
     const int cell_w = (2 * w > text_width(label, 1) ? 2 * w : text_width(label, 1)) + PAD;
     if (page->x + cell_w > SHEET_W) {
@@ -58,10 +78,17 @@ static void place(Page *page, const Mask *mask, const char *label)
         for (int y = 0; y < from.h; y++) {
             for (int x = 0; x < from.w; x++) {
                 const int at = (from.y + y) * SHOT_W + from.x + x;
-                if (mask->on[at]) {
-                    const uint32_t rgb = mask->rgb[at];
+                if (mask->through[at] < SHOWS) {
+                    const uint32_t rgb = mask->paint[at];
+                    const int through = mask->through[at];
+                    const int under[3] = { side == 0 ? 176 : 24, side == 0 ? 200 : 30, side == 0 ? 232 : 60 };
+                    int c[3];
+                    for (int k = 0; k < 3; k++) {
+                        const int v = (int)((rgb >> (16 - 8 * k)) & 0xffu) + under[k] * through / 255;
+                        c[k] = v > 255 ? 255 : v;
+                    }
                     const SDL_Rect dot = { ground.x + (x + 2) * SCALE, ground.y + (y + 2) * SCALE, SCALE, SCALE };
-                    SDL_SetRenderDrawColor(page->renderer, (Uint8)(rgb >> 16), (Uint8)(rgb >> 8), (Uint8)rgb, 255);
+                    SDL_SetRenderDrawColor(page->renderer, (Uint8)c[0], (Uint8)c[1], (Uint8)c[2], 255);
                     SDL_RenderFillRect(page->renderer, &dot);
                 }
             }
@@ -108,6 +135,9 @@ static void place_creature(Page *page, Shot *shot, int kind)
 
 bool draw_sheet(const char *stage, const char *dir)
 {
+    if (strcmp(stage, "finale") == 0) {
+        return draw_finale_sheets(dir);             /* the finale's places and people have sheets of their own */
+    }
     const StageList list = stage_list();
     const int index = stage_find(&list, stage);
     if (index < 0) {

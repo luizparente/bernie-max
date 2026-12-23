@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 #include "core/geometry.h"
+#include "items/sun_trail.h"
 #include "world/debris.h"
 #include "world/tilemap.h"
 
@@ -27,7 +28,9 @@ typedef enum FireballKind {
     FIREBALL_STREAM,        /* ...and its held, longer jet of fire: level, bright, for TORCH_STREAM_TIME */
     FIREBALL_HARPOON,       /* the Narwhal Harpoon, tapped: a flat drooping arc that sticks in ice and becomes a step (harpoon.h) */
     FIREBALL_HARPOON_LONG,  /* ...and charged: long, fast and flat, it flies on through a cracked wall (TILE_FROST_WALL) that a tap only breaks */
-    FIREBALL_LASSO          /* the Golden Reins' lasso: short, through every creature on its line, drawn back after REINS_LASSO_RANGE_PX; toward a ring it climbs to it (`vy`) */
+    FIREBALL_LASSO,         /* the Golden Reins' lasso: short, through every creature on its line, drawn back after REINS_LASSO_RANGE_PX; toward a ring it climbs to it (`vy`) */
+    FIREBALL_SUNBEAM,       /* the Sunlight Hand Mirror, tapped: a shaft of light that glances off walls, floors and crystals (sunbeam.h) */
+    FIREBALL_SUNBEAM_WIDE   /* ...and charged: wide, far, and it loses nothing at a glance */
 } FireballKind;
 
 typedef enum FireballState {
@@ -48,7 +51,8 @@ enum {
     FIREBALL_EVENT_BOUNCED = 32,    /* the disc met a wall and came back */
     FIREBALL_EVENT_LANDED = 64,     /* the torch's ball has come down: the ground burns */
     FIREBALL_EVENT_STUCK = 128,     /* the harpoon has bitten into a wall */
-    FIREBALL_EVENT_PIERCED = 256    /* the harpoon has broken a cracked wall */
+    FIREBALL_EVENT_PIERCED = 256,   /* the harpoon has broken a cracked wall */
+    FIREBALL_EVENT_SMASHED = 512    /* it broke a breakable wall on its way (shot_break.h) */
 };
 
 typedef struct Fireball {
@@ -62,6 +66,7 @@ typedef struct Fireball {
     int bounces;            /* walls the disc has bounced off so far */
     float vy;               /* the torch's ball, the lasso climbing to a ring and the harpoon: px/s, down positive */
     float start_x;          /* the harpoon: where it left his hand (its range is measured from here) */
+    SunTrail sun;           /* the sunbeam's path (sunbeam.h) */
 } Fireball;
 
 void fireball_clear(Fireball *fireball);

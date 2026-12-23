@@ -29,6 +29,10 @@
 #include "npc/bird.h"
 #include "npc/claire.h"
 #include "world/dialog.h"
+#include "world/clocktower.h"
+#include "world/finale.h"
+#include "world/halls.h"
+#include "world/hotsprings.h"
 #include "npc/witch.h"
 #include "npc/burrower.h"
 #include "npc/gull.h"
@@ -67,6 +71,13 @@ enum {
 };
 
 struct Stage;
+
+#define MAX_WARDED 8
+
+typedef struct Ward {
+    int count;
+    Vec2 at[MAX_WARDED];
+} Ward;
 
 typedef struct Game {
     TileMap map;
@@ -110,6 +121,7 @@ typedef struct Game {
     Plane plane;                /* the red biplane he flies in a level of the sky (plane.h, game_flight.h): his body sits in its cockpit */
     ProjectilePool projectiles;
     ProjectilePool foe_balls;   /* snowballs the snowmen have thrown at him */
+    Ward ward;                  /* shots the staff or the fan knocked down this tick (world/game_ward.h) */
     DebrisPool debris;
     CoinPool coins;             /* gold thrown out of broken presents */
     int money;                  /* dollars: coins taken, over the whole game */
@@ -139,8 +151,15 @@ typedef struct Game {
     Quake quake;                /* the mine's earthquake clock (quake.h): interval 0 in every other stage */
     Stables stables;            /* Reindeer Stables: its layout, creatures, hazards and scenery (stables.h) */
     Mine mine;                  /* Abandoned Mine: its layout, lights, machines, creatures and scenery (mine.h) */
+    uint8_t break_events;       /* what a weapon broke in the last tick (BREAK_EVENT_*, game_breaks.h) */
     BellRing bell_ring;         /* the Winter Staff's ring while it spreads (bell_staff.h, game_bell.h) */
     Workshop workshop;          /* the Elf Workshop's layout, belts, machines and creatures (workshop.h) */
+    Clocktower clocktower;      /* clocktower.h */
+
+    Hotsprings hotsprings;      /* hotsprings.h */
+
+    Halls halls;                /* halls.h */
+    Finale finale;              /* the two last stages (finale.h): empty elsewhere */
     bool warp_requested;        /* he has dropped into a toy-chute pipe (game_warps.h): the fade takes him to its exit... */
     int warp_index;             /* ...of this pair... */
     bool warp_landed;           /* ...and he has just come out of it (the effects and the sound of it listen) */

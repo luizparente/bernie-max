@@ -1,19 +1,19 @@
 /*
  * lighting.h - Soft light, kept pixel-art: glows and the screen vignette.
  *
- * A glow is a radial falloff quantised to a handful of brightness bands with
- * ordered dithering where they meet, drawn additively, so a moon or a window
- * seems to bloom without a single smooth gradient on screen. The vignette
- * darkens the corners the same way.
+ * A glow is the game's one glow (soft_glow.h): additive light fading along a
+ * smooth curve to nothing, with no band to be seen. The vignette darkens the
+ * corners in a few dithered steps.
  */
 #ifndef BERNIE_LIGHTING_H
 #define BERNIE_LIGHTING_H
 
 #include <SDL.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 typedef enum GlowKind {
-    GLOW_MOON,      /* big, cool: the moon's halo */
+    GLOW_MOON,      /* big, cool: daylight at the mouth of a cave or tunnel */
     GLOW_WARM,      /* lit windows */
     GLOW_GOLD,      /* the goal's star */
     GLOW_ICE,       /* a flying snowball */
@@ -33,6 +33,8 @@ typedef enum GlowKind {
     GLOW_TORCH_OUTER, /* the same three layers at the torch's radius (the old fire glow's) */
     GLOW_TORCH_MID,
     GLOW_TORCH_CORE,
+    GLOW_BULB,      /* small, white: tinted to a fairy light's colour */
+    GLOW_STAR,      /* wider, white: tinted to a lamp's or the tree star's colour */
     GLOW_COUNT
 } GlowKind;
 
@@ -49,6 +51,9 @@ void lighting_destroy(Lighting *lighting);
 /* Adds a glow centred on (x, y); `strength` 0..255. */
 void lighting_glow(SDL_Renderer *renderer, const Lighting *lighting,
                    GlowKind kind, int x, int y, int strength);
+
+/* The same from a white kind (GLOW_BULB, GLOW_STAR) in the colour `rgb`. */
+void lighting_glow_tinted(SDL_Renderer *renderer, const Lighting *lighting, GlowKind kind, int x, int y, uint32_t rgb, int strength);
 
 /*
  * Darkens the screen's corners. Draw it over the backdrop and under the

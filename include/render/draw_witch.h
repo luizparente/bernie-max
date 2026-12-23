@@ -1,12 +1,6 @@
 /*
- * draw_witch.[ch] - The witch on her broom at the end of Aurora Ridge (see npc/witch.h), painted per pixel from shapes at any size and any turn.
- *
- * Her picture faces right with y down and the middle of the broom at the origin: a straw-bristled broom with a red twine binding, a robe of purple under
- * a black-violet cape that streams behind her, striped stockings and curled boots, a green face with a hooked nose, a pointed chin, a glowing yellow eye
- * under a scowl and a mouth that opens into her cackle (teeth, tongue), streaming orange hair, and a tall bent black hat with a wine band, a gold buckle
- * and a star. While she laughs her head is thrown back and her shoulders heave with every "ha" (Witch.laugh, Witch.ha). witch_point is the transform
- * from this picture to the screen; the painter samples through its inverse, so she is as crisp at her smallest as at her biggest, loop-the-loop included.
- * Drawn last of all, over everything (she flies in front of the plane).
+ * draw_witch.[ch] - The witch on her broom at the end of Aurora Ridge (see npc/witch.h): the one Evil Witch of the whole game (draw_witch_rig.h; the user, 2026-12-22: "you should use the same
+ * sprite on both stages"), placed by the pass's own script: her size, her way round the loop and the heave of each "ha" of the laugh the sound keeps time with. Drawn last of all, over everything.
  */
 #ifndef BERNIE_DRAW_WITCH_H
 #define BERNIE_DRAW_WITCH_H
@@ -15,7 +9,7 @@
 
 #include "npc/witch.h"
 
-#define WITCH_REACH 50          /* design px from the middle of her broom to the farthest pixel of her picture (the bristles' ends, the hat's tip, the hair) in any pose, + the outline */
+#define WITCH_REACH 60          /* design px from her seat to the farthest pixel of her (the bristles' ends, the hat's tip) flying, + the outline */
 
 /* The painted radius at her size: WITCH_REACH scaled, and 2 px more. */
 int witch_paint_radius(float scale);
