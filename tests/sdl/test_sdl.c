@@ -1273,6 +1273,7 @@ int main(void)
     RUN(test_the_pass_drawn);
     RUN(test_the_slide_drawn);
     RUN(test_the_wreck_drawn);
+    RUN(test_every_state_drawn);
     RUN(test_the_ending_drawn);
     RUN(test_the_falls_drawn);
     RUN(test_the_fort_drawn);

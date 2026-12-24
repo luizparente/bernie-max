@@ -79,9 +79,6 @@ static uint32_t figure_at(int x, int up, bool free, float wave)
             return pick;
         }
     }
-    if (up >= 16 && up <= 17 && (x == 4 || x == 5)) {
-        return x == 5 ? SKIN_LIT : SKIN;                                               /* the hand round the handle */
-    }
     if (in_ellipse(x, up, 0, 22, 5, 4) && up >= 21) {                                   /* the helmet's dome */
         if (x >= -1 && x <= 1 && up >= 22 && up <= 24) {
             return (x == 0 && up == 23) || (x == 1 && up == 23) ? LAMP : IRON;         /* the lamp in its housing, on the front */
@@ -93,9 +90,6 @@ static uint32_t figure_at(int x, int up, bool free, float wave)
     }
     if ((x == -6 || x == -5 || x == 5 || x == 6) && up >= 17 && up <= 19) {
         return (x == -6 || x == 6) ? SKIN_SHADE : (x > 0 ? SKIN_LIT : SKIN);            /* the ears */
-    }
-    if ((x == -7 || x == 7) && up == 20) {
-        return x > 0 ? SKIN_LIT : SKIN_SHADE;                                           /* ...and their points */
     }
     if (in_ellipse(x, up, 0, 17, 5, 4) && up >= 15 && up <= 19) {                       /* the face */
         if (up == 18 && (x == -3 || x == -2 || x == 1 || x == 2)) {
@@ -133,15 +127,6 @@ static uint32_t figure_at(int x, int up, bool free, float wave)
     if (x >= -5 && x <= 5 && up >= 7 && up <= 14) {                                     /* the body in overalls */
         if (up == 7) {
             return x == 0 ? BUCKLE : BELT;                                              /* the belt and its buckle */
-        }
-        if (up >= 13 && (x < -3 || x > 3)) {
-            return x > 0 ? SHIRT_LIT : SHIRT;                                           /* the shirt's shoulders */
-        }
-        if ((x == -3 || x == 3) && up >= 11) {
-            return up == 12 ? BUCKLE : OVERALL_LIT;                                     /* the straps, and a button on each */
-        }
-        if (x >= -2 && x <= -1 && up >= 9 && up <= 10) {
-            return OVERALL_DK;                                                          /* the pocket */
         }
         return x >= 3 ? OVERALL_LIT : (x <= -4 ? OVERALL_DK : OVERALL);
     }

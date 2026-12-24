@@ -2558,7 +2558,10 @@ int main(int argc, char **argv)
     ok = ok && shoot_slide(dir);
     ok = ok && shoot_wreck(dir);
     ok = ok && shoot_fort(dir);
+    ok = ok && shoot_falls(dir);
     ok = ok && shoot_clocktower(dir);
+    ok = ok && shoot_hotsprings(dir);
+    ok = ok && shoot_halls(dir);
     ok = ok && shoot_finale(dir);
     ok = ok && shoot_stables(dir);
     ok = ok && shoot_mine(dir);

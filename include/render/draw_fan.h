@@ -15,8 +15,6 @@
 /* The one lying on its rock (nothing when `item` is not the fan). */
 void draw_fan_item(SDL_Renderer *renderer, const SpriteSheet *sheet, const FireLanternPickup *item, int origin_x, int view_w, float time);
 
-/* The 16x16 icon with its middle at (x, y). */
-void draw_fan_icon(SDL_Renderer *renderer, int x, int y);
 
 /* The fan in his hand: folded, snapping open, or held overhead as he glides. */
 void draw_held_fan(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int origin_x, float time);

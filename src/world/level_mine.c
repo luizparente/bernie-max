@@ -213,12 +213,11 @@ static void lay_torch(Level *level)
 /* The row of the floor at `col`: its topmost solid tile under the roof. */
 static int floor_at(const TileMap *map, int col)
 {
-    for (int row = CAVE_ROOF_ROWS; row < map->rows; row++) {
-        if (tilemap_is_solid(map, col, row)) {
-            return row;
-        }
+    int row = CAVE_ROOF_ROWS;
+    while (row < map->rows && !tilemap_is_solid(map, col, row)) {
+        row++;
     }
-    return BASE_SURFACE_ROW;
+    return row < map->rows ? row : BASE_SURFACE_ROW;
 }
 
 /* Lamps: the scattered ones along the whole level, then the ones put by hand where it matters (the boarding flat, the torch's bay, both ends of the gallery, the shaft's foot and the surface). */

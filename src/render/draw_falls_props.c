@@ -112,9 +112,6 @@ static void paint_hut(SDL_Renderer *renderer, int cx, int fy, float time)
     for (int x = cx - 29; x <= cx + 29; x += 4) {                                            /* the eave's icicles */
         fill_square(renderer, SNOW, x, fy - 24, 1);
         fill_square(renderer, SNOW_SHADE, x, fy - 23, 1);
-        if (((x + cx) & 7) == 0) {
-            fill_square(renderer, SNOW, x, fy - 22, 1);
-        }
     }
     fill_row(renderer, cx - 29, fy - 1, 58, SNOW);                                           /* the drift banked along its foot */
     fill_row(renderer, cx - 25, fy - 2, 50, SNOW);

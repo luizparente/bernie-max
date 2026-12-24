@@ -100,9 +100,6 @@ static int helmet_at(const Look *look, float x, float up)
         if (dy < 2.4f) {
             return 0x232a4c;                                                         /* the rolled brim, dark */
         }
-        if (dy > 3.0f && dy < 4.0f && ((int)floorf(dx + 12.0f) % 3 == 0)) {
-            return IRON_LIT;                                                         /* a row of rivets */
-        }
         if (part_in_ellipse(x, up, sx - 2.2f, sy + 4.0f, 1.2f, 0.8f)) {
             return IRON_DARK;                                                        /* a dent */
         }

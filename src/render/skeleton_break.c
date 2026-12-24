@@ -270,15 +270,14 @@ static int piece_colour(Shape shape, float x, float y, float light)
             return y > 2.4f ? (int)FEATHER : (x > 0.0f ? (int)WOOD_LIT : (int)WOOD);
         }
         return SHAPE_NO_COLOUR;
+    case SHAPE_COUNT:
+    default:
     case SHAPE_CHAIN:
         if ((in_ellipse(x, y, -1.4f, 0.0f, 1.5f, 1.2f) && !in_ellipse(x, y, -1.4f, 0.0f, 0.6f, 0.5f)) || (in_ellipse(x, y, 1.6f, 0.0f, 1.5f, 1.2f) && !in_ellipse(x, y, 1.6f, 0.0f, 0.6f, 0.5f))) {
             return light > 0.0f ? (int)BRASS : (int)RUST;
         }
         return SHAPE_NO_COLOUR;
-    case SHAPE_COUNT:
-        break;
     }
-    return SHAPE_NO_COLOUR;
 }
 
 bool skeleton_break_pixel(const SkeletonBreak *broken, float x, float up, int *colour, int *depth, int *group)

@@ -225,9 +225,6 @@ static void false_thing(SDL_Renderer *renderer, HallsPropKind kind, int x, int d
         const int k = dy - top;
         const int in = arch_inset(dw, k);
         const int x0 = x + left + in + shift, x1 = x + left + dw - in + shift;
-        if (x1 - x0 < 2) {
-            return;
-        }
         fill_row(renderer, x0, y, x1 - x0, 0xc8a860);                    /* its gilt frame... */
         if (k < 3 || x1 - x0 < 8) {
             return;

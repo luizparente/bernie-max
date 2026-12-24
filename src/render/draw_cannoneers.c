@@ -71,11 +71,6 @@ void draw_cannoneer_at(SDL_Renderer *renderer, const Cannoneer *cannoneer, int s
     const float lean = pose.stagger * 3.0f + pose.fidget * 0.6f;                    /* reeling from a blow, or a fidget */
     shape_art_stamp(&art_cannon, k_cannoneer_keys, MID_UP, dir, cannon_x, CANNON_UP, 0.0f, 3, 3);
     shape_art_stamp(pose.fuse > 0.0f ? &art_gunner_fuse : &art_gunner_idle, k_cannoneer_keys, MID_UP, dir, GUNNER_X0, GUNNER_UP, lean, 2, 2);
-    if (pose.fuse > 0.0f) {                                                         /* the linstock reaches over to the touch-hole */
-        for (int x = GUNNER_X0 + 27; x < cannon_x + FUSE_X; x++) {
-            shape_art_dot(MID_UP, dir, x, FUSE_UP - (x > cannon_x + FUSE_X - 2 ? 1 : 0), x & 1 ? 0xc08a54 : 0x8a5e38, 2, 2);
-        }
-    }
     effects(&pose, dir, cannon_x, cannoneer->clock);
     shape_end(renderer, sx, sy - MID_UP, OUTLINE, 40);
     if (pose.flash > 0.0f) {                                                        /* the flash of the warning: a wash over the lit fuse */

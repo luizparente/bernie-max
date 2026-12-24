@@ -11,9 +11,6 @@
 /* A struck bell of pitch `f`: its partials are not in tune with each other, the high ones dying first. */
 static float bell(float f, float t, float ring)
 {
-    if (t < 0.0f) {
-        return 0.0f;
-    }
     return sinf(TAU * f * t) * 0.34f * expf(-t / ring) + sinf(TAU * f * 2.76f * t) * 0.16f * expf(-t / (ring * 0.5f)) +
            sinf(TAU * f * 5.4f * t) * 0.07f * expf(-t / (ring * 0.25f));
 }

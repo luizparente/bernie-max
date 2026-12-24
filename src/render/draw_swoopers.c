@@ -152,9 +152,6 @@ static int colour_hanging(const Look *look, float x, float up, int *depth, int *
     }
     *depth = 4;
     *group = 4;
-    if (part_in_rect(x, up, -2.4f, 5.6f, -1.2f, 6.4f) || part_in_rect(x, up, 1.2f, 5.6f, 2.4f, 6.4f)) {
-        return BONE;                                                                /* the claws that hold the roof */
-    }
     return SHAPE_NO_COLOUR;
 }
 

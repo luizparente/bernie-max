@@ -320,23 +320,6 @@ static void lay_chests(Level *level, uint32_t seed)
     }
 }
 
-/* The catwalk over a hatch of the lid: a swinging boom that carries him across (he may also jump it, or drop through: an extra, never the only way). */
-static void lay_booms(Level *level, uint32_t seed)
-{
-    const WreckLayout *lay = &level->wreck.layout;
-    Rng rng;
-    rng_seed(&rng, rng_hash(seed ^ 0xB00AA511u));
-    for (int i = 0; i < lay->gap_count; i++) {
-        const WreckGap *gap = &lay->gaps[i];
-        if (gap->hatch && gap->cols > MOVER_CATWALK_COLS && rng_percent(&rng, WRECK_BOOM_PERCENT)) {     /* (inside the hatch's own columns: a moving platform never overlaps the floor) */
-            const float top = (float)(gap->surface_row * TILE_SIZE);
-            const float from = (float)(gap->first_col * TILE_SIZE);
-            const float to = (float)((gap->first_col + gap->cols) * TILE_SIZE - MOVER_CATWALK_COLS * TILE_SIZE);
-            (void)movers_add(&level->workshop.movers, MOVER_CATWALK, (Vec2){ from, top }, (Vec2){ to, top }, (float)(MOVER_CATWALK_COLS * TILE_SIZE), rng_float(&rng, 0.0f, MOVER_CATWALK_PERIOD));
-        }
-    }
-}
-
 /* No creature near the bow's pedestal: a gunner or a crab beside it hides it, and it must be seen (the user missed the first pickup). */
 static void clear_around_bow(Wreck *wreck)
 {
@@ -375,7 +358,6 @@ void carve_wreck(Level *level, const LevelParams *p, uint32_t seed)
         (void)barrels_add_zone(&wreck->barrels, layout->stern_first + 4, mini(layout->stern_first + WRECK_STERN_BARREL_COLS, layout->exit_first - 8));
     }
     lay_rigging(level, seed);
-    lay_booms(level, seed);
     lay_chests(level, seed);
     lay_hold(level, seed);
     (void)warps_place(&level->workshop.warps, map, seed, layout->deck_first + 6, layout->exit_first - WRECK_WARP_END_COLS, layout->exit_first - 12, NULL, NULL);

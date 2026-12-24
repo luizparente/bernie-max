@@ -1667,7 +1667,6 @@
 #define MAX_WRECK_GAPS              96      /* gaps in the floor a level records (the water gaps of the bay, the hatches): rings hang over the wide ones */
 #define WRECK_CHEST_GAP_MIN_COLS    26      /* a treasure chest (gift box) stands in an iced corner this often */
 #define WRECK_CHEST_GAP_MAX_COLS    46
-#define WRECK_BOOM_PERCENT          55      /* of the lid's hatches have a swinging boom over them */
 #define WRECK_STERN_BARREL_COLS     70      /* the rolling cargo comes down the first of the stern */
 
 /* ---- Abandoned Mine (stage 8, the user's brief of 2026-12-18; world/mine.h, level_mine.h) ---------------------------------------------------------------------------------- */

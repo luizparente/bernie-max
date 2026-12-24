@@ -20,11 +20,6 @@
 #define WIND_SH     0x3a8c94
 #define GUST_FRAMES 5
 
-void draw_fan_icon(SDL_Renderer *renderer, int x, int y)
-{
-    hot_art_draw(renderer, &art_fan_icon, k_fan_keys, x, y, false, INK);
-}
-
 static void glint(SDL_Renderer *renderer, int x, int y, int size)
 {
     fill_square(renderer, WIND_HI, x, y, 1);

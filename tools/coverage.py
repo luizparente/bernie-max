@@ -80,6 +80,19 @@ def gather(build):
     return lines, funcs, branches
 
 
+def holds_only_data(build, path):
+    """True when the compiler made no code of `path` (a picture's rows and colours): there is nothing in it to run.
+
+    The built object is asked, not the source text: a file with one function in it has a code symbol, and a file that was never
+    built has no object at all. Both stay gated."""
+    obj = os.path.join(build, "obj", os.path.splitext(path)[0] + ".o")
+    if not os.path.isfile(obj):
+        return False
+    out = subprocess.run(["nm", obj], capture_output=True, text=True, check=False)
+    kinds = [ln.split()[-2] for ln in out.stdout.splitlines() if len(ln.split()) >= 2]
+    return out.returncode == 0 and bool(kinds) and not any(k in "TtWwi" for k in kinds)
+
+
 def exemptions(path):
     """(exempt line set, whole-file reason or None, [(line, reason)], [problems])."""
     exempt, listed, problems, whole = set(), [], [], None
@@ -151,14 +164,15 @@ def main():
         unit = args[i + 1]
         del args[i:i + 2]
     build = args[0] if args else "build-cov"
-    lines, funcs, branches = gather(os.path.join(ROOT, build) if not os.path.isabs(build) else build)
+    build = os.path.join(ROOT, build)
+    lines, funcs, branches = gather(build)
 
     expected = sorted(glob.glob("src/**/*.c", root_dir=ROOT, recursive=True))
     failed = False
     for path in expected:
         if path not in lines:
             ex = exemptions(path)
-            if ex[1] is None:
+            if ex[1] is None and not holds_only_data(build, path):
                 print(f"NOT MEASURED  {path}: never built or never run in the coverage build")
                 failed = True
 

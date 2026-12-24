@@ -83,6 +83,10 @@ int main(void)
     RUN_SUITE(test_finale);
     RUN_SUITE(test_breaks);
     RUN_SUITE(test_reach);
+    RUN_SUITE(test_gap_observers);
+    RUN_SUITE(test_gap_creatures);
+    RUN_SUITE(test_gap_rules);
+    RUN_SUITE(test_gap_world);
     RUN_SUITE(test_mover_floor);
     RUN_SUITE(test_wreck_game);
     RUN_SUITE(test_stables_creatures);

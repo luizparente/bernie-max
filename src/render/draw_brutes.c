@@ -26,7 +26,7 @@
 
 static int s_dir = 1;            /* the facing of the brute being painted (the chain is drawn dot by dot in its frame) */
 
-typedef enum Frame { FRAME_PLOD_A, FRAME_PLOD_B, FRAME_WINDUP, FRAME_SWING, FRAME_RECOVER } Frame;
+typedef enum Frame { FRAME_PLOD_A, FRAME_PLOD_B, FRAME_WINDUP, FRAME_SWING } Frame;
 
 static const ShapeArt *frame_art(Frame frame)
 {
@@ -37,8 +37,6 @@ static const ShapeArt *frame_art(Frame frame)
         return &art_brute_windup;
     case FRAME_SWING:
         return &art_brute_swing;
-    case FRAME_RECOVER:
-        return &art_brute_recover;
     case FRAME_PLOD_A:
     default:
         return &art_brute_plod_a;
@@ -102,8 +100,6 @@ void draw_brute_at(SDL_Renderer *renderer, const Brute *brute, int sx, int sy)
         frame = FRAME_SWING;
     } else if (pose.whirl > 0.05f) {
         frame = FRAME_WINDUP;
-    } else if (brute->state == BRUTE_RECOVERING) {
-        frame = FRAME_RECOVER;
     }
     const ShapeArt *art = frame_art(frame);
     const int lean = pose.flinch > 0.0f ? -(int)lroundf(pose.flinch * 2.0f) : 0;                 /* rocked back by a blow */
@@ -121,9 +117,6 @@ void draw_brute_at(SDL_Renderer *renderer, const Brute *brute, int sx, int sy)
         break;
     case FRAME_SWING:                                                                             /* over the top to the floor in front */
         chain_and_hook(hand_x, hand_up, 118.0f - 200.0f * pose.swing, CHAIN_LEN + 2.0f, 0.0f);
-        break;
-    case FRAME_RECOVER:
-        chain_and_hook(hand_x, hand_up, -78.0f, (float)hand_up - 1.0f, 0.0f);                    /* dragging on the floor */
         break;
     default:
         chain_and_hook(hand_x, hand_up, -86.0f + 10.0f * sinf(brute->walk_distance * 0.35f), (float)hand_up - 1.0f, 0.0f);     /* hanging, swaying, dragging its hook */

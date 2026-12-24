@@ -66,7 +66,6 @@ static uint32_t chassis_colour(char key)
     case 'I': return IRON;
     case 'i': return IRON_LIT;
     case 'S': return SNOW;
-    case 's': return SNOW_SHADE;
     case 'R': return RED;
     case 'r': return RED_DARK;
     case 'G': return STONE;

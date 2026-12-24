@@ -44,9 +44,6 @@ static uint32_t figure_at(int x, int up, bool free, int variant)
     const uint32_t *cloak = k_cloak[variant];
     if (x >= 3 && x <= 8 && up >= 20 && up <= 25) {                                   /* the lantern: a little cage with a flame */
         const bool frame = x == 3 || x == 8 || up == 20 || up == 25;
-        if (x == 5 && up == 26) {
-            return LANTERN;
-        }
         if (frame) {
             return LANTERN;
         }
@@ -55,18 +52,12 @@ static uint32_t figure_at(int x, int up, bool free, int variant)
     if (x >= 3 && x <= 5 && up >= 14 && up <= 19) {                                    /* the raised arm */
         return x == 5 ? cloak[1] : cloak[0];
     }
-    if (x == 4 && up == 20) {
-        return SKIN;                                                                   /* the hand */
-    }
     if (x >= -9 && x <= -4 && up >= 6 && up <= 17) {                                   /* the pack */
         return x < -7 ? PACK_DARK : (up > 15 ? 0x8a6a4a : PACK);
     }
     if (in_ellipse(x, up, 0, 17, 4, 4)) {                                              /* the hood, with the fur trim round the face */
         if (x >= 1 && x <= 3 && up >= 15 && up <= 18) {
             return x == 3 ? SKIN_SHADE : SKIN;
-        }
-        if (x == 2 && up == 17) {
-            return OUTLINE;                                                            /* an eye */
         }
         return in_ellipse(x, up, 1, 17, 2, 3) ? FUR : (x > 0 ? cloak[0] : cloak[1]);
     }

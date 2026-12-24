@@ -30,6 +30,7 @@ void test_the_workshop_drawn(void);
 void test_the_pass_drawn(void);
 void test_the_slide_drawn(void);
 void test_the_wreck_drawn(void);
+void test_every_state_drawn(void);
 void test_the_ending_drawn(void);
 void test_the_fort_drawn(void);
 void test_the_falls_drawn(void);

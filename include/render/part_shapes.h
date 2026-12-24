@@ -26,6 +26,4 @@ uint32_t part_tone_rect(uint32_t base, float x, float up, float x0, float up0, f
 
 /* The same, for a creature that may face left: its frame is mirrored about the form's middle (cx) when `dir` is -1, so the light stays on the upper right of the SCREEN whichever way it faces. */
 uint32_t part_tone_facing(uint32_t base, float x, float up, float cx, float cy, float rx, float ry, int dir);
-uint32_t part_tone_rect_facing(uint32_t base, float x, float up, float x0, float up0, float x1, float up1, int dir);
-
 #endif /* BERNIE_PART_SHAPES_H */

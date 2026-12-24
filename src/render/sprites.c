@@ -165,9 +165,8 @@ static void polish_sprite(SDL_Surface *s, SDL_Rect r)
 {
     Texel copy[POLISH_MAX][POLISH_MAX];
 
-    if (r.w > POLISH_MAX || r.h > POLISH_MAX) {
-        return;
-    }
+    r.w = r.w < POLISH_MAX ? r.w : POLISH_MAX;     /* never past the copy's end */
+    r.h = r.h < POLISH_MAX ? r.h : POLISH_MAX;
     for (int y = 0; y < r.h; y++) {
         for (int x = 0; x < r.w; x++) {
             copy[y][x] = (Texel){ 0, 0 };

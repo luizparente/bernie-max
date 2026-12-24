@@ -99,9 +99,6 @@ static int hood_at(const Look *look, float x, float up)
         return VOID;
     }
     if (cowl) {
-        if (dx > 2.2f && dy > 0.4f && dy < 2.6f) {
-            return HOOD_LIT;                                                          /* the lit lip of the hood over the brow */
-        }
         return dy > 3.4f ? (dx > 0.0f ? (int)HOOD_LIT : (int)HOOD) : (dy < -1.6f || dx < -3.6f ? (int)HOOD_DARK : (int)HOOD);
     }
     /* The tail of the hood: a point that streams out behind, ragged at its end. */

@@ -45,9 +45,3 @@ uint32_t part_tone_facing(uint32_t base, float x, float up, float cx, float cy, 
 {
     return part_tone(base, cx + (x - cx) * (float)dir, up, cx, cy, rx, ry);
 }
-
-uint32_t part_tone_rect_facing(uint32_t base, float x, float up, float x0, float up0, float x1, float up1, int dir)
-{
-    const float mid = (x0 + x1) / 2.0f;
-    return part_tone_rect(base, mid + (x - mid) * (float)dir, up, x0, up0, x1, up1);
-}
