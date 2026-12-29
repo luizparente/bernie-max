@@ -10,7 +10,9 @@
 
 enum {
     GROUND_ROW = SCREEN_H / TILE_SIZE - 1,      /* the one row of ground, at the bottom */
+    STAIRCASE_COLS = (MENU_ITEM_COUNT - 1) * MENU_STEP_COLS + MENU_SLAB_COLS,
     LAUNCH_GAP = 18,        /* how far left of a slab's end he jumps from (px) */
+    SNOWMAN_REACH = 28,     /* from the snowman's middle to past his mitten (px) */
     STAND_IN = 24           /* how far in from a slab's left end he waits (px) */
 };
 
@@ -45,7 +47,7 @@ Vec2 menu_stand(const Menu *menu, int node)
 const char *menu_label(int item)
 {
     static const char *const k_labels[MENU_ITEM_COUNT] = {
-        "START GAME", "HOW TO PLAY", "QUIT"
+        "START GAME", "OPTIONS", "HOW TO PLAY", "QUIT"
     };
     return item >= 0 && item < MENU_ITEM_COUNT ? k_labels[item] : "";
 }
@@ -127,16 +129,17 @@ static void dress_the_world(Menu *menu)
                         false);
     }
     /* On the right: a tree. */
-    const int tree_col = s + 2 * MENU_STEP_COLS + MENU_SLAB_COLS + 4;
+    const int tree_col = s + STAIRCASE_COLS + 4;
     if (fits(menu, tree_col - 1, tree_col + 1)) {
         (void)trees_add(&world->trees,
                         (Vec2){ ((float)tree_col + 0.5f) * (float)TILE_SIZE, ground },
                         TREE_SIZES - 2, 0, true, false);
     }
-    /* A friendly snowman at the far end of the top slab, looking back at him. */
+    /* A friendly snowman at the far end of the top slab, looking back at him (further in on a narrow screen, to keep his arm on it). */
     const Rect top = menu_slab(menu, MENU_ITEM_START);
+    const float edge = menu->camera_x + (float)menu->view_w - (float)SNOWMAN_REACH;
     (void)snowmen_add(&world->snowmen,
-                      (Vec2){ top.x + top.w - 20.0f, top.y }, true, 0, 0, 0, 0, 0);
+                      (Vec2){ fminf(top.x + top.w - 20.0f, edge), top.y }, true, 0, 0, 0, 0, 0);
 }
 
 static void build_the_map(Menu *menu, TileMap *map)
@@ -164,7 +167,7 @@ bool menu_init(Menu *menu, int view_w, uint32_t seed)
     menu->camera_x = floorf((float)(cols * TILE_SIZE - view_w) / 2.0f);
     const float middle = menu->camera_x + (float)view_w / 2.0f;
     menu->first_col = (int)lroundf(middle / (float)TILE_SIZE) -
-                      (2 * MENU_STEP_COLS + MENU_SLAB_COLS) / 2;
+                      STAIRCASE_COLS / 2;
     if (menu->first_col < 1) {
         menu->first_col = 1;
     }
@@ -300,6 +303,10 @@ static void choose(Menu *menu)
         menu->screen = MENU_SCREEN_HOW_TO_PLAY;
         menu->page_ticks = 0;
         break;
+    case MENU_ITEM_OPTIONS:
+        menu->screen = MENU_SCREEN_OPTIONS;
+        options_open(&menu->options);
+        break;
     case MENU_ITEM_QUIT:
     default:
         menu->leaving = MENU_OUTCOME_QUIT;
@@ -314,6 +321,14 @@ static void read_input(Menu *menu, const Input *input, bool escape)
         if (escape || menu_input_chooses(input)) {
             menu->screen = MENU_SCREEN_MAIN;
             menu->events |= MENU_EVENT_BACK;
+        }
+        return;
+    }
+    if (menu->screen == MENU_SCREEN_OPTIONS) {
+        options_update(&menu->options, input, escape);
+        menu->events |= menu->options.events;
+        if (menu->options.screen == OPTIONS_CLOSED) {
+            menu->screen = MENU_SCREEN_MAIN;
         }
         return;
     }

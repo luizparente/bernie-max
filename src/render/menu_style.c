@@ -42,6 +42,16 @@ TextStyle menu_gradient(const uint32_t rows[FONT_H], uint32_t outline,
     return style;
 }
 
+void menu_hint(SDL_Renderer *renderer, const char *text, int view_w, int y, float time)
+{
+    if (menu_blink_on(time, 1.0f)) {
+        TextStyle cyan = text_style_plain(MENU_INK, MENU_CYAN, MENU_CYAN);
+        cyan.outlined = false;
+        cyan.top_edge = false;
+        text_draw(renderer, text, (view_w - text_width(text, 1)) / 2, y, 1, &cyan);
+    }
+}
+
 void menu_panel(SDL_Renderer *renderer, int x, int y, int w, int h)
 {
     menu_fill(renderer, x - 3, y - 3, w + 6, h + 6, MENU_RED, 255);

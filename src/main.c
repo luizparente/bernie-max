@@ -238,11 +238,45 @@ static uint32_t read_buttons(AttackPad *attack, const Player *player)
     return attack_resolve(attack, player, platform_read_buttons());
 }
 
+/* ---- The save file, and what he wears ------------------------------------------------ */
+
+typedef struct SaveFile {
+    char path[1024];            /* empty: nowhere to keep it */
+    SaveData data;
+} SaveFile;
+
+static void store_save(const SaveFile *save)
+{
+    if (save->path[0] == '\0') {
+        return;
+    }
+    const StageList stages = stage_list();
+    if (!save_store(save->path, &stages, &save->data)) {
+        fprintf(stderr, "could not save progress to %s\n", save->path);
+    }
+}
+
+/* The pictures and the save file, together wherever there is a wardrobe: what he puts on is painted in the one and written in the other. */
+typedef struct Closet {
+    SpriteSheet *sheet;
+    SaveFile *save;
+} Closet;
+
+/* After a tick of a menu: when he has put something else on (`outfit`, the menu's), he is seen in it at once and it is kept. */
+static void closet_wear(const Closet *closet, SDL_Renderer *renderer, const Outfit *outfit)
+{
+    if (!outfit_same(outfit, &closet->save->data.outfit)) {
+        closet->save->data.outfit = *outfit;
+        store_save(closet->save);
+        (void)sprites_dress(closet->sheet, renderer, outfit);       /* (it says so if it cannot: he is seen as he was) */
+    }
+}
+
 /*
  * The start menu. Returns true to go on to the game, false to quit (the window
  * closed, QUIT chosen, or Esc on the first page).
  */
-static bool run_menu(Platform *platform, const SpriteSheet *sheet, Audio *audio,
+static bool run_menu(Platform *platform, const Closet *closet, Audio *audio,
                      uint32_t seed)
 {
     Menu menu;
@@ -254,6 +288,7 @@ static bool run_menu(Platform *platform, const SpriteSheet *sheet, Audio *audio,
         menu_free(&menu);
         return true;
     }
+    menu.options.outfit = closet->save->data.outfit;
     audio_set_music(audio, MUSIC_TRACK_WINTER);
     Fx fx;
     fx_init(&fx, platform->view.width, seed);
@@ -273,13 +308,18 @@ static bool run_menu(Platform *platform, const SpriteSheet *sheet, Audio *audio,
         const PlatformEvents events = platform_poll_events();
         window_closed = events.quit;
         escape = escape || events.escape;
-        start = start || events.pad_start;
+        if (events.pad_start && menu.screen == MENU_SCREEN_OPTIONS) {
+            escape = true;          /* ...but in the options it goes back, as in the pause menu: the controller has no Esc */
+        } else {
+            start = start || events.pad_start;
+        }
 
         while (clock_tick(&clock)) {
             input_update(&input, read_buttons(&attack, NULL) | (start ? (uint32_t)BUTTON_CONFIRM : 0u));
             start = false;
             menu_update(&menu, &input, escape);
             escape = false;
+            closet_wear(closet, platform->renderer, &menu.options.outfit);
             fx_update(&fx, &menu.world);
             sfx_update(&sfx, &menu.world);     /* his hops: jumps and landings */
             for (int i = 0; i < sfx.count; i++) {
@@ -292,7 +332,7 @@ static bool run_menu(Platform *platform, const SpriteSheet *sheet, Audio *audio,
             }
         }
 
-        render_menu(platform->renderer, sheet, &menu, &fx, &art);
+        render_menu(platform->renderer, closet->sheet, &menu, &fx, &art);
         SDL_RenderPresent(platform->renderer);
         if (!platform->vsync) {
             SDL_Delay(1);
@@ -316,7 +356,7 @@ typedef enum RunEnd {
  * Plays until the window is closed, the player goes back to the main menu or the
  * map (`has_map`: the pause menu offers it), or wins the stage it was started for.
  */
-static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
+static RunEnd run(Platform *platform, const Closet *closet, Game *game,
                   Audio *audio, bool fade_in, bool has_map, HouseWalk *walk)
 {
     Fx fx;
@@ -354,6 +394,7 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
             } else {
                 pause_open(&pause);
             }
+            pause.options.outfit = closet->save->data.outfit;
             audio_silence_loops(audio);             /* the boomerang stops whirring, the engine idles out */
         } else if (toggle_pause) {
             escape = true;
@@ -366,6 +407,7 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
                 /* The game stands still: only the pause menu runs. */
                 pause_update(&pause, &input, escape);
                 escape = false;
+                closet_wear(closet, platform->renderer, &pause.options.outfit);
                 SoundEvent sounds[SFX_MAX_EVENTS];
                 const int heard = menu_event_sounds(pause.events, sounds, SFX_MAX_EVENTS);
                 for (int i = 0; i < heard; i++) {
@@ -406,9 +448,9 @@ static RunEnd run(Platform *platform, const SpriteSheet *sheet, Game *game,
             }
         }
 
-        render_game(platform->renderer, sheet, game, &fx, debug_overlay);
+        render_game(platform->renderer, closet->sheet, game, &fx, debug_overlay);
         if (paused) {
-            render_pause(platform->renderer, platform->view.width, &pause);
+            render_pause(platform->renderer, closet->sheet, &pause);
         }
         if (fade_in && since_start < GAME_FADE_IN_SECONDS) {
             render_fade(platform->renderer, platform->view.width,
@@ -493,22 +535,6 @@ static MapEnd run_map(Platform *platform, const SpriteSheet *sheet, Audio *audio
     return map->outcome == WORLDMAP_OUTCOME_ENTER ? MAP_END_ENTER : MAP_END_MENU;
 }
 
-typedef struct SaveFile {
-    char path[1024];            /* empty: nowhere to keep it */
-    SaveData data;
-} SaveFile;
-
-static void store_save(const SaveFile *save)
-{
-    if (save->path[0] == '\0') {
-        return;
-    }
-    const StageList stages = stage_list();
-    if (!save_store(save->path, &stages, &save->data)) {
-        fprintf(stderr, "could not save progress to %s\n", save->path);
-    }
-}
-
 static void keep_progress(SaveFile *save, const Progress *progress)
 {
     save->data.progress = *progress;
@@ -556,10 +582,10 @@ static void session_drop(Session *session)
  * Plays the session's game until it ends, from where it stands. Leaves `carry` with what he has and `ended` with the stage he leaves
  * from. A game left for the map (RUN_MAP) is kept in the session; any other end frees it.
  */
-static RunEnd session_run(Platform *platform, const SpriteSheet *sheet, Audio *audio, Session *session, Carry *carry,
+static RunEnd session_run(Platform *platform, const Closet *closet, Audio *audio, Session *session, Carry *carry,
                           bool fade_in, bool has_map, const Stage **ended)
 {
-    const RunEnd end = run(platform, sheet, &session->game, audio, fade_in, has_map, &session->walk);
+    const RunEnd end = run(platform, closet, &session->game, audio, fade_in, has_map, &session->walk);
     *carry = carry_of(&session->game);
     if (session->game.stage != NULL) {
         *ended = session->game.stage;
@@ -577,7 +603,7 @@ static RunEnd session_run(Platform *platform, const SpriteSheet *sheet, Audio *a
  * kitchen's door into the first stage (housewalk.h); `has_map`: the pause menu offers the map. Ends as `run` does, or RUN_FAILED when
  * the house cannot be built; `carry` is what he has (and what he brings in).
  */
-static RunEnd run_house(Platform *platform, const SpriteSheet *sheet, Audio *audio, uint32_t seed,
+static RunEnd run_house(Platform *platform, const Closet *closet, Audio *audio, uint32_t seed,
                         Carry *carry, Session *session, bool has_map, const Stage **ended)
 {
     if (!game_init_room(&session->game, platform->view.width, HOUSE_PLAYROOM)) {
@@ -586,14 +612,14 @@ static RunEnd run_house(Platform *platform, const SpriteSheet *sheet, Audio *aud
     }
     carry_apply(&session->game, carry);
     housewalk_init(&session->walk, seed);
-    return session_run(platform, sheet, audio, session, carry, true, has_map, ended);
+    return session_run(platform, closet, audio, session, carry, true, has_map, ended);
 }
 
 /*
  * One stage from its start, with what he carries. The first stage begins in the house when `via_house` (the map's way in; `--stage` plays the forest itself). `ended`
  * is the stage he was in when it ended: not `stage` when a plane carried him on (the lake into the sky).
  */
-static RunEnd play_stage(Platform *platform, const SpriteSheet *sheet, Audio *audio, const Stage *stage, uint32_t house_seed,
+static RunEnd play_stage(Platform *platform, const Closet *closet, Audio *audio, const Stage *stage, uint32_t house_seed,
                          Session *session, Carry *carry, bool via_house, bool fade_in, bool has_map, const Stage **ended)
 {
     *ended = stage;
@@ -601,7 +627,7 @@ static RunEnd play_stage(Platform *platform, const SpriteSheet *sheet, Audio *au
     if (via_house && strcmp(stage->key, HOUSE_FIRST_STAGE_KEY) == 0) {
         /* The first stage always begins in the house, in the playroom (cleared or not); its kitchen door leads out to the forest. */
         *ended = stage;
-        return run_house(platform, sheet, audio, house_seed, carry, session, has_map, ended);
+        return run_house(platform, closet, audio, house_seed, carry, session, has_map, ended);
     }
     if (!game_init_stage(&session->game, platform->view.width, stage, fresh_seed())) {
         fprintf(stderr, "failed to build the level\n");
@@ -612,7 +638,7 @@ static RunEnd play_stage(Platform *platform, const SpriteSheet *sheet, Audio *au
     session->part = NULL;                   /* the stages after it are played from their starts */
     printf("stage: %s\n", stage->name);
     housewalk_init(&session->walk, fresh_seed());            /* (the lake's plane flies on into the sky: housewalk.h) */
-    return session_run(platform, sheet, audio, session, carry, fade_in, has_map, ended);
+    return session_run(platform, closet, audio, session, carry, fade_in, has_map, ended);
 }
 
 /*
@@ -620,9 +646,10 @@ static RunEnd play_stage(Platform *platform, const SpriteSheet *sheet, Audio *au
  * (true) or quits (false). Clearing a stage is saved at once. `carry` is what he
  * brings to it (his money and what is in his hand), and keeps from stage to stage.
  */
-static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *audio,
-                          SaveFile *save, uint32_t seed, Carry carry)
+static bool run_world_map(Platform *platform, const Closet *closet, Audio *audio,
+                          uint32_t seed, Carry carry)
 {
+    SaveFile *save = closet->save;
     const StageList stages = stage_list();
     const WorldDef *world = world_get(0);
     WorldMap map;
@@ -640,7 +667,8 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
     Session session = { .live = false };       /* the game he left for the map, if he did */
     while (!to_menu && !quit) {
         worldmap_set_money(&map, carry.money);
-        const MapEnd end = run_map(platform, sheet, audio, &map, &art, seed);
+        (void)worldmap_art_dress(&art, platform->renderer, &save->data.outfit);     /* (he may have changed in a stage's pause menu) */
+        const MapEnd end = run_map(platform, closet->sheet, audio, &map, &art, seed);
         if (end == MAP_END_QUIT) {
             quit = true;
         } else if (end == MAP_END_MENU) {
@@ -657,9 +685,9 @@ static bool run_world_map(Platform *platform, const SpriteSheet *sheet, Audio *a
                 const Stage *ended = stage;         /* the stage he leaves from: not the one he entered when a plane carried him on */
                 if (resume) {
                     resume = false;
-                    result = session_run(platform, sheet, audio, &session, &carry, false, true, &ended);
+                    result = session_run(platform, closet, audio, &session, &carry, false, true, &ended);
                 } else {
-                    result = play_stage(platform, sheet, audio, stage, seed, &session, &carry, true, true, true, &ended);
+                    result = play_stage(platform, closet, audio, stage, seed, &session, &carry, true, true, true, &ended);
                 }
                 if (result == RUN_FAILED) {
                     break;
@@ -766,9 +794,11 @@ int main(int argc, char **argv)
         const bool testing_a_stage = options.in_house || options.stage != NULL;
         bool show_menu = !options.skip_menu && !testing_a_stage;
         bool stage_first = testing_a_stage;     /* the first game is that stage */
+        const Closet closet = { &sheet, &save };
+        (void)sprites_dress(&sheet, platform.renderer, &save.data.outfit);      /* what he had on last time */
         status = EXIT_SUCCESS;
         for (bool again = true; again;) {
-            if (show_menu && !run_menu(&platform, &sheet, &audio, options.seed)) {
+            if (show_menu && !run_menu(&platform, &closet, &audio, options.seed)) {
                 break;
             }
             Carry carry = carry_from_save(&save);   /* his money; what he takes from the house to the map comes back in it */
@@ -778,7 +808,7 @@ int main(int argc, char **argv)
                 Session session = { .live = false, .part = options.part };      /* (a test run has no map to leave for: never kept) */
                 if (options.in_house) {
                     const Stage *entered = NULL;
-                    end = run_house(&platform, &sheet, &audio, options.seed, &carry, &session, false, &entered);
+                    end = run_house(&platform, &closet, &audio, options.seed, &carry, &session, false, &entered);
                 } else {
                     /* The stage asked for, and the next one each time he clears one, as on the map. */
                     const StageList stages = stage_list();
@@ -786,7 +816,7 @@ int main(int argc, char **argv)
                     bool fade_in = false;
                     while (stage != NULL) {
                         const Stage *ended;
-                        end = play_stage(&platform, &sheet, &audio, stage, options.seed, &session, &carry, false, fade_in, false, &ended);
+                        end = play_stage(&platform, &closet, &audio, stage, options.seed, &session, &carry, false, fade_in, false, &ended);
                         stage = end == RUN_CLEARED ? stage_next(&stages, ended) : NULL;
                         fade_in = true;
                     }
@@ -802,7 +832,7 @@ int main(int argc, char **argv)
             }
             if (use_map) {
                 /* The map, and the stages on it, until the menu is asked for again. */
-                again = run_world_map(&platform, &sheet, &audio, &save, options.seed, carry);
+                again = run_world_map(&platform, &closet, &audio, options.seed, carry);
                 show_menu = true;
                 continue;
             }
@@ -812,7 +842,7 @@ int main(int argc, char **argv)
                 break;
             }
             carry_apply(&game, &carry);
-            again = run(&platform, &sheet, &game, &audio, show_menu, false, NULL) == RUN_MAIN_MENU;
+            again = run(&platform, &closet, &game, &audio, show_menu, false, NULL) == RUN_MAIN_MENU;
             const Carry left = carry_of(&game);
             keep_carry(&save, &left);
             game_free(&game);

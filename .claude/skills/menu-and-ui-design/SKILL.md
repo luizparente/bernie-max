@@ -8,7 +8,8 @@ description: Design menus, the pause menu, the title logo, the HUD, bitmap fonts
 ## What exists
 
 - **Start menu** (`ui/menu`, `render/render_menu.c`): a *real* `Game` world (`game_init_blank` → drawn by `render_world`) with a
-  brick-slab staircase (rows `MENU_FIRST_SLAB_ROW` 7 + 2 per step) whose slabs carry the entries START GAME, HOW TO PLAY, QUIT.
+  brick-slab staircase (rows `MENU_FIRST_SLAB_ROW` 7 + 2 per step) whose slabs carry the entries START GAME, OPTIONS, HOW TO PLAY, QUIT
+  (four fill the height: the lowest slab is set into the ground; a fifth needs another layout).
   **Bernie is an autopilot pressing real buttons** (drops in from above onto the lowest slab, hops up to the chosen entry;
   down = walk off the edge). Scenery: presents + tree + cane (only where there is room), a friendly snowman on the top slab.
   Selected slab: breathing gold wash, glow, blinking arrowheads. No caption panel (removed by the user: entries are self-explanatory).
@@ -16,8 +17,11 @@ description: Design menus, the pause menu, the title logo, the HUD, bitmap fonts
   chrome face (hard horizon, bevel), extrusion (crimson under ice BERNIE, blue under fire MAX), snow caps, icicles, ink
   outline, dithered halo, diagonal shine sweep every 5 s, twinkling glints, letters rain in with bounce and snow bursts.
   Subtitle "AND THE RESCUE OF SANTA CLAUS" in the 5x7 font sheared (`TextStyle.slant`), gold chrome, climbing slightly right.
-- **Pause menu** (`ui/pause`): Esc → CONTINUE / MAIN MENU over the dimmed frozen game; game/fx not advanced, boomerang whirr
+- **Pause menu** (`ui/pause`): Esc → CONTINUE / (MAP) / OPTIONS / MAIN MENU over the dimmed frozen game; game/fx not advanced, boomerang whirr
   silenced, music continues; Esc again = Continue; closing the window quits.
+- **Options** (`ui/options`, `render/render_options`; 2026-12-29): one list opened by the start menu and the pause menu alike (`Menu.options`, `Pause.options`). A new option is a row in `OptionsItem` + its label + its page.
+- **Wardrobe** (`ui/wardrobe`, `render/render_wardrobe`): squares, **5 to a row, scrolling** (the user), a section per piece; each square is the real Bernie trying that garment on with the rest of what he wears; choosing wears and saves it at once.
+  A new colour is one line in `player/outfit.c` (exact tones, no layout to touch); a new *shape* of garment needs art, not only a dye (`render/outfit_dye`).
 - **Screen transitions between places** (room/room, house/stage, every stage to come) are ONE thing: the dithered fade in `world/housewalk.c` + `render/draw_transition.c` (see `interior-design`, "Linking places"); the plain `render_fade` is only for a game starting and a stage cleared. Do not add a third.
 - **How to play** page (controls), fade overlay (`render_fade`), main loop menu → game → (Main menu) → menu in `src/main.c`
   (`--no-menu` skips; new game after Main menu gets a fresh seed unless `--seed`).

@@ -69,12 +69,14 @@ static void test_it_builds_at_every_screen_width(void)
                               (int)(slab.y / (float)TILE_SIZE)) == TILE_BRICK);
         }
         /* The steps climb to the right and up, the first highest. */
-        CHECK(menu_slab(menu, 0).x > menu_slab(menu, 1).x);
-        CHECK(menu_slab(menu, 1).x > menu_slab(menu, 2).x);
-        CHECK(menu_slab(menu, 0).y < menu_slab(menu, 1).y);
-        CHECK(menu_slab(menu, 1).y < menu_slab(menu, 2).y);
+        for (int item = 1; item < MENU_ITEM_COUNT; item++) {
+            CHECK(menu_slab(menu, item - 1).x > menu_slab(menu, item).x);
+            CHECK(menu_slab(menu, item - 1).y < menu_slab(menu, item).y);
+        }
+        /* The snowman on the top one is on the screen, mittens and all. */
+        CHECK(menu->world.snowmen.items[0].base.x + 26.0f <= menu->camera_x + (float)k_widths[i]);
         /* The staircase is in the middle of the screen. */
-        const float left = menu_slab(menu, 2).x - menu->camera_x;
+        const float left = menu_slab(menu, MENU_ITEM_COUNT - 1).x - menu->camera_x;
         const float right = menu_slab(menu, 0).x + menu_slab(menu, 0).w - menu->camera_x;
         CHECK_NEAR((left + right) / 2.0f, (float)k_widths[i] / 2.0f, (float)TILE_SIZE);
         menu_free(&rig.menu);
@@ -139,10 +141,10 @@ static void test_he_hops_to_wherever_the_choice_goes(void)
 }
 
 /* Mashing the keys never leaves him stuck or fallen out of the world. */
-static void test_he_always_ends_up_on_the_chosen_entry(void)
+static void test_he_always_ends_up_on_the_chosen_entry(int view_w)
 {
     Rig rig;
-    rig_init(&rig, 480);
+    rig_init(&rig, view_w);
     uint32_t seed = 12345u;
     for (int round = 0; round < 40; round++) {
         seed = seed * 1664525u + 1013904223u;
@@ -162,6 +164,8 @@ static void test_up_and_down_move_the_choice_and_wrap(void)
 {
     Rig rig;
     rig_init(&rig, 480);
+    tap(&rig, BUTTON_DOWN);
+    CHECK(rig.menu.selected == MENU_ITEM_OPTIONS);
     tap(&rig, BUTTON_DOWN);
     CHECK(rig.menu.selected == MENU_ITEM_HOW_TO_PLAY);
     tap(&rig, BUTTON_DOWN);
@@ -253,6 +257,7 @@ static void test_the_controls_page_opens_and_closes(void)
     Rig rig;
     rig_init(&rig, 480);
     tap(&rig, BUTTON_DOWN);
+    tap(&rig, BUTTON_DOWN);
     tick(&rig, BUTTON_CONFIRM, false);
     CHECK(rig.menu.screen == MENU_SCREEN_HOW_TO_PLAY);
     CHECK(rig.menu.leaving_ticks == 0);
@@ -276,10 +281,39 @@ static void test_the_controls_page_opens_and_closes(void)
     menu_free(&rig.menu);
 }
 
+/* OPTIONS opens over the menu; Esc comes back a page at a time and never quits from inside it. */
+static void test_the_options_open_and_come_back(void)
+{
+    Rig rig;
+    rig_init(&rig, 480);
+    rig.menu.options.outfit.worn[OUTFIT_SCARF] = 2;
+    tap(&rig, BUTTON_DOWN);
+    tick(&rig, BUTTON_CONFIRM, false);
+    CHECK(rig.menu.screen == MENU_SCREEN_OPTIONS && rig.menu.options.screen == OPTIONS_LIST);
+    CHECK((rig.menu.events & MENU_EVENT_CHOOSE) != 0u);
+    tick(&rig, 0, false);
+    tick(&rig, BUTTON_CONFIRM, false);
+    CHECK(rig.menu.options.screen == OPTIONS_WARDROBE);
+    tick(&rig, 0, false);
+    tap(&rig, BUTTON_RIGHT);
+    tick(&rig, BUTTON_CONFIRM, false);
+    CHECK((rig.menu.events & MENU_EVENT_CHOOSE) != 0u);         /* heard like any other choice */
+    CHECK(rig.menu.options.outfit.worn[OUTFIT_SHIRT] == 1 && rig.menu.options.outfit.worn[OUTFIT_SCARF] == 2);
+    CHECK(rig.menu.selected == MENU_ITEM_OPTIONS);              /* the menu under it has not moved */
+    tick(&rig, 0, true);
+    CHECK(rig.menu.screen == MENU_SCREEN_OPTIONS && rig.menu.options.screen == OPTIONS_LIST);
+    tick(&rig, 0, true);
+    CHECK(rig.menu.screen == MENU_SCREEN_MAIN && rig.menu.leaving_ticks == 0);
+    tick(&rig, 0, true);
+    CHECK(rig.menu.leaving == MENU_OUTCOME_QUIT);               /* and from the menu itself Esc quits, as ever */
+    menu_free(&rig.menu);
+}
+
 static void test_the_menu_makes_its_own_sounds(void)
 {
     Rig rig;
     rig_init(&rig, 480);
+    tap(&rig, BUTTON_DOWN);                                         /* (to the entry above HOW TO PLAY) */
     SoundEvent sounds[SFX_MAX_EVENTS];
     tick(&rig, 0, false);
     CHECK(menu_sounds(&rig.menu, sounds, SFX_MAX_EVENTS) == 0);     /* quiet at rest */
@@ -355,12 +389,15 @@ void test_menu(void)
     test_every_word_can_be_written();
     test_bernie_climbs_to_the_first_entry_by_himself();
     test_he_hops_to_wherever_the_choice_goes();
-    test_he_always_ends_up_on_the_chosen_entry();
+    for (size_t i = 0; i < sizeof k_widths / sizeof k_widths[0]; i++) {
+        test_he_always_ends_up_on_the_chosen_entry(k_widths[i]);
+    }
     test_up_and_down_move_the_choice_and_wrap();
     test_choosing_start_cheers_fades_and_starts();
     test_choosing_quit_and_escape_quit();
     test_nothing_changes_once_it_is_leaving();
     test_the_controls_page_opens_and_closes();
+    test_the_options_open_and_come_back();
     test_the_menu_makes_its_own_sounds();
     test_the_world_is_a_real_game();
     test_the_autopilot_waits_when_he_is_between_places();

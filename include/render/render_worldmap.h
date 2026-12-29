@@ -29,7 +29,8 @@
 typedef struct WorldMapArt {
     SDL_Texture *land;              /* the sea and the island, as wide as the screen */
     SDL_Texture *aurora;            /* the northern lights: two periods side by side (map_aurora.h) */
-    SDL_Texture *atlas;             /* the props and markers, then the mini Bernie frames */
+    SDL_Texture *atlas;             /* the props and markers */
+    SDL_Texture *bernie;            /* the mini Bernie's frames, in a row */
     MapPropRect props[MAP_PROP_COUNT];
     SDL_Rect mini[MINI_FRAMES];
     MapPlacement scenery[MAP_SCENERY_MAX];
@@ -43,6 +44,9 @@ typedef struct WorldMapArt {
 bool worldmap_art_create(WorldMapArt *art, SDL_Renderer *renderer, const WorldDef *world,
                          int view_w);
 void worldmap_art_destroy(WorldMapArt *art);
+
+/* Paints the little Bernie in `outfit` (worldmap_art_create() leaves him in his own clothes). False when it could not be done: he is as he was. */
+bool worldmap_art_dress(WorldMapArt *art, SDL_Renderer *renderer, const Outfit *outfit);
 
 /*
  * Clears and draws one complete map frame (without presenting it). `fx` is the

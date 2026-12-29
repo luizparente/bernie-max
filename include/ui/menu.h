@@ -5,18 +5,20 @@
  * The world is a real Game (game.h), so everything in it is the game's own art
  * and behaviour: the backdrop, the brick tiles, a friendly snowman, trees, a
  * candy cane, presents, and Bernie himself, jumping, landing and scarf-flapping
- * as he does in play. The menu entries are a staircase of three brick slabs
+ * as he does in play. The menu entries are a staircase of four brick slabs
  * climbing to the right, each carrying its label; Bernie stands on the chosen
  * one and hops between them by himself as the choice changes (an autopilot
  * that presses his buttons: nothing is faked).
  *
- *            +---------+   START GAME
- *       +---------+          HOW TO PLAY
- *   +---------+              QUIT        (not to scale: the first is the highest)
+ *                 +---------+   START GAME
+ *            +---------+          OPTIONS
+ *       +---------+               HOW TO PLAY
+ *   +---------+                   QUIT        (not to scale: the first is the highest)
  *
  * Choosing START GAME makes Bernie cheer (a jump), the screen fades, and the
  * outcome becomes MENU_OUTCOME_START; QUIT fades to MENU_OUTCOME_QUIT. HOW TO
- * PLAY opens a page of the controls over the scene. No SDL.
+ * PLAY opens a page of the controls over the scene, and OPTIONS the options menu
+ * (options.h), which the pause menu opens too. No SDL.
  */
 #ifndef BERNIE_MENU_H
 #define BERNIE_MENU_H
@@ -27,9 +29,11 @@
 #include "world/game.h"
 #include "core/geometry.h"
 #include "core/input.h"
+#include "ui/options.h"
 
 typedef enum MenuItem {
     MENU_ITEM_START,
+    MENU_ITEM_OPTIONS,
     MENU_ITEM_HOW_TO_PLAY,
     MENU_ITEM_QUIT,
     MENU_ITEM_COUNT
@@ -37,7 +41,8 @@ typedef enum MenuItem {
 
 typedef enum MenuScreen {
     MENU_SCREEN_MAIN,
-    MENU_SCREEN_HOW_TO_PLAY
+    MENU_SCREEN_HOW_TO_PLAY,
+    MENU_SCREEN_OPTIONS         /* `options` is open */
 } MenuScreen;
 
 typedef enum MenuOutcome {
@@ -50,14 +55,14 @@ typedef enum MenuOutcome {
 enum {
     MENU_EVENT_MOVE = 1,    /* the choice moved to another entry */
     MENU_EVENT_CHOOSE = 2,  /* an entry was chosen */
-    MENU_EVENT_BACK = 4     /* the controls page was closed */
+    MENU_EVENT_BACK = 4     /* a page was closed */
 };
 
 enum {
     MENU_SLAB_COLS = 6,         /* each slab is this many bricks wide */
     MENU_STEP_COLS = 3,         /* ...and the next one is this far to the left */
-    MENU_FIRST_SLAB_ROW = 7,    /* the tile row of the top slab; the others are */
-    MENU_SLAB_ROW_STEP = 2,     /* ...this many rows lower each */
+    MENU_FIRST_SLAB_ROW = 7,    /* the tile row of the top slab, clear of the title; the others are */
+    MENU_SLAB_ROW_STEP = 2,     /* ...this many rows lower each: the last is set into the ground */
     MENU_LEAVE_TICKS = 54,      /* from choosing START or QUIT to the outcome */
     MENU_FADE_TICKS = 24,       /* ...the last of them, fading to black */
     MENU_HELP_LINES = 8,        /* rows of the controls page */
@@ -71,6 +76,7 @@ typedef struct Menu {
     int first_col;              /* the tile column of the lowest slab's left end */
     int selected;               /* a MenuItem */
     MenuScreen screen;
+    OptionsMenu options;        /* set `options.outfit` to what he wears after menu_init() */
     int ticks;                  /* since the menu opened */
     int page_ticks;             /* since the controls page opened */
     int leaving_ticks;          /* since START or QUIT was chosen (0: not yet) */
@@ -91,8 +97,8 @@ void menu_free(Menu *menu);
 
 /*
  * Advances the menu one tick. Up and down move the choice (wrapping); Enter,
- * jump and punch choose; `escape` (Esc went down) closes the controls page, or
- * quits from the main page. Nothing is heard once START or QUIT is chosen.
+ * jump and punch choose; `escape` (Esc went down) closes the controls page, goes
+ * back a page in the options, or quits from the main page. Nothing is heard once START or QUIT is chosen.
  */
 void menu_update(Menu *menu, const Input *input, bool escape);
 

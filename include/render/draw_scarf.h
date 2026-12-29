@@ -7,6 +7,7 @@
 
 #include <SDL.h>
 
+#include "player/outfit.h"
 #include "presentation/bernie_anim.h"
 
 /*
@@ -19,8 +20,8 @@ void draw_scarf_chain(SDL_Renderer *renderer, const ScarfNode *nodes,
                       const uint32_t stripe[2],
                       const uint32_t stripe_shade[2]);
 
-/* The red-and-white scarf: a chain of 2px links, outlined, tail behind him. */
+/* The scarf of `outfit`, striped with white: a chain of 2px links, outlined, tail behind him. */
 void draw_scarf(SDL_Renderer *renderer, const BernieAnim *anim,
-                int origin_x, int nodes);
+                const Outfit *outfit, int origin_x, int nodes);
 
 #endif /* BERNIE_DRAW_SCARF_H */

@@ -37,6 +37,9 @@ bool menu_blink_on(float time, float period);
 TextStyle menu_gradient(const uint32_t rows[FONT_H], uint32_t outline,
                         uint32_t extrude, int depth);
 
+/* A page's line of keys, blinking, in the middle of a screen `view_w` wide. */
+void menu_hint(SDL_Renderer *renderer, const char *text, int view_w, int y, float time);
+
 /* A bordered panel: a gold line, a dark one and a red one outside, like the arcade's. */
 void menu_panel(SDL_Renderer *renderer, int x, int y, int w, int h);
 

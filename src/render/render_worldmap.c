@@ -30,6 +30,7 @@
 #include "render/draw_util.h"
 #include "render/map_aurora.h"
 #include "render/menu_style.h"
+#include "render/outfit_dye.h"
 #include "render/paint.h"
 #include "render/render.h"
 #include "render/render_menu.h"
@@ -79,25 +80,16 @@ bool worldmap_art_create(WorldMapArt *art, SDL_Renderer *renderer, const WorldDe
     }
     SDL_SetTextureBlendMode(art->aurora, SDL_BLENDMODE_BLEND);
 
-    /* One atlas: the props, then the little Bernie's frames in a row under them. */
-    const int props_h = map_props_layout(art->props);
-    const int atlas_h = props_h + MINI_H;
-    SDL_Surface *atlas = paint_surface(MAP_PROPS_ATLAS_W, atlas_h);
+    /* The props, and the little Bernie. */
+    SDL_Surface *atlas = paint_surface(MAP_PROPS_ATLAS_W, map_props_layout(art->props));
     if (atlas == NULL) {
         worldmap_art_destroy(art);
         return false;
     }
     map_props_paint(atlas, art->props);
-    for (int f = 0; f < MINI_FRAMES; f++) {
-        art->mini[f] = (SDL_Rect){ f * MINI_W, props_h, MINI_W, MINI_H };
-        if (!mini_bernie_paint(atlas, art->mini[f].x, art->mini[f].y, (MiniFrame)f)) {
-            SDL_FreeSurface(atlas);
-            worldmap_art_destroy(art);
-            return false;
-        }
-    }
     art->atlas = paint_texture(renderer, atlas);
-    if (art->atlas == NULL) {
+    const Outfit own = outfit_default();
+    if (art->atlas == NULL || !worldmap_art_dress(art, renderer, &own)) {
         worldmap_art_destroy(art);
         return false;
     }
@@ -106,8 +98,37 @@ bool worldmap_art_create(WorldMapArt *art, SDL_Renderer *renderer, const WorldDe
     return true;
 }
 
+bool worldmap_art_dress(WorldMapArt *art, SDL_Renderer *renderer, const Outfit *outfit)
+{
+    SDL_Surface *surface = paint_surface(MINI_FRAMES * MINI_W, MINI_H);
+    if (surface == NULL) {
+        return false;
+    }
+    for (int f = 0; f < MINI_FRAMES; f++) {
+        art->mini[f] = (SDL_Rect){ f * MINI_W, 0, MINI_W, MINI_H };
+        if (!mini_bernie_paint(surface, art->mini[f].x, art->mini[f].y, (MiniFrame)f)) {
+            SDL_FreeSurface(surface);
+            return false;
+        }
+        outfit_dye(surface, art->mini[f], outfit);
+    }
+    SDL_Texture *bernie = paint_texture(renderer, surface);
+    if (bernie == NULL) {
+        return false;
+    }
+    SDL_SetTextureBlendMode(bernie, SDL_BLENDMODE_BLEND);
+    if (art->bernie != NULL) {
+        SDL_DestroyTexture(art->bernie);
+    }
+    art->bernie = bernie;
+    return true;
+}
+
 void worldmap_art_destroy(WorldMapArt *art)
 {
+    if (art->bernie != NULL) {
+        SDL_DestroyTexture(art->bernie);
+    }
     if (art->land != NULL) {
         SDL_DestroyTexture(art->land);
     }
@@ -370,7 +391,7 @@ static void draw_bernie(SDL_Renderer *renderer, const WorldMapArt *art, const Wo
     draw_shadow(renderer, x, to_pixel(ground.y) + 1, 8);
     const SDL_Rect src = art->mini[frame];
     const SDL_Rect dst = { x - MINI_W / 2, feet_y + 1 - MINI_H, MINI_W, MINI_H };
-    SDL_RenderCopyEx(renderer, art->atlas, &src, &dst, 0.0, NULL,
+    SDL_RenderCopyEx(renderer, art->bernie, &src, &dst, 0.0, NULL,
                      flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 }
 

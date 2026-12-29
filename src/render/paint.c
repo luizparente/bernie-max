@@ -18,7 +18,7 @@ SDL_Surface *paint_surface(int w, int h)
     return surface;
 }
 
-SDL_Texture *paint_texture(SDL_Renderer *renderer, SDL_Surface *surface)
+SDL_Texture *paint_texture_keep(SDL_Renderer *renderer, SDL_Surface *surface)
 {
     if (surface == NULL) {
         return NULL;
@@ -28,7 +28,13 @@ SDL_Texture *paint_texture(SDL_Renderer *renderer, SDL_Surface *surface)
         fprintf(stderr, "SDL_CreateTextureFromSurface failed: %s\n",
                 SDL_GetError());
     }
-    SDL_FreeSurface(surface);
+    return texture;
+}
+
+SDL_Texture *paint_texture(SDL_Renderer *renderer, SDL_Surface *surface)
+{
+    SDL_Texture *texture = paint_texture_keep(renderer, surface);
+    SDL_FreeSurface(surface);       /* (nothing, for none) */
     return texture;
 }
 

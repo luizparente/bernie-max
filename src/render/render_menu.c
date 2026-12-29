@@ -9,6 +9,7 @@
 #include "render/menu_style.h"
 #include "render/paint.h"
 #include "render/render.h"
+#include "render/render_options.h"
 #include "render/text.h"
 
 /* ---- The title ------------------------------------------------------------------- */
@@ -293,8 +294,13 @@ static void draw_how_to_play(SDL_Renderer *renderer, const Menu *menu, int view_
     }
 }
 
-void render_pause(SDL_Renderer *renderer, int view_w, const Pause *pause)
+void render_pause(SDL_Renderer *renderer, const SpriteSheet *sheet, const Pause *pause)
 {
+    if (pause->options.screen != OPTIONS_CLOSED) {
+        render_options(renderer, sheet, &pause->options);
+        return;
+    }
+    const int view_w = sheet->view_w;
     const float time = (float)pause->ticks / (float)TICKS_PER_SECOND;
     const float open = clampf((float)pause->ticks / 8.0f, 0.0f, 1.0f);
     menu_fill(renderer, 0, 0, view_w, SCREEN_H, 0x02040c, (int)(open * 170.0f));
@@ -360,6 +366,8 @@ void render_menu(SDL_Renderer *renderer, const SpriteSheet *sheet, const Menu *m
     draw_title(renderer, art, view_w, (float)menu->ticks / (float)TICKS_PER_SECOND);
     if (menu->screen == MENU_SCREEN_HOW_TO_PLAY) {
         draw_how_to_play(renderer, menu, view_w, time);
+    } else if (menu->screen == MENU_SCREEN_OPTIONS) {
+        render_options(renderer, sheet, &menu->options);
     }
     render_fade(renderer, view_w, menu_fade(menu));
 }

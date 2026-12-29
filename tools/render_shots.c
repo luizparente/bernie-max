@@ -2186,11 +2186,15 @@ static bool shoot_menu_at(int display_w, int display_h, const char *tag, const c
     snprintf(name, sizeof name, "90_menu_%s_c_start", tag);
     ok = ok && save_menu(&canvas, &scene, dir, name);
 
-    /* Down to the middle entry, mid-hop and settled. */
+    /* Down to the next entries, mid-hop and settled. */
     menu_scene_ticks(&scene, BUTTON_DOWN, false, 1);
     menu_scene_ticks(&scene, 0, false, 22);
     snprintf(name, sizeof name, "90_menu_%s_d_hop", tag);
     ok = ok && save_menu(&canvas, &scene, dir, name);
+    menu_scene_ticks(&scene, 0, false, 200);
+    snprintf(name, sizeof name, "90_menu_%s_e0_options", tag);
+    ok = ok && save_menu(&canvas, &scene, dir, name);
+    menu_scene_ticks(&scene, BUTTON_DOWN, false, 1);
     menu_scene_ticks(&scene, 0, false, 200);
     snprintf(name, sizeof name, "90_menu_%s_e_how_to", tag);
     ok = ok && save_menu(&canvas, &scene, dir, name);
@@ -2234,13 +2238,13 @@ static bool shoot_pause(const char *dir)
             pause_update(&pause, &input, false);
         }
         render_game(canvas.renderer, &canvas.sheet, &scene.game, &scene.fx, false);
-        render_pause(canvas.renderer, view.width, &pause);
+        render_pause(canvas.renderer, &canvas.sheet, &pause);
         SDL_RenderPresent(canvas.renderer);
         ok = write_scaled(canvas.target, dir, "91_pause_continue");
-        input_update(&input, BUTTON_DOWN);
+        input_update(&input, BUTTON_UP);
         pause_update(&pause, &input, false);
         render_game(canvas.renderer, &canvas.sheet, &scene.game, &scene.fx, false);
-        render_pause(canvas.renderer, view.width, &pause);
+        render_pause(canvas.renderer, &canvas.sheet, &pause);
         SDL_RenderPresent(canvas.renderer);
         ok = ok && write_scaled(canvas.target, dir, "91_pause_main_menu");
         game_free(&scene.game);
@@ -2417,6 +2421,8 @@ static bool shoot_maps(const char *dir)
 #include "clocktower_shots.h"
 #include "finale_shots.h"
 
+#include "wardrobe_shots.h"
+
 int main(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : "build/shots";
@@ -2436,6 +2442,8 @@ int main(int argc, char **argv)
     const bool only_mine = argc > 2 && strcmp(argv[2], "mine") == 0;         /* just Abandoned Mine: quick */
     const bool only_fort = argc > 2 && strcmp(argv[2], "fort") == 0;         /* just the Snow Fort: quick */
     const bool only_clocktower = argc > 2 && strcmp(argv[2], "clocktower") == 0;   /* just the Clocktower: quick */
+    const bool only_wardrobe = argc > 2 && strcmp(argv[2], "wardrobe") == 0; /* just the options menu and its wardrobe: quick */
+    const bool only_menus = argc > 2 && strcmp(argv[2], "menus") == 0;       /* just the start and pause menus and the map: quick */
     const bool only_finale = argc > 2 && strcmp(argv[2], "finale") == 0;     /* just the ending: quick */
     mkdir("build", 0777);
     mkdir(dir, 0777);
@@ -2447,6 +2455,11 @@ int main(int argc, char **argv)
 
     if (only_room) {
         const bool done = shoot_rooms(dir, argc > 3 ? argv[3] : NULL);
+        SDL_Quit();
+        return done ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    if (only_wardrobe || only_menus) {
+        const bool done = only_wardrobe ? shoot_wardrobe(dir) : shoot_menus(dir) && shoot_maps(dir);
         SDL_Quit();
         return done ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -2570,6 +2583,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_terrace_levels(dir);
     ok = ok && shoot_tree_scenes(dir);
     ok = ok && shoot_menus(dir);
+    ok = ok && shoot_wardrobe(dir);
     ok = ok && shoot_maps(dir);
     ok = ok && shoot_rooms(dir, NULL);
 

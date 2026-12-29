@@ -1,6 +1,7 @@
 #include "render/sprites.h"
 
 #include "core/config.h"
+#include "render/outfit_dye.h"
 #include "render/paint.h"
 #include "render/sprite_bernie.h"
 #include "render/sprite_claire.h"
@@ -254,7 +255,8 @@ static int layout_atlas(const SpriteDef defs[SPRITE_COUNT], SDL_Rect rects[SPRIT
     return y + row_height;
 }
 
-bool sprites_paint_def(SDL_Surface *surface, SDL_Rect rect, SpriteId id, const SpriteDef *def)
+/* One sprite, in `outfit` when there is one (for Bernie's own pictures). */
+static bool paint_def(SDL_Surface *surface, SDL_Rect rect, SpriteId id, const SpriteDef *def, const Outfit *outfit)
 {
     if (def->paint != NULL) {
         def->paint(surface, rect.x, rect.y, def->arg);
@@ -271,10 +273,18 @@ bool sprites_paint_def(SDL_Surface *surface, SDL_Rect rect, SpriteId id, const S
             }
         }
     }
+    if (outfit != NULL) {
+        outfit_dye(surface, rect, outfit);
+    }
     if (wants_polish(id)) {
         polish_sprite(surface, rect);
     }
     return true;
+}
+
+bool sprites_paint_def(SDL_Surface *surface, SDL_Rect rect, SpriteId id, const SpriteDef *def)
+{
+    return paint_def(surface, rect, id, def, NULL);
 }
 
 SDL_Surface *sprites_build_atlas(const SpriteDef defs[SPRITE_COUNT], SDL_Rect rects[SPRITE_COUNT])
@@ -293,6 +303,68 @@ SDL_Surface *sprites_build_atlas(const SpriteDef defs[SPRITE_COUNT], SDL_Rect re
     return surface;
 }
 
+/* ---- What Bernie wears ---------------------------------------------------------- */
+
+/* The pictures with his clothes in them: his own frames, and his half of the riders on the sledge. */
+static bool wears_the_outfit(int id)
+{
+    return id < SPRITE_PLAYER_0 + PF_COUNT ||
+           (id >= SPRITE_SEATED_0 && id < SPRITE_SEATED_0 + (SEATED_BERNIE + 1) * SEATED_LOOKS * SEATED_TILTS);
+}
+
+SDL_Rect sprites_wardrobe_cell(int piece, int index)
+{
+    return (SDL_Rect){ index * SPRITE_PLAYER_SIZE, piece * SPRITE_PLAYER_SIZE, SPRITE_PLAYER_SIZE, SPRITE_PLAYER_SIZE };
+}
+
+/* A row for each piece: him, standing, in each of its garments with the rest of `outfit`. */
+static SDL_Texture *paint_wardrobe(SDL_Renderer *renderer, const Outfit *outfit)
+{
+    int most = 0;
+    for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
+        most = outfit_count(piece) > most ? outfit_count(piece) : most;
+    }
+    SDL_Surface *surface = paint_surface(most * SPRITE_PLAYER_SIZE, OUTFIT_PIECES * SPRITE_PLAYER_SIZE);
+    if (surface == NULL) {
+        return NULL;
+    }
+    for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
+        for (int i = 0; i < outfit_count(piece); i++) {
+            Outfit tried = *outfit;
+            tried.worn[piece] = i;
+            (void)paint_def(surface, sprites_wardrobe_cell(piece, i), (SpriteId)PF_IDLE_0, &g_defs[PF_IDLE_0], &tried);
+        }
+    }
+    return paint_texture(renderer, surface);
+}
+
+bool sprites_dress(SpriteSheet *sheet, SDL_Renderer *renderer, const Outfit *outfit)
+{
+    for (int id = 0; id < SPRITE_COUNT; id++) {
+        if (wears_the_outfit(id)) {
+            SDL_FillRect(sheet->atlas_art, &sheet->rects[id], 0);
+            (void)paint_def(sheet->atlas_art, sheet->rects[id], (SpriteId)id, &g_defs[id], outfit);     /* (painted once already: its art is sound) */
+        }
+    }
+    SDL_Texture *atlas = paint_texture_keep(renderer, sheet->atlas_art);
+    SDL_Texture *wardrobe = paint_wardrobe(renderer, outfit);
+    const bool done = atlas != NULL && wardrobe != NULL;
+    SDL_Texture *const old_atlas = done ? sheet->atlas : atlas;
+    SDL_Texture *const old_wardrobe = done ? sheet->wardrobe : wardrobe;
+    if (done) {
+        sheet->atlas = atlas;
+        sheet->wardrobe = wardrobe;
+        sheet->outfit = *outfit;
+    }
+    if (old_atlas != NULL) {
+        SDL_DestroyTexture(old_atlas);
+    }
+    if (old_wardrobe != NULL) {
+        SDL_DestroyTexture(old_wardrobe);
+    }
+    return done;
+}
+
 bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
 {
     memset(sheet, 0, sizeof *sheet);
@@ -302,13 +374,13 @@ bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
     sheet->view_w = view_w;
 
     define_sprites();
-    SDL_Surface *atlas = sprites_build_atlas(g_defs, sheet->rects);
-    if (atlas == NULL) {
+    sheet->atlas_art = sprites_build_atlas(g_defs, sheet->rects);
+    if (sheet->atlas_art == NULL) {
         return false;
     }
-    sheet->atlas = paint_texture(renderer, atlas);
+    const Outfit own = outfit_default();
 
-    if (sheet->atlas == NULL ||
+    if (!sprites_dress(sheet, renderer, &own) ||
         !lighting_create(&sheet->lighting, renderer, view_w) ||
         !backdrop_create(&sheet->backdrop, renderer, view_w) ||
         !backdrop_cave_create(&sheet->cave_backdrop, renderer, view_w) ||
@@ -344,6 +416,10 @@ void sprites_destroy(SpriteSheet *sheet)
     if (sheet->atlas != NULL) {
         SDL_DestroyTexture(sheet->atlas);
     }
+    if (sheet->wardrobe != NULL) {
+        SDL_DestroyTexture(sheet->wardrobe);
+    }
+    SDL_FreeSurface(sheet->atlas_art);
     for (int room = 0; room < HOUSE_ROOM_COUNT; room++) {
         room_art_destroy(&sheet->rooms[room]);
     }

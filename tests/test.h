@@ -145,6 +145,8 @@ void test_coins(void);
 void test_menu(void);
 void test_font(void);
 void test_pause(void);
+void test_options(void);
+void test_outfit(void);
 void test_title(void);
 void test_worlds(void);
 void test_savefile(void);

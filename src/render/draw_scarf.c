@@ -61,10 +61,11 @@ void draw_scarf_chain(SDL_Renderer *renderer, const ScarfNode *nodes,
 }
 
 void draw_scarf(SDL_Renderer *renderer, const BernieAnim *anim,
-                int origin_x, int nodes)
+                const Outfit *outfit, int origin_x, int nodes)
 {
-    static const uint32_t k_stripe[2] = { 0xf4eef4, 0xe0352b };
-    static const uint32_t k_stripe_shade[2] = { 0xb9bfe0, 0xa5232c };
-    draw_scarf_chain(renderer, anim->scarf, nodes, origin_x, 0x2a1022, k_stripe,
-                     k_stripe_shade);
+    const Garment *scarf = outfit_garment(OUTFIT_SCARF, outfit->worn[OUTFIT_SCARF]);
+    const uint32_t stripe[2] = { 0xf4eef4, scarf->tones[0] };
+    const uint32_t stripe_shade[2] = { 0xb9bfe0, scarf->tones[1] };
+    draw_scarf_chain(renderer, anim->scarf, nodes, origin_x, 0x2a1022, stripe,
+                     stripe_shade);
 }

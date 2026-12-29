@@ -51,7 +51,7 @@ void draw_flight(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *g
         const float degrees = plane_angle_degrees(plane);
         draw_sprite_turned(renderer, sheet, SPRITE_BERNIE_HEAD, head_x, head_y, degrees);
         draw_plane_tumble(renderer, mx, my, degrees);
-        draw_scarf(renderer, &fx->bernie, origin_x, SCARF_NODES);
+        draw_scarf(renderer, &fx->bernie, &sheet->outfit, origin_x, SCARF_NODES);
         return;
     }
     draw_sprite(renderer, sheet, blink ? SPRITE_BERNIE_HEAD_BLINK : SPRITE_BERNIE_HEAD, head_x, head_y + (breath ? 1 : 0), false);
@@ -65,5 +65,5 @@ void draw_flight(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *g
     draw_propeller(renderer, mx + to_pixel(hub.x), my + to_pixel(hub.y), time, step);
 
     /* His scarf, blowing back over the body. */
-    draw_scarf(renderer, &fx->bernie, origin_x, SCARF_NODES);
+    draw_scarf(renderer, &fx->bernie, &sheet->outfit, origin_x, SCARF_NODES);
 }

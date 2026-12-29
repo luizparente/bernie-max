@@ -136,6 +136,47 @@ static void test_his_sister_is_saved_once_found_and_never_by_default(void)
     CHECK(!save_parse("{\"claire\": 3}", &k_list, &back));                            /* a wrong type spoils the file */
 }
 
+static void test_what_he_wears_is_saved_by_name(void)
+{
+    SaveData data;
+    memset(&data, 0xAB, sizeof data);
+    save_defaults(&data);
+    const Outfit own = outfit_default();
+    CHECK(outfit_same(&data.outfit, &own));
+    char text[1024];
+    (void)save_format(&data, &k_list, text, sizeof text);
+    CHECK(strstr(text, "wardrobe") == NULL);                                /* nothing to say while he wears his own */
+
+    /* Every garment of every piece, there and back. */
+    SaveData back;
+    for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
+        for (int i = 0; i < outfit_count(piece); i++) {
+            data.outfit = own;
+            data.outfit.worn[piece] = i;
+            data.outfit.worn[(piece + 1) % OUTFIT_PIECES] = 1;
+            (void)save_format(&data, &k_list, text, sizeof text);
+            save_defaults(&back);
+            CHECK(save_parse(text, &k_list, &back) && outfit_same(&back.outfit, &data.outfit));
+        }
+    }
+    data.outfit = (Outfit){ { outfit_find(OUTFIT_SHIRT, "blue"), 0, outfit_find(OUTFIT_SCARF, "yellow") } };
+    (void)save_format(&data, &k_list, text, sizeof text);
+    CHECK(strstr(text, "\"wardrobe\": { \"shirt\": \"blue\", \"scarf\": \"yellow\" }") != NULL);
+
+    /* By hand: a garment or a piece this build does not know is passed over, a missing piece is his own. */
+    back.outfit = (Outfit){ { 2, 2, 2 } };
+    CHECK(save_parse("{\"wardrobe\": {\"hat\": [1], \"shirt\": \"tartan\", \"pants\": \"denim\"}}", &k_list, &back));
+    CHECK(back.outfit.worn[OUTFIT_SHIRT] == 0 && back.outfit.worn[OUTFIT_SCARF] == 0);
+    CHECK(back.outfit.worn[OUTFIT_PANTS] == outfit_find(OUTFIT_PANTS, "denim"));
+    const Outfit kept = back.outfit;
+    CHECK(save_parse("{\"money\": 1}", &k_list, &back) && outfit_same(&back.outfit, &kept));     /* (no wardrobe in it: as it was) */
+    static const char *const k_bad[] = { "{\"wardrobe\": 3}", "{\"wardrobe\": {\"shirt\": 3}}", "{\"wardrobe\": {\"hat\": nul}}",
+                                         "{\"wardrobe\": {\"shirt\": \"blue\"" };
+    for (size_t i = 0; i < sizeof k_bad / sizeof k_bad[0]; i++) {
+        CHECK(!save_parse(k_bad[i], &k_list, &back) && outfit_same(&back.outfit, &kept));       /* a bad file changes nothing */
+    }
+}
+
 static void test_the_defaults_have_the_map_on_and_nothing_cleared(void)
 {
     SaveData data;
@@ -434,6 +475,7 @@ void test_savefile(void)
     test_what_is_written_reads_back_the_same();
     test_money_is_saved_and_read_back_and_kept_in_range();
     test_his_sister_is_saved_once_found_and_never_by_default();
+    test_what_he_wears_is_saved_by_name();
     test_a_short_buffer_gets_a_cut_but_terminated_text();
     test_a_hand_edited_file_is_read_forgivingly();
     test_missing_keys_keep_what_was_there();

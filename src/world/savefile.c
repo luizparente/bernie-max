@@ -14,6 +14,7 @@ void save_defaults(SaveData *data)
     data->world_map = true;
     data->money = 0;
     data->claire = false;
+    data->outfit = outfit_default();
     progress_init(&data->progress);
 }
 
@@ -51,6 +52,34 @@ static bool read_progress(JsonCursor *cursor, const StageList *stages, Progress 
     return json_ok(cursor);
 }
 
+/* What he wears: { "shirt": "blue", ... }. */
+static bool read_outfit(JsonCursor *cursor, Outfit *outfit)
+{
+    char piece_name[KEY_BYTES];
+    if (!json_object_begin(cursor)) {
+        return false;
+    }
+    while (json_object_next(cursor, piece_name, sizeof piece_name)) {
+        int piece = 0;
+        while (piece < OUTFIT_PIECES && strcmp(piece_name, outfit_piece_name(piece)) != 0) {
+            piece++;
+        }
+        if (piece == OUTFIT_PIECES) {
+            if (!json_skip(cursor)) {
+                return false;
+            }
+            continue;
+        }
+        char garment[KEY_BYTES];
+        if (!json_read_string(cursor, garment, sizeof garment)) {
+            return false;
+        }
+        const int index = outfit_find(piece, garment);
+        outfit->worn[piece] = index >= 0 ? index : 0;
+    }
+    return json_ok(cursor);
+}
+
 bool save_parse(const char *text, const StageList *stages, SaveData *data)
 {
     SaveData read = *data;
@@ -74,6 +103,11 @@ bool save_parse(const char *text, const StageList *stages, SaveData *data)
             read.money = dollars >= 1.0 ? (dollars < (double)SAVE_MAX_MONEY ? (int)dollars : SAVE_MAX_MONEY) : 0;
         } else if (strcmp(key, "claire") == 0) {
             if (!json_read_bool(&cursor, &read.claire)) {
+                return false;
+            }
+        } else if (strcmp(key, "wardrobe") == 0) {
+            read.outfit = outfit_default();
+            if (!read_outfit(&cursor, &read.outfit)) {
                 return false;
             }
         } else if (strcmp(key, "progress") == 0) {
@@ -112,6 +146,23 @@ static void put_string(char *out, size_t capacity, size_t *length, const char *t
     put(out, capacity, length, quoted);
 }
 
+/* The pieces that are not what he has always worn (nothing at all when none is). */
+static void put_outfit(char *out, size_t capacity, size_t *length, const Outfit *outfit)
+{
+    bool first = true;
+    for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
+        if (outfit->worn[piece] == 0) {
+            continue;
+        }
+        put(out, capacity, length, first ? ",\n  \"wardrobe\": { " : ", ");
+        put_string(out, capacity, length, outfit_piece_name(piece));
+        put(out, capacity, length, ": ");
+        put_string(out, capacity, length, outfit_garment(piece, outfit->worn[piece])->key);
+        first = false;
+    }
+    put(out, capacity, length, first ? "" : " }");
+}
+
 size_t save_format(const SaveData *data, const StageList *stages, char *out,
                    size_t capacity)
 {
@@ -127,6 +178,7 @@ size_t save_format(const SaveData *data, const StageList *stages, char *out,
     if (data->claire) {
         put(out, capacity, &length, ",\n  \"claire\": true");
     }
+    put_outfit(out, capacity, &length, &data->outfit);
     put(out, capacity, &length, ",\n  \"progress\": {\n");
     const Stage *last = stage_at(stages, data->progress.last_stage);
     if (last != NULL) {

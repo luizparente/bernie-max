@@ -39,10 +39,10 @@ void render_menu(SDL_Renderer *renderer, const SpriteSheet *sheet, const Menu *m
 
 /*
  * The pause menu over a game frame that has just been drawn (render_game): the
- * scene dimmed, a panel with PAUSED and its two entries. Time is the pause's own
+ * scene dimmed, a panel with PAUSED and its entries (or the options, when they are open). Time is the pause's own
  * tick count, since the game's effects are frozen.
  */
-void render_pause(SDL_Renderer *renderer, int view_w, const Pause *pause);
+void render_pause(SDL_Renderer *renderer, const SpriteSheet *sheet, const Pause *pause);
 
 /* Fades the whole screen to black by `amount`, 0 (not at all) to 1 (black). */
 void render_fade(SDL_Renderer *renderer, int view_w, float amount);

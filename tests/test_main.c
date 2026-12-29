@@ -131,6 +131,8 @@ int main(void)
     RUN_SUITE(test_menu);
     RUN_SUITE(test_font);
     RUN_SUITE(test_pause);
+    RUN_SUITE(test_options);
+    RUN_SUITE(test_outfit);
     RUN_SUITE(test_title);
     RUN_SUITE(test_worlds);
     RUN_SUITE(test_savefile);

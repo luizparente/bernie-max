@@ -27,6 +27,7 @@
 #include "render/backdrop_slide.h"
 #include "render/lighting.h"
 #include "render/room_art.h"
+#include "player/outfit.h"
 #include "player/player_frames.h"
 #include "core/tuning.h"
 #include "presentation/tilestyle.h"
@@ -444,6 +445,9 @@ float sprite_slide_rock_height(int size);
 
 typedef struct SpriteSheet {
     SDL_Texture *atlas;
+    SDL_Surface *atlas_art;     /* what the atlas was made from, kept to repaint Bernie on (sprites_dress) */
+    SDL_Texture *wardrobe;      /* Bernie standing in each garment, for the wardrobe: see sprites_wardrobe_cell() */
+    Outfit outfit;              /* what he wears in the pictures */
     Backdrop backdrop;          /* sky, stars, aurora, parallax scenery */
     CaveBackdrop cave_backdrop; /* the cave's wall and rock formations */
     HotspringsBackdrop hotsprings_backdrop;   /* the Hot Springs: a rosy sunset over jade terraces and bathhouses */
@@ -473,6 +477,16 @@ typedef struct SpriteSheet {
  * On failure nothing is left allocated.
  */
 bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w);
+
+/*
+ * Dresses Bernie: repaints every picture of him in `outfit`, and those of the wardrobe (he, in what
+ * he wears, but for the one garment shown). False when it could not be done: the pictures are then
+ * as they were. sprites_create() leaves him in what he has always worn.
+ */
+bool sprites_dress(SpriteSheet *sheet, SDL_Renderer *renderer, const Outfit *outfit);
+
+/* Where in `sheet->wardrobe` he wears garment `index` of `piece`, SPRITE_PLAYER_SIZE square. */
+SDL_Rect sprites_wardrobe_cell(int piece, int index);
 
 void sprites_destroy(SpriteSheet *sheet);
 

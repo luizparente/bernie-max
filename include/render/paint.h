@@ -19,6 +19,9 @@ SDL_Surface *paint_surface(int w, int h);
 /* Wraps a surface in a texture and frees the surface. NULL on failure. */
 SDL_Texture *paint_texture(SDL_Renderer *renderer, SDL_Surface *surface);
 
+/* The same, but the surface stays the caller's. */
+SDL_Texture *paint_texture_keep(SDL_Renderer *renderer, SDL_Surface *surface);
+
 /* Writes one pixel (replacing what was there); outside the surface is ignored. */
 void paint_put(SDL_Surface *s, int x, int y, uint32_t rgb, int alpha);
 

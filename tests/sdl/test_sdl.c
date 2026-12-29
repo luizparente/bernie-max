@@ -61,6 +61,9 @@ static int play_for(int frames, int argc, const char *const *args)
     return play(quit, 1, frames + 600, argc, args);
 }
 
+/* The controller's numbers (core/padmap.h), as a script writes them. */
+enum { PAD_B = 0, PAD_A = 1, PAD_SELECT = 8, PAD_START = 9, AXIS_X = 0, AXIS_Y = 4, NEG = 0, MID = 1, POS = 2 };
+
 static void write_save_file(const char *text);
 
 /* A save that has the first stage cleared (the first stage still begins in the house, cleared or not). */
@@ -144,8 +147,8 @@ static void test_the_house_is_played(void)
         { 40, STEP_TAP, SDL_SCANCODE_Z },
         { 80, STEP_F1, 0 },
         { 200, STEP_KEY_UP, SDL_SCANCODE_RIGHT },
-        { 220, STEP_ESCAPE, 0 },                    /* pause: CONTINUE and MAIN MENU, no map */
-        { 240, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 220, STEP_ESCAPE, 0 },                    /* pause: CONTINUE, OPTIONS and MAIN MENU, no map */
+        { 240, STEP_TAP, SDL_SCANCODE_UP },
         { 250, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAIN MENU: the start menu, after the house */
         { 400, STEP_QUIT, 0 },
     };
@@ -207,7 +210,7 @@ static void test_a_stage_is_played_alone_to_test_it(void)
     CHECK(fault_calls(FAULT_GAME_INIT_STAGE) >= 2);               /* the forest, and the cave built right after it (2026-12-11, the user) */
     const Step menu[] = {
         { 40, STEP_ESCAPE, 0 },
-        { 60, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 60, STEP_TAP, SDL_SCANCODE_UP },
         { 70, STEP_TAP, SDL_SCANCODE_RETURN },      /* MAIN MENU */
         { 200, STEP_QUIT, 0 },
     };
@@ -485,13 +488,15 @@ static void test_the_menu_and_the_pause_menu(void)
     fault_reset();
     silence_audio(1);
     const Step steps[] = {
+        { 10, STEP_TAP, SDL_SCANCODE_DOWN },
         { 20, STEP_TAP, SDL_SCANCODE_DOWN },
         { 30, STEP_TAP, SDL_SCANCODE_RETURN },      /* HOW TO PLAY */
         { 60, STEP_ESCAPE, 0 },                     /* back */
+        { 70, STEP_TAP, SDL_SCANCODE_UP },
         { 80, STEP_TAP, SDL_SCANCODE_UP },
         { 90, STEP_TAP, SDL_SCANCODE_RETURN },      /* START GAME */
         { 240, STEP_ESCAPE, 0 },                    /* paused */
-        { 260, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 260, STEP_TAP, SDL_SCANCODE_UP },
         { 270, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAIN MENU */
         { 400, STEP_TAP, SDL_SCANCODE_RETURN },     /* START GAME, a new level */
         { 560, STEP_QUIT, 0 },
@@ -509,6 +514,84 @@ static void test_the_menu_and_the_pause_menu(void)
     CHECK(!script_overran());
     /* the window closed on the menu */
     CHECK(play_for(60, 1, args) == EXIT_SUCCESS);
+    silence_audio(0);
+}
+
+/* ---- What he wears ------------------------------------------------------------------------------- */
+
+static int save_says(const char *words)
+{
+    FILE *file = fopen(save_file_path(), "r");
+    char text[2048] = { 0 };
+    if (file != NULL) {
+        (void)fread(text, 1, sizeof text - 1, file);
+        fclose(file);
+    }
+    return strstr(text, words) != NULL;
+}
+
+/* Chosen in the start menu, changed in a stage's pause menu, seen on the map after it, and there again the next time the game is started. */
+static void test_what_he_puts_on_is_kept(void)
+{
+    fault_reset();
+    silence_audio(1);
+    give_progress();
+    const Step steps[] = {
+        { 20, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 30, STEP_TAP, SDL_SCANCODE_RETURN },       /* OPTIONS */
+        { 40, STEP_TAP, SDL_SCANCODE_RETURN },       /* WARDROBE */
+        { 50, STEP_TAP, SDL_SCANCODE_RIGHT },
+        { 60, STEP_TAP, SDL_SCANCODE_RIGHT },
+        { 70, STEP_TAP, SDL_SCANCODE_RETURN },       /* the blue shirt */
+        { 80, STEP_ESCAPE, 0 },
+        { 90, STEP_ESCAPE, 0 },                      /* the menu again */
+        { 100, STEP_TAP, SDL_SCANCODE_UP },
+        { 110, STEP_TAP, SDL_SCANCODE_RETURN },      /* START GAME -> the map */
+        { 300, STEP_TAP, SDL_SCANCODE_RETURN },      /* the first stage */
+        { 400, STEP_ESCAPE, 0 },
+        { 410, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 420, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 430, STEP_TAP, SDL_SCANCODE_RETURN },      /* OPTIONS, in the stage */
+        { 440, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 450, STEP_TAP, SDL_SCANCODE_UP },          /* round to the last row of the scarves, under the blue shirt: the pink one */
+        { 460, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 480, STEP_ESCAPE, 0 },
+        { 490, STEP_ESCAPE, 0 },                     /* the pause menu, still paused, on OPTIONS */
+        { 500, STEP_TAP, SDL_SCANCODE_UP },
+        { 510, STEP_TAP, SDL_SCANCODE_RETURN },      /* MAP */
+        { 700, STEP_QUIT, 0 },
+    };
+    const char *const map[] = { "--map" };
+    CHECK(play(steps, COUNT(steps), 1500, 1, map) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    CHECK(save_says("\"wardrobe\": { \"shirt\": \"blue\", \"scarf\": \"pink\" }"));
+    CHECK(save_says_cleared("frozen-forest"));                   /* and nothing else in the file was lost */
+
+    /* Another session, with a controller: it starts in what he had on, and only the pants change. Start goes back, for want of an Esc. */
+    const Step pad[] = {
+        { 5, STEP_PAD_PLUG, 12 },
+        { 20, STEP_PAD_TAP, PAD_A },                 /* START GAME */
+        { 200, STEP_PAD_TAP, PAD_START },            /* paused */
+        { 210, STEP_TAP, SDL_SCANCODE_UP },
+        { 220, STEP_PAD_TAP, PAD_A },                /* MAIN MENU */
+        { 400, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 410, STEP_PAD_TAP, PAD_START },            /* OPTIONS: Start chooses there, as ever */
+        { 420, STEP_PAD_TAP, PAD_SELECT },           /* WARDROBE */
+        { 430, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 440, STEP_TAP, SDL_SCANCODE_DOWN },        /* (from the blue shirt) the black pants */
+        { 450, STEP_PAD_TAP, PAD_A },
+        { 470, STEP_PAD_TAP, PAD_START },            /* back to the list... */
+        { 480, STEP_PAD_TAP, PAD_START },            /* ...and to the menu */
+        { 490, STEP_TAP, SDL_SCANCODE_UP },
+        { 500, STEP_PAD_TAP, PAD_START },            /* START GAME */
+        { 700, STEP_QUIT, 0 },
+    };
+    const char *const no_map[] = { "--no-map" };
+    CHECK(play(pad, COUNT(pad), 1500, 1, no_map) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    CHECK(save_says("\"wardrobe\": { \"shirt\": \"blue\", \"pants\": \"black\", \"scarf\": \"pink\" }"));
+    CHECK(script_game_ticks() > 200);                /* he was in the game before and after */
+    remove_save_file();
     silence_audio(0);
 }
 
@@ -530,7 +613,7 @@ static void test_the_map_and_a_stage_cleared(void)
         { 480, STEP_KEY_DOWN, SDL_SCANCODE_DOWN },
         { 560, STEP_KEY_UP, SDL_SCANCODE_DOWN },
         { 570, STEP_TAP, SDL_SCANCODE_RETURN },      /* a stage (or "not yet") */
-        { 800, STEP_ESCAPE, 0 },                     /* pause: MAP between CONTINUE and MAIN MENU */
+        { 800, STEP_ESCAPE, 0 },                     /* pause: MAP under CONTINUE */
         { 830, STEP_TAP, SDL_SCANCODE_DOWN },
         { 840, STEP_TAP, SDL_SCANCODE_RETURN },      /* MAP */
         { 1000, STEP_TAP, SDL_SCANCODE_RETURN },     /* enter the stage again */
@@ -1009,9 +1092,6 @@ static void test_the_whole_game_with_sound(void)
 
 /* ---- A USB controller ------------------------------------------------------------------------------ */
 
-/* The controller's numbers (core/padmap.h), as a script writes them. */
-enum { PAD_B = 0, PAD_A = 1, PAD_SELECT = 8, PAD_START = 9, AXIS_X = 0, AXIS_Y = 4, NEG = 0, MID = 1, POS = 2 };
-
 /* Plugged in during play, it drives him: the stick walks, B jumps, A attacks as the place allows. */
 static void test_a_usb_controller_plays_the_game(void)
 {
@@ -1123,7 +1203,7 @@ static void test_a_usb_controller_drives_the_menu_and_the_map(void)
     const char *const menu[] = { "--no-map" };
     const Step start[] = {
         { 5, STEP_PAD_PLUG, 12 },
-        { 40, STEP_PAD_AXIS, AXIS_Y + POS },        /* down: HOW TO PLAY */
+        { 40, STEP_PAD_AXIS, AXIS_Y + POS },        /* down: OPTIONS */
         { 45, STEP_PAD_AXIS, AXIS_Y + MID },
         { 50, STEP_PAD_AXIS, AXIS_Y + NEG },        /* and up again */
         { 55, STEP_PAD_AXIS, AXIS_Y + MID },
@@ -1254,6 +1334,7 @@ int main(void)
     RUN(test_the_first_stage_from_the_map_starts_in_the_house_and_its_kitchen_door_leads_to_the_forest);
     RUN(test_a_screen_without_vsync);
     RUN(test_the_menu_and_the_pause_menu);
+    RUN(test_what_he_puts_on_is_kept);
     RUN(test_the_map_and_a_stage_cleared);
     RUN(test_the_cave_stage_is_played_from_the_map);
     RUN(test_the_lakes_plane_flies_on_into_the_sky_and_the_lake_is_kept);
@@ -1266,6 +1347,7 @@ int main(void)
     RUN(test_the_sound_card);
     RUN(test_the_whole_game_with_sound);
     RUN(test_draw_states);
+    RUN(test_the_outfit_drawn);
     RUN(test_the_creatures_drawn_from_shapes);
     RUN(test_the_village_drawn);
     RUN(test_the_stables_drawn);
