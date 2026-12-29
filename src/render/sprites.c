@@ -29,6 +29,7 @@
 #include "render/sprite_ladder.h"
 #include "render/sprite_biplane.h"
 #include "render/sprite_slide.h"
+#include "render/sprite_hat.h"
 #include "render/sprite_penguin.h"
 #include "render/sprite_present.h"
 #include "render/sprite_puff.h"
@@ -48,6 +49,7 @@ static void define_sprites(void)
     bernie_sprites_define(g_defs);
     claire_sprites_define(g_defs);
     seated_sprites_define(g_defs);
+    hat_sprites_define(g_defs);
     goal_sprites_define(g_defs);
     biplane_sprites_define(g_defs);
     slide_sprites_define(g_defs);

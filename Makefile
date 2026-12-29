@@ -114,7 +114,7 @@ ROOM_SRC   := $(wildcard src/render/room_*.c)    # the rooms: one painter per pi
 PLATFORM_SRC := src/platform/platform.c src/platform/gamepad.c src/platform/audio.c src/platform/basepath.c \
                 src/render/sprites.c src/render/render.c src/render/render_menu.c \
                 src/render/menu_style.c src/render/render_options.c src/render/render_wardrobe.c src/render/outfit_dye.c src/render/render_worldmap.c \
-                src/render/map_bernie.c src/render/map_props.c src/render/map_land.c \
+                src/render/map_bernie.c src/render/map_hat.c src/render/map_props.c src/render/map_land.c \
                 src/render/map_scenery.c src/render/map_aurora.c \
                 src/render/backdrop.c src/render/backdrop_aurora.c src/render/backdrop_parts.c src/render/frost.c src/render/backdrop_cave.c src/render/backdrop_lake.c src/render/backdrop_falls.c src/render/backdrop_pass.c src/render/backdrop_mine.c src/render/mine_tiles.c src/render/pass_tiles.c src/render/skeleton_parts.c src/render/skeleton_heap.c src/render/skeleton_break.c src/render/backdrop_village.c src/render/backdrop_workshop.c src/render/backdrop_sky.c src/render/backdrop_slide.c src/render/lighting.c src/render/paint.c src/render/shape_canvas.c src/render/tumble.c src/render/shape_tone.c src/render/part_shapes.c \
                 src/render/text.c src/render/text_small.c src/render/soft_glow.c $(DRAW_SRC) $(SPRITE_SRC) $(ROOM_SRC)
@@ -145,7 +145,7 @@ ICON_SRC  := tools/make_icon.c $(PLATFORM_SRC) $(KEYMAP_SRC) $(ENGINE_SRC)      
 DUMP_SRC  := tools/dump_level.c $(ENGINE_SRC)
 # The game played headless (tests/sdl/): main.c becomes a function the test calls, and the SDL
 # calls and start-up steps it makes can be scripted and made to fail (tests/sdl/sdl_harness.h).
-SDLTEST_WRAPS := SDL_Init SDL_InitSubSystem SDL_CreateWindow SDL_CreateRenderer \
+SDLTEST_WRAPS := SDL_Init SDL_InitSubSystem SDL_CreateWindow SDL_CreateRenderer SDL_GetRendererInfo \
     SDL_CreateRGBSurfaceWithFormat SDL_CreateTextureFromSurface SDL_CreateTexture SDL_UpdateTexture \
     SDL_calloc malloc calloc SDL_OpenAudioDevice SDL_CreateThread SDL_GetBasePath \
     mini_bernie_paint menu_init menu_art_create worldmap_art_create worldmap_init game_init game_init_stage game_init_room \

@@ -10,6 +10,7 @@
 #include "core/tuning.h"
 #include "player/player_frames.h"
 #include "render/backdrop_flight.h"
+#include "render/draw_hat.h"
 #include "render/draw_dedication.h"
 #include "render/draw_reindeer.h"
 #include "render/draw_santa.h"
@@ -93,6 +94,9 @@ static void rider(SDL_Renderer *renderer, const SpriteSheet *sheet, bool claire,
     const SpriteId id = claire ? claire_sprite_for(frame) : (SpriteId)((int)SPRITE_PLAYER_0 + (int)frame);
     const SDL_Rect src = sheet->rects[id];
     draw_sprite(renderer, sheet, id, x - src.w / 2, floor - src.h, left);
+    if (!claire && outfit_hat(&sheet->outfit) != HAT_NONE) {
+        draw_hat(renderer, sheet, outfit_hat(&sheet->outfit), frame, left, x - src.w / 2, floor - src.h);
+    }
 }
 
 /* The frames of a throw: down into the sack, up with the present, back, through, gone. */

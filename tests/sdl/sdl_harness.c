@@ -29,6 +29,7 @@ int __real_SDL_InitSubSystem(Uint32 flags);
 SDL_Joystick *__real_SDL_JoystickOpen(int device_index);
 SDL_Window *__real_SDL_CreateWindow(const char *title, int x, int y, int w, int h, Uint32 flags);
 SDL_Renderer *__real_SDL_CreateRenderer(SDL_Window *window, int index, Uint32 flags);
+int __real_SDL_GetRendererInfo(SDL_Renderer *renderer, SDL_RendererInfo *info);
 SDL_Surface *__real_SDL_CreateRGBSurfaceWithFormat(Uint32 flags, int w, int h, int depth, Uint32 format);
 SDL_Texture *__real_SDL_CreateTextureFromSurface(SDL_Renderer *renderer, SDL_Surface *surface);
 SDL_Texture *__real_SDL_CreateTexture(SDL_Renderer *renderer, Uint32 format, int access, int w, int h);
@@ -133,6 +134,7 @@ int __wrap_SDL_Init(Uint32 flags);
 int __wrap_SDL_InitSubSystem(Uint32 flags);
 SDL_Window *__wrap_SDL_CreateWindow(const char *title, int x, int y, int w, int h, Uint32 flags);
 SDL_Renderer *__wrap_SDL_CreateRenderer(SDL_Window *window, int index, Uint32 flags);
+int __wrap_SDL_GetRendererInfo(SDL_Renderer *renderer, SDL_RendererInfo *info);
 SDL_Surface *__wrap_SDL_CreateRGBSurfaceWithFormat(Uint32 flags, int w, int h, int depth, Uint32 format);
 SDL_Texture *__wrap_SDL_CreateTextureFromSurface(SDL_Renderer *renderer, SDL_Surface *surface);
 SDL_Texture *__wrap_SDL_CreateTexture(SDL_Renderer *renderer, Uint32 format, int access, int w, int h);
@@ -174,6 +176,11 @@ int __wrap_SDL_InitSubSystem(Uint32 flags)
 SDL_Window *__wrap_SDL_CreateWindow(const char *title, int x, int y, int w, int h, Uint32 flags)
 {
     return hit(FAULT_CREATE_WINDOW) ? NULL : __real_SDL_CreateWindow(title, x, y, w, h, flags);
+}
+
+int __wrap_SDL_GetRendererInfo(SDL_Renderer *renderer, SDL_RendererInfo *info)
+{
+    return hit(FAULT_RENDERER_INFO) ? -1 : __real_SDL_GetRendererInfo(renderer, info);
 }
 
 SDL_Renderer *__wrap_SDL_CreateRenderer(SDL_Window *window, int index, Uint32 flags)

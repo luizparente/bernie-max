@@ -838,6 +838,17 @@ bool sprite_head_crown(SpriteId id, int *x, int *y)
     return sprite_def_head_crown(&k_sprite_defs[id], x, y);
 }
 
+bool sprite_raised_arm(SpriteId id, int *x, int *y)
+{
+    if (id != (SpriteId)PF_UPPERCUT) {
+        return false;
+    }
+    const Layer *arm = &k_sprite_defs[PF_UPPERCUT].layers[k_sprite_defs[PF_UPPERCUT].layer_count - 1];
+    *x = arm->x;
+    *y = arm->y;
+    return true;
+}
+
 bool sprite_def_head_crown(const SpriteDef *def, int *x, int *y)
 {
     for (int i = 0; i < def->layer_count; i++) {
@@ -905,7 +916,7 @@ void bernie_seated_grid(SeatedGrid grid, SeatedLook look, SeatedPart part)
         seated_put(grid, eye, tx + 9, hy + 6);
         seated_put(grid, mouth, tx + 9, hy + 9);
         if (up) {
-            seated_put_arm_up(grid, &k_arm_up, tx + 2, ty - 9, ty + 2);         /* the arm is brought down so the fist is level with his crown, and the sleeve runs on to the shoulder */
+            seated_put_arm_up(grid, &k_arm_up, SEATED_ARM_X, SEATED_ARM_Y, ty + 2);         /* the arm is brought down so the fist is level with his crown, and the sleeve runs on to the shoulder */
         } else if (throwing) {
             seated_put(grid, &k_snowball, tx + 10, ty - 4);
             seated_put(grid, &k_arm_throw, tx + 3, ty - 3);

@@ -51,16 +51,16 @@ static void test_the_pages_open_and_escape_goes_back_one_at_a_time(void)
 {
     Rig rig;
     memset(&rig, 0, sizeof rig);
-    rig.options.outfit.worn[OUTFIT_SHIRT] = 7;
+    rig.options.outfit.worn[OUTFIT_HAT] = 7;
     CHECK(rig.options.screen == OPTIONS_CLOSED);
     options_open(&rig.options);
     CHECK(rig.options.screen == OPTIONS_LIST && rig.options.selected == OPTIONS_ITEM_WARDROBE);
-    CHECK(rig.options.outfit.worn[OUTFIT_SHIRT] == 7);          /* opening changes nothing he wears */
+    CHECK(rig.options.outfit.worn[OUTFIT_HAT] == 7);          /* opening changes nothing he wears */
     CHECK(tap(&rig, BUTTON_DOWN) == 0u);                        /* one entry: nowhere to go */
     CHECK(rig.options.ticks == 2);
     CHECK(tap(&rig, BUTTON_CONFIRM) == MENU_EVENT_CHOOSE);
     CHECK(rig.options.screen == OPTIONS_WARDROBE);
-    CHECK(at(&rig, OUTFIT_SHIRT, 7));                           /* on the shirt he wears */
+    CHECK(at(&rig, OUTFIT_HAT, 7));                           /* on the hat he wears */
     tick(&rig, 0, true);
     CHECK(rig.options.screen == OPTIONS_LIST && rig.options.events == MENU_EVENT_BACK);
     tick(&rig, 0, true);
@@ -77,10 +77,10 @@ static void test_choosing_wears_it_at_once_and_only_that_piece(void)
         Rig rig;
         open_wardrobe(&rig);
         CHECK(tap(&rig, BUTTON_RIGHT) == MENU_EVENT_MOVE);
-        CHECK(rig.options.outfit.worn[OUTFIT_SHIRT] == 0);      /* looking is not wearing */
+        CHECK(rig.options.outfit.worn[OUTFIT_HAT] == 0);      /* looking is not wearing */
         CHECK(tap(&rig, keys[k]) == MENU_EVENT_CHOOSE);
-        CHECK(rig.options.outfit.worn[OUTFIT_SHIRT] == 1);
-        CHECK(rig.options.outfit.worn[OUTFIT_PANTS] == 0 && rig.options.outfit.worn[OUTFIT_SCARF] == 0);
+        CHECK(rig.options.outfit.worn[OUTFIT_HAT] == 1);
+        CHECK(rig.options.outfit.worn[OUTFIT_SHIRT] == 0 && rig.options.outfit.worn[OUTFIT_SCARF] == 0);
         CHECK(rig.options.screen == OPTIONS_WARDROBE);          /* ...and it stays open for another */
     }
 }
@@ -90,13 +90,13 @@ static void test_left_and_right_go_round_their_row(void)
     Rig rig;
     open_wardrobe(&rig);
     CHECK(tap(&rig, BUTTON_LEFT) == MENU_EVENT_MOVE);
-    CHECK(at(&rig, OUTFIT_SHIRT, WARDROBE_COLS - 1));
+    CHECK(at(&rig, OUTFIT_HAT, WARDROBE_COLS - 1));
     (void)tap(&rig, BUTTON_RIGHT);
-    CHECK(at(&rig, OUTFIT_SHIRT, 0));
+    CHECK(at(&rig, OUTFIT_HAT, 0));
     for (int i = 0; i < WARDROBE_COLS; i++) {
         (void)tap(&rig, BUTTON_RIGHT);
     }
-    CHECK(at(&rig, OUTFIT_SHIRT, 0));
+    CHECK(at(&rig, OUTFIT_HAT, 0));
 }
 
 /* Down through every row of every piece and round to the start; up is the same way back. */
@@ -114,10 +114,10 @@ static void test_up_and_down_go_through_every_row(void)
                 CHECK(tap(&rig, BUTTON_DOWN) == MENU_EVENT_MOVE);
             }
         }
-        CHECK(at(&rig, OUTFIT_SHIRT, col));
+        CHECK(at(&rig, OUTFIT_HAT, col));
         CHECK(tap(&rig, BUTTON_UP | BUTTON_JUMP) == MENU_EVENT_MOVE);       /* (Up also jumps: it only moves) */
-        CHECK(at(&rig, OUTFIT_SCARF, outfit_count(OUTFIT_SCARF) - WARDROBE_COLS + col));
-        CHECK(rig.options.outfit.worn[OUTFIT_SCARF] == 0);
+        CHECK(at(&rig, OUTFIT_PANTS, outfit_count(OUTFIT_PANTS) - WARDROBE_COLS + col));
+        CHECK(rig.options.outfit.worn[OUTFIT_PANTS] == 0);
     }
 }
 

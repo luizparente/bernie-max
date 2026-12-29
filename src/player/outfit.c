@@ -45,6 +45,19 @@ static const Garment k_scarves[] = {
     { "black",  { 0x3c3a4a, 0x262430, 0, 0 } },
 };
 
+static const Garment k_hats[HAT_COUNT] = {
+    [HAT_NONE] = { "none", { 0 } },
+    [HAT_SANTA] = { "santa", { 0 } },
+    [HAT_BOBBLE] = { "bobble", { 0 } },
+    [HAT_ELF] = { "elf", { 0 } },
+    [HAT_TRAPPER] = { "trapper", { 0 } },
+    [HAT_CAP] = { "cap", { 0 } },
+    [HAT_TOP_HAT] = { "top-hat", { 0 } },
+    [HAT_COWBOY] = { "cowboy", { 0 } },
+    [HAT_VIKING] = { "viking", { 0 } },
+    [HAT_CROWN] = { "crown", { 0 } },
+};
+
 typedef struct PieceList {
     const char *name;
     const Garment *garments;
@@ -54,9 +67,10 @@ typedef struct PieceList {
 #define LIST(name, garments) { (name), (garments), (int)(sizeof (garments) / sizeof (garments)[0]) }
 
 static const PieceList k_pieces[OUTFIT_PIECES] = {
+    [OUTFIT_HAT] = LIST("hat", k_hats),
+    [OUTFIT_SCARF] = LIST("scarf", k_scarves),
     [OUTFIT_SHIRT] = LIST("shirt", k_shirts),
     [OUTFIT_PANTS] = LIST("pants", k_pants),
-    [OUTFIT_SCARF] = LIST("scarf", k_scarves),
 };
 
 static bool is_piece(int piece)
@@ -93,6 +107,11 @@ int outfit_find(int piece, const char *key)
 const char *outfit_piece_name(int piece)
 {
     return is_piece(piece) ? k_pieces[piece].name : "";
+}
+
+Hat outfit_hat(const Outfit *outfit)
+{
+    return (Hat)outfit->worn[OUTFIT_HAT];
 }
 
 bool outfit_same(const Outfit *a, const Outfit *b)

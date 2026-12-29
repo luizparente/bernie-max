@@ -11,6 +11,7 @@
 #include "render/draw_plane_tumble.h"
 #include "render/draw_propeller.h"
 #include "render/draw_scarf.h"
+#include "render/draw_hat.h"
 #include "render/draw_tuft.h"
 #include "render/draw_util.h"
 #include "render/sprite_biplane.h"
@@ -46,16 +47,24 @@ void draw_flight(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *g
     const bool breath = frame == PF_IDLE_1 || frame == PF_IDLE_BLINK_1;
     const int head_x = origin_x + to_pixel(neck.x) - 7;
     const int head_y = to_pixel(neck.y) + shake - 12;
+    const Hat hat = outfit_hat(&sheet->outfit);
     if (plane->state == PLANE_KNOCKED) {
         /* Thrown: his head turns with the plane, the tuft left out of it, and the dead plane tumbles over it; the scarf streams on. */
         const float degrees = plane_angle_degrees(plane);
         draw_sprite_turned(renderer, sheet, SPRITE_BERNIE_HEAD, head_x, head_y, degrees);
+        if (hat != HAT_NONE) {
+            draw_hat_on_turned(renderer, sheet, hat, head_x, head_y, degrees);
+        }
         draw_plane_tumble(renderer, mx, my, degrees);
         draw_scarf(renderer, &fx->bernie, &sheet->outfit, origin_x, SCARF_NODES);
         return;
     }
     draw_sprite(renderer, sheet, blink ? SPRITE_BERNIE_HEAD_BLINK : SPRITE_BERNIE_HEAD, head_x, head_y + (breath ? 1 : 0), false);
-    draw_tuft(renderer, &fx->bernie, false, head_x - 6, head_y);
+    if (hat != HAT_NONE) {
+        draw_hat_on(renderer, sheet, hat, HAT_SIDE, head_x, head_y + (breath ? 1 : 0));
+    } else {
+        draw_tuft(renderer, &fx->bernie, false, head_x - 6, head_y);
+    }
 
     /* The plane over his neck. */
     draw_sprite(renderer, sheet, sprite_biplane(step), mx - BIPLANE_MIDDLE_X, my - BIPLANE_MIDDLE_Y, false);

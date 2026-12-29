@@ -463,20 +463,23 @@ static void test_the_first_stage_from_the_map_starts_in_the_house_and_its_kitche
     silence_audio(0);
 }
 
-/* A machine with no vsync: the game waits a moment itself, on the menu and on the map too. */
+/* A machine with no vsync: the game waits a moment itself, on the menu, on the map and in a stage. */
 static void test_a_screen_without_vsync(void)
 {
     fault_reset();
     silence_audio(1);
     give_progress();
     fault_arm(FAULT_CREATE_RENDERER, 0);
+    fault_arm(FAULT_RENDERER_INFO, 0);               /* (some SDLs say the plain renderer has it: here nobody says so) */
     const Step steps[] = {
         { 20, STEP_TAP, SDL_SCANCODE_RETURN },
-        { 140, STEP_QUIT, 0 },
+        { 200, STEP_TAP, SDL_SCANCODE_RETURN },      /* the first stage */
+        { 400, STEP_QUIT, 0 },
     };
     const char *const args[] = { "--map" };
     CHECK(play(steps, COUNT(steps), 800, 1, args) == EXIT_SUCCESS);
-    CHECK(fault_fired(FAULT_CREATE_RENDERER));
+    CHECK(fault_fired(FAULT_CREATE_RENDERER) && fault_fired(FAULT_RENDERER_INFO));
+    CHECK(script_game_ticks() > 0);
     fault_reset();
     silence_audio(0);
 }
@@ -542,7 +545,7 @@ static void test_what_he_puts_on_is_kept(void)
         { 40, STEP_TAP, SDL_SCANCODE_RETURN },       /* WARDROBE */
         { 50, STEP_TAP, SDL_SCANCODE_RIGHT },
         { 60, STEP_TAP, SDL_SCANCODE_RIGHT },
-        { 70, STEP_TAP, SDL_SCANCODE_RETURN },       /* the blue shirt */
+        { 70, STEP_TAP, SDL_SCANCODE_RETURN },       /* the bobble hat */
         { 80, STEP_ESCAPE, 0 },
         { 90, STEP_ESCAPE, 0 },                      /* the menu again */
         { 100, STEP_TAP, SDL_SCANCODE_UP },
@@ -553,7 +556,7 @@ static void test_what_he_puts_on_is_kept(void)
         { 420, STEP_TAP, SDL_SCANCODE_DOWN },
         { 430, STEP_TAP, SDL_SCANCODE_RETURN },      /* OPTIONS, in the stage */
         { 440, STEP_TAP, SDL_SCANCODE_RETURN },
-        { 450, STEP_TAP, SDL_SCANCODE_UP },          /* round to the last row of the scarves, under the blue shirt: the pink one */
+        { 450, STEP_TAP, SDL_SCANCODE_UP },          /* round to the last row of the pants, under the bobble hat: the purple ones */
         { 460, STEP_TAP, SDL_SCANCODE_RETURN },
         { 480, STEP_ESCAPE, 0 },
         { 490, STEP_ESCAPE, 0 },                     /* the pause menu, still paused, on OPTIONS */
@@ -564,10 +567,10 @@ static void test_what_he_puts_on_is_kept(void)
     const char *const map[] = { "--map" };
     CHECK(play(steps, COUNT(steps), 1500, 1, map) == EXIT_SUCCESS);
     CHECK(!script_overran());
-    CHECK(save_says("\"wardrobe\": { \"shirt\": \"blue\", \"scarf\": \"pink\" }"));
+    CHECK(save_says("\"wardrobe\": { \"hat\": \"bobble\", \"pants\": \"purple\" }"));
     CHECK(save_says_cleared("frozen-forest"));                   /* and nothing else in the file was lost */
 
-    /* Another session, with a controller: it starts in what he had on, and only the pants change. Start goes back, for want of an Esc. */
+    /* Another session, with a controller: it starts in what he had on, and only the scarf changes. Start goes back, for want of an Esc. */
     const Step pad[] = {
         { 5, STEP_PAD_PLUG, 12 },
         { 20, STEP_PAD_TAP, PAD_A },                 /* START GAME */
@@ -578,7 +581,7 @@ static void test_what_he_puts_on_is_kept(void)
         { 410, STEP_PAD_TAP, PAD_START },            /* OPTIONS: Start chooses there, as ever */
         { 420, STEP_PAD_TAP, PAD_SELECT },           /* WARDROBE */
         { 430, STEP_TAP, SDL_SCANCODE_DOWN },
-        { 440, STEP_TAP, SDL_SCANCODE_DOWN },        /* (from the blue shirt) the black pants */
+        { 440, STEP_TAP, SDL_SCANCODE_DOWN },        /* (from the bobble hat) the blue scarf */
         { 450, STEP_PAD_TAP, PAD_A },
         { 470, STEP_PAD_TAP, PAD_START },            /* back to the list... */
         { 480, STEP_PAD_TAP, PAD_START },            /* ...and to the menu */
@@ -589,7 +592,7 @@ static void test_what_he_puts_on_is_kept(void)
     const char *const no_map[] = { "--no-map" };
     CHECK(play(pad, COUNT(pad), 1500, 1, no_map) == EXIT_SUCCESS);
     CHECK(!script_overran());
-    CHECK(save_says("\"wardrobe\": { \"shirt\": \"blue\", \"pants\": \"black\", \"scarf\": \"pink\" }"));
+    CHECK(save_says("\"wardrobe\": { \"hat\": \"bobble\", \"scarf\": \"blue\", \"pants\": \"purple\" }"));
     CHECK(script_game_ticks() > 200);                /* he was in the game before and after */
     remove_save_file();
     silence_audio(0);

@@ -14,6 +14,7 @@
 #include "render/text.h"
 #include "sheet.h"
 #include "sheet_finale.h"
+#include "sheet_wardrobe.h"
 #include "world/stage.h"
 
 #define SCALE 3
@@ -137,6 +138,9 @@ bool draw_sheet(const char *stage, const char *dir)
 {
     if (strcmp(stage, "finale") == 0) {
         return draw_finale_sheets(dir);             /* the finale's places and people have sheets of their own */
+    }
+    if (strcmp(stage, "wardrobe") == 0) {
+        return draw_wardrobe_sheet(dir);            /* (no stage: what he can wear) */
     }
     const StageList list = stage_list();
     const int index = stage_find(&list, stage);

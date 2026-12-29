@@ -8,6 +8,7 @@
 #include "core/config.h"
 #include "platform/platform.h"
 #include "presentation/fx.h"
+#include "render/map_hat.h"
 #include "render/paint.h"
 #include "render/render.h"
 #include "render/render_worldmap.h"
@@ -20,7 +21,8 @@
 #include "world/stage.h"
 #include "world/worlds.h"
 
-static const Outfit k_other = { { 2, 6, 3 } };      /* a blue shirt, red pants, a yellow scarf */
+static const Outfit k_other = { { [OUTFIT_SHIRT] = 2, [OUTFIT_PANTS] = 6, [OUTFIT_SCARF] = 3 } };        /* a blue shirt, red pants, a yellow scarf */
+static const Outfit k_hatted = { { [OUTFIT_SHIRT] = 2, [OUTFIT_PANTS] = 6, [OUTFIT_SCARF] = 3, [OUTFIT_HAT] = HAT_VIKING } };     /* the same, and a hat */
 
 /* What a sprite looks like, as a number. */
 static uint32_t sprite_hash(const SpriteSheet *sheet, int id)
@@ -41,7 +43,7 @@ static uint32_t sprite_hash(const SpriteSheet *sheet, int id)
 /* The dye knows the clothes by their colours: his own garments' have to be the ones his art is drawn in. */
 static void test_his_own_clothes_are_the_ones_he_is_drawn_in(void)
 {
-    static const char *const k_glyphs[OUTFIT_PIECES] = { "Nnmq", "TtU", "R" };
+    static const char *const k_glyphs[OUTFIT_PIECES] = { [OUTFIT_HAT] = "", [OUTFIT_SCARF] = "R", [OUTFIT_SHIRT] = "Nnmq", [OUTFIT_PANTS] = "TtU" };
     for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
         for (int i = 0; k_glyphs[piece][i] != '\0'; i++) {
             uint32_t rgb = 0;
@@ -101,7 +103,73 @@ static void check_worn_in(SpriteSheet *sheet, SDL_Renderer *renderer, Game *game
     const uint32_t in_his_own = frame_of(renderer, sheet, game, &fx);
     CHECK(frame_of(renderer, sheet, game, &fx) == in_his_own);              /* (the same moment is the same picture) */
     CHECK(sprites_dress(sheet, renderer, &k_other));
-    CHECK(frame_of(renderer, sheet, game, &fx) != in_his_own);
+    const uint32_t bareheaded = frame_of(renderer, sheet, game, &fx);
+    CHECK(bareheaded != in_his_own);
+    CHECK(sprites_dress(sheet, renderer, &k_hatted));
+    CHECK(frame_of(renderer, sheet, game, &fx) != bareheaded);
+}
+
+/* Where he is not drawn as he stands: thrown about with the plane, on the sledge with an arm up, and in the ending's sleigh. */
+static void test_the_hat_stays_on_in_the_rides(SpriteSheet *sheet, SDL_Renderer *renderer)
+{
+    static const char *const k_stages[] = { "aurora-ridge", "glacier-slide", "cold-cemetery" };
+    const StageList stages = stage_list();
+    for (int i = 0; i < 3; i++) {
+        const Stage *stage = stage_at(&stages, stage_find(&stages, k_stages[i]));
+        Game game;
+        CHECK(stage != NULL && game_init_stage(&game, sheet->view_w, stage, 5));
+        Fx fx;
+        fx_init(&fx, sheet->view_w, 5);
+        const Input idle = { 0, 0, 0 };
+        for (int t = 0; t < 30; t++) {
+            game_update(&game, &idle);
+            fx_update(&fx, &game);
+        }
+        if (i == 0) {
+            game.plane.state = PLANE_KNOCKED;
+        } else if (i == 1) {
+            game.slide.sledge.mode = SLEDGE_FLIGHT;
+        } else {
+            game.finale.phase = FIN_RIDE;
+            game.finale.sleigh = (Vec2){ (float)sheet->view_w / 2.0f, 120.0f };
+        }
+        CHECK(sprites_dress(sheet, renderer, &k_other));
+        const uint32_t bareheaded = frame_of(renderer, sheet, &game, &fx);
+        CHECK(sprites_dress(sheet, renderer, &k_hatted));
+        CHECK(frame_of(renderer, sheet, &game, &fx) != bareheaded);
+        game_free(&game);
+    }
+}
+
+/* The map's little Bernie has each of them too, in every pose, and none of them is cut off by the edge of his frame. */
+static void test_every_hat_of_the_little_one(void)
+{
+    enum { ROOM = 8, SIDE = MINI_W + 2 * ROOM };
+    for (int hat = HAT_SANTA; hat < HAT_COUNT; hat++) {
+        for (int frame = 0; frame < MINI_FRAMES; frame++) {
+            SDL_Surface *with = paint_surface(SIDE, SIDE), *without = paint_surface(SIDE, SIDE);
+            CHECK(with != NULL && without != NULL);
+            CHECK(mini_bernie_paint(with, ROOM, ROOM, (MiniFrame)frame) && mini_bernie_paint(without, ROOM, ROOM, (MiniFrame)frame));
+            mini_hat_paint(with, ROOM, ROOM, (Hat)hat, (MiniFrame)frame);
+            mini_hat_paint(without, ROOM, ROOM, HAT_NONE, (MiniFrame)frame);
+            int changed = 0;
+            for (int y = 0; y < SIDE; y++) {
+                for (int x = 0; x < SIDE; x++) {
+                    uint32_t a = 0, b = 0;
+                    int alpha_a = 0, alpha_b = 0;
+                    (void)paint_get(with, x, y, &a, &alpha_a);
+                    (void)paint_get(without, x, y, &b, &alpha_b);
+                    if (a != b || alpha_a != alpha_b) {
+                        changed++;
+                        CHECK(y >= ROOM - MINI_HAT_UP && x >= ROOM - MINI_HAT_ASIDE && x < ROOM + MINI_W + MINI_HAT_ASIDE);
+                    }
+                }
+            }
+            CHECK(changed > 20);
+            SDL_FreeSurface(with);
+            SDL_FreeSurface(without);
+        }
+    }
 }
 
 static void test_he_wears_it_in_every_stage_and_room(SpriteSheet *sheet, SDL_Renderer *renderer)
@@ -168,6 +236,8 @@ void test_the_outfit_drawn(void)
     test_his_own_clothes_are_the_ones_he_is_drawn_in();
     test_every_picture_of_him_changes_and_nobody_elses(&sheet, platform.renderer);
     test_he_wears_it_in_every_stage_and_room(&sheet, platform.renderer);
+    test_the_hat_stays_on_in_the_rides(&sheet, platform.renderer);
+    test_every_hat_of_the_little_one();
     test_a_dressing_that_fails_changes_nothing(&sheet, platform.renderer);
     sprites_destroy(&sheet);
     platform_shutdown(&platform);

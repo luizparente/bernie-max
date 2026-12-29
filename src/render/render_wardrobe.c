@@ -6,8 +6,8 @@
 #include <math.h>
 
 #include "core/config.h"
+#include "render/draw_hat.h"
 #include "render/draw_scarf.h"
-#include "render/draw_tuft.h"
 #include "render/menu_style.h"
 
 #define SQUARE_EDGE     0x4a68aau
@@ -48,7 +48,7 @@ static void draw_model(SDL_Renderer *renderer, const SpriteSheet *sheet, const O
     Outfit tried = *outfit;
     tried.worn[piece] = index;
     const int left = x + (WARDROBE_CELL - SPRITE_PLAYER_SIZE) / 2 + 1;
-    const int top = y + WARDROBE_CELL - 3 - SPRITE_PLAYER_SIZE;
+    const int top = y + WARDROBE_CELL - 2 - SPRITE_PLAYER_SIZE;
 
     BernieAnim still = { .frame = PF_IDLE_0 };
     for (int i = 0; i < SCARF_NODES; i++) {
@@ -60,7 +60,7 @@ static void draw_model(SDL_Renderer *renderer, const SpriteSheet *sheet, const O
     const SDL_Rect from = sprites_wardrobe_cell(piece, index);
     const SDL_Rect to = { left, top, from.w, from.h };
     SDL_RenderCopy(renderer, sheet->wardrobe, &from, &to);
-    draw_tuft(renderer, &still, false, left, top);
+    draw_headwear(renderer, sheet, outfit_hat(&tried), &still, false, left, top);
 }
 
 static void draw_square(SDL_Renderer *renderer, const SpriteSheet *sheet, const Wardrobe *wardrobe, const Outfit *outfit,

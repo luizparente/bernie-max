@@ -107,7 +107,9 @@ static void test_bernie_climbs_to_the_first_entry_by_himself(void)
         wait(&rig, 1);
         CHECK(!rig.menu.world.player.on_ground);          /* he drops in from above... */
         CHECK(rig.menu.world.player.body.pos.y < 0.0f);
-        wait(&rig, 50);
+        for (int t = 0; t < 2 * TICKS_PER_SECOND && !rig.menu.world.player.on_ground; t++) {
+            wait(&rig, 1);
+        }
         CHECK(standing_at(&rig, MENU_ITEM_COUNT - 1));    /* ...onto the lowest slab */
         wait(&rig, 7 * TICKS_PER_SECOND);
         CHECK(standing_at(&rig, MENU_ITEM_START));
@@ -298,7 +300,7 @@ static void test_the_options_open_and_come_back(void)
     tap(&rig, BUTTON_RIGHT);
     tick(&rig, BUTTON_CONFIRM, false);
     CHECK((rig.menu.events & MENU_EVENT_CHOOSE) != 0u);         /* heard like any other choice */
-    CHECK(rig.menu.options.outfit.worn[OUTFIT_SHIRT] == 1 && rig.menu.options.outfit.worn[OUTFIT_SCARF] == 2);
+    CHECK(rig.menu.options.outfit.worn[OUTFIT_HAT] == 1 && rig.menu.options.outfit.worn[OUTFIT_SCARF] == 2);
     CHECK(rig.menu.selected == MENU_ITEM_OPTIONS);              /* the menu under it has not moved */
     tick(&rig, 0, true);
     CHECK(rig.menu.screen == MENU_SCREEN_OPTIONS && rig.menu.options.screen == OPTIONS_LIST);

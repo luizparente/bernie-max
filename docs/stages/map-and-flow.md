@@ -41,7 +41,7 @@
   every controller from SDL's arrival events; `core/padmap.c` is the binding table; one attack button A = `BUTTON_ATTACK`, resolved by `player/player_attack.c` in `main.c` (`read_buttons`): an item in his hand
   (what Shift does; a cane or the Icy Sword is swung, a punch), else snow on snow, else a punch, chosen when A goes down and kept until it is let go. Start pauses/unpauses in a stage and chooses in the main menu; Select chooses in menus and does nothing in the game.
 - **What Bernie wears goes with him everywhere** (2026-12-29, the user: "select what Bernie wears throughout the game, across every stage ... at any point in time ... store the player's selections in the JSON file"): OPTIONS > WARDROBE is in the
-  start menu and in every pause menu. `closet_wear` (`main.c`) repaints him and writes the save the moment a garment is chosen (`"wardrobe": { "shirt": "blue" }`, by key, only what is not his own); the map's little Bernie is dressed each time
+  start menu and in every pause menu. `closet_wear` (`main.c`) repaints him and writes the save the moment a garment is chosen (`"wardrobe": { "shirt": "blue", "hat": "crown" }`, by key, only what is not his own); the map's little Bernie is dressed each time
   the map opens. The map itself has no menu: Esc there goes to the start menu, which has it. In the options the controller's Start goes back a page (it has no Esc).
 - Demo worlds exist only in `tests/`; the map shots use the real world.
 - Keep to the map's rules: no unrequested keys (the map uses arrows, Enter/Space/Z/X/J/Ctrl/Alt, Esc only).

@@ -159,18 +159,23 @@ static void test_what_he_wears_is_saved_by_name(void)
             CHECK(save_parse(text, &k_list, &back) && outfit_same(&back.outfit, &data.outfit));
         }
     }
-    data.outfit = (Outfit){ { outfit_find(OUTFIT_SHIRT, "blue"), 0, outfit_find(OUTFIT_SCARF, "yellow") } };
+    data.outfit = (Outfit){ { [OUTFIT_SHIRT] = outfit_find(OUTFIT_SHIRT, "blue"), [OUTFIT_SCARF] = outfit_find(OUTFIT_SCARF, "yellow") } };
     (void)save_format(&data, &k_list, text, sizeof text);
-    CHECK(strstr(text, "\"wardrobe\": { \"shirt\": \"blue\", \"scarf\": \"yellow\" }") != NULL);
+    CHECK(strstr(text, "\"wardrobe\": { \"scarf\": \"yellow\", \"shirt\": \"blue\" }") != NULL);
+
+    data.outfit = own;
+    data.outfit.worn[OUTFIT_HAT] = HAT_TOP_HAT;
+    (void)save_format(&data, &k_list, text, sizeof text);
+    CHECK(strstr(text, "\"wardrobe\": { \"hat\": \"top-hat\" }") != NULL);
 
     /* By hand: a garment or a piece this build does not know is passed over, a missing piece is his own. */
-    back.outfit = (Outfit){ { 2, 2, 2 } };
-    CHECK(save_parse("{\"wardrobe\": {\"hat\": [1], \"shirt\": \"tartan\", \"pants\": \"denim\"}}", &k_list, &back));
-    CHECK(back.outfit.worn[OUTFIT_SHIRT] == 0 && back.outfit.worn[OUTFIT_SCARF] == 0);
+    back.outfit = (Outfit){ { 2, 2, 2, 2 } };
+    CHECK(save_parse("{\"wardrobe\": {\"gloves\": [1], \"shirt\": \"tartan\", \"pants\": \"denim\"}}", &k_list, &back));
+    CHECK(back.outfit.worn[OUTFIT_SHIRT] == 0 && back.outfit.worn[OUTFIT_SCARF] == 0 && outfit_hat(&back.outfit) == HAT_NONE);
     CHECK(back.outfit.worn[OUTFIT_PANTS] == outfit_find(OUTFIT_PANTS, "denim"));
     const Outfit kept = back.outfit;
     CHECK(save_parse("{\"money\": 1}", &k_list, &back) && outfit_same(&back.outfit, &kept));     /* (no wardrobe in it: as it was) */
-    static const char *const k_bad[] = { "{\"wardrobe\": 3}", "{\"wardrobe\": {\"shirt\": 3}}", "{\"wardrobe\": {\"hat\": nul}}",
+    static const char *const k_bad[] = { "{\"wardrobe\": 3}", "{\"wardrobe\": {\"shirt\": 3}}", "{\"wardrobe\": {\"gloves\": nul}}",
                                          "{\"wardrobe\": {\"shirt\": \"blue\"" };
     for (size_t i = 0; i < sizeof k_bad / sizeof k_bad[0]; i++) {
         CHECK(!save_parse(k_bad[i], &k_list, &back) && outfit_same(&back.outfit, &kept));       /* a bad file changes nothing */

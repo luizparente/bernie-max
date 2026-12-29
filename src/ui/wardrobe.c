@@ -54,7 +54,7 @@ static int scroll_for(const Wardrobe *wardrobe, int scroll)
 
 void wardrobe_open(Wardrobe *wardrobe, const Outfit *outfit)
 {
-    *wardrobe = (Wardrobe){ .piece = OUTFIT_SHIRT, .index = outfit->worn[OUTFIT_SHIRT] };
+    *wardrobe = (Wardrobe){ .piece = OUTFIT_HAT, .index = outfit->worn[OUTFIT_HAT] };
     wardrobe->scroll = scroll_for(wardrobe, 0);
 }
 

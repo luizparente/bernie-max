@@ -6,7 +6,11 @@
 #ifndef BERNIE_WARDROBE_SHOTS_H
 #define BERNIE_WARDROBE_SHOTS_H
 
+#include "render/draw_hat.h"
+#include "render/map_hat.h"
 #include "render/paint.h"
+#include "render/render_wardrobe.h"
+#include "render/sprite_seated.h"
 
 /* One press of a button in the start menu, and time for the page to settle. */
 static void wardrobe_press(MenuScene *scene, uint32_t button, int settle)
@@ -36,7 +40,7 @@ static bool shoot_wardrobe_menu(const char *dir, int display_w, int display_h, c
     snprintf(name, sizeof name, "93_options_%s_b_wardrobe", tag);
     ok = ok && save_menu(&canvas, &scene, dir, name);
 
-    /* A blue shirt, then down to the pants (the list on its way), denim, and a scarf from the last row. */
+    /* The bobble hat, then down to the scarves (the list on its way), the green one, and a yellow shirt. */
     wardrobe_press(&scene, BUTTON_RIGHT, 2);
     wardrobe_press(&scene, BUTTON_RIGHT, 2);
     wardrobe_press(&scene, BUTTON_CONFIRM, 2);
@@ -48,7 +52,7 @@ static bool shoot_wardrobe_menu(const char *dir, int display_w, int display_h, c
     wardrobe_press(&scene, BUTTON_LEFT, 2);
     wardrobe_press(&scene, BUTTON_CONFIRM, 40);
     ok = ok && sprites_dress(&canvas.sheet, canvas.renderer, &scene.menu.options.outfit);
-    snprintf(name, sizeof name, "93_options_%s_d_pants", tag);
+    snprintf(name, sizeof name, "93_options_%s_d_scarves", tag);
     ok = ok && save_menu(&canvas, &scene, dir, name);
     wardrobe_press(&scene, BUTTON_DOWN, 2);
     wardrobe_press(&scene, BUTTON_DOWN, 2);
@@ -57,7 +61,7 @@ static bool shoot_wardrobe_menu(const char *dir, int display_w, int display_h, c
     wardrobe_press(&scene, BUTTON_CONFIRM, 2);
     wardrobe_press(&scene, BUTTON_DOWN, 60);
     ok = ok && sprites_dress(&canvas.sheet, canvas.renderer, &scene.menu.options.outfit);
-    snprintf(name, sizeof name, "93_options_%s_e_scarves", tag);
+    snprintf(name, sizeof name, "93_options_%s_e_shirts", tag);
     ok = ok && save_menu(&canvas, &scene, dir, name);
 
     /* Out again: he stands on the slab in what he chose. */
@@ -122,7 +126,7 @@ static bool shoot_wardrobe_sheet(const char *dir)
     SDL_Surface *out = paint_surface(FRAMES * SIDE, ROWS * SIDE);
     bool ok = out != NULL;
     for (int row = 0; ok && row < ROWS; row++) {
-        const Outfit outfit = { { row, row, row } };
+        const Outfit outfit = { { [OUTFIT_SCARF] = row, [OUTFIT_SHIRT] = row, [OUTFIT_PANTS] = row } };
         ok = sprites_dress(&canvas.sheet, canvas.renderer, &outfit);
         const SDL_Rect band = { 0, row * SIDE, FRAMES * SIDE, SIDE };
         SDL_FillRect(out, &band, SDL_MapRGBA(out->format, 0x6f, 0x8f, 0xc8, 255));
@@ -142,7 +146,7 @@ static bool shoot_wardrobe_sheet(const char *dir)
 /* Dressed on the world map, and in the stage behind it. */
 static bool shoot_wardrobe_places(const char *dir)
 {
-    const Outfit outfit = { { 3, 1, 4 } };
+    const Outfit outfit = { { [OUTFIT_SHIRT] = 3, [OUTFIT_PANTS] = 1, [OUTFIT_SCARF] = 4 } };
     const ViewSize view = view_fit(1920, 1080);
     Canvas canvas;
     if (!canvas_create(&canvas, view.width)) {
@@ -170,11 +174,103 @@ static bool shoot_wardrobe_places(const char *dir)
     return ok;
 }
 
+/* A page for each hat: on every frame of his, facing right (the upper half) and then left; the last of each half is the hat on his head alone (the plane's pilot). */
+static bool shoot_hats(const char *dir)
+{
+    enum { COLS = 21, PITCH_X = 32, PITCH_Y = 37 };
+    Canvas canvas;
+    if (!canvas_create(&canvas, COLS * PITCH_X)) {
+        return false;
+    }
+    bool ok = true;
+    for (int hat = HAT_SANTA; hat < HAT_COUNT; hat++) {
+        SDL_SetRenderDrawColor(canvas.renderer, 40, 62, 118, 255);
+        SDL_RenderClear(canvas.renderer);
+        for (int i = 0; i < 2 * (PF_COUNT + 1); i++) {
+            const int x = i % COLS * PITCH_X + 4, y = i / COLS * PITCH_Y + 12;
+            const int frame = i % (PF_COUNT + 1);
+            const bool flip = i > PF_COUNT;
+            if (frame == PF_COUNT) {
+                draw_sprite(canvas.renderer, &canvas.sheet, SPRITE_BERNIE_HEAD, x + 6, y, false);
+                draw_hat_on(canvas.renderer, &canvas.sheet, (Hat)hat, HAT_SIDE, x + 6, y);
+            } else {
+                draw_sprite(canvas.renderer, &canvas.sheet, (SpriteId)frame, x, y, flip);
+                draw_hat(canvas.renderer, &canvas.sheet, (Hat)hat, (PlayerFrame)frame, flip, x, y);
+            }
+        }
+        SDL_RenderPresent(canvas.renderer);
+        char name[64];
+        snprintf(name, sizeof name, "97_hats_%d", hat);
+        ok = write_scaled(canvas.target, dir, name) && ok;
+    }
+    canvas_destroy(&canvas);
+    return ok;
+}
+
+/* In a hat where it is not simply on his head: the wardrobe's squares, the little Bernie of the map (a strip of all of them, front, back, side and cheering), the ending's
+ * sleigh, the plane thrown out, and the sledge down a slope with an arm up. */
+static bool shoot_hat_places(const char *dir)
+{
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, view.width)) {
+        return false;
+    }
+    Wardrobe wardrobe = { .piece = OUTFIT_HAT, .index = HAT_VIKING };
+    const Outfit in_santa = { { [OUTFIT_SHIRT] = 2, [OUTFIT_PANTS] = 1, [OUTFIT_SCARF] = 3, [OUTFIT_HAT] = HAT_SANTA } };
+    bool ok = sprites_dress(&canvas.sheet, canvas.renderer, &in_santa);
+    render_wardrobe(canvas.renderer, &canvas.sheet, &wardrobe, &in_santa, 0.0f);
+    SDL_RenderPresent(canvas.renderer);
+    ok = ok && write_scaled(canvas.target, dir, "98_hats_wardrobe");
+
+    const StageList stages = stage_list();
+    MapScene map;
+    memset(&map, 0, sizeof map);
+    ok = ok && worldmap_art_create(&map.art, canvas.renderer, world_get(0), view.width) && open_map(&map, &stages, 1, 0, view.width);
+    SDL_Surface *strip = paint_surface(HAT_COUNT * 24, MINI_FRAMES * 24);
+    for (int hat = 0; ok && strip != NULL && hat < HAT_COUNT; hat++) {
+        const Outfit outfit = { { [OUTFIT_HAT] = hat } };
+        SDL_FillRect(strip, &(SDL_Rect){ hat * 24, 0, 24, MINI_FRAMES * 24 }, SDL_MapRGBA(strip->format, 205, 218, 240, 255));
+        for (int f = 0; f < MINI_FRAMES; f++) {
+            ok = mini_bernie_paint(strip, hat * 24 + 6, f * 24 + 10, (MiniFrame)f) && ok;
+            mini_hat_paint(strip, hat * 24 + 6, f * 24 + 10, (Hat)hat, (MiniFrame)f);
+        }
+        ok = ok && worldmap_art_dress(&map.art, canvas.renderer, &outfit);
+    }
+    ok = ok && strip != NULL && write_scaled(strip, dir, "98_hats_mini") && save_map(&canvas, &map, dir, "98_hats_map");
+    SDL_FreeSurface(strip);
+    worldmap_free(&map.map);
+    worldmap_art_destroy(&map.art);
+
+    /* The sledge, at every tilt of the slope, riding and with the arm up; the pilot's head, turned as the thrown plane turns it. */
+    for (int hat = HAT_SANTA; ok && hat < HAT_COUNT; hat += 5) {
+        SDL_SetRenderDrawColor(canvas.renderer, 90, 120, 170, 255);
+        SDL_RenderClear(canvas.renderer);
+        for (int i = 0; i < 9; i++) {
+            const float tilt = (float)(i - 4) * 0.17f;
+            const int x = 30 + i * 50;
+            for (int row = 0; row < 2; row++) {
+                const SeatedLook look = row == 0 ? SEAT_RIDE : SEAT_UP;
+                draw_sprite(canvas.renderer, &canvas.sheet, sprite_seated(SEATED_BERNIE, look, tilt), x - SEATED_HIP_X, 60 + row * 65 - SEATED_HIP_Y, false);
+                draw_hat_seated(canvas.renderer, &canvas.sheet, (Hat)hat, look, tilt, x, 60 + row * 65);
+            }
+            draw_sprite_turned(canvas.renderer, &canvas.sheet, SPRITE_BERNIE_HEAD, x, 180, (float)i * 40.0f);
+            draw_hat_on_turned(canvas.renderer, &canvas.sheet, (Hat)hat, x, 180, (float)i * 40.0f);
+        }
+        SDL_RenderPresent(canvas.renderer);
+        char name[64];
+        snprintf(name, sizeof name, "98_hats_turned_%d", hat);
+        ok = write_scaled(canvas.target, dir, name);
+    }
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 static bool shoot_wardrobe(const char *dir)
 {
     return shoot_wardrobe_menu(dir, 1920, 1080, "1920") &&
            shoot_wardrobe_menu(dir, MIN_SCREEN_W * 4, SCREEN_H * 4, "256") &&
-           shoot_wardrobe_pause(dir) && shoot_wardrobe_sheet(dir) && shoot_wardrobe_places(dir);
+           shoot_wardrobe_pause(dir) && shoot_wardrobe_sheet(dir) && shoot_wardrobe_places(dir) && shoot_hats(dir) && shoot_hat_places(dir);
 }
 
 #endif /* BERNIE_WARDROBE_SHOTS_H */

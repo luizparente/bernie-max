@@ -1,10 +1,10 @@
 /*
- * draw_player.[ch] - Bernie: his frame, scarf and tuft.
+ * draw_player.[ch] - Bernie: his frame, scarf, and hat or tuft.
  */
 #include "render/draw_player.h"
 
+#include "render/draw_hat.h"
 #include "render/draw_scarf.h"
-#include "render/draw_tuft.h"
 #include "render/draw_util.h"
 
 void draw_player(SDL_Renderer *renderer, const SpriteSheet *sheet,
@@ -24,7 +24,7 @@ void draw_player(SDL_Renderer *renderer, const SpriteSheet *sheet,
     }
     const bool flip = !climbing && player->facing == FACING_LEFT;
     draw_sprite(renderer, sheet, (SpriteId)anim->frame, x, y, flip);
-    draw_tuft(renderer, anim, flip, x, y);
+    draw_headwear(renderer, sheet, outfit_hat(&sheet->outfit), anim, flip, x, y);
     if (climbing) {
         draw_scarf(renderer, anim, &sheet->outfit, origin_x, CLIMB_SCARF_NODES);
     }

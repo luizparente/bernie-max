@@ -165,7 +165,7 @@ static void test_the_options_open_over_the_pause_menu(void)
         tick(&pause, &input, 0, false);
     }
     CHECK(pause.options.screen == OPTIONS_WARDROBE);
-    CHECK(pause.options.outfit.worn[OUTFIT_SHIRT] == 1);
+    CHECK(pause.options.outfit.worn[OUTFIT_HAT] == 1);
     CHECK(pause.selected == PAUSE_ITEM_OPTIONS);
     tick(&pause, &input, 0, true);
     CHECK(pause.options.screen == OPTIONS_LIST && pause.outcome == PAUSE_OUTCOME_NONE);

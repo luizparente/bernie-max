@@ -7,6 +7,7 @@
 
 #include "core/mathutil.h"
 #include "render/draw_slide_util.h"
+#include "render/draw_hat.h"
 #include "render/draw_tuft.h"
 #include "render/draw_util.h"
 #include "render/part_shapes.h"
@@ -168,6 +169,11 @@ static void paint_riders(SDL_Renderer *renderer, const SpriteSheet *sheet, const
     const int bx = to_pixel(bernie_hip.x) - SEATED_HIP_X;
     const int by = to_pixel(bernie_hip.y) - SEATED_HIP_Y;
     draw_sprite(renderer, sheet, sprite_seated(SEATED_BERNIE, look_bernie, a), bx, by, false);
+
+    if (outfit_hat(&sheet->outfit) != HAT_NONE) {
+        draw_hat_seated(renderer, sheet, outfit_hat(&sheet->outfit), look_bernie, a, bx + SEATED_HIP_X, by + SEATED_HIP_Y);
+        return;
+    }
 
     /* His cowlick, on his crown (the crown turns with him): the tuft is drawn in a cell whose head is at its (6, 0). */
     const Vec2 crown = on_screen(1.0f, (float)(SEATED_BERNIE_CROWN - (look_bernie == SEAT_UP ? SEATED_UP_SHRUG : 0)), sprite_seated_body_lean(a), to_pixel(bernie_hip.x), to_pixel(bernie_hip.y));        /* (from his hip, turned as he is) */

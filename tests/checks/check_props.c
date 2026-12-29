@@ -124,5 +124,6 @@ void check_props(void)
     check_frames(&shot, "bernie", SPRITE_PLAYER_0, PF_COUNT);
     check_frames(&shot, "claire", SPRITE_CLAIRE_0, CLAIRE_FRAMES);
     check_frames(&shot, "seated", SPRITE_SEATED_0, SEATED_RIDERS * SEATED_LOOKS * SEATED_TILTS);
+    check_frames(&shot, "hat", SPRITE_HAT_0, (HAT_COUNT - 1) * HAT_VIEWS);
     shot_close(&shot);
 }

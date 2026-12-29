@@ -22,6 +22,8 @@ description: Design menus, the pause menu, the title logo, the HUD, bitmap fonts
 - **Options** (`ui/options`, `render/render_options`; 2026-12-29): one list opened by the start menu and the pause menu alike (`Menu.options`, `Pause.options`). A new option is a row in `OptionsItem` + its label + its page.
 - **Wardrobe** (`ui/wardrobe`, `render/render_wardrobe`): squares, **5 to a row, scrolling** (the user), a section per piece; each square is the real Bernie trying that garment on with the rest of what he wears; choosing wears and saves it at once.
   A new colour is one line in `player/outfit.c` (exact tones, no layout to touch); a new *shape* of garment needs art, not only a dye (`render/outfit_dye`).
+  Hats are such art (nine, 2026-12-29; the first square is no hat). A new one, approved on `make art-sheet STAGE=wardrobe` first: a row in `Hat` + `k_hats` (`player/outfit`), its side and back in `render/sprite_hat.c`, its small one in `render/map_hat.c`, at most 10 px above his head (the squares are sized for that).
+  Whatever draws Bernie's head draws what is on it with `render/draw_hat` (`draw_headwear`: the hat, or his tuft): a new vehicle or pose has to as well.
 - **Screen transitions between places** (room/room, house/stage, every stage to come) are ONE thing: the dithered fade in `world/housewalk.c` + `render/draw_transition.c` (see `interior-design`, "Linking places"); the plain `render_fade` is only for a game starting and a stage cleared. Do not add a third.
 - **How to play** page (controls), fade overlay (`render_fade`), main loop menu → game → (Main menu) → menu in `src/main.c`
   (`--no-menu` skips; new game after Main menu gets a fresh seed unless `--seed`).

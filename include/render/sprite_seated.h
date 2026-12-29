@@ -23,6 +23,10 @@
 /* Bernie's crown: how high above his hip the top of his head is (his torso 6 + his head 12). */
 #define SEATED_BERNIE_CROWN 18
 
+/* With an arm thrown up (SEAT_UP), where the arm is in the upright grid: the fist is 5 wide and 4 tall, the forearm under it a column in and 4 wide. */
+#define SEATED_ARM_X (SEATED_HIP_X - 4)
+#define SEATED_ARM_Y (SEATED_HIP_Y - 15)
+
 typedef char SeatedGrid[SEATED_GRID][SEATED_GRID];
 
 typedef enum SeatedRider {

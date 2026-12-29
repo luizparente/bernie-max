@@ -113,6 +113,10 @@ enum {
     BRICK_ICICLES = 4
 };
 
+/* The two sides a hat (player/outfit.h) is drawn from; its box, and where in it the corner of his head is (sprite_hat.h). */
+typedef enum HatView { HAT_SIDE, HAT_BACK, HAT_VIEWS } HatView;
+enum { HAT_W = 30, HAT_H = 20, HAT_HEAD_X = 8, HAT_HEAD_Y = 10 };
+
 typedef enum SpriteId {
     /* Bernie's frames come first, in PlayerFrame order (player_frames.h). */
     SPRITE_PLAYER_0 = 0,
@@ -327,7 +331,9 @@ typedef enum SpriteId {
     /* The two of them sitting on Glacier Slide's sledge (sprite_seated.c): their own bitmaps, seated, one sprite for each rider, look and tilt of the slope. */
     SPRITE_SEATED_0 = SPRITE_CLAIRE_0 + CLAIRE_FRAMES,
 
-    SPRITE_COUNT = SPRITE_SEATED_0 + SEATED_RIDERS * SEATED_LOOKS * SEATED_TILTS
+    SPRITE_HAT_0 = SPRITE_SEATED_0 + SEATED_RIDERS * SEATED_LOOKS * SEATED_TILTS,     /* the hats, each from the side and from behind (sprite_hat.c) */
+
+    SPRITE_COUNT = SPRITE_HAT_0 + (HAT_COUNT - 1) * HAT_VIEWS
 } SpriteId;
 
 /*
@@ -401,6 +407,9 @@ SpriteId sprite_biplane(int step);
  * head's top-left corner (the head is 14 wide). False for a frame with no head
  * to speak of (the tucked-up somersault). */
 bool sprite_head_crown(SpriteId id, int *x, int *y);
+
+/* Where the arm he throws up in front of his face is in a frame, 5 wide and 10 tall (the uppercut): false for a frame without one. */
+bool sprite_raised_arm(SpriteId id, int *x, int *y);
 
 typedef enum PenguinFrame {
     PENGUIN_STAND,

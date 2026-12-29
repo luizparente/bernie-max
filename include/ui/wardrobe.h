@@ -1,11 +1,11 @@
 /*
  * wardrobe.h - The wardrobe of the options menu: every garment Bernie can wear (player/outfit.h),
- * each in a square, five to a row, under the heading of its piece (SHIRT, PANTS, SCARF).
+ * each in a square, five to a row, under the heading of its piece (HAT, SCARF, SHIRT, PANTS).
  *
- *     SHIRT
+ *     HAT
  *     [ ] [ ] [ ] [ ] [ ]
  *     [ ] [ ] [ ] [ ] [ ]
- *     PANTS
+ *     SCARF
  *     [ ] ...
  *
  * The squares are laid out from the lists themselves, so a list that grows adds rows, and what does
@@ -25,8 +25,8 @@
 
 enum {
     WARDROBE_COLS = 5,
-    WARDROBE_CELL = 30,             /* a square's side */
-    WARDROBE_PITCH = 34,            /* from one square to the next, both ways */
+    WARDROBE_CELL = 38,             /* a square's side: Bernie in the tallest hat */
+    WARDROBE_PITCH = 42,            /* from one square to the next, both ways */
     WARDROBE_HEADING_H = 14,        /* the line of a piece's name, over its squares */
     WARDROBE_SECTION_GAP = 6,       /* under the last row of a piece */
     WARDROBE_MARGIN = 3,            /* room round the layout for the cursor's frame */
@@ -40,7 +40,7 @@ typedef struct Wardrobe {
     int scroll;                 /* the layout's row at the top of the window */
 } Wardrobe;
 
-/* Opens it with the cursor on the shirt he wears. */
+/* Opens it at the top, with the cursor on the hat he wears (or on no hat). */
 void wardrobe_open(Wardrobe *wardrobe, const Outfit *outfit);
 
 /* One tick: moves the cursor, puts on what is chosen (in `outfit`) and scrolls. Returns MENU_EVENT_* bits (ui/menu.h). */

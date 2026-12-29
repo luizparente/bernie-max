@@ -28,6 +28,7 @@
 #include "render/draw_particles.h"
 #include "render/draw_snowfall.h"
 #include "render/draw_util.h"
+#include "render/map_hat.h"
 #include "render/map_aurora.h"
 #include "render/menu_style.h"
 #include "render/outfit_dye.h"
@@ -100,17 +101,20 @@ bool worldmap_art_create(WorldMapArt *art, SDL_Renderer *renderer, const WorldDe
 
 bool worldmap_art_dress(WorldMapArt *art, SDL_Renderer *renderer, const Outfit *outfit)
 {
-    SDL_Surface *surface = paint_surface(MINI_FRAMES * MINI_W, MINI_H);
+    const int cell_w = MINI_W + 2 * MINI_HAT_ASIDE, cell_h = MINI_HAT_UP + MINI_H;      /* his frame, with room round it for a hat */
+    SDL_Surface *surface = paint_surface(MINI_FRAMES * cell_w, cell_h);
     if (surface == NULL) {
         return false;
     }
     for (int f = 0; f < MINI_FRAMES; f++) {
-        art->mini[f] = (SDL_Rect){ f * MINI_W, 0, MINI_W, MINI_H };
-        if (!mini_bernie_paint(surface, art->mini[f].x, art->mini[f].y, (MiniFrame)f)) {
+        art->mini[f] = (SDL_Rect){ f * cell_w, 0, cell_w, cell_h };
+        const int x = art->mini[f].x + MINI_HAT_ASIDE, y = art->mini[f].y + MINI_HAT_UP;
+        if (!mini_bernie_paint(surface, x, y, (MiniFrame)f)) {
             SDL_FreeSurface(surface);
             return false;
         }
         outfit_dye(surface, art->mini[f], outfit);
+        mini_hat_paint(surface, x, y, outfit_hat(outfit), (MiniFrame)f);
     }
     SDL_Texture *bernie = paint_texture(renderer, surface);
     if (bernie == NULL) {
@@ -390,7 +394,7 @@ static void draw_bernie(SDL_Renderer *renderer, const WorldMapArt *art, const Wo
     draw_map_dust(renderer, x, to_pixel(ground.y), worldmap_heading(map), !worldmap_standing(map) && map->hop_ticks == 0, time);
     draw_shadow(renderer, x, to_pixel(ground.y) + 1, 8);
     const SDL_Rect src = art->mini[frame];
-    const SDL_Rect dst = { x - MINI_W / 2, feet_y + 1 - MINI_H, MINI_W, MINI_H };
+    const SDL_Rect dst = { x - src.w / 2, feet_y + 1 - src.h, src.w, src.h };
     SDL_RenderCopyEx(renderer, art->bernie, &src, &dst, 0.0, NULL,
                      flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 }
