@@ -3,6 +3,7 @@
 #include "core/config.h"
 #include "render/outfit_dye.h"
 #include "render/paint.h"
+#include "render/sprite_armor.h"
 #include "render/sprite_bernie.h"
 #include "render/sprite_claire.h"
 #include "render/sprite_seated.h"
@@ -91,8 +92,7 @@ static bool wants_polish(SpriteId id)
            (id >= SPRITE_GOAL_TOP && id <= SPRITE_BOOMERANG_STAND_LAST);
 }
 
-/* The near and far leg differ only in colour: swapping them mirrors a step. */
-static char swap_leg_glyph(char glyph)
+char sprites_swap_leg_glyph(char glyph)
 {
     switch (glyph) {
     case 'T': return 'U';
@@ -119,7 +119,7 @@ bool sprites_blit_bitmap(SDL_Surface *surface, const Bitmap *bitmap,
         }
         for (size_t col = 0; col < width; col++) {
             uint32_t rgb;
-            const char glyph = swap_legs ? swap_leg_glyph(line[col]) : line[col];
+            const char glyph = swap_legs ? sprites_swap_leg_glyph(line[col]) : line[col];
             if (glyph == '.') {
                 continue;
             }
@@ -261,8 +261,9 @@ static int layout_atlas(const SpriteDef defs[SPRITE_COUNT], SDL_Rect rects[SPRIT
 /* One sprite, in `outfit` when there is one (for Bernie's own pictures). */
 static bool paint_def(SDL_Surface *surface, SDL_Rect rect, SpriteId id, const SpriteDef *def, const Outfit *outfit)
 {
+    const bool armored = outfit != NULL && outfit_costume(outfit) == COSTUME_KNIGHT;
     if (def->paint != NULL) {
-        def->paint(surface, rect.x, rect.y, def->arg);
+        def->paint(surface, rect.x, rect.y, def->arg + (armored ? ARMOR_ARG : 0));
     } else {
         if (def->layer_count == 0) {
             fprintf(stderr, "sprite %d has no definition\n", (int)id);
@@ -270,6 +271,10 @@ static bool paint_def(SDL_Surface *surface, SDL_Rect rect, SpriteId id, const Sp
         }
         for (int i = 0; i < def->layer_count; i++) {
             const Layer *layer = &def->layers[i];
+            if (armored) {
+                armor_blit_layer(surface, layer, rect.x, rect.y);
+                continue;
+            }
             if (!sprites_blit_bitmap(surface, layer->bitmap, rect.x + layer->x,
                                      rect.y + layer->y, layer->swap_legs)) {
                 return false;
@@ -334,7 +339,7 @@ static SDL_Texture *paint_wardrobe(SDL_Renderer *renderer, const Outfit *outfit)
     for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
         for (int i = 0; i < outfit_count(piece); i++) {
             Outfit tried = *outfit;
-            tried.worn[piece] = i;
+            outfit_wear(&tried, piece, i);
             (void)paint_def(surface, sprites_wardrobe_cell(piece, i), (SpriteId)PF_IDLE_0, &g_defs[PF_IDLE_0], &tried);
         }
     }

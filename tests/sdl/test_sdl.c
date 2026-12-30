@@ -571,14 +571,14 @@ static void test_what_he_finds_is_kept(void)
         { 440, STEP_TAP, SDL_SCANCODE_RETURN },      /* ITEMS */
         { 450, STEP_TAP, SDL_SCANCODE_UP },          /* the last row, and... */
         { 460, STEP_TAP, SDL_SCANCODE_DOWN },        /* ...back to the first */
-        { 470, STEP_TAP, SDL_SCANCODE_LEFT },
-        { 480, STEP_TAP, SDL_SCANCODE_RETURN },      /* the one beside it */
+        { 470, STEP_TAP, SDL_SCANCODE_RIGHT },
+        { 480, STEP_TAP, SDL_SCANCODE_RETURN },      /* the one beside the boomerang: the Fire Lantern */
         { 490, STEP_QUIT, 0 },
     };
     CHECK(play(found, COUNT(found), 1200, 1, args) == EXIT_SUCCESS);
     CHECK(!script_overran());
     CHECK(save_says("\"found\": [\"boomerang\", \"fire-lantern\"]"));
-    CHECK(save_says("\"held\": \"boomerang\""));                                              /* (the lantern was in his hand, and the boomerang is the square beside it) */
+    CHECK(save_says("\"held\": \"fire-lantern\""));                                           /* (the boomerang was in his hand when he found it) */
     remove_save_file();
     silence_audio(0);
 }
@@ -606,8 +606,9 @@ static void test_what_he_puts_on_is_kept(void)
         { 420, STEP_TAP, SDL_SCANCODE_DOWN },
         { 430, STEP_TAP, SDL_SCANCODE_RETURN },      /* OPTIONS, in the stage */
         { 440, STEP_TAP, SDL_SCANCODE_RETURN },
-        { 450, STEP_TAP, SDL_SCANCODE_UP },          /* round to the last row of the pants, under the bobble hat: the purple ones */
-        { 460, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 445, STEP_TAP, SDL_SCANCODE_UP },          /* round to the costumes, the last of the two... */
+        { 455, STEP_TAP, SDL_SCANCODE_UP },          /* ...and up to the last row of the pants, over it: the red ones */
+        { 465, STEP_TAP, SDL_SCANCODE_RETURN },
         { 480, STEP_ESCAPE, 0 },
         { 490, STEP_ESCAPE, 0 },                     /* the pause menu, still paused, on OPTIONS */
         { 500, STEP_TAP, SDL_SCANCODE_UP },
@@ -617,7 +618,7 @@ static void test_what_he_puts_on_is_kept(void)
     const char *const map[] = { "--map" };
     CHECK(play(steps, COUNT(steps), 1500, 1, map) == EXIT_SUCCESS);
     CHECK(!script_overran());
-    CHECK(save_says("\"wardrobe\": { \"hat\": \"bobble\", \"pants\": \"purple\" }"));
+    CHECK(save_says("\"wardrobe\": { \"hat\": \"bobble\", \"pants\": \"red\" }"));
     CHECK(save_says_cleared("frozen-forest"));                   /* and nothing else in the file was lost */
 
     /* Another session, with a controller: it starts in what he had on, and only the scarf changes. Start goes back, for want of an Esc. */
@@ -642,8 +643,44 @@ static void test_what_he_puts_on_is_kept(void)
     const char *const no_map[] = { "--no-map" };
     CHECK(play(pad, COUNT(pad), 1500, 1, no_map) == EXIT_SUCCESS);
     CHECK(!script_overran());
-    CHECK(save_says("\"wardrobe\": { \"hat\": \"bobble\", \"scarf\": \"blue\", \"pants\": \"purple\" }"));
+    CHECK(save_says("\"wardrobe\": { \"hat\": \"bobble\", \"scarf\": \"blue\", \"pants\": \"red\" }"));
     CHECK(script_game_ticks() > 200);                /* he was in the game before and after */
+    remove_save_file();
+    silence_audio(0);
+}
+
+/* The knight armor: refused until the game is beaten, then worn, written down, and still on him in the next session. */
+static void test_the_armor_after_the_game(void)
+{
+    const Step steps[] = {
+        { 20, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 30, STEP_TAP, SDL_SCANCODE_RETURN },       /* OPTIONS */
+        { 40, STEP_TAP, SDL_SCANCODE_RETURN },       /* WARDROBE */
+        { 50, STEP_TAP, SDL_SCANCODE_RIGHT },
+        { 60, STEP_TAP, SDL_SCANCODE_UP },           /* round to the costumes: the armor */
+        { 70, STEP_TAP, SDL_SCANCODE_RETURN },
+        { 90, STEP_ESCAPE, 0 },
+        { 100, STEP_ESCAPE, 0 },
+        { 120, STEP_QUIT, 0 },
+    };
+    const Step play_on[] = {
+        { 20, STEP_TAP, SDL_SCANCODE_RETURN },       /* START GAME -> the map */
+        { 200, STEP_TAP, SDL_SCANCODE_RETURN },      /* the stage */
+        { 400, STEP_QUIT, 0 },
+    };
+    const char *const map[] = { "--map" };
+    fault_reset();
+    silence_audio(1);
+    give_progress();
+    CHECK(play(steps, COUNT(steps), 1500, 1, map) == EXIT_SUCCESS);
+    CHECK(!save_says("wardrobe"));
+
+    write_save_file("{ \"world_map\": true, \"progress\": { \"cleared\": [\"frozen-forest\", \"cold-cemetery\"] } }");
+    CHECK(play(steps, COUNT(steps), 1500, 1, map) == EXIT_SUCCESS);
+    CHECK(save_says("\"wardrobe\": { \"costume\": \"knight\" }"));
+    CHECK(play(play_on, COUNT(play_on), 1500, 1, map) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    CHECK(save_says("\"wardrobe\": { \"costume\": \"knight\" }"));
     remove_save_file();
     silence_audio(0);
 }
@@ -1389,6 +1426,7 @@ int main(void)
     RUN(test_a_screen_without_vsync);
     RUN(test_the_menu_and_the_pause_menu);
     RUN(test_what_he_puts_on_is_kept);
+    RUN(test_the_armor_after_the_game);
     RUN(test_what_he_finds_is_kept);
     RUN(test_the_map_and_a_stage_cleared);
     RUN(test_the_cave_stage_is_played_from_the_map);

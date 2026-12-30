@@ -27,6 +27,7 @@
 #include "world/housewalk.h"
 #include "world/progress.h"
 #include "world/stage.h"
+#include "world/unlocks.h"
 #include "render/draw_icon.h"
 #include "render/draw_transition.h"
 #include "world/savefile.h"
@@ -263,6 +264,14 @@ typedef struct Closet {
     SaveFile *save;
 } Closet;
 
+/* What a menu's options start from: what he wears, and whether the costumes are his to wear. */
+static void closet_open(const Closet *closet, OptionsMenu *options)
+{
+    const StageList stages = stage_list();
+    options->outfit = closet->save->data.outfit;
+    options->beaten = game_beaten(&stages, &closet->save->data.progress);
+}
+
 /* After a tick of a menu: when he has put something else on (`outfit`, the menu's), he is seen in it at once and it is kept. */
 static void closet_wear(const Closet *closet, SDL_Renderer *renderer, const Outfit *outfit)
 {
@@ -296,7 +305,7 @@ static bool run_menu(Platform *platform, const Closet *closet, Audio *audio,
         menu_free(&menu);
         return true;
     }
-    menu.options.outfit = closet->save->data.outfit;
+    closet_open(closet, &menu.options);
     menu.options.items = closet->save->data.items;
     audio_set_music(audio, MUSIC_TRACK_WINTER);
     Fx fx;
@@ -406,7 +415,7 @@ static RunEnd run(Platform *platform, const Closet *closet, Game *game,
             } else {
                 pause_open(&pause);
             }
-            pause.options.outfit = closet->save->data.outfit;
+            closet_open(closet, &pause.options);
             pause.options.items = carry_of(game).items;
             audio_silence_loops(audio);             /* the boomerang stops whirring, the engine idles out */
         } else if (toggle_pause) {

@@ -45,7 +45,7 @@ static const Garment k_scarves[] = {
     { "black",  { 0x3c3a4a, 0x262430, 0, 0 } },
 };
 
-static const Garment k_hats[HAT_COUNT] = {
+static const Garment k_hats[HAT_CHOICES] = {
     [HAT_NONE] = { "none", { 0 } },
     [HAT_SANTA] = { "santa", { 0 } },
     [HAT_BOBBLE] = { "bobble", { 0 } },
@@ -56,6 +56,11 @@ static const Garment k_hats[HAT_COUNT] = {
     [HAT_COWBOY] = { "cowboy", { 0 } },
     [HAT_VIKING] = { "viking", { 0 } },
     [HAT_CROWN] = { "crown", { 0 } },
+};
+
+static const Garment k_costumes[COSTUME_COUNT] = {
+    [COSTUME_NONE] = { "none", { 0 } },
+    [COSTUME_KNIGHT] = { "knight", { 0 } },
 };
 
 typedef struct PieceList {
@@ -71,6 +76,7 @@ static const PieceList k_pieces[OUTFIT_PIECES] = {
     [OUTFIT_SCARF] = LIST("scarf", k_scarves),
     [OUTFIT_SHIRT] = LIST("shirt", k_shirts),
     [OUTFIT_PANTS] = LIST("pants", k_pants),
+    [OUTFIT_COSTUME] = LIST("costume", k_costumes),
 };
 
 static bool is_piece(int piece)
@@ -109,9 +115,38 @@ const char *outfit_piece_name(int piece)
     return is_piece(piece) ? k_pieces[piece].name : "";
 }
 
+/* What a costume stands in for: all but itself and the scarf over it. */
+static bool under_a_costume(int piece)
+{
+    return piece != OUTFIT_COSTUME && piece != OUTFIT_SCARF;
+}
+
+void outfit_wear(Outfit *outfit, int piece, int index)
+{
+    outfit->worn[piece] = index;
+    if (under_a_costume(piece)) {
+        outfit->worn[OUTFIT_COSTUME] = COSTUME_NONE;
+    }
+}
+
+bool outfit_shows(const Outfit *outfit, int piece)
+{
+    return outfit_costume(outfit) == COSTUME_NONE || !under_a_costume(piece);
+}
+
+bool outfit_needs_the_end(int piece, int index)
+{
+    return piece == OUTFIT_COSTUME && index != COSTUME_NONE;
+}
+
 Hat outfit_hat(const Outfit *outfit)
 {
-    return (Hat)outfit->worn[OUTFIT_HAT];
+    return outfit_costume(outfit) == COSTUME_KNIGHT ? HAT_KNIGHT : (Hat)outfit->worn[OUTFIT_HAT];
+}
+
+Costume outfit_costume(const Outfit *outfit)
+{
+    return (Costume)outfit->worn[OUTFIT_COSTUME];
 }
 
 bool outfit_same(const Outfit *a, const Outfit *b)

@@ -6,6 +6,7 @@
 #include "render/sprite_bernie.h"
 
 #include "render/paint.h"
+#include "render/sprite_armor.h"
 #include "render/sprite_snowball.h"
 
 /* ---- Bernie: head (14x12), facing right -------------------------------- */
@@ -769,8 +770,31 @@ static const SpriteDef k_sprite_defs[] = {
 
 };
 
-/* The upright tucked-up Bernie as one grid of glyphs: body, then his head. */
-static void compose_tuck(char grid[TUCK_SIZE][TUCK_SIZE])
+const Bitmap *bernie_armored(const Bitmap *bitmap, int *dx)
+{
+    static const struct { const Bitmap *own, *plate; } k_twins[] = {
+        { &k_torso_idle, &k_armor_idle }, { &k_torso_swing_a, &k_armor_swing_a }, { &k_torso_swing_b, &k_armor_swing_b }, { &k_torso_jump, &k_armor_jump },
+        { &k_torso_up, &k_armor_up }, { &k_torso_punch, &k_armor_punch }, { &k_torso_back, &k_armor_back },
+        { &k_duck_body, &k_armor_duck }, { &k_duck_body_a, &k_armor_duck_a }, { &k_duck_body_b, &k_armor_duck_b },
+    };
+    static const Bitmap *const k_same[] = { &k_head, &k_head_back, &k_eye_open, &k_eye_blink, &k_eye_wide, &k_eye_squint, &k_mouth_smile, &k_mouth_open, &k_mouth_grit, &k_snowball };
+    *dx = 0;
+    for (size_t i = 0; i < sizeof k_twins / sizeof k_twins[0]; i++) {
+        if (k_twins[i].own == bitmap) {
+            *dx = -1;
+            return k_twins[i].plate;
+        }
+    }
+    for (size_t i = 0; i < sizeof k_same / sizeof k_same[0]; i++) {
+        if (k_same[i] == bitmap) {
+            return bitmap;
+        }
+    }
+    return NULL;
+}
+
+/* The upright tucked-up Bernie as one grid of glyphs: body (in plate if `armored`), then his head. */
+static void compose_tuck(char grid[TUCK_SIZE][TUCK_SIZE], bool armored)
 {
     memset(grid, '.', (size_t)TUCK_SIZE * TUCK_SIZE);
     const struct { const Bitmap *bitmap; int x; int y; } parts[] = {
@@ -792,6 +816,9 @@ static void compose_tuck(char grid[TUCK_SIZE][TUCK_SIZE])
                 }
             }
         }
+        if (i == 0 && armored) {
+            armor_plate(&grid[0][0], TUCK_SIZE, TUCK_SIZE, TUCK_SIZE);
+        }
     }
 }
 
@@ -804,9 +831,9 @@ static void compose_tuck(char grid[TUCK_SIZE][TUCK_SIZE])
 static void paint_somersault(SDL_Surface *s, int x, int y, int arg)
 {
     char grid[TUCK_SIZE][TUCK_SIZE];
-    compose_tuck(grid);
+    compose_tuck(grid, arg >= ARMOR_ARG);
 
-    const float angle = (float)arg * (3.14159265f / 4.0f);
+    const float angle = (float)(arg % ARMOR_ARG) * (3.14159265f / 4.0f);
     const float c = cosf(angle);
     const float sn = sinf(angle);
     const float pivot_x = SPRITE_PLAYER_SIZE / 2.0f;
@@ -881,7 +908,7 @@ void bernie_sprites_define(SpriteDef *defs)
  */
 #define SEAT_LEG_X 5
 
-void bernie_seated_grid(SeatedGrid grid, SeatedLook look, SeatedPart part)
+void bernie_seated_grid(SeatedGrid grid, SeatedLook look, SeatedPart part, bool armored)
 {
     seated_clear(grid);
     const bool up = look == SEAT_UP;
@@ -904,8 +931,12 @@ void bernie_seated_grid(SeatedGrid grid, SeatedLook look, SeatedPart part)
             grid[SEATED_HIP_Y][col] = 'K';
         }
     } else if (part == SEAT_PART_BODY) {
-        seated_put(grid, up ? &k_torso_up : &k_torso_idle, tx, ty);
-        if (!up) {
+        if (armored) {
+            seated_put(grid, up ? &k_armor_up : &k_armor_idle, tx - 1, ty);
+        } else {
+            seated_put(grid, up ? &k_torso_up : &k_torso_idle, tx, ty);
+        }
+        if (!up && !armored) {
             /* The sleeves reach one row lower (shirt where the hands were), so the arms hang from the shoulders into the hands instead of floating beside the belt. */
             grid[ty + 3][tx + 1] = 'n';
             grid[ty + 3][tx + 2] = 'N';
@@ -915,11 +946,22 @@ void bernie_seated_grid(SeatedGrid grid, SeatedLook look, SeatedPart part)
         seated_put(grid, &k_head, tx, hy);
         seated_put(grid, eye, tx + 9, hy + 6);
         seated_put(grid, mouth, tx + 9, hy + 9);
+        SeatedGrid arm;                 /* on its own first: it is plated, the face behind it is not */
+        seated_clear(arm);
         if (up) {
-            seated_put_arm_up(grid, &k_arm_up, SEATED_ARM_X, SEATED_ARM_Y, ty + 2);         /* the arm is brought down so the fist is level with his crown, and the sleeve runs on to the shoulder */
+            seated_put_arm_up(arm, &k_arm_up, SEATED_ARM_X, SEATED_ARM_Y, ty + 2);         /* the arm is brought down so the fist is level with his crown, and the sleeve runs on to the shoulder */
         } else if (throwing) {
-            seated_put(grid, &k_snowball, tx + 10, ty - 4);
-            seated_put(grid, &k_arm_throw, tx + 3, ty - 3);
+            seated_put(arm, &k_snowball, tx + 10, ty - 4);
+            seated_put(arm, &k_arm_throw, tx + 3, ty - 3);
+        }
+        if (armored) {
+            armor_plate(&arm[0][0], SEATED_GRID, SEATED_GRID, SEATED_GRID);
+        }
+        for (int i = 0; i < SEATED_GRID * SEATED_GRID; i++) {
+            const char glyph = arm[i / SEATED_GRID][i % SEATED_GRID];
+            if (glyph != '.') {
+                grid[i / SEATED_GRID][i % SEATED_GRID] = glyph;
+            }
         }
     } else {
         seated_put_leg(grid, &k_legs_stand, 6, 5, SEATED_HIP_X + SEAT_LEG_X, SEATED_HIP_Y - 4, false);
@@ -929,5 +971,8 @@ void bernie_seated_grid(SeatedGrid grid, SeatedLook look, SeatedPart part)
             grid[SEATED_HIP_Y - 1][col] = 'T';
             grid[SEATED_HIP_Y][col] = 'K';
         }
+    }
+    if (armored && part != SEAT_PART_BODY) {
+        armor_plate(&grid[0][0], SEATED_GRID, SEATED_GRID, SEATED_GRID);
     }
 }

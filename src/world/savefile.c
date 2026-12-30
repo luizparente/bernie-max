@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "core/json.h"
+#include "world/unlocks.h"
 
 #define MAX_FILE_BYTES 65536
 #define KEY_BYTES 64
@@ -163,6 +164,9 @@ bool save_parse(const char *text, const StageList *stages, SaveData *data)
     }
     if (!json_ok(&cursor) || !json_at_end(&cursor)) {
         return false;
+    }
+    if (!game_beaten(stages, &read.progress)) {
+        read.outfit.worn[OUTFIT_COSTUME] = COSTUME_NONE;        /* (written in by hand: not his yet) */
     }
     *data = read;
     return true;

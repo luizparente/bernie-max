@@ -26,7 +26,7 @@
  *   claire     true once he has found his sister Claire at the start of the Elf Workshop: she is with him from then on, in every stage and in the
  *              house, in later sessions too (carry.h). Written only when true; missing is false.
  *   wardrobe   what he wears, chosen in the options menu: the garment of each piece by its key (player/outfit.h). Written only for a
- *              piece that is not what he has always worn; a missing piece, or a key this build does not know, is that.
+ *              piece that is not what he has always worn; a missing piece, or a key this build does not know, is that. So is a costume while the last stage is not cleared (unlocks.h).
  *   items      the items he has found, by their keys (items/stage_item.h), and the one in his hand: his for good, in every stage. Written only once he has
  *              found one, and "held" only when it is not his bare hands. A key this build does not know is ignored, and so is a held one that is not found.
  *   progress   stages are named by their key (stage.h), so adding or reordering

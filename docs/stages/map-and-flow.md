@@ -44,6 +44,8 @@
 - **What Bernie wears goes with him everywhere** (2026-12-29, the user: "select what Bernie wears throughout the game, across every stage ... at any point in time ... store the player's selections in the JSON file"): OPTIONS > WARDROBE is in the
   start menu and in every pause menu. `closet_wear` (`main.c`) repaints him and writes the save the moment a garment is chosen (`"wardrobe": { "shirt": "blue", "hat": "crown" }`, by key, only what is not his own); the map's little Bernie is dressed each time
   the map opens. The map itself has no menu: Esc there goes to the start menu, which has it. In the options the controller's Start goes back a page (it has no Esc).
+- **What beating the game gives** (2026-12-30): the wardrobe's COSTUME section, first the knight armor (visor up and a mustard plume, both the user's choice). "Beaten" is the last stage cleared (`world/unlocks.c`), so nothing new is saved for it and games beaten before count;
+  a stage played with `make stage` clears nothing in the save, so it unlocks nothing. The costume he wears is in the save like his other clothes (`"costume": "knight"`), and is dropped on reading if the game is not beaten.
 - Demo worlds exist only in `tests/`; the map shots use the real world.
 - Keep to the map's rules: no unrequested keys (the map uses arrows, Enter/Space/Z/X/J/Ctrl/Alt, Esc only).
 - **The map was revamped as a showpiece** (2026-12-09, "AAA elite designer ... a design award"): northern lights, rolling wave crests,

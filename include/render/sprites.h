@@ -115,7 +115,7 @@ enum {
 
 /* The two sides a hat (player/outfit.h) is drawn from; its box, and where in it the corner of his head is (sprite_hat.h). */
 typedef enum HatView { HAT_SIDE, HAT_BACK, HAT_VIEWS } HatView;
-enum { HAT_W = 30, HAT_H = 20, HAT_HEAD_X = 8, HAT_HEAD_Y = 10 };
+enum { HAT_W = 30, HAT_H = 22, HAT_HEAD_X = 8, HAT_HEAD_Y = 10 };
 
 typedef enum SpriteId {
     /* Bernie's frames come first, in PlayerFrame order (player_frames.h). */

@@ -56,6 +56,11 @@ static const PaletteEntry k_palette[] = {
     { 'Q', 0xffa6c8 },  /* ...its light (collar, a highlight) */
     { 'O', 0xc2487c },  /* ...its shade (the hem, a sash) */
     { 'g', 0x8a1822 },  /* Claire's shoe soles: a deep red (her shoes are red everywhere, never black) */
+    { 'A', 0xf2f6ff },
+    { 'a', 0xbcc8de },
+    { 'C', 0x7986a8 },
+    { 'X', 0x48527a },
+    { 'x', 0x3a4260 },
     { 'v', 0xff7a68 },  /* ...a glint on a shoe */
 };
 

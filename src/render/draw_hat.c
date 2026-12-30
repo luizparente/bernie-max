@@ -9,7 +9,11 @@
 #include "render/draw_util.h"
 #include "render/sprite_hat.h"
 
-/* In the somersault: from the middle of the ball to the middle of the hat's box, before it turns (sprite_bernie.c's TUCK_HEAD_*). */
+/* What a hat turns about in its box: the corner of his head is on its row (HAT_HEAD_Y), whatever hangs below it. */
+#define TURN_X (HAT_W / 2)
+#define TURN_Y HAT_HEAD_Y
+
+/* In the somersault: from the middle of the ball to that point, before it turns (sprite_bernie.c's TUCK_HEAD_*). */
 #define TUCK_HAT_DX 2.0f
 #define TUCK_HAT_DY (-9.0f)
 
@@ -18,14 +22,15 @@ void draw_hat_on(SDL_Renderer *renderer, const SpriteSheet *sheet, Hat hat, HatV
     draw_sprite(renderer, sheet, sprite_hat(hat, view), head_x - HAT_HEAD_X, head_y - HAT_HEAD_Y, false);
 }
 
-/* Turned `degrees` clockwise with whatever it sits on, about that thing's middle (x, y): (dx, dy) is where the hat's middle was from there. Mirrored if `flip`. */
+/* Turned `degrees` clockwise with whatever it sits on, about that thing's middle (x, y): (dx, dy) is where the hat's own turning point was from there. Mirrored if `flip`. */
 static void draw_turned(SDL_Renderer *renderer, const SpriteSheet *sheet, Hat hat, float x, float y, float dx, float dy, float degrees, bool flip)
 {
     const float angle = degrees * (3.14159265f / 180.0f);
     const float turned_x = dx * cosf(angle) - dy * sinf(angle);
     const float turned_y = dx * sinf(angle) + dy * cosf(angle);
-    const SDL_Rect to = { (int)lroundf(x + (flip ? -turned_x : turned_x) - (float)HAT_W / 2.0f), (int)lroundf(y + turned_y - (float)HAT_H / 2.0f), HAT_W, HAT_H };
-    SDL_RenderCopyEx(renderer, sheet->atlas, &sheet->rects[sprite_hat(hat, HAT_SIDE)], &to, (double)(flip ? -degrees : degrees), NULL,
+    const SDL_Rect to = { (int)lroundf(x + (flip ? -turned_x : turned_x) - (float)TURN_X), (int)lroundf(y + turned_y - (float)TURN_Y), HAT_W, HAT_H };
+    const SDL_Point about = { TURN_X, TURN_Y };
+    SDL_RenderCopyEx(renderer, sheet->atlas, &sheet->rects[sprite_hat(hat, HAT_SIDE)], &to, (double)(flip ? -degrees : degrees), &about,
                      flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 }
 

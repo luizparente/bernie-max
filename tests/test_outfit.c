@@ -8,7 +8,7 @@
 /* The wardrobe's order, top to bottom (the user, 2026-12-29). */
 static void test_the_pieces_are_in_the_order_they_are_shown(void)
 {
-    static const char *const k_order[OUTFIT_PIECES] = { "hat", "scarf", "shirt", "pants" };
+    static const char *const k_order[OUTFIT_PIECES] = { "hat", "scarf", "shirt", "pants", "costume" };
     for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
         CHECK(strcmp(outfit_piece_name(piece), k_order[piece]) == 0);
     }
@@ -54,7 +54,7 @@ static void test_a_hat_is_the_one_of_its_name(void)
         { "santa", HAT_SANTA }, { "bobble", HAT_BOBBLE }, { "elf", HAT_ELF }, { "trapper", HAT_TRAPPER }, { "cap", HAT_CAP },
         { "top-hat", HAT_TOP_HAT }, { "cowboy", HAT_COWBOY }, { "viking", HAT_VIKING }, { "crown", HAT_CROWN }
     };
-    CHECK(outfit_count(OUTFIT_HAT) == HAT_COUNT);
+    CHECK(outfit_count(OUTFIT_HAT) == HAT_CHOICES);
     for (size_t i = 0; i < sizeof k_hats / sizeof k_hats[0]; i++) {
         Outfit outfit = outfit_default();
         outfit.worn[OUTFIT_HAT] = outfit_find(OUTFIT_HAT, k_hats[i].key);
@@ -85,6 +85,41 @@ static void test_two_outfits_are_the_same_only_piece_for_piece(void)
     }
 }
 
+/* The armor: it stands in for all but the scarf, and what is under it is kept for when it comes off. */
+static void test_a_costume_goes_over_his_clothes(void)
+{
+    CHECK(outfit_count(OUTFIT_COSTUME) == COSTUME_COUNT);
+    CHECK(strcmp(outfit_garment(OUTFIT_COSTUME, COSTUME_KNIGHT)->key, "knight") == 0);
+    Outfit outfit = outfit_default();
+    CHECK(outfit_costume(&outfit) == COSTUME_NONE);
+    outfit_wear(&outfit, OUTFIT_HAT, HAT_CROWN);
+    outfit_wear(&outfit, OUTFIT_SHIRT, 3);
+    for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
+        CHECK(outfit_shows(&outfit, piece));
+    }
+    const Outfit under = outfit;
+    outfit_wear(&outfit, OUTFIT_COSTUME, COSTUME_KNIGHT);
+    CHECK(outfit_costume(&outfit) == COSTUME_KNIGHT && outfit_hat(&outfit) == HAT_KNIGHT);
+    CHECK(!outfit_shows(&outfit, OUTFIT_HAT) && !outfit_shows(&outfit, OUTFIT_SHIRT) && !outfit_shows(&outfit, OUTFIT_PANTS));
+    CHECK(outfit_shows(&outfit, OUTFIT_SCARF) && outfit_shows(&outfit, OUTFIT_COSTUME));
+    outfit_wear(&outfit, OUTFIT_COSTUME, COSTUME_NONE);
+    CHECK(outfit_same(&outfit, &under) && outfit_hat(&outfit) == HAT_CROWN);
+
+    static const int k_pieces[] = { OUTFIT_HAT, OUTFIT_SHIRT, OUTFIT_PANTS };
+    for (int i = 0; i < 3; i++) {
+        outfit_wear(&outfit, OUTFIT_COSTUME, COSTUME_KNIGHT);
+        outfit_wear(&outfit, OUTFIT_SCARF, 4);
+        CHECK(outfit_costume(&outfit) == COSTUME_KNIGHT && outfit.worn[OUTFIT_SCARF] == 4);
+        outfit_wear(&outfit, k_pieces[i], 1);
+        CHECK(outfit_costume(&outfit) == COSTUME_NONE && outfit.worn[k_pieces[i]] == 1);
+    }
+    for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
+        for (int i = 0; i < outfit_count(piece); i++) {
+            CHECK(outfit_needs_the_end(piece, i) == (piece == OUTFIT_COSTUME && i == COSTUME_KNIGHT));
+        }
+    }
+}
+
 void test_outfit(void)
 {
     test_the_pieces_are_in_the_order_they_are_shown();
@@ -93,4 +128,5 @@ void test_outfit(void)
     test_a_hat_is_the_one_of_its_name();
     test_what_is_not_there_is_refused();
     test_two_outfits_are_the_same_only_piece_for_piece();
+    test_a_costume_goes_over_his_clothes();
 }

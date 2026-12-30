@@ -58,16 +58,38 @@ static void test_every_item_is_whole_and_in_the_middle_of_its_square(SDL_Rendere
     }
 }
 
+static void check_greys(const Icon *icon)
+{
+    for (int i = 0; i < SQUARES_CELL * SQUARES_CELL; i++) {
+        const uint32_t p = icon->pixels[i / SQUARES_CELL][i % SQUARES_CELL];
+        const int r = (int)(p >> 16 & 255u);
+        const int b = (int)(p & 255u);
+        CHECK(abs(r - (int)(p >> 8 & 255u)) <= 24 && abs(r - b) <= 48);         /* (a touch of the menu's blue) */
+    }
+}
+
+/* The wardrobe's: a costume that is not his to wear yet is seen, and in greys. */
+static void test_a_locked_costume_is_in_greys(SDL_Renderer *renderer, const SpriteSheet *sheet)
+{
+    Icon seen[COSTUME_COUNT];
+    const SDL_Rect square = { 0, 0, SQUARES_CELL, SQUARES_CELL };
+    for (int costume = 0; costume < COSTUME_COUNT; costume++) {
+        draw_locked_costume(renderer, sheet, costume, 0, 0);
+        CHECK(SDL_RenderReadPixels(renderer, &square, SDL_PIXELFORMAT_ARGB8888, seen[costume].pixels, SQUARES_CELL * 4) == 0);
+        check_greys(&seen[costume]);
+    }
+    int changed = 0;
+    for (int i = 0; i < SQUARES_CELL * SQUARES_CELL; i++) {
+        changed += seen[COSTUME_KNIGHT].pixels[i / SQUARES_CELL][i % SQUARES_CELL] != seen[COSTUME_NONE].pixels[i / SQUARES_CELL][i % SQUARES_CELL];
+    }
+    CHECK(changed > 150);
+}
+
 static void test_one_he_has_not_found_is_in_greys(SDL_Renderer *renderer, const SpriteSheet *sheet)
 {
     for (int item = STAGE_ITEM_NONE + 1; item < STAGE_ITEM_COUNT; item++) {
         const Icon icon = icon_of(renderer, sheet, (StageItem)item, false);
-        for (int i = 0; i < SQUARES_CELL * SQUARES_CELL; i++) {
-            const uint32_t p = icon.pixels[i / SQUARES_CELL][i % SQUARES_CELL];
-            const int r = (int)(p >> 16 & 255u);
-            const int b = (int)(p & 255u);
-            CHECK(abs(r - (int)(p >> 8 & 255u)) <= 24 && abs(r - b) <= 48);     /* (a touch of the menu's blue) */
-        }
+        check_greys(&icon);
     }
 }
 
@@ -97,6 +119,7 @@ void test_the_items_drawn(void)
     CHECK(sheet.items != NULL);
     test_every_item_is_whole_and_in_the_middle_of_its_square(platform.renderer, &sheet);
     test_one_he_has_not_found_is_in_greys(platform.renderer, &sheet);
+    test_a_locked_costume_is_in_greys(platform.renderer, &sheet);
     test_icons_that_cannot_be_made_are_none(platform.renderer, &sheet);
     sprites_destroy(&sheet);
     platform_shutdown(&platform);

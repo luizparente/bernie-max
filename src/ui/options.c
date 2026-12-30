@@ -42,7 +42,7 @@ void options_update(OptionsMenu *options, const Input *input, bool escape)
         options->events = MENU_EVENT_BACK;
         show(options, options->screen == OPTIONS_LIST ? OPTIONS_CLOSED : OPTIONS_LIST);
     } else if (options->screen == OPTIONS_WARDROBE) {
-        options->events = wardrobe_update(&options->wardrobe, &options->outfit, input);
+        options->events = wardrobe_update(&options->wardrobe, &options->outfit, options->beaten, input);
     } else if (options->screen == OPTIONS_ITEMS) {
         options->events = items_page_update(&options->items_page, &options->items, input);
     } else {

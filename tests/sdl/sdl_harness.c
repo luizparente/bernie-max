@@ -7,6 +7,7 @@
 #include "core/config.h"
 #include "core/input.h"
 #include "platform/basepath.h"
+#include "player/player_hands.h"
 #include "render/map_bernie.h"
 #include "render/render_menu.h"
 #include "render/render_worldmap.h"
@@ -621,13 +622,12 @@ void __wrap_game_update(Game *game, const Input *input)
     g_give_money = 0;
     if (g_give_cane) {
         g_give_cane = 0;
-        game->player.has_boomerang = false;
+        player_hold_item(&game->player, STAGE_ITEM_NONE);       /* (his hand is emptied first, as when he picks a thing up) */
         game->player.sword_hits = 3;
     }
     if (g_give_boomerang) {
         g_give_boomerang = 0;
-        game->player.sword_hits = 0;
-        game->player.has_boomerang = true;
+        player_hold_item(&game->player, STAGE_ITEM_BOOMERANG);
         game->player.boomerang.flying = true;       /* in the air as he leaves */
         game->player.boomerang.pos = game->player.body.pos;
     }

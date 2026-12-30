@@ -8,6 +8,7 @@
 #include "core/config.h"
 #include "platform/platform.h"
 #include "presentation/fx.h"
+#include "render/map_armor.h"
 #include "render/map_hat.h"
 #include "render/paint.h"
 #include "render/render.h"
@@ -23,6 +24,8 @@
 
 static const Outfit k_other = { { [OUTFIT_SHIRT] = 2, [OUTFIT_PANTS] = 6, [OUTFIT_SCARF] = 3 } };        /* a blue shirt, red pants, a yellow scarf */
 static const Outfit k_hatted = { { [OUTFIT_SHIRT] = 2, [OUTFIT_PANTS] = 6, [OUTFIT_SCARF] = 3, [OUTFIT_HAT] = HAT_VIKING } };     /* the same, and a hat */
+
+static const Outfit k_armored = { { [OUTFIT_SCARF] = 3, [OUTFIT_COSTUME] = COSTUME_KNIGHT } };
 
 /* What a sprite looks like, as a number. */
 static uint32_t sprite_hash(const SpriteSheet *sheet, int id)
@@ -43,7 +46,7 @@ static uint32_t sprite_hash(const SpriteSheet *sheet, int id)
 /* The dye knows the clothes by their colours: his own garments' have to be the ones his art is drawn in. */
 static void test_his_own_clothes_are_the_ones_he_is_drawn_in(void)
 {
-    static const char *const k_glyphs[OUTFIT_PIECES] = { [OUTFIT_HAT] = "", [OUTFIT_SCARF] = "R", [OUTFIT_SHIRT] = "Nnmq", [OUTFIT_PANTS] = "TtU" };
+    static const char *const k_glyphs[OUTFIT_PIECES] = { [OUTFIT_HAT] = "", [OUTFIT_SCARF] = "R", [OUTFIT_SHIRT] = "Nnmq", [OUTFIT_PANTS] = "TtU", [OUTFIT_COSTUME] = "" };
     for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
         for (int i = 0; k_glyphs[piece][i] != '\0'; i++) {
             uint32_t rgb = 0;
@@ -71,6 +74,31 @@ static void test_every_picture_of_him_changes_and_nobody_elses(SpriteSheet *shee
     for (int id = 0; id < SPRITE_COUNT; id++) {
         CHECK(sprite_hash(sheet, id) == before[id]);                        /* and back, pixel for pixel */
     }
+}
+
+/* In armor, every picture of him is another one, nobody else's is, and nothing of the shirt and the pants under it is seen anywhere; his scarf is. */
+static void test_the_armor_covers_him_in_every_picture(SpriteSheet *sheet, SDL_Renderer *renderer)
+{
+    static uint32_t own[SPRITE_COUNT], armored[SPRITE_COUNT];
+    const Outfit outfits[] = { outfit_default(), { { [OUTFIT_COSTUME] = COSTUME_KNIGHT } },
+                               { { [OUTFIT_COSTUME] = COSTUME_KNIGHT, [OUTFIT_SHIRT] = 2, [OUTFIT_PANTS] = 6 } }, { { [OUTFIT_COSTUME] = COSTUME_KNIGHT, [OUTFIT_SCARF] = 3 } } };
+    const int riders = SPRITE_SEATED_0 + SEATED_LOOKS * SEATED_TILTS;
+    for (int i = 0; i < 4; i++) {
+        CHECK(sprites_dress(sheet, renderer, &outfits[i]));
+        for (int id = 0; id < SPRITE_COUNT; id++) {
+            const bool his = id < PF_COUNT || (id >= SPRITE_SEATED_0 && id < riders);
+            const uint32_t hash = sprite_hash(sheet, id);
+            if (i == 0) {
+                own[id] = hash;
+            } else if (i == 1) {
+                armored[id] = hash;
+                CHECK((hash != own[id]) == his);
+            } else {
+                CHECK((hash != armored[id]) == (his && i == 3));
+            }
+        }
+    }
+    CHECK(sprites_dress(sheet, renderer, &outfits[0]));
 }
 
 /* One frame of a game as it starts. */
@@ -106,7 +134,10 @@ static void check_worn_in(SpriteSheet *sheet, SDL_Renderer *renderer, Game *game
     const uint32_t bareheaded = frame_of(renderer, sheet, game, &fx);
     CHECK(bareheaded != in_his_own);
     CHECK(sprites_dress(sheet, renderer, &k_hatted));
-    CHECK(frame_of(renderer, sheet, game, &fx) != bareheaded);
+    const uint32_t hatted = frame_of(renderer, sheet, game, &fx);
+    CHECK(hatted != bareheaded);
+    CHECK(sprites_dress(sheet, renderer, &k_armored));
+    CHECK(frame_of(renderer, sheet, game, &fx) != hatted);
 }
 
 /* Where he is not drawn as he stands: thrown about with the plane, on the sledge with an arm up, and in the ending's sleigh. */
@@ -172,6 +203,35 @@ static void test_every_hat_of_the_little_one(void)
     }
 }
 
+/* In armor there is nothing of his clothes, his boots or his bare hands left on the little one, and his face is as it was. */
+static void test_the_little_one_in_armor(void)
+{
+    static const char k_own[] = "NnTB";
+    for (int frame = 0; frame < MINI_FRAMES; frame++) {
+        SDL_Surface *plain = paint_surface(MINI_W, MINI_H), *steel = paint_surface(MINI_W, MINI_H);
+        CHECK(plain != NULL && steel != NULL);
+        CHECK(mini_bernie_paint(plain, 0, 0, (MiniFrame)frame) && mini_bernie_paint(steel, 0, 0, (MiniFrame)frame));
+        mini_armor_paint(steel, 0, 0, (MiniFrame)frame);
+        for (int i = 0; i < MINI_W * MINI_H; i++) {
+            const int x = i % MINI_W, y = i / MINI_W;
+            uint32_t was = 0, is = 0, skin = 0, cloth = 0;
+            int alpha = 0;
+            (void)paint_get(plain, x, y, &was, &alpha);
+            (void)paint_get(steel, x, y, &is, &alpha);
+            if (alpha == 0) {
+                continue;
+            }
+            for (int k = 0; k_own[k] != '\0'; k++) {
+                CHECK(palette_lookup(k_own[k], &cloth) && is != cloth);
+            }
+            CHECK(palette_lookup('S', &skin) && (is != skin || (y < 6 && x >= 2 && x < MINI_W - 2)));
+            CHECK(y >= 6 || x < 2 || x >= MINI_W - 2 || is == was);
+        }
+        SDL_FreeSurface(plain);
+        SDL_FreeSurface(steel);
+    }
+}
+
 static void test_he_wears_it_in_every_stage_and_room(SpriteSheet *sheet, SDL_Renderer *renderer)
 {
     const StageList stages = stage_list();
@@ -222,6 +282,7 @@ static void test_a_dressing_that_fails_changes_nothing(SpriteSheet *sheet, SDL_R
     }
     fault_reset();
     CHECK(worldmap_art_dress(&art, renderer, &k_other) && art.bernie != NULL);
+    CHECK(worldmap_art_dress(&art, renderer, &k_armored) && art.bernie != NULL);
     worldmap_art_destroy(&art);
 }
 
@@ -236,9 +297,11 @@ void test_the_outfit_drawn(void)
     CHECK(sprites_create(&sheet, platform.renderer, platform.view.width));
     test_his_own_clothes_are_the_ones_he_is_drawn_in();
     test_every_picture_of_him_changes_and_nobody_elses(&sheet, platform.renderer);
+    test_the_armor_covers_him_in_every_picture(&sheet, platform.renderer);
     test_he_wears_it_in_every_stage_and_room(&sheet, platform.renderer);
     test_the_hat_stays_on_in_the_rides(&sheet, platform.renderer);
     test_every_hat_of_the_little_one();
+    test_the_little_one_in_armor();
     test_a_dressing_that_fails_changes_nothing(&sheet, platform.renderer);
     sprites_destroy(&sheet);
     platform_shutdown(&platform);

@@ -8,6 +8,7 @@
 
 #include "core/tuning.h"
 #include "render/paint.h"
+#include "render/sprite_armor.h"
 #include "render/sprite_bernie.h"
 #include "render/sprite_claire.h"
 
@@ -181,14 +182,15 @@ static void paint_part(SDL_Surface *s, int x, int y, const SeatedGrid grid, int 
 
 static void paint_seated(SDL_Surface *s, int x, int y, int arg)
 {
-    const int step = arg % SEATED_TILTS;
-    const int look = (arg / SEATED_TILTS) % LOOK_COUNT;
-    const SeatedRider rider = (SeatedRider)(arg / (SEATED_TILTS * LOOK_COUNT));
+    const int which = arg % ARMOR_ARG;
+    const int step = which % SEATED_TILTS;
+    const int look = (which / SEATED_TILTS) % LOOK_COUNT;
+    const SeatedRider rider = (SeatedRider)(which / (SEATED_TILTS * LOOK_COUNT));
     const int leg_degrees = TILT_MIN_DEG + step * TILT_STEP_DEG;
     for (int part = SEAT_PART_FAR_LEG; part <= SEAT_PART_NEAR_LEG; part++) {
         SeatedGrid grid;
         if (rider == SEATED_BERNIE) {
-            bernie_seated_grid(grid, (SeatedLook)look, (SeatedPart)part);
+            bernie_seated_grid(grid, (SeatedLook)look, (SeatedPart)part, arg >= ARMOR_ARG);
         } else {
             claire_seated_grid(grid, (SeatedLook)look, (SeatedPart)part);
         }

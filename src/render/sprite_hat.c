@@ -266,6 +266,45 @@ BITMAP(k_crown_back,
        "...K43333333333332K...",
        "....KKKKKKKKKKKKKK....");
 
+/* The knight's helmet, its visor up: his face shows. A mustard plume (the user, 2026-12-30) sweeps back from the crown. */
+BITMAP(k_helm_side,
+       "......KKKKKK..........",
+       "....KK877778KK........",
+       "..KK9888877778K.......",
+       ".K99888KK8887KK.......",
+       ".K98K.KKKKK56KK.KKKK..",
+       ".K98KK32222111KK2111K.",
+       ".K9KK4322221KK322K21K.",
+       "..KK43321122K322K221K.",
+       "...K4332112K432K222K..",
+       "...K43321225K443333K..",
+       "...K43322226KKKKKKK...",
+       "...K433225K...........",
+       "...K433225K...........",
+       "...K443226K...........",
+       "....K443226K..........",
+       ".....K443226K.........",
+       "......KK44332222KK....");
+
+BITMAP(k_helm_back,
+       ".........KKKK.........",
+       "........K8778K........",
+       "........K9877K........",
+       "........K9887K........",
+       "......KKK9887KKK......",
+       "....KK433988722KK.....",
+       "...K4332K9887K2211K...",
+       "...K4332K9887K2221K...",
+       "...K4332K9887K2221K...",
+       "...K4332K9987K2221K...",
+       "...K6655K9987K5555K...",
+       "...K4332K9987K2221K...",
+       "...K43322K98K22221K...",
+       "...K433222KK222221K...",
+       "....K43322222221K.....",
+       ".....K433222221K......",
+       "......K4332221K.......");
+
 static const HatArt k_hats[HAT_COUNT] = {
     [HAT_SANTA] = { { 0xf0564a, 0xd42a2c, 0xa01c28, 0x701322 }, &k_santa_side, &k_santa_back, 3, 3, -3 },
     [HAT_BOBBLE] = { { 0x6ea8f0, 0x3f74cc, 0x2a4f98, 0x1c3570, 0xffffff }, &k_bobble_side, &k_bobble_side, 0, 0 },
@@ -276,6 +315,7 @@ static const HatArt k_hats[HAT_COUNT] = {
     [HAT_COWBOY] = { { 0xd79a5c, 0xb0703a, 0x845028, 0x5c351c, 0xe0352b, 0xffd23f }, &k_cowboy_side, &k_cowboy_back, 4, 4, 0 },
     [HAT_VIKING] = { { 0xdfe7f2, 0xa9b4c8, 0x76819c, 0x505a76, 0xffd23f, 0xc8922a, 0xfff4d8, 0xe0cba0, 0xa98660 }, &k_viking_side, &k_viking_back, 4, 4, 0 },
     [HAT_CROWN] = { { 0xfff3a8, 0xffd23f, 0xe0a22c, 0xa86c1c, 0xe0352b, 0x3f74cc, 0x2f9a4a }, &k_crown_side, &k_crown_back, 4, 4, 0 },
+    [HAT_KNIGHT] = { { 0xffffff, 0xd0daec, 0x909ebd, 0x525d80, 0xffd23f, 0xc8922a, 0xeac552, 0xc99a22, 0x8c6516 }, &k_helm_side, &k_helm_back, 5, 5, 0 },
 };
 
 bool hat_colour(Hat hat, char glyph, uint32_t *rgb)

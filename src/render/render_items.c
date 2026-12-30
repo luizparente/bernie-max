@@ -27,7 +27,7 @@ void render_items(SDL_Renderer *renderer, const SpriteSheet *sheet, const Square
         const bool found = item_bag_has(bag, item);
         draw_item_icon(renderer, sheet, (StageItem)item, found, x, y);
         if (item == STAGE_ITEM_NONE) {
-            draw_wardrobe_model(renderer, sheet, outfit, OUTFIT_HAT, outfit->worn[OUTFIT_HAT], x, y, time);
+            draw_wardrobe_model(renderer, sheet, outfit, OUTFIT_COSTUME, outfit->worn[OUTFIT_COSTUME], x, y, time);
         }
         draw_square_marks(renderer, x, y, !found, item == (int)bag->held, item == cursor->index, time);
     }

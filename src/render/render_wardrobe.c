@@ -8,12 +8,13 @@
 #include "render/draw_hat.h"
 #include "render/draw_scarf.h"
 #include "render/draw_squares.h"
+#include "render/item_icons.h"
 #include "render/text.h"
 
 void draw_wardrobe_model(SDL_Renderer *renderer, const SpriteSheet *sheet, const Outfit *outfit, int piece, int index, int x, int y, float time)
 {
     Outfit tried = *outfit;
-    tried.worn[piece] = index;
+    outfit_wear(&tried, piece, index);
     const int left = x + (SQUARES_CELL - SPRITE_PLAYER_SIZE) / 2 + 1;
     const int top = y + SQUARES_CELL - 2 - SPRITE_PLAYER_SIZE;
 
@@ -31,7 +32,7 @@ void draw_wardrobe_model(SDL_Renderer *renderer, const SpriteSheet *sheet, const
 }
 
 void render_wardrobe(SDL_Renderer *renderer, const SpriteSheet *sheet, const SquareCursor *cursor,
-                     const Outfit *outfit, float time)
+                     const Outfit *outfit, bool beaten, float time)
 {
     const SquareGrid *grid = &k_wardrobe_grid;
     const SDL_Rect window = draw_squares_panel(renderer, grid, sheet->view_w, "WARDROBE", "ENTER > WEAR   ESC > BACK", 0, time);
@@ -44,9 +45,14 @@ void render_wardrobe(SDL_Renderer *renderer, const SpriteSheet *sheet, const Squ
             const Rect cell = squares_cell(grid, piece, i);
             const int x = window.x + (int)cell.x;
             const int y = top + (int)cell.y;
-            draw_square_room(renderer, x, y);
-            draw_wardrobe_model(renderer, sheet, outfit, piece, i, x, y, time);
-            draw_square_marks(renderer, x, y, false, outfit->worn[piece] == i, piece == cursor->section && i == cursor->index, time);
+            const bool locked = !beaten && outfit_needs_the_end(piece, i);
+            if (locked) {
+                draw_locked_costume(renderer, sheet, i, x, y);
+            } else {
+                draw_square_room(renderer, x, y);
+                draw_wardrobe_model(renderer, sheet, outfit, piece, i, x, y, time);
+            }
+            draw_square_marks(renderer, x, y, locked, outfit_shows(outfit, piece) && outfit->worn[piece] == i, piece == cursor->section && i == cursor->index, time);
         }
     }
     SDL_RenderSetClipRect(renderer, NULL);

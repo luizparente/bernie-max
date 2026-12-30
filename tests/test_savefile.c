@@ -5,6 +5,7 @@
 
 #include "core/json.h"
 #include "world/savefile.h"
+#include "world/unlocks.h"
 #include "alloc_fault.h"
 #include "test.h"
 
@@ -149,16 +150,19 @@ static void test_what_he_wears_is_saved_by_name(void)
 
     /* Every garment of every piece, there and back. */
     SaveData back;
+    const StageList real = stage_list();
+    progress_clear_stage(&data.progress, stage_find(&real, "cold-cemetery"));       /* (the game beaten: the costumes too) */
     for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
         for (int i = 0; i < outfit_count(piece); i++) {
             data.outfit = own;
             data.outfit.worn[piece] = i;
             data.outfit.worn[(piece + 1) % OUTFIT_PIECES] = 1;
-            (void)save_format(&data, &k_list, text, sizeof text);
+            (void)save_format(&data, &real, text, sizeof text);
             save_defaults(&back);
-            CHECK(save_parse(text, &k_list, &back) && outfit_same(&back.outfit, &data.outfit));
+            CHECK(save_parse(text, &real, &back) && outfit_same(&back.outfit, &data.outfit));
         }
     }
+    progress_init(&data.progress);
     data.outfit = (Outfit){ { [OUTFIT_SHIRT] = outfit_find(OUTFIT_SHIRT, "blue"), [OUTFIT_SCARF] = outfit_find(OUTFIT_SCARF, "yellow") } };
     (void)save_format(&data, &k_list, text, sizeof text);
     CHECK(strstr(text, "\"wardrobe\": { \"scarf\": \"yellow\", \"shirt\": \"blue\" }") != NULL);
@@ -179,6 +183,45 @@ static void test_what_he_wears_is_saved_by_name(void)
                                          "{\"wardrobe\": {\"shirt\": \"blue\"" };
     for (size_t i = 0; i < sizeof k_bad / sizeof k_bad[0]; i++) {
         CHECK(!save_parse(k_bad[i], &k_list, &back) && outfit_same(&back.outfit, &kept));       /* a bad file changes nothing */
+    }
+}
+
+/* The game is beaten when its last stage is cleared, and only then can the save file put him in the armor, whatever the order of its keys. */
+static void test_the_armor_is_kept_once_the_game_is_beaten(void)
+{
+    const StageList real = stage_list();
+    Progress progress;
+    progress_init(&progress);
+    CHECK(!game_beaten(&real, &progress));
+    for (int i = 0; i < real.count; i++) {
+        if (strcmp(real.stages[i].key, "cold-cemetery") != 0) {
+            progress_clear_stage(&progress, i);
+        }
+    }
+    CHECK(!game_beaten(&real, &progress));
+    CHECK(!game_beaten(&k_list, &progress));                    /* (a world without that stage) */
+    progress_clear_stage(&progress, stage_find(&real, "cold-cemetery"));
+    CHECK(game_beaten(&real, &progress));
+
+    SaveData data;
+    save_defaults(&data);
+    data.progress = progress;
+    data.outfit.worn[OUTFIT_COSTUME] = COSTUME_KNIGHT;
+    char text[2048];
+    CHECK(save_format(&data, &real, text, sizeof text) < sizeof text);
+    CHECK(strstr(text, "\"wardrobe\": { \"costume\": \"knight\" }") != NULL);
+
+    static const struct { const char *text; Costume worn; } k_files[] = {
+        { "{\"wardrobe\": {\"costume\": \"knight\", \"shirt\": \"blue\"}, \"progress\": {\"cleared\": [\"cold-cemetery\"]}}", COSTUME_KNIGHT },
+        { "{\"progress\": {\"cleared\": [\"cold-cemetery\"]}, \"wardrobe\": {\"costume\": \"knight\", \"shirt\": \"blue\"}}", COSTUME_KNIGHT },
+        { "{\"wardrobe\": {\"costume\": \"knight\", \"shirt\": \"blue\"}, \"progress\": {\"cleared\": [\"catacombs\"]}}", COSTUME_NONE },
+        { "{\"wardrobe\": {\"costume\": \"knight\", \"shirt\": \"blue\"}}", COSTUME_NONE },
+    };
+    for (size_t i = 0; i < sizeof k_files / sizeof k_files[0]; i++) {
+        SaveData back;
+        save_defaults(&back);
+        CHECK(save_parse(k_files[i].text, &real, &back));
+        CHECK(outfit_costume(&back.outfit) == k_files[i].worn && back.outfit.worn[OUTFIT_SHIRT] == outfit_find(OUTFIT_SHIRT, "blue"));
     }
 }
 
@@ -526,6 +569,7 @@ void test_savefile(void)
     test_money_is_saved_and_read_back_and_kept_in_range();
     test_his_sister_is_saved_once_found_and_never_by_default();
     test_what_he_wears_is_saved_by_name();
+    test_the_armor_is_kept_once_the_game_is_beaten();
     test_what_he_has_found_is_saved_by_name();
     test_a_short_buffer_gets_a_cut_but_terminated_text();
     test_a_hand_edited_file_is_read_forgivingly();

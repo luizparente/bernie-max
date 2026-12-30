@@ -58,7 +58,7 @@ LEVEL_SRC  := $(wildcard src/world/level_*.c)              # the parts of the le
 ROOMDATA_SRC := $(wildcard src/world/room_*.c)             # the rooms of the house, one file each
 WORLD_SRC  := src/world/tilemap.c src/world/ring.c src/world/dialog.c src/world/plane.c src/world/sledge.c src/world/slide_course.c src/world/game_slide_music.c src/world/lava_spit.c src/world/thin_ice.c src/world/spring.c src/world/spikes.c src/world/belt.c src/world/warp.c src/world/cog.c src/world/tinsel.c src/world/attic.c src/world/mover.c src/world/steam.c src/world/press.c src/world/valve.c src/world/roller.c src/world/wind.c src/world/avalanche.c src/world/icicle.c src/world/drift.c src/world/pass_props.c src/world/mine_lamp.c src/world/quake.c src/world/rockfall.c src/world/mine_light.c src/world/physics.c src/world/levels.c \
               src/world/levelgen.c src/world/game.c src/world/tree.c src/world/debris.c \
-              src/world/house.c src/world/housewalk.c src/world/livingroom.c src/world/carry.c $(ROOMDATA_SRC) src/world/stage.c src/world/worlds.c src/world/progress.c src/world/savefile.c \
+              src/world/house.c src/world/housewalk.c src/world/livingroom.c src/world/carry.c $(ROOMDATA_SRC) src/world/stage.c src/world/worlds.c src/world/progress.c src/world/unlocks.c src/world/savefile.c \
               $(LEVEL_SRC) $(GAME_SRC)
 ABILITY_SRC := $(wildcard src/player/player_*.c)            # one file per thing Bernie does
 PLAYER_SRC := src/player/player.c src/player/projectile.c src/player/outfit.c $(ABILITY_SRC)
@@ -114,7 +114,7 @@ ROOM_SRC   := $(wildcard src/render/room_*.c)    # the rooms: one painter per pi
 PLATFORM_SRC := src/platform/platform.c src/platform/gamepad.c src/platform/audio.c src/platform/basepath.c \
                 src/render/sprites.c src/render/render.c src/render/render_menu.c \
                 src/render/menu_style.c src/render/render_options.c src/render/render_wardrobe.c src/render/render_items.c src/render/item_icons.c src/render/outfit_dye.c src/render/render_worldmap.c \
-                src/render/map_bernie.c src/render/map_hat.c src/render/map_props.c src/render/map_land.c \
+                src/render/map_bernie.c src/render/map_armor.c src/render/map_hat.c src/render/map_props.c src/render/map_land.c \
                 src/render/map_scenery.c src/render/map_aurora.c \
                 src/render/backdrop.c src/render/backdrop_aurora.c src/render/backdrop_parts.c src/render/frost.c src/render/backdrop_cave.c src/render/backdrop_lake.c src/render/backdrop_falls.c src/render/backdrop_pass.c src/render/backdrop_mine.c src/render/mine_tiles.c src/render/pass_tiles.c src/render/skeleton_parts.c src/render/skeleton_heap.c src/render/skeleton_break.c src/render/backdrop_village.c src/render/backdrop_workshop.c src/render/backdrop_sky.c src/render/backdrop_slide.c src/render/lighting.c src/render/paint.c src/render/shape_canvas.c src/render/tumble.c src/render/shape_tone.c src/render/part_shapes.c \
                 src/render/text.c src/render/text_small.c src/render/soft_glow.c $(DRAW_SRC) $(SPRITE_SRC) $(ROOM_SRC)

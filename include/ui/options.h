@@ -4,7 +4,7 @@
  *
  * It is a list of entries, each a page of its own: WARDROBE (wardrobe.h) and ITEMS (items_page.h). Another
  * option is a row in OptionsItem, its label, and the page it opens. `outfit` is what Bernie wears and `items`
- * what he has found, with the one in his hand: the owner sets them when the menu they belong to is made, and
+ * what he has found, with the one in his hand (and `beaten`, whether the game is): the owner sets them when the menu they belong to is made, and
  * watches them for a change (main.c, which has his pictures repainted, his hand filled and the save file
  * written). No SDL.
  */
@@ -39,6 +39,7 @@ typedef struct OptionsMenu {
     SquareCursor wardrobe;      /* the cursor of each page */
     SquareCursor items_page;
     Outfit outfit;              /* what he wears */
+    bool beaten;                /* the game is: the costumes are his to wear (world/unlocks.h) */
     ItemBag items;              /* what he has found, and what is in his hand */
     unsigned events;            /* MENU_EVENT_* of the last update (menu.h) */
 } OptionsMenu;

@@ -43,7 +43,7 @@ void render_options(SDL_Renderer *renderer, const SpriteSheet *sheet, const Opti
     const float time = (float)options->ticks / (float)TICKS_PER_SECOND;
     menu_fill(renderer, 0, 0, sheet->view_w, SCREEN_H, 0x02040c, 170);
     if (options->screen == OPTIONS_WARDROBE) {
-        render_wardrobe(renderer, sheet, &options->wardrobe, &options->outfit, time);
+        render_wardrobe(renderer, sheet, &options->wardrobe, &options->outfit, options->beaten, time);
     } else if (options->screen == OPTIONS_ITEMS) {
         render_items(renderer, sheet, &options->items_page, &options->items, &options->outfit, time);
     } else {

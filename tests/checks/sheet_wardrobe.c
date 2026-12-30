@@ -27,7 +27,7 @@ static const struct { const char *name; Where where; PlayerFrame frame; } k_pose
     { "LADDER", ON_FRAME, PF_CLIMB_0 }, { "FLIP", ON_FRAME, PF_SOMERSAULT_1 }, { "FLIP", ON_FRAME, PF_SOMERSAULT_4 }, { "FLIP", ON_FRAME, PF_SOMERSAULT_6 },
     { "PLANE", IN_PLANE, PF_IDLE_0 }, { "SLEDGE", ON_SLEDGE, PF_IDLE_0 }, { "LEFT", FACING_AWAY, PF_IDLE_0 },
 };
-static const char *const k_hats[HAT_COUNT] = { "NOW", "SANTA", "BOBBLE", "ELF", "TRAPPER", "CAP", "TOP HAT", "COWBOY", "VIKING", "CROWN" };
+static const char *const k_hats[HAT_COUNT] = { "NOW", "SANTA", "BOBBLE", "ELF", "TRAPPER", "CAP", "TOP HAT", "COWBOY", "VIKING", "CROWN", "KNIGHT" };
 
 enum { POSES = (int)(sizeof k_poses / sizeof k_poses[0]), PAGE_W = LEFT + POSES * CELL_W, PAGE_H = TOP + HAT_COUNT * CELL_H };
 

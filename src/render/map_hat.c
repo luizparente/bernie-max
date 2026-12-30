@@ -116,7 +116,41 @@ BITMAP(k_crown,
        "...K33333332K...",
        "...KKKKKKKKKK...");
 
-/* From the front, from behind and from the side; how many rows of it hang below the band (the trapper's flaps). */
+/* The knight's, its visor up: his face is seen in it. */
+BITMAP(k_helm,
+       "......KKKK......",
+       ".....K7887K.....",
+       "....KK8998KK....",
+       "...K32288211K...",
+       "...K32222211K...",
+       "...K55555555K...",
+       "...K3......2K...",
+       "...K3......2K...",
+       "....K......K....");
+
+BITMAP(k_helm_back,
+       "......KKKK......",
+       ".....K7887K.....",
+       "....KK7889KK....",
+       "...K33788921K...",
+       "...K33788921K...",
+       "...K55788955K...",
+       "...K33788921K...",
+       "...K43389221K...",
+       "....K433222K....");
+
+BITMAP(k_helm_side,
+       "....KKKKKK......",
+       "..KK877778K.....",
+       ".K9988KK88KK....",
+       ".K98KK32221KKK..",
+       ".K9KK322211K21K.",
+       "..KK432225K432K.",
+       "....K4325KKKKK..",
+       "....K435........",
+       ".....K4.........");
+
+/* From the front, from behind and from the side; how many rows of it hang below the band (the trapper's flaps, the helmet's cheeks). */
 typedef struct MiniHat {
     const Bitmap *front, *back, *side;
     int below;
@@ -132,6 +166,7 @@ static const MiniHat k_hats[HAT_COUNT] = {
     [HAT_COWBOY] = { &k_cowboy, &k_cowboy, &k_cowboy, 0 },
     [HAT_VIKING] = { &k_viking, &k_viking, &k_viking, 0 },
     [HAT_CROWN] = { &k_crown, &k_crown, &k_crown, 0 },
+    [HAT_KNIGHT] = { &k_helm, &k_helm_back, &k_helm_side, 3 },
 };
 
 /* With both arms up his hands are beside his head: they stay in front of the hat, as if he held it on. */

@@ -7,6 +7,7 @@
 #define BERNIE_WARDROBE_SHOTS_H
 
 #include "render/draw_hat.h"
+#include "render/map_armor.h"
 #include "render/map_hat.h"
 #include "render/paint.h"
 #include "render/render_wardrobe.h"
@@ -219,7 +220,7 @@ static bool shoot_hat_places(const char *dir)
     SquareCursor wardrobe = { .section = OUTFIT_HAT, .index = HAT_VIKING };
     const Outfit in_santa = { { [OUTFIT_SHIRT] = 2, [OUTFIT_PANTS] = 1, [OUTFIT_SCARF] = 3, [OUTFIT_HAT] = HAT_SANTA } };
     bool ok = sprites_dress(&canvas.sheet, canvas.renderer, &in_santa);
-    render_wardrobe(canvas.renderer, &canvas.sheet, &wardrobe, &in_santa, 0.0f);
+    render_wardrobe(canvas.renderer, &canvas.sheet, &wardrobe, &in_santa, false, 0.0f);
     SDL_RenderPresent(canvas.renderer);
     ok = ok && write_scaled(canvas.target, dir, "98_hats_wardrobe");
 
@@ -266,11 +267,72 @@ static bool shoot_hat_places(const char *dir)
     return ok;
 }
 
+/* The knight armor: every frame of his facing right and then left, him on the sledge in every look, and the wardrobe's costumes before the game is beaten and after. */
+static bool shoot_armor(const char *dir)
+{
+    enum { COLS = 21, PITCH_X = 32, PITCH_Y = 37 };
+    const Outfit armor = { { [OUTFIT_COSTUME] = COSTUME_KNIGHT, [OUTFIT_SCARF] = 2 } };
+    Canvas canvas;
+    if (!canvas_create(&canvas, COLS * PITCH_X)) {
+        return false;
+    }
+    bool ok = sprites_dress(&canvas.sheet, canvas.renderer, &armor);
+    SDL_SetRenderDrawColor(canvas.renderer, 40, 62, 118, 255);
+    SDL_RenderClear(canvas.renderer);
+    for (int i = 0; i < 2 * PF_COUNT; i++) {
+        const int x = i % COLS * PITCH_X + 4, y = i / COLS * PITCH_Y + 12;
+        draw_sprite(canvas.renderer, &canvas.sheet, (SpriteId)(i % PF_COUNT), x, y, i >= PF_COUNT);
+        draw_hat(canvas.renderer, &canvas.sheet, HAT_KNIGHT, (PlayerFrame)(i % PF_COUNT), i >= PF_COUNT, x, y);
+    }
+    SDL_RenderPresent(canvas.renderer);
+    ok = ok && write_scaled(canvas.target, dir, "99_armor_frames");
+    SDL_RenderClear(canvas.renderer);
+    for (int i = 0; i < SEATED_LOOKS * 4; i++) {
+        const int x = 30 + i / 4 * 60, y = 45 + i % 4 * 50;
+        const float tilt = (float)(i % 4 - 1) * 0.3f;
+        draw_sprite(canvas.renderer, &canvas.sheet, sprite_seated(SEATED_BERNIE, (SeatedLook)(i / 4), tilt), x - SEATED_HIP_X, y - SEATED_HIP_Y, false);
+        draw_hat_seated(canvas.renderer, &canvas.sheet, HAT_KNIGHT, (SeatedLook)(i / 4), tilt, x, y);
+    }
+    SDL_RenderPresent(canvas.renderer);
+    ok = ok && write_scaled(canvas.target, dir, "99_armor_seated");
+    const Outfit own = outfit_default();
+    for (int beaten = 0; beaten < 2; beaten++) {
+        const Outfit *worn = beaten == 1 ? &armor : &own;
+        SquareCursor cursor;
+        squares_open(&k_wardrobe_grid, &cursor, OUTFIT_COSTUME, COSTUME_KNIGHT);
+        ok = ok && sprites_dress(&canvas.sheet, canvas.renderer, worn);
+        SDL_RenderClear(canvas.renderer);
+        render_wardrobe(canvas.renderer, &canvas.sheet, &cursor, worn, beaten == 1, 0.0f);
+        SDL_RenderPresent(canvas.renderer);
+        ok = ok && write_scaled(canvas.target, dir, beaten == 1 ? "99_armor_wardrobe_beaten" : "99_armor_wardrobe_locked");
+    }
+    const StageList stages = stage_list();
+    MapScene map;
+    memset(&map, 0, sizeof map);
+    ok = ok && worldmap_art_create(&map.art, canvas.renderer, world_get(0), COLS * PITCH_X) && worldmap_art_dress(&map.art, canvas.renderer, &armor) &&
+         open_map(&map, &stages, 1, 0, COLS * PITCH_X) && save_map(&canvas, &map, dir, "99_armor_map");
+    SDL_Surface *strip = paint_surface(MINI_FRAMES * 24, 24);
+    if (ok && strip != NULL) {
+        SDL_FillRect(strip, NULL, SDL_MapRGBA(strip->format, 205, 218, 240, 255));
+        for (int f = 0; f < MINI_FRAMES; f++) {
+            ok = mini_bernie_paint(strip, f * 24 + 6, 10, (MiniFrame)f) && ok;
+            mini_armor_paint(strip, f * 24 + 6, 10, (MiniFrame)f);
+            mini_hat_paint(strip, f * 24 + 6, 10, HAT_KNIGHT, (MiniFrame)f);
+        }
+        ok = write_scaled(strip, dir, "99_armor_mini") && ok;
+    }
+    SDL_FreeSurface(strip);
+    worldmap_free(&map.map);
+    worldmap_art_destroy(&map.art);
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 static bool shoot_wardrobe(const char *dir)
 {
     return shoot_wardrobe_menu(dir, 1920, 1080, "1920") &&
            shoot_wardrobe_menu(dir, MIN_SCREEN_W * 4, SCREEN_H * 4, "256") &&
-           shoot_wardrobe_pause(dir) && shoot_wardrobe_sheet(dir) && shoot_wardrobe_places(dir) && shoot_hats(dir) && shoot_hat_places(dir);
+           shoot_wardrobe_pause(dir) && shoot_wardrobe_sheet(dir) && shoot_wardrobe_places(dir) && shoot_hats(dir) && shoot_hat_places(dir) && shoot_armor(dir);
 }
 
 #endif /* BERNIE_WARDROBE_SHOTS_H */

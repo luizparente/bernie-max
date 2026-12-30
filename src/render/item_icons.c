@@ -11,8 +11,9 @@
 #include "render/draw_held_things.h"
 #include "render/draw_squares.h"
 #include "render/paint.h"
+#include "render/render_wardrobe.h"
 
-enum { ICONS_W = STAGE_ITEM_COUNT * SQUARES_CELL, ICONS_H = 2 * SQUARES_CELL };
+enum { ICONS_W = (STAGE_ITEM_COUNT + COSTUME_COUNT) * SQUARES_CELL, ICONS_H = 2 * SQUARES_CELL };
 
 /* Where his feet would be from the middle of the square, for the item to be in the middle of it (test_items_draw.c sees that none is cut off).
  * The fan is not in his hand there: it is where its pivot is. */
@@ -54,6 +55,15 @@ static void paint_icon(SDL_Renderer *renderer, const SpriteSheet *sheet, Game *h
     SDL_RenderSetClipRect(renderer, NULL);
 }
 
+/* After the items, him in each costume, his scarf hanging still. */
+static void paint_costume(SDL_Renderer *renderer, const SpriteSheet *sheet, int costume)
+{
+    const Outfit own = outfit_default();
+    const int x = (STAGE_ITEM_COUNT + costume) * SQUARES_CELL;
+    draw_square_room(renderer, x, 0);
+    draw_wardrobe_model(renderer, sheet, &own, OUTFIT_COSTUME, costume, x, 0, 0.0f);
+}
+
 /* The second row: the first one's light and dark, with no colour in it, and dimmer. */
 static void paint_greys(SDL_Surface *icons)
 {
@@ -81,6 +91,9 @@ SDL_Texture *item_icons_create(SDL_Renderer *renderer, const SpriteSheet *sheet)
         for (int item = 0; item < STAGE_ITEM_COUNT; item++) {
             paint_icon(renderer, sheet, &hand, (StageItem)item);
         }
+        for (int costume = 0; costume < COSTUME_COUNT; costume++) {
+            paint_costume(renderer, sheet, costume);
+        }
         const SDL_Rect colours = { 0, 0, ICONS_W, SQUARES_CELL };
         painted = SDL_RenderReadPixels(renderer, &colours, icons->format->format, icons->pixels, icons->pitch) == 0;
         SDL_SetRenderTarget(renderer, before);
@@ -96,9 +109,19 @@ SDL_Texture *item_icons_create(SDL_Renderer *renderer, const SpriteSheet *sheet)
     return paint_texture(renderer, icons);
 }
 
-void draw_item_icon(SDL_Renderer *renderer, const SpriteSheet *sheet, StageItem item, bool found, int x, int y)
+static void draw_icon(SDL_Renderer *renderer, const SpriteSheet *sheet, int col, int row, int x, int y)
 {
-    const SDL_Rect from = { (int)item * SQUARES_CELL, found ? 0 : SQUARES_CELL, SQUARES_CELL, SQUARES_CELL };
+    const SDL_Rect from = { col * SQUARES_CELL, row * SQUARES_CELL, SQUARES_CELL, SQUARES_CELL };
     const SDL_Rect to = { x, y, SQUARES_CELL, SQUARES_CELL };
     SDL_RenderCopy(renderer, sheet->items, &from, &to);
+}
+
+void draw_item_icon(SDL_Renderer *renderer, const SpriteSheet *sheet, StageItem item, bool found, int x, int y)
+{
+    draw_icon(renderer, sheet, (int)item, found ? 0 : 1, x, y);
+}
+
+void draw_locked_costume(SDL_Renderer *renderer, const SpriteSheet *sheet, int costume, int x, int y)
+{
+    draw_icon(renderer, sheet, STAGE_ITEM_COUNT + costume, 1, x, y);
 }

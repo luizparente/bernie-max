@@ -89,6 +89,24 @@ static void test_choosing_wears_it_at_once_and_only_that_piece(void)
     }
 }
 
+/* The armor is there from the beginning, and refused until the game is beaten; a shirt chosen after it takes it off. */
+static void test_a_costume_waits_for_the_end_of_the_game(void)
+{
+    Rig rig;
+    open_wardrobe(&rig);
+    (void)tap(&rig, BUTTON_RIGHT);
+    (void)tap(&rig, BUTTON_UP);
+    CHECK(at(&rig, OUTFIT_COSTUME, COSTUME_KNIGHT));
+    CHECK(tap(&rig, BUTTON_CONFIRM) == MENU_EVENT_REFUSE);
+    CHECK(outfit_costume(&rig.options.outfit) == COSTUME_NONE);
+    rig.options.beaten = true;
+    CHECK(tap(&rig, BUTTON_CONFIRM) == MENU_EVENT_CHOOSE);
+    CHECK(outfit_costume(&rig.options.outfit) == COSTUME_KNIGHT);
+    (void)tap(&rig, BUTTON_DOWN);
+    CHECK(at(&rig, OUTFIT_HAT, 1) && tap(&rig, BUTTON_CONFIRM) == MENU_EVENT_CHOOSE);
+    CHECK(outfit_costume(&rig.options.outfit) == COSTUME_NONE && outfit_hat(&rig.options.outfit) == HAT_SANTA);
+}
+
 static void test_left_and_right_go_round_their_row(void)
 {
     Rig rig;
@@ -113,14 +131,19 @@ static void test_up_and_down_go_through_every_row(void)
             (void)tap(&rig, BUTTON_RIGHT);
         }
         for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
-            for (int i = col; i < outfit_count(piece); i += SQUARES_COLS) {
-                CHECK(at(&rig, piece, i));
+            const int last = outfit_count(piece) - 1;
+            for (int row = 0; row <= last / SQUARES_COLS; row++) {
+                const int i = row * SQUARES_COLS + (col < COSTUME_COUNT ? col : piece == OUTFIT_COSTUME ? last : col);
+                CHECK(at(&rig, piece, i));                                  /* (a short row: the last there is) */
                 CHECK(tap(&rig, BUTTON_DOWN) == MENU_EVENT_MOVE);
             }
         }
-        CHECK(at(&rig, OUTFIT_HAT, col));
+        const int across = col < COSTUME_COUNT ? col : COSTUME_COUNT - 1;       /* where the costumes' short row left it */
+        CHECK(at(&rig, OUTFIT_HAT, across));
         CHECK(tap(&rig, BUTTON_UP | BUTTON_JUMP) == MENU_EVENT_MOVE);       /* (Up also jumps: it only moves) */
-        CHECK(at(&rig, OUTFIT_PANTS, outfit_count(OUTFIT_PANTS) - SQUARES_COLS + col));
+        CHECK(at(&rig, OUTFIT_COSTUME, across));
+        CHECK(tap(&rig, BUTTON_UP) == MENU_EVENT_MOVE);
+        CHECK(at(&rig, OUTFIT_PANTS, outfit_count(OUTFIT_PANTS) - SQUARES_COLS + across));
         CHECK(rig.options.outfit.worn[OUTFIT_PANTS] == 0);
     }
 }
@@ -223,6 +246,7 @@ void test_options(void)
     test_every_item_has_a_square_that_is_seen_without_scrolling();
     test_the_pages_open_and_escape_goes_back_one_at_a_time();
     test_choosing_wears_it_at_once_and_only_that_piece();
+    test_a_costume_waits_for_the_end_of_the_game();
     test_left_and_right_go_round_their_row();
     test_up_and_down_go_through_every_row();
     test_the_squares_are_five_to_a_row_and_never_overlap();

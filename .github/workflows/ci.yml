@@ -9,7 +9,7 @@ on:
 jobs:
   gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 90          # the whole gate took 42 minutes on 2026-12-23, with coverage still failing
+    timeout-minutes: 150         # 89.5 minutes on 2026-12-29, and that run stopped before the coverage report
     env:
       SDL_VIDEODRIVER: dummy
       SDL_AUDIODRIVER: dummy

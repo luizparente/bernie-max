@@ -28,6 +28,7 @@
 #include "render/draw_particles.h"
 #include "render/draw_snowfall.h"
 #include "render/draw_util.h"
+#include "render/map_armor.h"
 #include "render/map_hat.h"
 #include "render/map_aurora.h"
 #include "render/menu_style.h"
@@ -112,6 +113,9 @@ bool worldmap_art_dress(WorldMapArt *art, SDL_Renderer *renderer, const Outfit *
         if (!mini_bernie_paint(surface, x, y, (MiniFrame)f)) {
             SDL_FreeSurface(surface);
             return false;
+        }
+        if (outfit_costume(outfit) == COSTUME_KNIGHT) {
+            mini_armor_paint(surface, x, y, (MiniFrame)f);
         }
         outfit_dye(surface, art->mini[f], outfit);
         mini_hat_paint(surface, x, y, outfit_hat(outfit), (MiniFrame)f);

@@ -67,4 +67,7 @@ SDL_Surface *sprites_build_atlas(const SpriteDef defs[SPRITE_COUNT], SDL_Rect re
 bool sprites_blit_bitmap(SDL_Surface *surface, const Bitmap *bitmap, int dst_x, int dst_y,
                          bool swap_legs);
 
+/* The near and far leg differ only in colour: swapping them mirrors a step. */
+char sprites_swap_leg_glyph(char glyph);
+
 #endif /* BERNIE_SPRITE_ART_H */
