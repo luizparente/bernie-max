@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "player/player_hands.h"
+#include "render/draw_fan.h"
 #include "render/draw_held_cane.h"
 #include "render/draw_held_things.h"
 #include "render/draw_squares.h"
@@ -13,7 +14,8 @@
 
 enum { ICONS_W = STAGE_ITEM_COUNT * SQUARES_CELL, ICONS_H = 2 * SQUARES_CELL };
 
-/* Where his feet would be from the middle of the square, for the item to be in the middle of it (test_items_draw.c sees that none is cut off). */
+/* Where his feet would be from the middle of the square, for the item to be in the middle of it (test_items_draw.c sees that none is cut off).
+ * The fan is not in his hand there: it is where its pivot is. */
 static const struct { int dx; int dy; } k_at[STAGE_ITEM_COUNT] = {
     [STAGE_ITEM_BOOMERANG] = { -8, 7 },
     [STAGE_ITEM_LANTERN] = { -7, 9 },
@@ -27,11 +29,11 @@ static const struct { int dx; int dy; } k_at[STAGE_ITEM_COUNT] = {
     [STAGE_ITEM_SHIELD] = { -1, 8 },
     [STAGE_ITEM_HARPOON] = { -15, 9 },
     [STAGE_ITEM_WATCH] = { -11, 6 },
-    [STAGE_ITEM_FAN] = { -14, 12 },
+    [STAGE_ITEM_FAN] = { 1, 7 },
     [STAGE_ITEM_MIRROR] = { -10, 16 },
 };
 
-/* A square of the first row: the item as he holds it, standing still and facing right. */
+/* A square of the first row: the item as he holds it, standing still and facing right; but the fan open (the user, 2026-12-30), not folded. */
 static void paint_icon(SDL_Renderer *renderer, const SpriteSheet *sheet, Game *hand, StageItem item)
 {
     const int x = (int)item * SQUARES_CELL;
@@ -39,10 +41,16 @@ static void paint_icon(SDL_Renderer *renderer, const SpriteSheet *sheet, Game *h
     const BernieAnim still = { .frame = PF_IDLE_0 };
     SDL_RenderSetClipRect(renderer, &cell);
     draw_square_room(renderer, x, 0);
-    player_init(&hand->player, (Vec2){ (float)(x + SQUARES_CELL / 2 + k_at[item].dx), (float)(SQUARES_CELL / 2 + k_at[item].dy) });
-    player_hold_item(&hand->player, item);
-    draw_held_cane(renderer, sheet, &hand->player, &still, 0, false);
-    draw_held_things(renderer, sheet, hand, &still, 0, 0.0f);
+    const int at_x = x + SQUARES_CELL / 2 + k_at[item].dx;
+    const int at_y = SQUARES_CELL / 2 + k_at[item].dy;
+    if (item == STAGE_ITEM_FAN) {
+        draw_open_fan(renderer, at_x, at_y);
+    } else {
+        player_init(&hand->player, (Vec2){ (float)at_x, (float)at_y });
+        player_hold_item(&hand->player, item);
+        draw_held_cane(renderer, sheet, &hand->player, &still, 0, false);
+        draw_held_things(renderer, sheet, hand, &still, 0, 0.0f);
+    }
     SDL_RenderSetClipRect(renderer, NULL);
 }
 

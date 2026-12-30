@@ -414,8 +414,8 @@ static void test_taking_anything_up_leaves_nothing_behind_but_a_candy_cane(void)
             CHECK(player_cane_hits(&h.player) == (lying == LYING_CANE ? 4 : lying == STAGE_ITEM_ICY_SWORD ? ICY_SWORD_HITS : 0));
             CHECK(!h.boom.active && !h.lantern.active);
             CHECK(canes_count(&h.canes) == (held == LYING_CANE ? 1 : 0));
-            if (held == LYING_CANE) {
-                CHECK(h.canes.items[0].hits_left == 2 && h.canes.items[0].base.x == at.x);
+            for (int i = 0; i < MAX_CANES; i++) {           /* (in any slot: never the one just emptied) */
+                CHECK(!h.canes.items[i].active || (h.canes.items[i].hits_left == 2 && h.canes.items[i].base.x == at.x));
             }
             CHECK(h.player.pickup_lock);
         }

@@ -52,6 +52,7 @@ static void test_every_item_is_whole_and_in_the_middle_of_its_square(SDL_Rendere
             }
         }
         CHECK(right >= left);
+        CHECK(item != STAGE_ITEM_FAN || right - left > 28);                     /* open: folded it is 23 px wide */
         CHECK(left >= 1 && top >= 1 && right <= SQUARES_CELL - 2 && bottom <= SQUARES_CELL - 2);       /* inside the square's edge */
         CHECK(abs(left + right - (SQUARES_CELL - 1)) <= 5 && abs(top + bottom - (SQUARES_CELL - 1)) <= 5);
     }
@@ -91,6 +92,7 @@ void test_the_items_drawn(void)
     Platform platform;
     SpriteSheet sheet;
     CHECK(platform_init(&platform));
+    CHECK(SDL_RenderSetLogicalSize(platform.renderer, 0, 0) == 0);      /* one pixel drawn is one pixel read back (the platform blows them up to fill the screen) */
     CHECK(sprites_create(&sheet, platform.renderer, platform.view.width));
     CHECK(sheet.items != NULL);
     test_every_item_is_whole_and_in_the_middle_of_its_square(platform.renderer, &sheet);

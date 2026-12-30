@@ -272,8 +272,8 @@ static void test_no_sword_no_freeze_and_a_plain_cane_still_wears(void)
     game_free(&rig.game);
 }
 
-/* The rule for every item (2026-12-10): what he held when he fell goes back on the nearest floor to where he fell, here the ice, still what it was. */
-static void test_a_sword_lost_in_the_water_lies_again_on_the_ice_nearest_where_he_sank(void)
+/* The Icy Sword is his for good (2026-12-29): the water does not take it. A candy cane goes back on the nearest floor to where he sank, here the ice, with the wear it had. */
+static void test_the_water_takes_a_candy_cane_to_the_ice_nearest_where_he_sank_but_not_the_sword(void)
 {
     Game game;
     const LevelParams params = level_params_for_theme(LEVEL_THEME_LAKE, 0.5f);
@@ -282,11 +282,14 @@ static void test_a_sword_lost_in_the_water_lies_again_on_the_ice_nearest_where_h
     const float sank_at = 100.0f * (float)TILE_SIZE;
     game.player.sword_hits = ICY_SWORD_HITS;
     game_begin_lava_fall(&game, sank_at);
+    CHECK(player_sword_is_icy(&game.player) && canes_count(&game.canes) == before);
+    game.player.sword_hits = 2;
+    game_begin_lava_fall(&game, sank_at);
     CHECK(!player_has_sword(&game.player) && canes_count(&game.canes) == before + 1);
     int found = 0;
     for (int i = 0; i < MAX_CANES; i++) {
         const Cane *cane = &game.canes.items[i];
-        if (cane->active && cane_is_icy(cane) && fabsf(cane->base.x - sank_at) <= (float)(3 * TILE_SIZE)) {
+        if (cane->active && cane->hits_left == 2 && fabsf(cane->base.x - sank_at) <= (float)(3 * TILE_SIZE)) {
             found++;
             const int col = (int)floorf(cane->base.x / (float)TILE_SIZE);
             CHECK(tilemap_get(&game.map, col, (int)floorf(cane->base.y / (float)TILE_SIZE)) == TILE_ICE);
@@ -320,7 +323,7 @@ static void test_a_blade_that_lands_bounces_him_like_any_blow(void)
 
 void test_icy_sword(void)
 {
-    test_a_sword_lost_in_the_water_lies_again_on_the_ice_nearest_where_he_sank();
+    test_the_water_takes_a_candy_cane_to_the_ice_nearest_where_he_sank_but_not_the_sword();
     test_one_icy_sword_lies_on_open_floor_in_every_lake_level();
     test_placement_finds_a_spot_or_says_so();
     test_ducking_in_front_of_it_gives_him_a_sword_that_never_wears_and_cannot_be_thrown();

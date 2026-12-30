@@ -232,6 +232,7 @@ void test_the_outfit_drawn(void)
     Platform platform;
     SpriteSheet sheet;
     CHECK(platform_init(&platform));
+    CHECK(SDL_RenderSetLogicalSize(platform.renderer, 0, 0) == 0);      /* one pixel drawn is one pixel read back (the platform blows them up to fill the screen) */
     CHECK(sprites_create(&sheet, platform.renderer, platform.view.width));
     test_his_own_clothes_are_the_ones_he_is_drawn_in();
     test_every_picture_of_him_changes_and_nobody_elses(&sheet, platform.renderer);

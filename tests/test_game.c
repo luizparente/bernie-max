@@ -778,8 +778,9 @@ static void test_a_cane_makes_way_for_what_stands_where_he_fell(void)
         }
     }
     const int floor_row = game.map.rows - 2;
-    for (int col = 7; col <= 13; col++) {               /* ...but a small island */
+    for (int col = 7; col <= 13; col++) {               /* ...but a small island, solid all the way down (else it is a stone in a lake) */
         tilemap_set(&game.map, col, floor_row, TILE_GROUND);
+        tilemap_set(&game.map, col, floor_row + 1, TILE_GROUND);
     }
     const Vec2 spot = { 10.5f * (float)TILE_SIZE, (float)(floor_row * TILE_SIZE) };
     canes_clear(&game.canes);

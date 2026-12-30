@@ -1,7 +1,7 @@
 /*
  * item_icons.[ch] - The picture of each item for the ITEMS page (render_items.h): what is seen in Bernie's hand in the
  *   game, painted by the very painters that put it there (draw_held_things.h, draw_held_cane.h), without him, in the middle
- *   of its square; and the same in greys, for one he has not found yet.
+ *   of its square (the fan alone is shown open, not folded as he carries it); and the same in greys, for one he has not found yet.
  *
  * They are painted once, at start-up, on a texture of two rows: the colours above, the greys below.
  */

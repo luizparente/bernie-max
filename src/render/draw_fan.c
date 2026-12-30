@@ -78,6 +78,11 @@ void draw_held_fan(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game 
     }
 }
 
+void draw_open_fan(SDL_Renderer *renderer, int x, int y)
+{
+    hot_art_draw(renderer, &art_fan_half, k_fan_keys, x, y, false, INK);
+}
+
 /* One curling wind line: it runs ahead `reach` px on a gentle wave and ends rolled up on itself, a dark edge under it so it reads against pale steam. */
 static void wind_line(SDL_Renderer *renderer, int x, int y, int dir, float reach, float lift, float curl, float phase, float from)
 {

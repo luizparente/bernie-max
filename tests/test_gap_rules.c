@@ -10,6 +10,7 @@
 #include "core/config.h"
 #include "core/geometry.h"
 #include "core/input.h"
+#include "player/player_hands.h"
 #include "world/game.h"
 #include "world/game_archers.h"
 #include "world/game_breaks.h"
@@ -146,6 +147,7 @@ static void test_a_jump_lets_go_of_the_rope_flying(void)
 {
     fresh();
     g.stables.present = true;
+    player_hold_item(&g.player, STAGE_ITEM_REINS);
     CHECK(rings_add(&g.stables.rings, (Vec2){ 200.0f, 60.0f }, 200.0f, FLOOR_Y_));
     CHECK(rings_latch(&g.stables.rings, 0, (Vec2){ 180.0f, 100.0f }, (Vec2){ 90.0f, 0.0f }));
     Input input = { 0 };
@@ -155,6 +157,25 @@ static void test_a_jump_lets_go_of_the_rope_flying(void)
     input_update(&input, BUTTON_JUMP);
     game_update_rings(&g, &input);
     CHECK(!g.stables.rings.latched);
+    CHECK(g.player.body.vel.y < 0.0f);
+}
+
+/* Another item chosen on the ITEMS page as he swings: he is off the rope at once. */
+static void test_another_item_in_his_hand_lets_go_of_the_rope(void)
+{
+    fresh();
+    g.stables.present = true;
+    player_hold_item(&g.player, STAGE_ITEM_REINS);
+    CHECK(rings_add(&g.stables.rings, (Vec2){ 200.0f, 60.0f }, 200.0f, FLOOR_Y_));
+    CHECK(rings_latch(&g.stables.rings, 0, (Vec2){ 180.0f, 100.0f }, (Vec2){ 90.0f, 0.0f }));
+    g.player.swinging = true;
+    Input input = { 0 };
+    input_update(&input, 0u);
+    game_update_rings(&g, &input);
+    CHECK(g.stables.rings.latched && g.player.swinging);
+    player_hold_item(&g.player, STAGE_ITEM_FAN);
+    game_update_rings(&g, &input);
+    CHECK(!g.stables.rings.latched && !g.player.swinging);
 }
 
 static void test_a_thrown_cane_takes_a_frost_wall_with_it(void)
@@ -237,6 +258,7 @@ void test_gap_rules(void)
     test_what_he_walks_into_bumps_him();
     test_the_watch_holds_a_crowd_a_shot_and_the_cracking_ice();
     test_a_jump_lets_go_of_the_rope_flying();
+    test_another_item_in_his_hand_lets_go_of_the_rope();
     test_a_thrown_cane_takes_a_frost_wall_with_it();
     test_a_snowball_is_spent_on_a_cog_beetle();
     test_the_fans_wind_holds_a_log_back();

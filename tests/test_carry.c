@@ -216,7 +216,7 @@ static void test_every_stages_own_item_lies_there_unless_it_is_the_one_in_his_ha
                 CHECK(game.lantern_item.active == (lantern && (int)own != held));
                 CHECK(game.boomerang_item.active == (boomerang && held != STAGE_ITEM_BOOMERANG));
                 for (int c = 0; c < MAX_CANES; c++) {
-                    CHECK(held != STAGE_ITEM_ICY_SWORD || !cane_is_icy(&game.canes.items[c]));
+                    CHECK(held != STAGE_ITEM_ICY_SWORD || !game.canes.items[c].active || !cane_is_icy(&game.canes.items[c]));
                 }
                 game_begin_fall(&game);
                 CHECK(player_item(&game.player) == (StageItem)held);
