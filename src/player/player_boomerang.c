@@ -111,11 +111,14 @@ void player_update_boomerang(Player *player, TileMap *map, PenguinField *penguin
 {
     player->boom_catch_timer = maxf(player->boom_catch_timer - TICK_DT, 0.0f);
     if (!player->has_boomerang) {
+        player->boomerang.events = 0;
         return;
     }
     boomerang_update(&player->boomerang, player_boomerang_hand(player), map,
                      debris, penguins);
     if (player->boomerang.events & BOOMERANG_EVENT_CAUGHT) {
-        player->boom_catch_timer = PLAYER_BOOM_CATCH_TIME;
+        player->has_boomerang = !player->boom_to_bag;       /* (something else is in his hand by now) */
+        player->boom_catch_timer = player->boom_to_bag ? 0.0f : PLAYER_BOOM_CATCH_TIME;
+        player->boom_to_bag = false;
     }
 }

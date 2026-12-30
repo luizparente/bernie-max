@@ -57,6 +57,7 @@ void test_camera(void);
 void test_levelgen(void);
 void test_game(void);
 void test_carry(void);
+void test_stage_item(void);
 void test_housewalk(void);
 void test_cave(void);
 void test_lake(void);

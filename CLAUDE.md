@@ -74,7 +74,7 @@ Pictures: one connected shape, standing on the floor, not cut off by its box **[
 
 World: what he can stand on or touch is painted; movers never overlap tiles; every platform is reachable and no gap is wider than a jump; ground looks the same whatever stands on it and shows snow under blocks; thrown things break where they hit; gates retract, they never pop.
 
-Items and stages: whatever weapon he holds still frees captives and breaks blocks and breakable walls (`world/game_breaks.c`; the user, 2026-12-21); every held item is put back where he fell and is in `Carry`; money is always kept; every new stage has its own music, enemy sounds and item sounds; every stage has a key; one transition everywhere.
+Items and stages: whatever weapon he holds still frees captives and breaks blocks and breakable walls (`world/game_breaks.c`; the user, 2026-12-21); every item he finds is his for good (`items/stage_item.h`, 2026-12-29: OPTIONS > ITEMS, in the save file; never left on the ground, never lost in a fall), only a candy cane is put back; money is always kept; every new stage has its own music, enemy sounds and item sounds; every stage has a key; one transition everywhere.
 
 Light (2026-12-23): every sun, moon, flame, lamp, lit window and light beam glows as the Cold Cemetery's moon does, through `render/soft_glow.h` (the sprite glows of `render/lighting.c` are the same curve). Never paint a banded, ringed or checkered halo.
 
@@ -231,7 +231,7 @@ index `MEMORY.md`. Record the user's *decisions and corrections* (with dates), n
 | `sprite-animation` | frames, gait, timing, keyframes, smoothing, secondary motion |
 | `character-design` | Bernie, penguins, snowmen, any new character |
 | `pc-npc-movement` | player movement, state, penguin/snowman/NPC behaviour and AI |
-| `items-and-weapons` | pickups, weapons, the one-hand swap rules, projectiles |
+| `items-and-weapons` | pickups, weapons, the one-hand and bag rules, projectiles |
 | `playability-and-tuning` | game feel, difficulty, controls, tuning knobs |
 | `randomness-and-params` | random-at-spawn, per-entity fixed rolls, own RNG streams, parameters |
 | `scenario-design` | level generation, terraces, scenery, placement, backdrop |

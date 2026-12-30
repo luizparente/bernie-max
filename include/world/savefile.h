@@ -9,6 +9,7 @@
  *     "money": 120,
  *     "claire": true,
  *     "wardrobe": { "shirt": "blue", "scarf": "yellow" },
+ *     "items": { "found": ["boomerang", "fire-lantern"], "held": "boomerang" },
  *     "progress": {
  *       "last_stage": "frozen-forest",
  *       "cleared": ["frozen-forest"]
@@ -26,6 +27,8 @@
  *              house, in later sessions too (carry.h). Written only when true; missing is false.
  *   wardrobe   what he wears, chosen in the options menu: the garment of each piece by its key (player/outfit.h). Written only for a
  *              piece that is not what he has always worn; a missing piece, or a key this build does not know, is that.
+ *   items      the items he has found, by their keys (items/stage_item.h), and the one in his hand: his for good, in every stage. Written only once he has
+ *              found one, and "held" only when it is not his bare hands. A key this build does not know is ignored, and so is a held one that is not found.
  *   progress   stages are named by their key (stage.h), so adding or reordering
  *              stages never shuffles what a player has done. Keys this build does
  *              not know are ignored (and not written back).
@@ -40,6 +43,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "items/stage_item.h"
 #include "player/outfit.h"
 #include "world/progress.h"
 #include "world/stage.h"
@@ -53,10 +57,11 @@ typedef struct SaveData {
     int money;
     bool claire;            /* he has found his sister (the start of the Elf Workshop): she is with him for good */
     Outfit outfit;          /* what he wears */
+    ItemBag items;          /* the items he has found, and the one in his hand */
     Progress progress;
 } SaveData;
 
-/* The map on, no money, his own clothes, nothing cleared. */
+/* The map on, no money, his own clothes, nothing found, nothing cleared. */
 void save_defaults(SaveData *data);
 
 /*

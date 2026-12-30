@@ -14,7 +14,7 @@ feel problems surface immediately ("jump a bit too high", "firing speed", "too m
 - Jump: 50.4 px high (30% lower than the first build, ~3 tiles), apex 0.35 s, cut speed 140 on release, fall cap 380, coyote 0.08 s, buffer 0.10 s.
 - Punch 0.30 s (fist 0.08–0.22); snowball rate: one per ~1.16 s held; boomerang/cane throw cycles `PLAYER_BOOM_*`.
 - Fullscreen always; integer scale; logical width fills the display (480x224 at 1080p).
-- **Controls (do not add keys unprompted)**: Left/Right/A/D move; Down/S duck + take/swap item; Z/Space/Up/W jump (second
+- **Controls (do not add keys unprompted)**: Left/Right/A/D move; Down/S duck + take item; Z/Space/Up/W jump (second
   press in air = double jump + somersault (+50% of a jump: 1.5x overall); Up/W climb on ladders); X/J/Ctrl/Alt punch; Shift scoop/throw; F1 debug overlay; Esc pause;
   in menus Up/Down (W/S) move and Enter, the jump keys Z/Space (not Up/W) or the punch keys X/J/Ctrl/Alt choose
   (`menu_input_chooses`); keys are data in `src/platform/keymap.c`. There are **no sound/mute/music keys** (the user removed N and M) and no C/K throws.

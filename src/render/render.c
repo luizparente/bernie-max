@@ -57,6 +57,7 @@
 #include "render/draw_slide.h"
 #include "render/draw_wind_streaks.h"
 #include "render/draw_held_cane.h"
+#include "render/draw_held_things.h"
 #include "render/draw_lava.h"
 #include "render/draw_lava_spits.h"
 #include "render/draw_dialog.h"
@@ -198,7 +199,6 @@
 #include "render/draw_trees.h"
 #include "render/draw_util.h"
 #include "world/game_flight.h"
-#include "world/game_lanterns.h"
 #include "world/game_slide.h"
 #include "world/game_sledge_off.h"
 #include "world/game_takeoff.h"
@@ -725,20 +725,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         lift_begin(renderer, ride, view_w);
         draw_held_cane(renderer, sheet, &game->player, &fx->bernie, origin_x, false);
         /* Always in front: of him, and of any cane drawn just before it. */
-        draw_held_boomerang(renderer, sheet, &game->player, &fx->bernie, origin_x,
-                            time);
-        draw_held_fire_lantern(renderer, sheet, &game->player, origin_x, time);
-        draw_held_cannon(renderer, sheet, &game->player, origin_x, time);
-        draw_yoyo(renderer, sheet, game, origin_x, time);
-        draw_held_bell(renderer, sheet, &game->player, origin_x, time);
-        draw_held_bow(renderer, sheet, &game->player, origin_x, time);
-        draw_held_harpoon(renderer, sheet, game, origin_x, time);
-        draw_held_shield(renderer, sheet, &game->player, origin_x, time);
-        draw_held_chrono_watch(renderer, sheet, &game->player, origin_x);
-        draw_held_reins(renderer, sheet, &game->player, origin_x, time, (game->fireball.kind == FIREBALL_LASSO && fireball_present(&game->fireball)) || game->player.swinging);
-        draw_held_torch(renderer, sheet, &game->player, origin_x, time);
-        draw_held_fan(renderer, sheet, game, origin_x, time);
-        draw_held_sunlight_mirror(renderer, sheet, game, origin_x, time);
+        draw_held_things(renderer, sheet, game, &fx->bernie, origin_x, time);
         lift_end(renderer, ride);
     }
     /* In the air it is in front of him, and of the pieces it has made. */
@@ -747,20 +734,18 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     /* A cane planted in the snow is in front of him and of the one in his hand. */
     draw_canes(renderer, sheet, &game->canes, origin_x, view_w, time);
     draw_boomerang_item(renderer, sheet, &game->boomerang_item, origin_x, view_w, time);
-    for (int i = 0; i < GAME_LANTERNS; i++) {                                                     /* the stage's own item, and one he brought and lost here */
-        const FireLanternPickup *item = game_lantern_place(game, i);
-        draw_fire_lantern_item(renderer, sheet, item, origin_x, view_w, time);
-        draw_cannon_item(renderer, sheet, item, origin_x, view_w, time);
-        draw_yoyo_item(renderer, sheet, item, origin_x, view_w, time);
-        draw_bell_item(renderer, sheet, item, origin_x, view_w, time);
-        draw_bow_item(renderer, sheet, item, origin_x, view_w, time);
-        draw_harpoon_item(renderer, sheet, item, origin_x, view_w, time);
-        draw_shield_item(renderer, sheet, item, origin_x, view_w, time);
-        draw_reins_item(renderer, sheet, item, origin_x, view_w, time);
-        draw_torch_item(renderer, sheet, item, origin_x, view_w, time);
-        draw_chrono_watch_item(renderer, sheet, item, origin_x, view_w, time);
-        draw_fan_item(renderer, sheet, item, origin_x, view_w, time);
-    }
+    const FireLanternPickup *item = &game->lantern_item;                                          /* the stage's own item: each of these draws only its own */
+    draw_fire_lantern_item(renderer, sheet, item, origin_x, view_w, time);
+    draw_cannon_item(renderer, sheet, item, origin_x, view_w, time);
+    draw_yoyo_item(renderer, sheet, item, origin_x, view_w, time);
+    draw_bell_item(renderer, sheet, item, origin_x, view_w, time);
+    draw_bow_item(renderer, sheet, item, origin_x, view_w, time);
+    draw_harpoon_item(renderer, sheet, item, origin_x, view_w, time);
+    draw_shield_item(renderer, sheet, item, origin_x, view_w, time);
+    draw_reins_item(renderer, sheet, item, origin_x, view_w, time);
+    draw_torch_item(renderer, sheet, item, origin_x, view_w, time);
+    draw_chrono_watch_item(renderer, sheet, item, origin_x, view_w, time);
+    draw_fan_item(renderer, sheet, item, origin_x, view_w, time);
     if (game->hotsprings.present) {
         /* The weather of the springs, over everything that stands in it: the creatures' steam, the vents, the fog banks, and the fan's gust cutting through them. */
         draw_steam_macaque_curls(renderer, game, origin_x, view_w, time);
@@ -770,9 +755,7 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     }
     draw_hot_finish(renderer, sheet, game, origin_x, view_w, time);                              /* the lookout's reward, once the pole is his */
     draw_fan_gust(renderer, game, origin_x, time);                                               /* (the fan goes on to later stages: its gust is drawn in any) */
-    for (int i = 0; i < GAME_LANTERNS; i++) {
-        draw_sunlight_mirror_item(renderer, sheet, game_lantern_place(game, i), origin_x, view_w, time);
-    }
+    draw_sunlight_mirror_item(renderer, sheet, item, origin_x, view_w, time);
     /*
      * Trees in front go over everything of his, the cane in his hand and the
      * pieces his blows make included: all of it is behind the tree with him.

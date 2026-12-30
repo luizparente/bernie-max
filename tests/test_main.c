@@ -112,6 +112,7 @@ int main(void)
     RUN_SUITE(test_levelgen);
     RUN_SUITE(test_game);
     RUN_SUITE(test_carry);
+    RUN_SUITE(test_stage_item);
     RUN_SUITE(test_housewalk);
     RUN_SUITE(test_fx);
     RUN_SUITE(test_candycane);

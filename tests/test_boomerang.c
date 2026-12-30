@@ -3,7 +3,9 @@
 
 #include "items/boomerang.h"
 #include "core/config.h"
+#include "player/player_hands.h"
 #include "world/game.h"
+#include "world/game_items.h"
 #include "core/input.h"
 #include "world/levelgen.h"
 #include "sound/sfx.h"
@@ -408,7 +410,7 @@ static void test_shift_throws_it_out_and_it_comes_back_to_his_hand(void)
     game_free(&rig.game);
 }
 
-/* ---- Swapping what is in his hand ---------------------------------------------- */
+/* ---- Taking one thing up with another in his hand ---------------------------------------------- */
 
 /* He takes the cane that stands in the room as a sword (and lets go of Down). */
 static void take_the_cane(Rig *rig)
@@ -428,7 +430,7 @@ static int cane_slot_standing(const Rig *rig)
     return -1;
 }
 
-static void test_swapping_a_cane_for_the_boomerang_and_back(void)
+static void test_taking_the_boomerang_with_a_cane_in_hand_and_the_cane_again(void)
 {
     Rig rig;
     rig_init(&rig);
@@ -457,28 +459,18 @@ static void test_swapping_a_cane_for_the_boomerang_and_back(void)
     CHECK(canes_count(&rig.game.canes) == 1);
     CHECK(rig.pickups_heard == 2);
 
-    /* Ducking again swaps back: the boomerang is stuck where the cane stood. */
+    /* Ducking again takes the cane back: the boomerang goes in his bag, and nothing is on the ground. */
     rig_ticks(&rig, 0, 10);
     rig_ticks(&rig, BUTTON_DOWN, 6);
     CHECK(!rig.game.player.has_boomerang);
     CHECK(player_has_sword(&rig.game.player));
-    CHECK(rig.game.boomerang_item.active);
-    CHECK_NEAR(rig.game.boomerang_item.base.x, before.base.x, 0.001);
-    CHECK_NEAR(rig.game.boomerang_item.base.y, before.base.y, 0.001);
+    CHECK(!rig.game.boomerang_item.active);
     CHECK(canes_count(&rig.game.canes) == 0);
+    CHECK(rig.game.items_found == 1u << STAGE_ITEM_BOOMERANG);
     CHECK(rig.pickups_heard == 3);
-    rig_ticks(&rig, BUTTON_DOWN, 40);                   /* and it stays so */
-    CHECK(player_has_sword(&rig.game.player) && rig.game.boomerang_item.active);
-
-    /* Round and round, never losing either. */
-    for (int round = 0; round < 4; round++) {
-        rig_ticks(&rig, 0, 10);
-        rig_ticks(&rig, BUTTON_DOWN, 6);
-        const bool boomerang = rig.game.player.has_boomerang;
-        CHECK(boomerang != player_has_sword(&rig.game.player));         /* exactly one */
-        CHECK(boomerang == !rig.game.boomerang_item.active);
-        CHECK(canes_count(&rig.game.canes) == (boomerang ? 1 : 0));
-    }
+    rig_ticks(&rig, 0, 10);
+    rig_ticks(&rig, BUTTON_DOWN, 40);                   /* and there is nothing left to take */
+    CHECK(player_has_sword(&rig.game.player) && rig.pickups_heard == 3);
     game_free(&rig.game);
 }
 
@@ -524,32 +516,48 @@ static void test_swapping_one_cane_for_another(void)
     game_free(&rig.game);
 }
 
-static void test_the_boomerang_goes_down_where_a_cane_stood(void)
+static void test_the_boomerang_is_not_left_where_a_cane_stood(void)
 {
     Rig rig;
     rig_init(&rig);
     take_it(&rig);                                      /* the boomerang is his */
-    CHECK(!rig.game.boomerang_item.active);
-    const Cane cane = rig.game.canes.items[0];
-
-    put_bernie(&rig, cane.base.x - 6.0f);
+    put_bernie(&rig, rig.game.canes.items[0].base.x - 6.0f);
     rig_ticks(&rig, BUTTON_DOWN, 6);
     CHECK(player_has_sword(&rig.game.player));
     CHECK(!rig.game.player.has_boomerang);
     CHECK(canes_count(&rig.game.canes) == 0);
-    CHECK(rig.game.boomerang_item.active);
-    CHECK_NEAR(rig.game.boomerang_item.base.x, cane.base.x, 0.001);
-    CHECK_NEAR(rig.game.boomerang_item.base.y, cane.base.y, 0.001);
+    CHECK(!rig.game.boomerang_item.active);
     CHECK(rig.pickups_heard == 2);
 
-    /* He can pick the boomerang up again and throw it as ever. */
+    /* The options menu puts it in his hand again (the cane is stuck beside him), and he throws it as ever. */
     rig_ticks(&rig, 0, 10);
-    rig_ticks(&rig, BUTTON_DOWN, 6);
-    CHECK(rig.game.player.has_boomerang);
-    CHECK(rig.game.canes.items[cane_slot_standing(&rig)].base.x == cane.base.x);
-    rig_ticks(&rig, 0, 10);
+    CHECK(game_take_in_hand(&rig.game, STAGE_ITEM_BOOMERANG));
+    CHECK(player_boomerang_in_hand(&rig.game.player) && !player_has_sword(&rig.game.player));
+    CHECK(canes_count(&rig.game.canes) == 1);
     put_bernie(&rig, 40.0f);
     CHECK(fly(&rig, 0, 200).caught);
+    game_free(&rig.game);
+}
+
+/* Another item chosen in the options menu while it is out: it comes home to his bag, not to his hand. */
+static void test_the_boomerang_comes_home_to_the_bag_when_another_item_is_in_his_hand(void)
+{
+    Rig rig;
+    rig_init(&rig);
+    take_it(&rig);
+    put_bernie(&rig, 40.0f);
+    canes_clear(&rig.game.canes);
+    rig.game.items_found |= 1u << STAGE_ITEM_LANTERN;
+    rig_tick(&rig, BUTTON_SNOW);
+    for (int i = 0; i < 60 && !rig.game.player.boomerang.flying; i++) {
+        rig_tick(&rig, 0);
+    }
+    CHECK(rig.game.player.boomerang.flying);
+    CHECK(game_take_in_hand(&rig.game, STAGE_ITEM_LANTERN));
+    CHECK(rig.game.player.has_lantern && rig.game.player.boomerang.flying);
+    rig_ticks(&rig, 0, 300);
+    CHECK(!rig.game.player.boomerang.flying && !rig.game.player.has_boomerang && !rig.game.player.boom_to_bag);
+    CHECK(rig.game.player.has_lantern && rig.game.items_found == ((1u << STAGE_ITEM_BOOMERANG) | (1u << STAGE_ITEM_LANTERN)));
     game_free(&rig.game);
 }
 
@@ -578,36 +586,18 @@ static void test_nothing_is_swapped_while_the_boomerang_is_out_or_being_thrown(v
     CHECK(canes_count(&rig.game.canes) == 1);
     CHECK(rig.game.player.boomerang.flying);            /* and it was not touched */
 
-    /* Home again, a fresh duck swaps. */
+    /* Home again, a fresh duck takes it, and the boomerang is in his bag. */
     rig_ticks(&rig, 0, 140);
     CHECK(player_boomerang_in_hand(&rig.game.player));
     rig_ticks(&rig, BUTTON_DOWN, 6);
     CHECK(player_has_sword(&rig.game.player));
-    CHECK(rig.game.boomerang_item.active);
+    CHECK(!rig.game.boomerang_item.active && rig.game.items_found == 1u << STAGE_ITEM_BOOMERANG);
     game_free(&rig.game);
 }
 
-static void test_a_swap_needs_a_place_for_what_is_in_his_hand(void)
+static void test_a_cane_needs_a_place_to_be_stuck_in(void)
 {
-    /* No boomerang slot to put it in (a game with none): he keeps it. */
     Rig rig;
-    rig_init(&rig);
-    take_it(&rig);
-    Player *player = &rig.game.player;
-    const Cane cane = rig.game.canes.items[0];
-    put_bernie(&rig, cane.base.x - 6.0f);
-    Input input = { 0 };
-    TileMap *map = &rig.game.map;
-    input_update(&input, BUTTON_DOWN);
-    for (int i = 0; i < 6; i++) {
-        player_update(player, &input, map, &rig.game.canes, NULL, NULL, &rig.game.penguins,
-                      &rig.game.projectiles, &rig.game.debris, NULL);
-    }
-    CHECK(player->has_boomerang);
-    CHECK(!player_has_sword(player));
-    CHECK(canes_count(&rig.game.canes) == 1);
-    game_free(&rig.game);
-
     /* A full field of canes: the cane in his hand has nowhere to go, so the
      * boomerang stays where it is. */
     rig_init(&rig);
@@ -989,11 +979,10 @@ static void fall_out_of_the_world(Rig *rig)
     CHECK(rig->game.deaths == deaths + 1);
 }
 
-static void test_falling_into_a_pit_puts_the_boomerang_back_on_the_nearest_ground_beside_it(void)
+static void test_falling_into_a_pit_with_the_boomerang_out_leaves_it_in_his_hand(void)
 {
     Rig rig;
     rig_init(&rig);
-    const BoomerangPickup home = rig.game.boomerang_item;
     take_it(&rig);
     put_bernie(&rig, 40.0f);
     rig_tick(&rig, BUTTON_SNOW);
@@ -1003,42 +992,11 @@ static void test_falling_into_a_pit_puts_the_boomerang_back_on_the_nearest_groun
     CHECK(rig.game.player.boomerang.flying);            /* it is out when he falls */
 
     fall_out_of_the_world(&rig);
-    CHECK(!rig.game.player.has_boomerang);              /* he has lost it... */
-    CHECK(!rig.game.player.boomerang.flying);
-    CHECK(rig.game.boomerang_item.active);              /* ...it is back in the snow, beside where he fell (he fell at x 40) */
-    CHECK(rig.game.boomerang_item.base.x != home.base.x);   /* not where it first appeared */
-    CHECK(fabsf(rig.game.boomerang_item.base.x - 40.0f) <= (float)(2 * TILE_SIZE));
-    const int at = (int)(rig.game.boomerang_item.base.x / (float)TILE_SIZE);
-    CHECK(tilemap_is_solid(&rig.game.map, at, (int)(rig.game.boomerang_item.base.y / (float)TILE_SIZE)));
-
-    /* And he can take it again, as before. */
+    CHECK(player_boomerang_in_hand(&rig.game.player));
+    CHECK(!rig.game.boomerang_item.active);
     rig_ticks(&rig, 0, 600);
-    put_bernie(&rig, rig.game.boomerang_item.base.x - 6.0f);
-    rig_ticks(&rig, BUTTON_DOWN, 6);
-    CHECK(rig.game.player.has_boomerang && !rig.game.boomerang_item.active);
-    game_free(&rig.game);
-}
-
-static void test_the_fallen_boomerang_makes_way_for_the_cane_that_took_its_place(void)
-{
-    /* He swapped a cane for it: the cane stands where it was. After a fall the
-     * boomerang goes on the next stone over rather than on top of the cane. */
-    Rig rig;
-    rig_init(&rig);
-    take_the_cane(&rig);
-    const BoomerangPickup home = rig.game.boomerang_item;
-    put_bernie(&rig, home.base.x - 6.0f);
-    rig_ticks(&rig, BUTTON_DOWN, 6);
-    CHECK(rig.game.player.has_boomerang);
-    CHECK(canes_count(&rig.game.canes) == 1);
-
-    fall_out_of_the_world(&rig);
-    CHECK(rig.game.boomerang_item.active && !rig.game.player.has_boomerang);
-    CHECK(canes_count(&rig.game.canes) == 1);           /* the cane stays */
-    const float apart = fabsf(rig.game.boomerang_item.base.x - home.base.x);
-    CHECK(apart >= (float)TILE_SIZE * 0.75f);
-    CHECK(apart <= (float)(4 * TILE_SIZE));
-    CHECK_NEAR(rig.game.boomerang_item.base.y, home.base.y, 0.001f);
+    put_bernie(&rig, 40.0f);
+    CHECK(fly(&rig, 0, 200).caught);                    /* and it flies as before */
     game_free(&rig.game);
 }
 
@@ -1158,12 +1116,13 @@ void test_boomerang(void)
     test_standing_in_front_of_it();
     test_ducking_in_front_of_it_takes_it();
     test_shift_throws_it_out_and_it_comes_back_to_his_hand();
-    test_swapping_a_cane_for_the_boomerang_and_back();
+    test_taking_the_boomerang_with_a_cane_in_hand_and_the_cane_again();
     test_a_cane_keeps_its_wear_through_a_swap();
     test_swapping_one_cane_for_another();
-    test_the_boomerang_goes_down_where_a_cane_stood();
+    test_the_boomerang_is_not_left_where_a_cane_stood();
     test_nothing_is_swapped_while_the_boomerang_is_out_or_being_thrown();
-    test_a_swap_needs_a_place_for_what_is_in_his_hand();
+    test_a_cane_needs_a_place_to_be_stuck_in();
+    test_the_boomerang_comes_home_to_the_bag_when_another_item_is_in_his_hand();
     test_a_cane_grabbed_for_a_throw_keeps_its_wear();
     test_the_boomerang_can_be_thrown_in_mid_air();
     test_the_boomerang_can_be_thrown_while_falling();
@@ -1178,8 +1137,7 @@ void test_boomerang(void)
     test_a_wall_turns_it_back_at_once();
     test_a_snowmans_ball_bursts_on_it();
     test_while_he_has_it_shift_throws_no_snow_or_cane();
-    test_falling_into_a_pit_puts_the_boomerang_back_on_the_nearest_ground_beside_it();
-    test_the_fallen_boomerang_makes_way_for_the_cane_that_took_its_place();
+    test_falling_into_a_pit_with_the_boomerang_out_leaves_it_in_his_hand();
     test_a_new_level_has_a_new_boomerang();
     test_its_spin_is_a_loop_that_lasts_while_it_flies();
     test_a_snowman_at_the_edge_of_the_world_leaves_it_only_the_inside();

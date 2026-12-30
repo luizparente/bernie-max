@@ -15,6 +15,7 @@ void save_defaults(SaveData *data)
     data->money = 0;
     data->claire = false;
     data->outfit = outfit_default();
+    data->items = (ItemBag){ 0 };
     progress_init(&data->progress);
 }
 
@@ -80,6 +81,42 @@ static bool read_outfit(JsonCursor *cursor, Outfit *outfit)
     return json_ok(cursor);
 }
 
+/* What he has found: { "found": ["boomerang", ...], "held": "boomerang" }, in either order. */
+static bool read_items(JsonCursor *cursor, ItemBag *items)
+{
+    char key[KEY_BYTES];
+    char name[KEY_BYTES];
+    int held = STAGE_ITEM_NONE;
+    if (!json_object_begin(cursor)) {
+        return false;
+    }
+    while (json_object_next(cursor, key, sizeof key)) {
+        if (strcmp(key, "found") == 0) {
+            if (!json_array_begin(cursor)) {
+                return false;
+            }
+            while (json_array_next(cursor)) {
+                if (!json_read_string(cursor, name, sizeof name)) {
+                    return false;
+                }
+                const int item = stage_item_find(name);
+                if (item >= 0) {
+                    item_bag_add(items, (StageItem)item);
+                }
+            }
+        } else if (strcmp(key, "held") == 0) {
+            if (!json_read_string(cursor, name, sizeof name)) {
+                return false;
+            }
+            held = stage_item_find(name);
+        } else if (!json_skip(cursor)) {
+            return false;
+        }
+    }
+    items->held = item_bag_has(items, held) ? (StageItem)held : STAGE_ITEM_NONE;
+    return json_ok(cursor);
+}
+
 bool save_parse(const char *text, const StageList *stages, SaveData *data)
 {
     SaveData read = *data;
@@ -108,6 +145,11 @@ bool save_parse(const char *text, const StageList *stages, SaveData *data)
         } else if (strcmp(key, "wardrobe") == 0) {
             read.outfit = outfit_default();
             if (!read_outfit(&cursor, &read.outfit)) {
+                return false;
+            }
+        } else if (strcmp(key, "items") == 0) {
+            read.items = (ItemBag){ 0 };
+            if (!read_items(&cursor, &read.items)) {
                 return false;
             }
         } else if (strcmp(key, "progress") == 0) {
@@ -163,6 +205,29 @@ static void put_outfit(char *out, size_t capacity, size_t *length, const Outfit 
     put(out, capacity, length, first ? "" : " }");
 }
 
+/* What he has found, and what is in his hand (nothing at all until he has found something). */
+static void put_items(char *out, size_t capacity, size_t *length, const ItemBag *items)
+{
+    if (items->found == 0u) {
+        return;
+    }
+    bool first = true;
+    put(out, capacity, length, ",\n  \"items\": { \"found\": [");
+    for (int item = STAGE_ITEM_NONE + 1; item < STAGE_ITEM_COUNT; item++) {
+        if (item_bag_has(items, item)) {
+            put(out, capacity, length, first ? "" : ", ");
+            put_string(out, capacity, length, stage_item_key(item));
+            first = false;
+        }
+    }
+    put(out, capacity, length, "]");
+    if (items->held != STAGE_ITEM_NONE) {
+        put(out, capacity, length, ", \"held\": ");
+        put_string(out, capacity, length, stage_item_key((int)items->held));
+    }
+    put(out, capacity, length, " }");
+}
+
 size_t save_format(const SaveData *data, const StageList *stages, char *out,
                    size_t capacity)
 {
@@ -179,6 +244,7 @@ size_t save_format(const SaveData *data, const StageList *stages, char *out,
         put(out, capacity, &length, ",\n  \"claire\": true");
     }
     put_outfit(out, capacity, &length, &data->outfit);
+    put_items(out, capacity, &length, &data->items);
     put(out, capacity, &length, ",\n  \"progress\": {\n");
     const Stage *last = stage_at(stages, data->progress.last_stage);
     if (last != NULL) {

@@ -216,7 +216,7 @@ static bool shoot_hat_places(const char *dir)
     if (!canvas_create(&canvas, view.width)) {
         return false;
     }
-    Wardrobe wardrobe = { .piece = OUTFIT_HAT, .index = HAT_VIKING };
+    SquareCursor wardrobe = { .section = OUTFIT_HAT, .index = HAT_VIKING };
     const Outfit in_santa = { { [OUTFIT_SHIRT] = 2, [OUTFIT_PANTS] = 1, [OUTFIT_SCARF] = 3, [OUTFIT_HAT] = HAT_SANTA } };
     bool ok = sprites_dress(&canvas.sheet, canvas.renderer, &in_santa);
     render_wardrobe(canvas.renderer, &canvas.sheet, &wardrobe, &in_santa, 0.0f);

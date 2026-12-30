@@ -332,6 +332,8 @@ static void test_the_menu_makes_its_own_sounds(void)
     tick(&rig, BUTTON_CONFIRM, false);                              /* close the page */
     CHECK(menu_sounds(&rig.menu, sounds, SFX_MAX_EVENTS) == 1);
     CHECK(sounds[0].sound == SOUND_COUNTDOWN && sounds[0].pitch < 1.0f);
+    CHECK(menu_event_sounds(MENU_EVENT_REFUSE, sounds, SFX_MAX_EVENTS) == 1 && sounds[0].sound == SOUND_COUNTDOWN && sounds[0].pitch == 0.5f);      /* low: an item he has not found */
+    CHECK(menu_event_sounds(MENU_EVENT_REFUSE, sounds, 0) == 0);
     menu_free(&rig.menu);
 }
 

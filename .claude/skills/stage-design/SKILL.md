@@ -40,7 +40,7 @@ redrawn, sprites cut off, ground read wrongly, stones unreachable, items not gen
 | **A boss never vanishes** (2026-12-13, "nothing ever just vanishes here"): when it dies it stays where it died, painted behind Bernie, scorched and still, with no hit box, no shove and nothing to stop him: he walks past it, in front of it. Its last mode is `WRECKED`, never `GONE` | every boss (the Cannon Tank now; the Baron's wreck, any boss to come) |
 | **The ground is drawn the same whatever stands on it** (2026-12-19, the user twice, angry: bay ground went dark deep-ice after he broke the crates on it; the mine's too): a tile's picture comes from its place, never from a breakable block over or beside it; `tests/sdl/test_tile_uniformity.c` removes every present in every built stage and compares every ground tile | every stage's tile reader (`*_tiles.c`, `draw_tiles.c`), every new breakable block |
 | Money is always kept: across stages, the map, sessions, falls (2026-12-09) | every stage, every hazard, every transition; the map shows the counter |
-| **Every item** he holds is put back on the nearest free floor to where he fell or died (2026-12-10) | cane, boomerang, Fire Lantern, Icy Sword, any future item; add it to `Carry` and `game_fall.c` |
+| **Every item** he finds is his for good: no swap, no loss in a fall, in OPTIONS > ITEMS and in the save file (2026-12-29); only a candy cane is put back on the nearest free floor | any future item: a row in `items/stage_item.c` and in `k_kinds` (`player/player_hands.c`), its place in `k_at` (`render/item_icons.c`) |
 | Net new music, net new sounds per enemy verb, net new sounds for the item (2026-12-09) | every stage |
 | No snow thrown in the house or the cave: `Player.snowless` (2026-12-09) | every indoor or non-snow place |
 | Every striker handles every creature: fist, boomerang, fireball, sword, Yo-Yo, airborne somersault (2026-12-09; the Yo-Yo joined 2026-12-11: `game_yoyo_blow` + `game_yoyo_landed` in every `game_<creature>` rule) | every creature, every weapon |
@@ -114,8 +114,8 @@ A stage is judged on whether it plays and looks like a different place.
 8. **The way in, on both sides**: the stage before **shows** where this one begins (the forest has a scary cave mouth after its pole: `draw_cave_mouth.c`, scenery,
    forest theme only), and the **map** gets the node and its landmark (`worlds.c`, `render/map_scenery.c`); the stage is **locked until the one before is cleared**.
    Clearing it saves by key and **starts the next built stage at once** (`stage_next`; the map only from the pause menu or after the last built stage).
-9. **What he carries**: money is **always kept** (across stages, the map and sessions: `Carry`, the save file's `"money"`), his hand's item rides in `Carry`; a fall
-   puts back what he lost (a Lantern lost in lava goes on the bank beside the pit; the forest's pit puts things back where found). Add a new held item to `Carry`.
+9. **What he carries**: money is **always kept** (across stages, the map and sessions: `Carry`, the save file's `"money"`), every item he has found rides in `Carry` and the save file, and a fall
+   costs him none. Make a new one a `StageItem` (`items/stage_item.h`): the rest follows from it.
 10. **Docs and skills in the same change**: README (only the stage list), memory note (mechanics), `docs/stages/<key>.md` (stage notes and decisions), `docs/layout.md` (module tables), the skills this touched,
    memory (decisions with dates and the judgement calls). Superseded rules are replaced, not kept beside the new ones.
 

@@ -8,8 +8,8 @@
  * where they were): a countdown of RESPAWN_COUNTDOWN_SECONDS runs while the
  * world carries on without him, and then Bernie drops in from the top of the
  * screen, flashing, on solid ground as near as can be found to where he last
- * stood, empty-handed: a cane he held is lost for good, and the golden
- * boomerang stands again where he took it from. Reaching the goal pole builds the next,
+ * stood, with the item he held; a candy cane stands in the ground beside the
+ * place he fell. Reaching the goal pole builds the next,
  * different, level from a seed derived from this one, unless the game is one
  * chosen stage (game_init_stage): then it finishes, see game_stage_clear.h.
  */
@@ -103,8 +103,8 @@ typedef struct Game {
     BirdField birds;            /* Aurora Ridge's evil birds (bird.h, game_birds.h) */
     Witch witch;                /* ...and the witch who flies by at its end (witch.h, game_witch.h) */
     SealionField sealions;      /* the lake's sealions (sealion.h) */
-    FireLanternPickup lantern_item;   /* the Fire Lantern (a cave), until he takes it */
-    FireLanternPickup lost_item;      /* one of the same kind he brought from another stage and lost or put down here, while the stage's own has the first place (game_lanterns.h) */
+    FireLanternPickup lantern_item;   /* the stage's own item of the lantern's kind (the Fire Lantern in a cave), until he takes it */
+    unsigned items_found;       /* the items he has found so far, in this stage and before (ItemBag.found, items/stage_item.h); the one in his hand is his Player's */
     Fireball fireball;          /* the one fireball he may have on screen (fireball.h) */
     Yoyo yoyo;                  /* the Clockwork Yo-Yo, while it is in his hand: held, out on its tether or spinning (yoyo.h, game_yoyo.h) */
     PenguinField penguins;         /* the evil penguins, walking or thrown */

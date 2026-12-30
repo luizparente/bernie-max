@@ -3,7 +3,7 @@
  *
  * Wherever the floor is missing in a village level (a pit, a wide syrup field at Syrup Falls) there is syrup, its surface SYRUP_SURFACE_Y down
  * the screen. He falls in, sinks, and once his head is under the surface it is the same as any pit (game_fall.h): the countdown, then he drops in
- * again on firm ground, money kept, what was in his hand lost and put back on the bank beside the pit. The renderer paints the syrup in front of
+ * again on firm ground, money and item kept, a candy cane put back on the bank beside the pit. The renderer paints the syrup in front of
  * him so he is seen to go under; the effects and the sound listen to `syrup_falls` and `syrup_x`.
  */
 #ifndef BERNIE_GAME_SYRUP_H

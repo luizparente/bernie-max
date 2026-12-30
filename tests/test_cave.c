@@ -10,6 +10,7 @@
 #include "core/config.h"
 #include "core/input.h"
 #include "core/tuning.h"
+#include "player/player_hands.h"
 #include "world/game.h"
 #include "world/game_fall.h"
 #include "world/game_lava.h"
@@ -150,59 +151,48 @@ static void test_falling_into_the_lava_is_a_fall_like_any_pit_and_he_keeps_his_m
     game_free(&game);
 }
 
-static void test_a_lantern_lost_in_the_lava_is_put_back_on_the_bank_beside_the_pit(void)
+static void test_a_fall_in_the_lava_keeps_his_item_and_puts_a_cane_back_on_the_bank(void)
 {
     Game game;
     CHECK(game_init_stage(&game, VIEW_W, cave_stage(), 7u));
     game.lava_spits.percent = 0;
+    canes_clear(&game.canes);
     const int col = first_lava_column(&game.map);
-    const float floor_y = (float)((game.map.rows - 1) * TILE_SIZE);
-    /* It was taken from far away (by the finish), and he falls into the lake holding it. */
-    const Vec2 home = { (float)(game.map.cols - 3) * (float)TILE_SIZE + 8.0f, floor_y };
-    CHECK(home.x - (float)(col * TILE_SIZE) > 100.0f);
-    fire_lantern_pickup_set(&game.lantern_item, home);
-    game.lantern_item.active = false;
-    game.player.has_lantern = true;
-    game.player.has_boomerang = true;                   /* and the boomerang, from far away too */
-    game.boomerang_item.active = false;
-    game.boomerang_item.base = home;
-    game_place_player(&game, (Vec2){ ((float)col + 0.5f) * (float)TILE_SIZE, (float)((game.map.rows - 2) * TILE_SIZE) - 4.0f },
-                      FACING_RIGHT);
+    const Vec2 over_the_lake = { ((float)col + 0.5f) * (float)TILE_SIZE, (float)((game.map.rows - 2) * TILE_SIZE) - 4.0f };
     Input input = { 0 };
-    for (int i = 0; i < 120 && game.lava_falls == 0; i++) {
-        input_update(&input, 0u);
-        game_update(&game, &input);
+    for (int cane = 0; cane < 2; cane++) {                                      /* with the lantern, then with a worn cane */
+        const int falls = game.lava_falls;
+        player_hold_item(&game.player, cane == 0 ? STAGE_ITEM_LANTERN : STAGE_ITEM_NONE);
+        game.player.sword_hits = cane == 0 ? 0 : 2;
+        game.player.invulnerable_timer = 0.0f;
+        game.respawn_ticks = 0;
+        game_place_player(&game, over_the_lake, FACING_RIGHT);
+        for (int i = 0; i < 120 && game.lava_falls == falls; i++) {
+            input_update(&input, 0u);
+            game_update(&game, &input);
+        }
+        CHECK(game.lava_falls == falls + 1);
+        CHECK(player_item(&game.player) == (cane == 0 ? STAGE_ITEM_LANTERN : STAGE_ITEM_NONE) && !player_has_sword(&game.player));
+        CHECK(canes_count(&game.canes) == cane);
     }
-    CHECK(game.lava_falls == 1 && !game.player.has_lantern && !game.player.has_boomerang);
-    CHECK(game.boomerang_item.active && fabsf(game.boomerang_item.base.x - ((float)col + 0.5f) * (float)TILE_SIZE) <= (float)(6 * TILE_SIZE));   /* beside the lake too */
-    CHECK(!lava_in_column(&game.map, (int)(game.boomerang_item.base.x / (float)TILE_SIZE)));
-    const FireLanternPickup *item = &game.lantern_item;
-    const int at = (int)(item->base.x / (float)TILE_SIZE);
-    CHECK(item->active && item->base.x != home.x);                              /* not where it was found... */
-    CHECK(!lava_in_column(&game.map, at) && tilemap_is_solid(&game.map, at, (int)(item->base.y / (float)TILE_SIZE)));
-    CHECK(abs(at - col) <= 4);                                                  /* ...but right beside the pit he fell in */
+    const Cane *back = &game.canes.items[0];
+    const int at = (int)(back->base.x / (float)TILE_SIZE);
+    CHECK(back->active && back->hits_left == 2);
+    CHECK(!lava_in_column(&game.map, at) && tilemap_is_solid(&game.map, at, (int)(back->base.y / (float)TILE_SIZE)));
+    CHECK(abs(at - col) <= 4);                                                  /* right beside the pit he fell in */
 
-    /* A ground fall (the world's bottom) still puts it back where it was taken from. */
-    game.player.has_lantern = true;
-    game.lantern_item.active = false;
-    game_begin_fall(&game);
-    CHECK(game.lantern_item.active && game.lantern_item.base.x == item->base.x);
-
-    /* No bank anywhere in reach (an empty world): as it was. */
+    /* No bank anywhere in reach (an empty world): at the start. Empty-handed: nothing to put back. */
     for (int c = 0; c < game.map.cols; c++) {
         for (int r = 0; r < game.map.rows; r++) {
             tilemap_set(&game.map, c, r, TILE_EMPTY);
         }
     }
-    fire_lantern_pickup_set(&game.lantern_item, home);
-    game.lantern_item.active = false;
-    game.player.has_lantern = true;
+    canes_clear(&game.canes);
     game_begin_lava_fall(&game, 200.0f);
-    CHECK(game.lantern_item.active && game.lantern_item.base.x == home.x && game.lantern_item.base.y == home.y);
-    /* Empty-handed: nothing to put back. */
-    game.lantern_item.active = false;
+    CHECK(canes_count(&game.canes) == 0);
+    game.player.sword_hits = 2;
     game_begin_lava_fall(&game, 200.0f);
-    CHECK(!game.lantern_item.active);
+    CHECK(canes_count(&game.canes) == 1 && game.canes.items[0].base.x == game.spawn.x && game.canes.items[0].base.y == game.spawn.y);
     game_free(&game);
 }
 
@@ -270,7 +260,7 @@ void test_cave(void)
     test_the_same_cave_is_built_from_the_same_seed();
     test_lava_fills_the_pits_and_nothing_else();
     test_falling_into_the_lava_is_a_fall_like_any_pit_and_he_keeps_his_money();
-    test_a_lantern_lost_in_the_lava_is_put_back_on_the_bank_beside_the_pit();
+    test_a_fall_in_the_lava_keeps_his_item_and_puts_a_cane_back_on_the_bank();
     test_lava_is_only_in_the_cave();
     test_he_is_not_in_the_lava_on_the_floor_beside_it_or_above_the_surface();
     test_there_is_no_snow_in_the_cave_so_no_snowball();

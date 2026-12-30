@@ -99,7 +99,7 @@ typedef struct Player {
                                  * of it or Up and Down are let go */
     float climb_distance;       /* pixels climbed, up or down: drives the hands */
 
-    bool pickup_lock;           /* he has just taken or swapped an item: nothing more is
+    bool pickup_lock;           /* he has just taken an item: nothing more is
                                  * taken until he lets go of Down */
     bool throw_airborne;        /* the throw in progress (a cane's or the boomerang's)
                                  * began in the air: it never plants him */
@@ -143,6 +143,7 @@ typedef struct Player {
 
     bool has_boomerang;         /* the golden boomerang is his: in hand or in the air */
     Boomerang boomerang;        /* ...its flight (flying false when it is in his hand) */
+    bool boom_to_bag;           /* he took up something else while it flew: it comes home to his bag, not to his hand */
     bool boom_active;           /* in the throw: coil, wind-up, snap, follow-through */
     float boom_time;            /* seconds into it */
     float boom_catch_timer;     /* seconds left of the catch pose */
@@ -160,9 +161,8 @@ float player_duck_height(const Player *player);
 
 /*
  * Parks Bernie for a drop in from above, with his feet at `feet` (above the
- * screen): standing, nothing under way, and empty-handed: he loses a cane he
- * wields (there are plenty more) and the boomerang, in his hand or in the air
- * (whoever called this sticks that back in the ground).
+ * screen): standing, nothing under way, and empty-handed (whoever called this
+ * gives him back the item he held, and sticks a candy cane in the ground).
  * He flashes (invulnerable) for RESPAWN_INVULNERABLE_TIME once he is released
  * by player_update again.
  */
@@ -178,15 +178,13 @@ void player_respawn(Player *player, Vec2 feet);
  * throws it out of the screen; with a sword that counts as a hit.
  *
  * Items. He holds at most one thing in his hand: a cane (a sword) or the golden
- * boomerang (`boomerang_item`, the one stuck in the snow; may be NULL). Ducking
- * in front of a planted cane or the boomerang takes it. If his hand is already
- * full he swaps: what he holds is stuck back in the ground right where the
- * other one stood (a cane keeps the wear it had) and the other is his. It is a
- * single act, not repeated while Down stays held: to swap back he lets go of
- * Down and ducks again. Nothing is taken or swapped in the middle of an action
- * (a punch, a throw), nor while the boomerang is in the air (his hand is not
- * free to put it down). Whatever kind of item comes next works the same way:
- * it needs only a line in `held_item_of`, `put_down` and `take_up` in player.c.
+ * boomerang (`boomerang_item`, the one stuck in the snow; may be NULL) or
+ * another item. Ducking in front of one takes it, and the item he held goes in
+ * his bag (items/stage_item.h): it is his still, and nothing is left on the
+ * ground. Only a candy cane is stuck back where the other thing stood, with the
+ * wear it had. It is a single act, not repeated while Down stays held. Nothing
+ * is taken in the middle of an action (a punch, a throw), nor while the
+ * boomerang is in the air. See player_hands.h.
  *
  * Throwing. A cane in his hand (Shift, a fresh press) and the boomerang (the
  * same) may be thrown in mid-air too, jumping or falling: no wind-up on the

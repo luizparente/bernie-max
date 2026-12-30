@@ -642,7 +642,7 @@ static void test_a_snowball_hangs_harmless_in_the_ring_and_flies_on_after(void)
     game_free(game);
 }
 
-static void test_the_watch_is_taken_carried_and_put_back_where_he_fell(void)
+static void test_the_watch_is_taken_carried_and_kept_through_a_fall(void)
 {
     static Rig rig;
     rig_init(&rig);
@@ -654,7 +654,7 @@ static void test_the_watch_is_taken_carried_and_put_back_where_he_fell(void)
     CHECK(game->player.has_lantern && game->player.lantern_is_watch);
     CHECK(rig.heard[SOUND_WATCH_PICKUP] == 1);
     const Carry carry = carry_of(game);
-    CHECK(carry.lantern_is_watch);
+    CHECK(carry.items.held == STAGE_ITEM_WATCH);
     static Rig next;
     rig_init(&next);
     carry_apply(&next.game, &carry);
@@ -662,7 +662,7 @@ static void test_the_watch_is_taken_carried_and_put_back_where_he_fell(void)
     rig_ticks(&rig, 0, 60);
     game->player.body.pos.y = (float)tilemap_pixel_height(&game->map) + 80.0f;        /* down a gap */
     rig_ticks(&rig, 0, 60 * 8);
-    CHECK(game->deaths == 1 && (game->lantern_item.active ? game->lantern_item.watch : game->player.lantern_is_watch));
+    CHECK(game->deaths == 1 && !game->lantern_item.active && game->player.has_lantern && game->player.lantern_is_watch);
     game_free(&next.game);
     game_free(game);
 }
@@ -837,7 +837,7 @@ void test_clock_game(void)
     test_a_platform_he_stands_on_stops_and_carries_him_nowhere_and_he_still_walks();
     test_his_sister_keeps_moving_a_new_cast_moves_the_ring_and_a_fall_lets_time_run();
     test_a_snowball_hangs_harmless_in_the_ring_and_flies_on_after();
-    test_the_watch_is_taken_carried_and_put_back_where_he_fell();
+    test_the_watch_is_taken_carried_and_kept_through_a_fall();
     test_a_punch_throws_a_lever_and_a_snowball_opens_the_brass_panel();
     test_the_works_and_creatures_bump_him_and_are_heard();
     test_the_mice_are_freed_the_inner_panel_opens_and_the_tube_carries_him();

@@ -604,7 +604,7 @@
 #define LAVA_STONE_COLS           2     /* a stone over a wide lava field is this many columns wide (a double, not a single) */
 #define LAVA_GAP_FLOOR_COLS       2     /* and no gap between two stones (or before one) is ever narrower than this: a double too */
 #define LAVA_STONE_RISE_ROWS      1     /* the stones and presents over a wide lava field stand this many rows above the floor, clear of the lava */
-#define ITEM_PIT_REACH_COLS      40     /* what he loses in a pit (the Fire Lantern in the lava, the boomerang in any pit) is put back on the nearest bank within this many columns of it */
+#define ITEM_PIT_REACH_COLS      40     /* the candy cane he loses in a pit is put back on the nearest bank within this many columns of it */
 #define LAVA_SURFACE_Y          200.0f
 #define LAVA_SINK_MARGIN_PX       2.0f  /* his head this far under the surface: he is gone (the waves ride a pixel or two) */
 

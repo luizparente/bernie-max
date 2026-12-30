@@ -700,7 +700,7 @@ static void test_the_glance_is_heard_and_the_shield_is_carried_and_put_back_wher
     }
     CHECK(glance == 1);
     const Carry carry = carry_of(&rig.game);
-    CHECK(carry.lantern_is_shield);
+    CHECK(carry.items.held == STAGE_ITEM_SHIELD);
     Game next;
     static StageList list;
     list = stage_list();
@@ -708,12 +708,12 @@ static void test_the_glance_is_heard_and_the_shield_is_carried_and_put_back_wher
     carry_apply(&next, &carry);
     CHECK(next.player.has_lantern && next.player.lantern_is_shield);             /* he takes it to the next stage */
     game_free(&next);
-    /* Falling puts it back on the floor where he fell (not on the rack where it first stood). */
+    /* He falls with it, and it is still his. */
     Game *game = &rig.game;
     game->lantern_item.active = false;
     game_begin_fall(game);
-    CHECK(!game->player.has_lantern || !game->player.lantern_is_shield);
-    CHECK(game->lantern_item.active && game->lantern_item.shield);
+    CHECK(game->player.has_lantern && game->player.lantern_is_shield && !game->player.shield_up);
+    CHECK(!game->lantern_item.active);
     game_free(game);
 }
 

@@ -55,7 +55,7 @@ The game always runs fullscreen. Your progress and money are saved beside the ex
 | --- | --- | --- |
 | Move | Left / Right, A / D | Direction pad |
 | Jump (hold for higher, press again in the air for a somersault) | Z, Space, Up, W | B, or Up |
-| Climb a ladder, duck, pick up or swap an item | Up / Down, S | Direction pad |
+| Climb a ladder, duck, pick up an item | Up / Down, S | Direction pad |
 | Punch | X, J, Ctrl, Alt | A (see below) |
 | Throw snow, a cane, the boomerang, a fireball | Shift | A |
 | Pause menu | Esc | Start |

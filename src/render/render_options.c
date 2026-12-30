@@ -5,6 +5,7 @@
 
 #include "core/config.h"
 #include "render/menu_style.h"
+#include "render/render_items.h"
 #include "render/render_wardrobe.h"
 
 /* The list, drawn as the pause menu draws its own. */
@@ -43,6 +44,8 @@ void render_options(SDL_Renderer *renderer, const SpriteSheet *sheet, const Opti
     menu_fill(renderer, 0, 0, sheet->view_w, SCREEN_H, 0x02040c, 170);
     if (options->screen == OPTIONS_WARDROBE) {
         render_wardrobe(renderer, sheet, &options->wardrobe, &options->outfit, time);
+    } else if (options->screen == OPTIONS_ITEMS) {
+        render_items(renderer, sheet, &options->items_page, &options->items, &options->outfit, time);
     } else {
         draw_list(renderer, options, sheet->view_w, time);
     }

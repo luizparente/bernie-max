@@ -456,6 +456,7 @@ typedef struct SpriteSheet {
     SDL_Texture *atlas;
     SDL_Surface *atlas_art;     /* what the atlas was made from, kept to repaint Bernie on (sprites_dress) */
     SDL_Texture *wardrobe;      /* Bernie standing in each garment, for the wardrobe: see sprites_wardrobe_cell() */
+    SDL_Texture *items;         /* the items of the options menu, in colour and in greys: see item_icons.h */
     Outfit outfit;              /* what he wears in the pictures */
     Backdrop backdrop;          /* sky, stars, aurora, parallax scenery */
     CaveBackdrop cave_backdrop; /* the cave's wall and rock formations */

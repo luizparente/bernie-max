@@ -4,7 +4,7 @@
  * Every cave level has exactly one, on flat ground between LANTERN_FIRST_SHARE and LANTERN_LAST_SHARE of the way through
  * (the same ground a candy cane or the golden boomerang needs), the way the boomerang is guaranteed in the forest.
  * Standing in front of it and ducking takes it (player.h) and fills his one hand; from then on Shift casts fireballs
- * (fireball.h). A fall into the lava puts it back where it was taken from, as the boomerang is. No SDL.
+ * (fireball.h). Once found it is his for good, as every stage item is (stage_item.h). No SDL.
  */
 #ifndef BERNIE_FIRE_LANTERN_H
 #define BERNIE_FIRE_LANTERN_H

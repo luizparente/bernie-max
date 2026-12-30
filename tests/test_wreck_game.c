@@ -150,22 +150,21 @@ static void test_the_bow_is_taken_looses_one_arrow_through_every_crab_and_sticks
     game_free(&rig.game);
 }
 
-static void test_the_bow_is_carried_to_the_next_stage_and_put_back_where_he_fell(void)
+static void test_the_bow_is_carried_to_the_next_stage_and_kept_through_a_fall(void)
 {
     Rig rig;
     rig_init(&rig);
     give_the_bow(&rig);
     const Carry carry = carry_of(&rig.game);
-    CHECK(carry.has_lantern && carry.lantern_is_bow);
+    CHECK(carry.items.held == STAGE_ITEM_BOW);
     Rig next;
     rig_init(&next);
     carry_apply(&next.game, &carry);
     CHECK(next.game.player.has_lantern && next.game.player.lantern_is_bow);
     game_free(&next.game);
-    /* He falls with it: it stands again on the floor near where he fell, as the bow, not as a lantern. */
+    /* He falls with it, and it is still his. */
     game_begin_fall(&rig.game);
-    CHECK(!rig.game.player.lantern_is_bow);
-    CHECK(rig.game.lantern_item.active && rig.game.lantern_item.bow);
+    CHECK(rig.game.player.has_lantern && rig.game.player.lantern_is_bow && !rig.game.lantern_item.active);
     game_free(&rig.game);
 }
 
@@ -314,7 +313,7 @@ void test_wreck_game(void)
 {
     test_the_list_does_not_push_him_and_there_is_no_snow_to_throw();
     test_the_bow_is_taken_looses_one_arrow_through_every_crab_and_sticks_in_a_wall();
-    test_the_bow_is_carried_to_the_next_stage_and_put_back_where_he_fell();
+    test_the_bow_is_carried_to_the_next_stage_and_kept_through_a_fall();
     test_the_bow_lets_go_a_presents_green_smoke_on_its_plank_in_his_hand_and_behind_its_arrow();
     test_a_buried_crab_heaves_and_bursts_out_with_chips_and_its_own_two_sounds();
     test_a_scuttler_a_cannonball_and_a_barrel_shove_him();

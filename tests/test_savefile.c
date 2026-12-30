@@ -182,6 +182,51 @@ static void test_what_he_wears_is_saved_by_name(void)
     }
 }
 
+static bool same_bag(const ItemBag *a, const ItemBag *b)
+{
+    return a->found == b->found && a->held == b->held;
+}
+
+static void test_what_he_has_found_is_saved_by_name(void)
+{
+    SaveData data;
+    memset(&data, 0xAB, sizeof data);
+    save_defaults(&data);
+    CHECK(data.items.found == 0u && data.items.held == STAGE_ITEM_NONE);
+    char text[2048];
+    (void)save_format(&data, &k_list, text, sizeof text);
+    CHECK(strstr(text, "items") == NULL);                                   /* nothing to say until he has found something */
+
+    /* Each alone, in his hand and not, and all of them. */
+    SaveData back;
+    for (int item = STAGE_ITEM_NONE + 1; item <= STAGE_ITEM_COUNT; item++) {
+        const bool all = item == STAGE_ITEM_COUNT;
+        for (int held = 0; held < 2; held++) {
+            data.items.found = all ? (1u << STAGE_ITEM_COUNT) - 2u : 1u << item;
+            data.items.held = held == 0 ? STAGE_ITEM_NONE : all ? STAGE_ITEM_MIRROR : (StageItem)item;
+            (void)save_format(&data, &k_list, text, sizeof text);
+            save_defaults(&back);
+            CHECK(save_parse(text, &k_list, &back) && same_bag(&back.items, &data.items));
+        }
+    }
+    data.items = (ItemBag){ (1u << STAGE_ITEM_BOOMERANG) | (1u << STAGE_ITEM_TORCH), STAGE_ITEM_TORCH };
+    (void)save_format(&data, &k_list, text, sizeof text);
+    CHECK(strstr(text, "\"items\": { \"found\": [\"boomerang\", \"miners-torch\"], \"held\": \"miners-torch\" }") != NULL);
+
+    /* By hand: an item or a key this build does not know is passed over, and he cannot hold what he has not found. */
+    CHECK(save_parse("{\"items\": {\"held\": \"yo-yo\", \"since\": [1], \"found\": [\"sock\", \"none\", \"yo-yo\"]}}", &k_list, &back));
+    CHECK(back.items.found == 1u << STAGE_ITEM_YOYO && back.items.held == STAGE_ITEM_YOYO);
+    CHECK(save_parse("{\"items\": {\"held\": \"hand-mirror\", \"found\": [\"yo-yo\"]}}", &k_list, &back) && back.items.held == STAGE_ITEM_NONE);
+    CHECK(save_parse("{\"items\": {\"held\": \"sock\", \"found\": [\"yo-yo\"]}}", &k_list, &back) && back.items.held == STAGE_ITEM_NONE);
+    const ItemBag kept = back.items;
+    CHECK(save_parse("{\"money\": 1}", &k_list, &back) && same_bag(&back.items, &kept));        /* (no items in it: as it was) */
+    static const char *const k_bad[] = { "{\"items\": 3}", "{\"items\": {\"found\": 3}}", "{\"items\": {\"found\": [3]}}", "{\"items\": {\"held\": 3}}",
+                                         "{\"items\": {\"since\": nul}}", "{\"items\": {\"found\": [\"yo-yo\"" };
+    for (size_t i = 0; i < sizeof k_bad / sizeof k_bad[0]; i++) {
+        CHECK(!save_parse(k_bad[i], &k_list, &back) && same_bag(&back.items, &kept));           /* a bad file changes nothing */
+    }
+}
+
 static void test_the_defaults_have_the_map_on_and_nothing_cleared(void)
 {
     SaveData data;
@@ -481,6 +526,7 @@ void test_savefile(void)
     test_money_is_saved_and_read_back_and_kept_in_range();
     test_his_sister_is_saved_once_found_and_never_by_default();
     test_what_he_wears_is_saved_by_name();
+    test_what_he_has_found_is_saved_by_name();
     test_a_short_buffer_gets_a_cut_but_terminated_text();
     test_a_hand_edited_file_is_read_forgivingly();
     test_missing_keys_keep_what_was_there();

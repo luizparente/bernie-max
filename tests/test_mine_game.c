@@ -430,9 +430,9 @@ static void test_the_jet_burns_presents_it_meets(void)
     tilemap_free(&map);
 }
 
-/* ---- Light grows with the torch, carried, put back ---- */
+/* ---- Light grows with the torch, carried, kept ---- */
 
-static void test_he_holds_the_torch_and_the_dark_gives_way_and_it_goes_with_him_and_stands_where_he_fell(void)
+static void test_he_holds_the_torch_and_the_dark_gives_way_and_it_goes_with_him_and_stays_his(void)
 {
     Rig rig;
     rig_init(&rig);
@@ -440,16 +440,15 @@ static void test_he_holds_the_torch_and_the_dark_gives_way_and_it_goes_with_him_
     rig_ticks(&rig, 0, 400);
     CHECK(rig.game.mine.light_radius == MINE_TORCH_LIGHT_RADIUS_PX && rig.game.mine.torch_found);
     const Carry carry = carry_of(&rig.game);
-    CHECK(carry.has_lantern && carry.lantern_is_torch && !carry.lantern_is_cannon && !carry.lantern_is_yoyo && !carry.lantern_is_bell);
+    CHECK(carry.items.held == STAGE_ITEM_TORCH);
     Game next;
     CHECK(game_init_stage(&next, VIEW_W, mine_stage(), 5u));
     carry_apply(&next, &carry);
     CHECK(next.player.has_lantern && next.player.lantern_is_torch && !next.lantern_item.active);
     game_free(&next);
-    /* A fall puts back the kind he held. */
-    rig.game.lantern_item.torch = false;
+    /* He falls with it, and it is still his. */
     game_begin_fall(&rig.game);
-    CHECK(rig.game.lantern_item.active && rig.game.lantern_item.torch && !rig.game.player.has_lantern && !rig.game.player.lantern_is_torch);
+    CHECK(!rig.game.lantern_item.active && rig.game.player.has_lantern && rig.game.player.lantern_is_torch);
     /* Ducking over it takes it up with its own chime. */
     rig.game.respawn_ticks = 0;
     player_init(&rig.game.player, (Vec2){ 400.0f, FLOOR_Y });
@@ -538,7 +537,7 @@ void test_mine_game(void)
     test_a_ball_flings_the_gremlin_it_meets_and_burns_a_present();
     test_a_held_press_shoots_a_jet_that_stays_where_it_was_shot_and_goes_out();
     test_the_jet_burns_presents_it_meets();
-    test_he_holds_the_torch_and_the_dark_gives_way_and_it_goes_with_him_and_stands_where_he_fell();
+    test_he_holds_the_torch_and_the_dark_gives_way_and_it_goes_with_him_and_stays_his();
     test_a_blow_opens_the_rubble_and_five_miners_make_a_coin_shower_with_their_own_sounds();
     test_the_music_is_deep_until_the_cart_rolls_runaway_and_warm_once_he_has_the_torch();
     test_the_cart_knocks_at_each_rail_joint_and_lights_the_track_ahead();

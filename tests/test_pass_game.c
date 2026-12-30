@@ -697,9 +697,9 @@ static void test_the_snow_blows_into_his_face_and_every_event_throws_up_somethin
     game_free(&rig.game);
 }
 
-/* ---- Carried, put back, played ---- */
+/* ---- Carried, kept, played ---- */
 
-static void test_the_staff_goes_with_him_is_taken_from_the_snow_and_stands_again_where_he_fell(void)
+static void test_the_staff_goes_with_him_is_taken_from_the_snow_and_stays_his(void)
 {
     Rig rig;
     rig_init(&rig);
@@ -707,17 +707,16 @@ static void test_the_staff_goes_with_him_is_taken_from_the_snow_and_stands_again
     rig.game.player.cannon_charging = true;
     rig.game.player.cannon_charge = 0.4f;
     const Carry carry = carry_of(&rig.game);
-    CHECK(carry.has_lantern && carry.lantern_is_bell && !carry.lantern_is_cannon && !carry.lantern_is_yoyo);
+    CHECK(carry.items.held == STAGE_ITEM_STAFF);
     Game next;
     CHECK(game_init_stage(&next, VIEW_W, pass_stage(), 5u));
     carry_apply(&next, &carry);
     CHECK(next.player.has_lantern && next.player.lantern_is_bell && !next.lantern_item.active);   /* his is the one: the box in the snow is gone */
     game_free(&next);
-    /* A fall puts back the kind he held. */
-    rig.game.lantern_item.bell = false;
+    /* He falls with it, and it is still his; what he was doing with it is over. */
     game_begin_fall(&rig.game);
-    CHECK(rig.game.lantern_item.active && rig.game.lantern_item.bell);
-    CHECK(!rig.game.player.has_lantern && !rig.game.player.lantern_is_bell && !rig.game.player.cannon_charging && !rig.game.player.bell_ring);
+    CHECK(!rig.game.lantern_item.active);
+    CHECK(rig.game.player.has_lantern && rig.game.player.lantern_is_bell && !rig.game.player.cannon_charging && !rig.game.player.bell_ring);
     /* Ducking over it takes it up, with its own chime. */
     rig.game.respawn_ticks = 0;                                             /* (he has dropped back in) */
     player_init(&rig.game.player, (Vec2){ 400.0f, FLOOR_Y });
@@ -766,6 +765,6 @@ void test_pass_game(void)
     test_the_pass_sounds_its_own_wind_gusts_balls_and_snowbanks();
     test_the_skeletons_make_every_one_of_their_sounds();
     test_the_snow_blows_into_his_face_and_every_event_throws_up_something();
-    test_the_staff_goes_with_him_is_taken_from_the_snow_and_stands_again_where_he_fell();
+    test_the_staff_goes_with_him_is_taken_from_the_snow_and_stays_his();
     test_the_music_is_calm_until_a_ball_is_coming_and_the_item_blow_is_the_rings();
 }

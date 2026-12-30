@@ -14,6 +14,7 @@
 #include "core/config.h"
 #include "presentation/fx.h"
 #include "world/carry.h"
+#include "world/game_items.h"
 #include "world/finale_parts.h"
 #include "world/game.h"
 #include "core/input.h"
@@ -104,10 +105,10 @@ static void print_usage(const char *program)
            "                       out, curves back and returns to his hand wherever\n"
            "                       he is, knocking down penguins and breaking presents\n"
            "  Down in front of any item stuck in the ground (a candy cane, the\n"
-           "                       boomerang) takes it; with a full hand it swaps: what\n"
-           "                       he holds is stuck back where the other stood.\n"
-           "                       A held cane or the boomerang may be thrown in\n"
-           "                       mid-air too\n"
+           "                       boomerang) takes it. The items he finds are his for\n"
+           "                       good: OPTIONS, ITEMS puts any of them back in his\n"
+           "                       hand. A held cane or the boomerang may be thrown\n"
+           "                       in mid-air too\n"
            "  F1                   show hitboxes\n"
            "  Esc                  pause (Continue / Map / Main menu)\n",
            GAME_TITLE, program, SAVEFILE_NAME, (double)DEFAULT_DIFFICULTY);
@@ -238,7 +239,7 @@ static uint32_t read_buttons(AttackPad *attack, const Player *player)
     return attack_resolve(attack, player, platform_read_buttons());
 }
 
-/* ---- The save file, and what he wears ------------------------------------------------ */
+/* ---- The save file, what he wears and what he has found -------------------------------- */
 
 typedef struct SaveFile {
     char path[1024];            /* empty: nowhere to keep it */
@@ -272,6 +273,13 @@ static void closet_wear(const Closet *closet, SDL_Renderer *renderer, const Outf
     }
 }
 
+/* After a tick: what he has found, and what he has taken in his hand in a menu, is kept at once. */
+static void closet_keep_items(const Closet *closet, const ItemBag *items)
+{
+    closet->save->data.items = *items;
+    store_save(closet->save);
+}
+
 /*
  * The start menu. Returns true to go on to the game, false to quit (the window
  * closed, QUIT chosen, or Esc on the first page).
@@ -289,6 +297,7 @@ static bool run_menu(Platform *platform, const Closet *closet, Audio *audio,
         return true;
     }
     menu.options.outfit = closet->save->data.outfit;
+    menu.options.items = closet->save->data.items;
     audio_set_music(audio, MUSIC_TRACK_WINTER);
     Fx fx;
     fx_init(&fx, platform->view.width, seed);
@@ -320,6 +329,9 @@ static bool run_menu(Platform *platform, const Closet *closet, Audio *audio,
             menu_update(&menu, &input, escape);
             escape = false;
             closet_wear(closet, platform->renderer, &menu.options.outfit);
+            if (menu.options.items.held != closet->save->data.items.held) {
+                closet_keep_items(closet, &menu.options.items);
+            }
             fx_update(&fx, &menu.world);
             sfx_update(&sfx, &menu.world);     /* his hops: jumps and landings */
             for (int i = 0; i < sfx.count; i++) {
@@ -395,6 +407,7 @@ static RunEnd run(Platform *platform, const Closet *closet, Game *game,
                 pause_open(&pause);
             }
             pause.options.outfit = closet->save->data.outfit;
+            pause.options.items = carry_of(game).items;
             audio_silence_loops(audio);             /* the boomerang stops whirring, the engine idles out */
         } else if (toggle_pause) {
             escape = true;
@@ -408,6 +421,9 @@ static RunEnd run(Platform *platform, const Closet *closet, Game *game,
                 pause_update(&pause, &input, escape);
                 escape = false;
                 closet_wear(closet, platform->renderer, &pause.options.outfit);
+                if (pause.options.items.held != carry_of(game).items.held && game_take_in_hand(game, pause.options.items.held)) {
+                    closet_keep_items(closet, &pause.options.items);
+                }
                 SoundEvent sounds[SFX_MAX_EVENTS];
                 const int heard = menu_event_sounds(pause.events, sounds, SFX_MAX_EVENTS);
                 for (int i = 0; i < heard; i++) {
@@ -428,6 +444,10 @@ static RunEnd run(Platform *platform, const Closet *closet, Game *game,
             (void)housewalk_update(walk, game, &input);     /* (no walk: the one-room and level games) */
             if (!housewalk_frozen(walk)) {
                 game_update(game, &input);
+            }
+            const ItemBag items = carry_of(game).items;
+            if (items.found != closet->save->data.items.found) {
+                closet_keep_items(closet, &items);           /* a new one: his from this moment, whatever happens to the game */
             }
             audio_set_music(audio, music_track_for_game(game));     /* the house, the cave, the forest */
             fx_update(&fx, game);
@@ -541,18 +561,19 @@ static void keep_progress(SaveFile *save, const Progress *progress)
     store_save(save);
 }
 
-/* His money, and his sister once he has found her, are his for good: written every time he leaves a place to play, so the next session has them. */
+/* His money, the items he has found (and the one in his hand), and his sister once he has found her, are his for good: written every time he leaves a place to play, so the next session has them. */
 static void keep_carry(SaveFile *save, const Carry *carry)
 {
     save->data.money = carry->money;
     save->data.claire = save->data.claire || carry->claire;
+    save->data.items = carry->items;
     store_save(save);
 }
 
-/* What he brings to a game he starts from the menu: the money he has and his sister if he has found her, nothing in his hands. */
+/* What he brings to a game he starts from the menu: the money he has, the items he has found with the one in his hand, and his sister if he has found her. */
 static Carry carry_from_save(const SaveFile *save)
 {
-    return (Carry){ .money = save->data.money, .claire = save->data.claire };
+    return (Carry){ .money = save->data.money, .items = save->data.items, .claire = save->data.claire };
 }
 
 /* ---- The house ---------------------------------------------------------------------- */

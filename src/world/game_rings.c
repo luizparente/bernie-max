@@ -65,8 +65,8 @@ void game_update_rings(Game *game, const Input *input)
         }
         return;
     }
-    if (game_player_down(game) || player->stagger_timer > 0.0f) {
-        let_go(game, rings_velocity(rings));                      /* shoved off, or fallen: he is off the rope */
+    if (game_player_down(game) || player->stagger_timer > 0.0f || !player->lantern_is_reins) {
+        let_go(game, rings_velocity(rings));                      /* shoved off, fallen, or with something else in his hand: he is off the rope */
         return;
     }
     if (input_was_pressed(input, BUTTON_DOWN)) {

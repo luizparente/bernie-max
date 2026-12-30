@@ -1,6 +1,6 @@
 /*
  * test_stables_game.c - Reindeer Stables in play: the generated stage (its parts, the Golden Reins' peg, the rings, the five calves, the rotted boards, a bot that can finish it), the Reins in his hand
- * (taken, thrown at a ring, the swing and every way off it, carried, put back where he fell), the creatures against him, the calves' stalls, and what is heard and seen of it all.
+ * (taken, thrown at a ring, the swing and every way off it, carried, kept), the creatures against him, the calves' stalls, and what is heard and seen of it all.
  */
 #include <math.h>
 #include <stdlib.h>
@@ -10,11 +10,13 @@
 #include "core/input.h"
 #include "core/tuning.h"
 #include "items/fireball.h"
+#include "player/player_hands.h"
 #include "presentation/fx.h"
 #include "sound/sfx.h"
 #include "world/carry.h"
 #include "world/game.h"
 #include "world/game_fall.h"
+#include "world/game_items.h"
 #include "world/game_stables.h"
 #include "world/level_builder.h"
 #include "world/level_stables.h"
@@ -171,7 +173,7 @@ static void test_the_stage_is_chained_after_the_slide_and_nothing_follows_it(voi
 
 /* ---- the Golden Reins ---- */
 
-static void test_the_reins_are_taken_with_their_own_sound_and_swap_with_what_he_holds(void)
+static void test_the_reins_are_taken_with_their_own_sound_and_the_next_item_leaves_nothing_behind(void)
 {
     Rig rig;
     rig_init(&rig);
@@ -182,37 +184,36 @@ static void test_the_reins_are_taken_with_their_own_sound_and_swap_with_what_he_
     rig_ticks(&rig, BUTTON_DOWN, 12);
     CHECK(!rig.game.lantern_item.active && p->has_lantern && p->lantern_is_reins && rig.heard[SOUND_REINS_PICKUP] >= 1);
     CHECK(!p->lantern_is_bow);
-    /* Another lantern-slot item swaps with them: the Reins stand again, as the Reins. */
+    /* Another item after them: it is in his hand, the Reins are in his bag, and nothing is left on the ground. */
     fire_lantern_pickup_set(&rig.game.lantern_item, (Vec2){ p->body.pos.x + 4.0f, FLOOR_Y });
     rig.game.lantern_item.reins = false;
     rig.game.lantern_item.bow = true;
-    rig_ticks(&rig, 0, 4);                                                                      /* (let go of Down: a swap is a fresh press) */
+    rig_ticks(&rig, 0, 4);                                                                      /* (let go of Down: another is a fresh press) */
     rig_ticks(&rig, BUTTON_DOWN, 20);
-    CHECK(p->lantern_is_bow && !p->lantern_is_reins);
-    CHECK(rig.game.lantern_item.active && rig.game.lantern_item.reins && !rig.game.lantern_item.bow);
+    CHECK(p->lantern_is_bow && !p->lantern_is_reins && !rig.game.lantern_item.active);
+    CHECK(rig.game.items_found == ((1u << STAGE_ITEM_BOW) | (1u << STAGE_ITEM_REINS)));
     game_free(&rig.game);
 }
 
-static void test_the_reins_ride_in_the_carry_and_are_put_back_where_he_fell(void)
+static void test_the_reins_ride_in_the_carry_and_are_kept_through_a_fall(void)
 {
     Rig rig;
     rig_init(&rig);
     give_the_reins(&rig);
     const Carry carry = carry_of(&rig.game);
-    CHECK(carry.has_lantern && carry.lantern_is_reins);
+    CHECK(carry.items.held == STAGE_ITEM_REINS);
     Rig next;
     rig_init(&next);
     carry_apply(&next.game, &carry);
     CHECK(next.game.player.has_lantern && next.game.player.lantern_is_reins);
     game_free(&next.game);
     game_begin_fall(&rig.game);
-    CHECK(!rig.game.player.lantern_is_reins && !rig.game.player.has_lantern);
-    CHECK(rig.game.lantern_item.active && rig.game.lantern_item.reins && !rig.game.lantern_item.bow);
+    CHECK(rig.game.player.has_lantern && rig.game.player.lantern_is_reins && !rig.game.lantern_item.active);
     game_free(&rig.game);
 }
 
-/* The whip is an item like every other: whatever pit or gap he falls into, it stands again on a floor beside it (the user, 2026-12-20: it "goes away if Bernie falls in a hole"). */
-static void test_the_whip_stands_again_beside_every_pit_he_falls_into_on_the_real_levels(void)
+/* Whatever pit or gap he falls into, the whip stays his (2026-12-29; the user, 2026-12-20: it "goes away if Bernie falls in a hole"), and a candy cane stands again on a floor beside it. */
+static void test_the_whip_is_kept_and_a_cane_stands_again_beside_every_pit_of_the_real_levels(void)
 {
     int falls = 0;
     int bad = 0;
@@ -231,16 +232,20 @@ static void test_the_whip_stands_again_beside_every_pit_he_falls_into_on_the_rea
                 if (floor_below) {
                     continue;                                                                   /* only a column with nothing in it: a pit */
                 }
-                game.player.has_lantern = true;
-                game.player.lantern_is_reins = true;
-                game.lantern_item.active = false;
+                player_hold_item(&game.player, STAGE_ITEM_REINS);
+                game.player.body.pos.x = (float)(col * TILE_SIZE);
+                game_begin_fall(&game);
+                CHECK(game.player.has_lantern && game.player.lantern_is_reins);
+                player_hold_item(&game.player, STAGE_ITEM_NONE);
+                game.player.sword_hits = 3;
+                canes_clear(&game.canes);
                 game.player.body.pos.x = (float)(col * TILE_SIZE);
                 game_begin_fall(&game);
                 falls++;
-                const FireLanternPickup *item = &game.lantern_item;
+                const Cane *item = &game.canes.items[0];
                 const int item_col = (int)(item->base.x / (float)TILE_SIZE);
                 const int row = (int)(item->base.y / (float)TILE_SIZE + 0.5f);
-                const bool ok = item->active && item->reins && !game.player.has_lantern && abs(item_col - col) <= ITEM_PIT_REACH_COLS && item->base.y > 0.0f &&
+                const bool ok = item->active && item->hits_left == 3 && !player_has_sword(&game.player) && abs(item_col - col) <= ITEM_PIT_REACH_COLS && item->base.y > 0.0f &&
                                 tilemap_is_solid(&game.map, item_col, row) && !tilemap_is_solid(&game.map, item_col, row - 1);
                 bad += ok ? 0 : 1;
             }
@@ -346,6 +351,15 @@ static void test_down_drops_him_a_stagger_knocks_him_off_and_a_wall_in_the_way_l
     rig.game.player.stagger_timer = 0.3f;                                                       /* a blow */
     rig_tick(&rig, 0);
     CHECK(!rig.game.stables.rings.latched && !rig.game.player.swinging);
+    game_free(&rig.game);
+
+    rig_init(&rig);
+    hook_a_ring(&rig);
+    CHECK(rig.game.stables.rings.latched);
+    rig.game.items_found |= 1u << STAGE_ITEM_FAN;                                               /* another item chosen in the options menu, in mid-swing */
+    CHECK(game_take_in_hand(&rig.game, STAGE_ITEM_FAN));
+    rig_tick(&rig, 0);
+    CHECK(!rig.game.stables.rings.latched && !rig.game.player.swinging && rig.game.player.lantern_is_fan);
     game_free(&rig.game);
 
     rig_init(&rig);
@@ -715,9 +729,9 @@ void test_stables_game(void)
     test_every_level_has_its_parts_in_order_the_reins_on_their_peg_five_calves_and_rings();
     test_the_same_seed_makes_the_same_stables();
     test_the_stage_is_chained_after_the_slide_and_nothing_follows_it();
-    test_the_reins_are_taken_with_their_own_sound_and_swap_with_what_he_holds();
-    test_the_reins_ride_in_the_carry_and_are_put_back_where_he_fell();
-    test_the_whip_stands_again_beside_every_pit_he_falls_into_on_the_real_levels();
+    test_the_reins_are_taken_with_their_own_sound_and_the_next_item_leaves_nothing_behind();
+    test_the_reins_ride_in_the_carry_and_are_kept_through_a_fall();
+    test_the_whip_is_kept_and_a_cane_stands_again_beside_every_pit_of_the_real_levels();
     test_a_snowball_strikes_a_scarecrow_a_crow_and_a_brute_and_is_spent();
     test_the_lasso_is_short_and_level_and_runs_out_of_rope();
     test_the_lasso_opens_a_present_in_its_way();

@@ -1,6 +1,6 @@
 /*
  * test_cannon.c - The Peppermint Pop Cannon: its gift box at the end of the village underpass, the disc (ricochets once, chains through everything,
- * burns nothing) and the charged swirl (shatters candy blocks), a tap against a held and released fire, no ammo, swapping it with the lantern, carrying it
+ * burns nothing) and the charged swirl (shatters candy blocks), a tap against a held and released fire, no ammo, taking it up with another in his hand, carrying it
  * and losing it in the syrup, and what is seen and heard of it.
  */
 #include <math.h>
@@ -299,9 +299,9 @@ static void test_the_lantern_still_fires_a_flame_at_once_on_a_press(void)
     game_free(&rig.game);
 }
 
-/* ---- Pickup, swap, carry, fall ------------------------------------------------------------------------- */
+/* ---- Pickup, carry, fall ------------------------------------------------------------------------- */
 
-static void test_ducking_over_the_box_takes_the_cannon_and_it_swaps_with_the_lantern(void)
+static void test_ducking_over_the_box_takes_the_cannon_and_the_lantern_after_it_leaves_nothing_behind(void)
 {
     Rig rig;
     rig_init(&rig);
@@ -315,27 +315,23 @@ static void test_ducking_over_the_box_takes_the_cannon_and_it_swaps_with_the_lan
     rig_ticks(&rig, BUTTON_DOWN, 6);
     CHECK(rig.game.player.has_lantern && rig.game.player.lantern_is_cannon && !rig.game.lantern_item.active);
     CHECK(rig.heard[SOUND_CANNON_PICKUP] == 1 && rig.heard[SOUND_LANTERN_PICKUP] == 0);
-    Carry carry = carry_of(&rig.game);
-    CHECK(carry.has_lantern && carry.lantern_is_cannon);
-    /* With the cannon in hand, over a fire lantern: swap; then back. */
-    rig.game.player.pickup_lock = false;
+    CHECK(carry_of(&rig.game).items.held == STAGE_ITEM_CANNON);
+    /* With the cannon in hand, over a fire lantern: the lantern is his, the cannon goes in the bag, and nothing is left on the ground. */
     rig_ticks(&rig, 0, 3);
     fire_lantern_pickup_set(&rig.game.lantern_item, (Vec2){ x, floor_y });
     rig.game.lantern_item.cannon = false;
     rig_ticks(&rig, BUTTON_DOWN, 6);
-    CHECK(rig.game.player.has_lantern && !rig.game.player.lantern_is_cannon && rig.game.lantern_item.active && rig.game.lantern_item.cannon);
-    rig_ticks(&rig, 0, 3);
-    rig_ticks(&rig, BUTTON_DOWN, 6);
-    CHECK(rig.game.player.lantern_is_cannon && rig.game.lantern_item.active && !rig.game.lantern_item.cannon);
+    CHECK(rig.game.player.has_lantern && !rig.game.player.lantern_is_cannon && !rig.game.lantern_item.active);
+    CHECK(rig.game.items_found == ((1u << STAGE_ITEM_CANNON) | (1u << STAGE_ITEM_LANTERN)));
     game_free(&rig.game);
 }
 
-static void test_the_cannon_goes_with_him_to_the_next_level_and_stands_again_where_he_fell(void)
+static void test_the_cannon_goes_with_him_to_the_next_level_and_stays_his_in_a_fall(void)
 {
     Rig rig;
     rig_init(&rig);
-    /* Carried into a level whose own pickup is the same kind: his is the one. Another kind lies on, to swap. */
-    Carry carry = { .money = 7, .has_lantern = true, .lantern_is_cannon = true };
+    /* Carried into a level whose own pickup is the same kind: his is the one. Another kind lies there as ever. */
+    Carry carry = { .money = 7, .items = { .held = STAGE_ITEM_CANNON } };
     fire_lantern_pickup_set(&rig.game.lantern_item, (Vec2){ 200.0f, (float)(GROUND_ROW * TILE_SIZE) });
     rig.game.player.has_lantern = false;
     rig.game.player.lantern_is_cannon = false;
@@ -348,18 +344,18 @@ static void test_the_cannon_goes_with_him_to_the_next_level_and_stands_again_whe
     rig.game.lantern_item.cannon = false;
     carry_apply(&rig.game, &carry);
     CHECK(rig.game.player.lantern_is_cannon && rig.game.lantern_item.active);
-    carry.lantern_is_cannon = false;
+    carry.items.held = STAGE_ITEM_LANTERN;
     rig.game.player.lantern_is_cannon = true;
     carry_apply(&rig.game, &carry);
     CHECK(rig.game.player.has_lantern && !rig.game.player.lantern_is_cannon && !rig.game.lantern_item.active);
-    /* A fall puts back the kind he held, charge and all let go. */
+    /* He falls with it: it stays his, the charge let go. */
     rig.game.player.lantern_is_cannon = true;
     rig.game.player.cannon_charging = true;
     rig.game.player.cannon_charge = 0.5f;
     rig.game.lantern_item.cannon = false;
     game_begin_fall(&rig.game);
-    CHECK(rig.game.lantern_item.active && rig.game.lantern_item.cannon);
-    CHECK(!rig.game.player.has_lantern && !rig.game.player.lantern_is_cannon && !rig.game.player.cannon_charging && rig.game.player.cannon_charge == 0.0f);
+    CHECK(!rig.game.lantern_item.active);
+    CHECK(rig.game.player.has_lantern && rig.game.player.lantern_is_cannon && !rig.game.player.cannon_charging && rig.game.player.cannon_charge == 0.0f);
     game_free(&rig.game);
 }
 
@@ -434,8 +430,8 @@ void test_cannon(void)
     test_a_tap_fires_the_disc_and_a_held_fire_the_swirl_with_no_ammo_ever();
     test_a_shot_that_cannot_leave_and_a_charge_that_is_stopped_do_nothing();
     test_the_lantern_still_fires_a_flame_at_once_on_a_press();
-    test_ducking_over_the_box_takes_the_cannon_and_it_swaps_with_the_lantern();
-    test_the_cannon_goes_with_him_to_the_next_level_and_stands_again_where_he_fell();
+    test_ducking_over_the_box_takes_the_cannon_and_the_lantern_after_it_leaves_nothing_behind();
+    test_the_cannon_goes_with_him_to_the_next_level_and_stays_his_in_a_fall();
     test_a_disc_chains_through_every_creature_in_its_line_and_pops();
     test_the_cannons_shots_have_their_own_sparkle_and_bounce_sound();
 }

@@ -1,6 +1,6 @@
 /*
- * test_lantern.c - The Fire Lantern: the pickup on the cave floor, the one fireball, casting it, swapping it with the other
- * things in his hand, carrying it, losing it in a fall, and what is seen and heard of it.
+ * test_lantern.c - The Fire Lantern: the pickup on the cave floor, the one fireball, casting it, taking up one
+ * thing with another in his hand, carrying it, keeping it in a fall, and what is seen and heard of it.
  */
 #include <math.h>
 #include <string.h>
@@ -231,7 +231,7 @@ static void test_ducking_in_front_of_the_lantern_takes_it_and_the_pickup_chime_i
     CHECK(rig.heard[SOUND_LANTERN_PICKUP] == 1 && rig.heard[SOUND_PICKUP] == 0);
     CHECK(!player_has_sword(&rig.game.player) && !rig.game.player.has_boomerang);
     const Carry carry = carry_of(&rig.game);
-    CHECK(carry.has_lantern && !carry.has_boomerang && carry.sword_hits == 0);
+    CHECK(carry.items.held == STAGE_ITEM_LANTERN && carry.items.found == 1u << STAGE_ITEM_LANTERN && carry.sword_hits == 0);
     game_free(&rig.game);
 }
 
@@ -341,7 +341,7 @@ static void test_a_cast_that_is_cut_short_lets_go_of_nothing(void)
     game_free(&rig.game);
 }
 
-/* ---- Swapping -------------------------------------------------------------------------------------- */
+/* ---- Taking one thing up with another in his hand -------------------------------------------------------------------------------------- */
 
 typedef struct Hands {
     Player player;
@@ -367,70 +367,112 @@ static void hands_press(Hands *h, bool with_canes, bool with_boom, bool with_lan
                        with_lantern ? &h->lantern : NULL);
 }
 
-static void test_the_lantern_swaps_with_a_cane_and_with_the_boomerang_in_every_direction(void)
+/* What may lie on the ground: any item but the bare hands, and a candy cane. */
+#define LYING_CANE STAGE_ITEM_COUNT
+
+/* The flag of `item` on what lies there (none, for the Fire Lantern itself). */
+static void lay_down(Hands *h, int item, Vec2 at)
 {
-    Hands h;
-    hands_init(&h);
-    const float x = h.player.body.pos.x + h.player.body.size.x / 2.0f;
-
-    /* Hand empty: take the lantern. */
-    fire_lantern_pickup_set(&h.lantern, (Vec2){ x, 192.0f });
-    hands_press(&h, true, true, true);
-    CHECK(h.player.has_lantern && !h.lantern.active);
-
-    /* Holding the lantern, a cane beside it: swap, the lantern is stuck where the cane stood. */
-    CHECK(canes_add(&h.canes, (Vec2){ x, 192.0f }, false));
-    hands_press(&h, true, true, true);
-    CHECK(!h.player.has_lantern && player_has_sword(&h.player) && h.lantern.active && canes_count(&h.canes) == 0);
-
-    /* Holding the cane, the lantern: swap back, the cane is planted where the lantern lay. */
-    hands_press(&h, true, true, true);
-    CHECK(h.player.has_lantern && !player_has_sword(&h.player) && !h.lantern.active && canes_count(&h.canes) == 1);
-
-    /* Holding the lantern, the boomerang: swap. */
-    h.canes = (CaneField){ 0 };
-    boomerang_pickup_set(&h.boom, (Vec2){ x, 192.0f }, false, 0.0f);
-    hands_press(&h, true, true, true);
-    CHECK(!h.player.has_lantern && h.player.has_boomerang && h.lantern.active && !h.boom.active);
-
-    /* Holding the boomerang, the lantern: swap back. */
-    hands_press(&h, true, true, true);
-    CHECK(h.player.has_lantern && !h.player.has_boomerang && h.boom.active && !h.lantern.active);
+    if (item == LYING_CANE || item == STAGE_ITEM_ICY_SWORD) {
+        CHECK(canes_plant(&h->canes, at, false, 0.0f, item == LYING_CANE ? 4 : ICY_SWORD_HITS, -1) >= 0);
+    } else if (item == STAGE_ITEM_BOOMERANG) {
+        boomerang_pickup_set(&h->boom, at, false, 0.0f);
+    } else {
+        fire_lantern_pickup_set(&h->lantern, at);
+        h->lantern.cannon = item == STAGE_ITEM_CANNON;
+        h->lantern.yoyo = item == STAGE_ITEM_YOYO;
+        h->lantern.bell = item == STAGE_ITEM_STAFF;
+        h->lantern.torch = item == STAGE_ITEM_TORCH;
+        h->lantern.bow = item == STAGE_ITEM_BOW;
+        h->lantern.reins = item == STAGE_ITEM_REINS;
+        h->lantern.shield = item == STAGE_ITEM_SHIELD;
+        h->lantern.harpoon = item == STAGE_ITEM_HARPOON;
+        h->lantern.watch = item == STAGE_ITEM_WATCH;
+        h->lantern.fan = item == STAGE_ITEM_FAN;
+        h->lantern.mirror = item == STAGE_ITEM_MIRROR;
+        CHECK(player_item_lying(&h->lantern) == (StageItem)item);
+    }
 }
 
-static void test_a_swap_that_has_nowhere_to_put_the_lantern_changes_nothing(void)
+/* Everything he may hold, over everything that may lie there: the new one is in his hand, and nothing is on the ground but the candy cane he held. */
+static void test_taking_anything_up_leaves_nothing_behind_but_a_candy_cane(void)
+{
+    for (int held = STAGE_ITEM_NONE; held <= LYING_CANE; held++) {
+        for (int lying = STAGE_ITEM_BOOMERANG; lying <= LYING_CANE; lying++) {
+            Hands h;
+            hands_init(&h);
+            const Vec2 at = { h.player.body.pos.x + h.player.body.size.x / 2.0f, 192.0f };
+            if (held == LYING_CANE) {
+                h.player.sword_hits = 2;
+            } else {
+                player_hold_item(&h.player, (StageItem)held);
+                CHECK(player_item(&h.player) == (StageItem)held);
+            }
+            lay_down(&h, lying, at);
+            hands_press(&h, true, true, true);
+            CHECK(player_item(&h.player) == (lying == LYING_CANE ? STAGE_ITEM_NONE : (StageItem)lying));
+            CHECK(player_cane_hits(&h.player) == (lying == LYING_CANE ? 4 : lying == STAGE_ITEM_ICY_SWORD ? ICY_SWORD_HITS : 0));
+            CHECK(!h.boom.active && !h.lantern.active);
+            CHECK(canes_count(&h.canes) == (held == LYING_CANE ? 1 : 0));
+            if (held == LYING_CANE) {
+                CHECK(h.canes.items[0].hits_left == 2 && h.canes.items[0].base.x == at.x);
+            }
+            CHECK(h.player.pickup_lock);
+        }
+    }
+}
+
+static void test_a_candy_cane_with_nowhere_to_go_stays_in_his_hand_and_the_nearer_thing_is_taken(void)
 {
     Hands h;
     hands_init(&h);
     const float x = h.player.body.pos.x + h.player.body.size.x / 2.0f;
-    h.player.has_lantern = true;
-
-    boomerang_pickup_set(&h.boom, (Vec2){ x, 192.0f }, false, 0.0f);
-    hands_press(&h, false, true, false);                                    /* no lantern spot to stick it in */
-    CHECK(h.player.has_lantern && h.boom.active && !h.player.has_boomerang);
-    h.boom.active = false;
-
-    CHECK(canes_add(&h.canes, (Vec2){ x, 192.0f }, false));
-    hands_press(&h, true, false, false);
-    CHECK(h.player.has_lantern && canes_count(&h.canes) == 1 && !player_has_sword(&h.player));
-    h.canes = (CaneField){ 0 };
-
-    /* A cane in hand, the lantern on the floor, and nowhere to stick the cane (no field for canes). */
-    h.player.has_lantern = false;
     h.player.sword_hits = PLAYER_SWORD_HITS;
     fire_lantern_pickup_set(&h.lantern, (Vec2){ x, 192.0f });
-    hands_press(&h, false, false, true);
+    hands_press(&h, false, false, true);                                    /* no field for canes */
     CHECK(h.lantern.active && !h.player.has_lantern && player_has_sword(&h.player));
 
-    /* The nearer of the lantern and a cane wins. */
     h.player.sword_hits = 0;
+    hands_press(&h, false, false, false);                                   /* nothing there at all */
+    CHECK(player_item(&h.player) == STAGE_ITEM_NONE);
     fire_lantern_pickup_set(&h.lantern, (Vec2){ x + 4.0f, 192.0f });
     CHECK(canes_add(&h.canes, (Vec2){ x - 1.0f, 192.0f }, false));
     hands_press(&h, true, false, true);
     CHECK(player_has_sword(&h.player) && h.lantern.active && !h.player.has_lantern);
 }
 
-/* ---- The world ---------------------------------------------------------------------------------- */
+/* What he was doing with the one he puts away is over; a boomerang in the air is not called back. */
+static void test_putting_an_item_away_ends_what_he_did_with_it(void)
+{
+    Player player;
+    player_init(&player, (Vec2){ 100.0f, 192.0f });
+    player_hold_item(&player, STAGE_ITEM_CANNON);
+    player.lantern_cast = player.cannon_charging = true;
+    player.punch_timer = player.cannon_charge = 0.3f;
+    player_hold_item(&player, STAGE_ITEM_FAN);
+    CHECK(player.punch_timer == 0.0f && !player.lantern_cast && !player.cannon_charging && player.cannon_charge == 0.0f);
+    player.gliding = player.fan_gust = true;
+    player_hold_item(&player, STAGE_ITEM_SHIELD);
+    CHECK(!player.gliding && !player.fan_gust && player.lantern_is_shield && !player.lantern_is_fan);
+    player.shield_up = true;
+    player_hold_item(&player, STAGE_ITEM_NONE);
+    CHECK(!player.shield_up && !player.has_lantern && player_item(&player) == STAGE_ITEM_NONE);
+
+    player.snow_active = player.cane_throw = player.cane_grabbed = true;    /* a cane wound back for a throw */
+    player.grabbed_hits = 3;
+    CHECK(player_cane_hits(&player) == 3);
+    player_hold_item(&player, STAGE_ITEM_LANTERN);
+    CHECK(!player.snow_active && player_cane_hits(&player) == 0);
+
+    player_hold_item(&player, STAGE_ITEM_BOOMERANG);
+    player.boomerang.flying = true;
+    player_hold_item(&player, STAGE_ITEM_LANTERN);
+    CHECK(player.boomerang.flying && player.has_boomerang && player_item(&player) == STAGE_ITEM_LANTERN);
+    player_hold_item(&player, STAGE_ITEM_NONE);
+    CHECK(player.boomerang.flying && player_item(&player) == STAGE_ITEM_NONE);
+    player_hold_item(&player, STAGE_ITEM_BOOMERANG);                        /* chosen again while it flies: it comes to his hand as ever */
+    CHECK(player.boomerang.flying && player_item(&player) == STAGE_ITEM_BOOMERANG);
+}
 
 static void test_a_fireball_goes_through_the_walkers_it_meets_and_knocks_each_out(void)
 {
@@ -456,58 +498,26 @@ static void test_a_fireball_goes_through_the_walkers_it_meets_and_knocks_each_ou
     game_free(&rig.game);
 }
 
-static void test_a_fall_puts_the_lantern_back_and_a_new_level_clears_the_fireball(void)
+static void test_a_fall_leaves_him_the_lantern_and_clears_the_fireball(void)
 {
     Rig rig;
     rig_init(&rig);
-    const float x = rig.game.player.body.pos.x + 64.0f;
-    /* It goes back on the nearest free floor to where he fell (the rule for every item), not where it was taken from. */
-    const float fell_at = game_player_center_x(&rig.game);
-    fire_lantern_pickup_set(&rig.game.lantern_item, (Vec2){ x, rig_floor(&rig) });
-    rig.game.lantern_item.active = false;
     rig.game.player.has_lantern = true;
     CHECK(fireball_launch(&rig.game.fireball, (Vec2){ 10.0f, 10.0f }, 1));
     game_begin_fall(&rig.game);
-    CHECK(rig.game.lantern_item.active && fabsf(rig.game.lantern_item.base.x - fell_at) <= (float)TILE_SIZE && !fireball_present(&rig.game.fireball));
-    CHECK(rig.game.lantern_item.base.y == rig_floor(&rig));
-    /* A cane stuck on that very spot: the lantern goes on the nearest free floor beside. */
-    game_free(&rig.game);
-    rig_init(&rig);
-    const float spot = (floorf(fell_at / (float)TILE_SIZE) + 0.5f) * (float)TILE_SIZE;
-    fire_lantern_pickup_set(&rig.game.lantern_item, (Vec2){ x, rig_floor(&rig) });
-    rig.game.lantern_item.active = false;
-    CHECK(canes_add(&rig.game.canes, (Vec2){ spot, rig_floor(&rig) }, false));
-    rig.game.player.has_lantern = true;
-    game_begin_fall(&rig.game);
-    CHECK(rig.game.lantern_item.active && fabsf(rig.game.lantern_item.base.x - spot) >= (float)TILE_SIZE * 0.75f);
-    /* No floor of the kind he can be put back on anywhere in reach (nothing but bricks): where it was taken from. */
-    game_free(&rig.game);
-    rig_init(&rig);
-    for (int col = 0; col < rig.game.map.cols; col++) {
-        for (int row = 0; row < rig.game.map.rows; row++) {
-            if (tilemap_get(&rig.game.map, col, row) == TILE_GROUND) {
-                tilemap_set(&rig.game.map, col, row, TILE_BRICK);
-            }
-        }
-    }
-    fire_lantern_pickup_set(&rig.game.lantern_item, (Vec2){ x, rig_floor(&rig) });
-    rig.game.lantern_item.active = false;
-    rig.game.player.has_lantern = true;
-    game_begin_fall(&rig.game);
-    CHECK(rig.game.lantern_item.active && rig.game.lantern_item.base.x == x);
+    CHECK(rig.game.player.has_lantern && !rig.game.lantern_item.active && !fireball_present(&rig.game.fireball));
     game_free(&rig.game);
 }
 
-static void test_the_lantern_he_brings_is_his_in_the_next_level_and_its_place_stays_for_a_fall(void)
+static void test_the_lantern_he_brings_is_his_in_the_next_level(void)
 {
     Rig rig;
     rig_init(&rig);
-    Carry carry = { 12, 0, false, true, false, false, false, false, false, false, false, false, false, false, false, false };
+    const Carry carry = { .money = 12, .items = { .held = STAGE_ITEM_LANTERN } };
     fire_lantern_pickup_set(&rig.game.lantern_item, (Vec2){ 200.0f, rig_floor(&rig) });
     carry_apply(&rig.game, &carry);
     CHECK(rig.game.player.has_lantern && !rig.game.lantern_item.active && rig.game.money == 12);
-    CHECK(rig.game.lantern_item.base.x == 200.0f);
-    CHECK(carry_of(&rig.game).has_lantern);
+    CHECK(carry_of(&rig.game).items.held == STAGE_ITEM_LANTERN);
     game_free(&rig.game);
 }
 
@@ -564,11 +574,12 @@ void test_lantern(void)
     test_shift_with_the_lantern_casts_one_fireball_and_never_scoops_snow();
     test_ctrl_and_alt_cast_with_the_lantern_but_x_and_j_still_punch();
     test_a_cast_that_is_cut_short_lets_go_of_nothing();
-    test_the_lantern_swaps_with_a_cane_and_with_the_boomerang_in_every_direction();
-    test_a_swap_that_has_nowhere_to_put_the_lantern_changes_nothing();
+    test_taking_anything_up_leaves_nothing_behind_but_a_candy_cane();
+    test_a_candy_cane_with_nowhere_to_go_stays_in_his_hand_and_the_nearer_thing_is_taken();
+    test_putting_an_item_away_ends_what_he_did_with_it();
     test_a_fireball_goes_through_the_walkers_it_meets_and_knocks_each_out();
-    test_a_fall_puts_the_lantern_back_and_a_new_level_clears_the_fireball();
-    test_the_lantern_he_brings_is_his_in_the_next_level_and_its_place_stays_for_a_fall();
+    test_a_fall_leaves_him_the_lantern_and_clears_the_fireball();
+    test_the_lantern_he_brings_is_his_in_the_next_level();
     test_the_trail_follows_the_fireball_and_stops_with_it();
     test_a_present_burned_open_throws_up_embers();
 }

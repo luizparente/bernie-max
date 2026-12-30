@@ -533,6 +533,56 @@ static int save_says(const char *words)
     return strstr(text, words) != NULL;
 }
 
+/* An item taken in the start menu, one found in a stage and another taken up in its pause menu: all in the file at once, and there in the next session. */
+static void test_what_he_finds_is_kept(void)
+{
+    fault_reset();
+    silence_audio(1);
+    write_save_file("{ \"world_map\": false, \"items\": { \"found\": [\"fire-lantern\"] } }");
+    const Step steps[] = {
+        { 20, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 30, STEP_TAP, SDL_SCANCODE_RETURN },       /* OPTIONS */
+        { 40, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 50, STEP_TAP, SDL_SCANCODE_RETURN },       /* ITEMS, on his bare hands */
+        { 60, STEP_TAP, SDL_SCANCODE_RIGHT },
+        { 70, STEP_TAP, SDL_SCANCODE_RETURN },       /* the boomerang: not found yet */
+        { 80, STEP_TAP, SDL_SCANCODE_RIGHT },
+        { 90, STEP_TAP, SDL_SCANCODE_RETURN },       /* the Fire Lantern */
+        { 100, STEP_ESCAPE, 0 },
+        { 110, STEP_ESCAPE, 0 },
+        { 120, STEP_TAP, SDL_SCANCODE_UP },
+        { 130, STEP_TAP, SDL_SCANCODE_RETURN },      /* START GAME */
+        { 400, STEP_QUIT, 0 },
+    };
+    const char *const args[] = { "--no-map" };
+    CHECK(play(steps, COUNT(steps), 1200, 1, args) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    CHECK(save_says("\"items\": { \"found\": [\"fire-lantern\"], \"held\": \"fire-lantern\" }"));
+    CHECK(carry_log_count() >= 1 && carry_log_at(0).items.held == STAGE_ITEM_LANTERN);         /* he starts with it in his hand */
+
+    const Step found[] = {
+        { 20, STEP_TAP, SDL_SCANCODE_RETURN },       /* START GAME */
+        { 300, STEP_GIVE_CANE, 0 },
+        { 310, STEP_GIVE_BOOMERANG, 0 },
+        { 400, STEP_ESCAPE, 0 },
+        { 410, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 420, STEP_TAP, SDL_SCANCODE_RETURN },      /* OPTIONS */
+        { 430, STEP_TAP, SDL_SCANCODE_DOWN },
+        { 440, STEP_TAP, SDL_SCANCODE_RETURN },      /* ITEMS */
+        { 450, STEP_TAP, SDL_SCANCODE_UP },          /* the last row, and... */
+        { 460, STEP_TAP, SDL_SCANCODE_DOWN },        /* ...back to the first */
+        { 470, STEP_TAP, SDL_SCANCODE_LEFT },
+        { 480, STEP_TAP, SDL_SCANCODE_RETURN },      /* the one beside it */
+        { 490, STEP_QUIT, 0 },
+    };
+    CHECK(play(found, COUNT(found), 1200, 1, args) == EXIT_SUCCESS);
+    CHECK(!script_overran());
+    CHECK(save_says("\"found\": [\"boomerang\", \"fire-lantern\"]"));
+    CHECK(save_says("\"held\": \"boomerang\""));                                              /* (the lantern was in his hand, and the boomerang is the square beside it) */
+    remove_save_file();
+    silence_audio(0);
+}
+
 /* Chosen in the start menu, changed in a stage's pause menu, seen on the map after it, and there again the next time the game is started. */
 static void test_what_he_puts_on_is_kept(void)
 {
@@ -707,7 +757,7 @@ static void test_money_and_what_he_holds_go_with_him_through_the_map(void)
         { 1400, STEP_TAP, SDL_SCANCODE_RETURN },     /* the stage he is in, once more: the same game back, with all he had (no new game) */
         { 1500, STEP_ESCAPE, 0 },
         { 1530, STEP_TAP, SDL_SCANCODE_UP },
-        { 1540, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAIN MENU: the next game keeps his money, not what he held */
+        { 1540, STEP_TAP, SDL_SCANCODE_RETURN },     /* MAIN MENU: the next game keeps his money and his items */
         { 1600, STEP_TAP, SDL_SCANCODE_RETURN },     /* START GAME -> the map */
         { 1700, STEP_TAP, SDL_SCANCODE_RETURN },     /* a stage */
         { 1800, STEP_QUIT, 0 },
@@ -721,17 +771,18 @@ static void test_money_and_what_he_holds_go_with_him_through_the_map(void)
     CHECK(entries >= 3);
     if (entries >= 3) {
         const Carry first = carry_log_at(0);
-        CHECK(first.money == 0 && first.sword_hits == 0 && !first.has_boomerang);
+        CHECK(first.money == 0 && first.sword_hits == 0 && first.items.found == 0u);
         bool again = false;
         for (int i = 1; i < entries - 1; i++) {
             const Carry c = carry_log_at(i);
-            again = again || (c.money == 8 && c.sword_hits == 3 && !c.has_boomerang);      /* money and the cane come along */
+            again = again || (c.money == 8 && c.sword_hits == 3 && c.items.held == STAGE_ITEM_NONE);      /* money and the cane come along */
         }
         CHECK(again);
         /* The stage chosen again from the map (1400) is the game he left, so it has no entry of its own; the last one is the
          * new game after the main menu. */
         const Carry fresh = carry_log_at(entries - 1);
-        CHECK(fresh.money == 12 && fresh.sword_hits == 0 && !fresh.has_boomerang);    /* money is always kept (the save file) */
+        CHECK(fresh.money == 12 && fresh.sword_hits == 0);    /* money is always kept (the save file)... */
+        CHECK(fresh.items.found == 1u << STAGE_ITEM_BOOMERANG && fresh.items.held == STAGE_ITEM_BOOMERANG);     /* ...and so is every item, with the one in his hand */
     }
     silence_audio(0);
 }
@@ -1338,6 +1389,7 @@ int main(void)
     RUN(test_a_screen_without_vsync);
     RUN(test_the_menu_and_the_pause_menu);
     RUN(test_what_he_puts_on_is_kept);
+    RUN(test_what_he_finds_is_kept);
     RUN(test_the_map_and_a_stage_cleared);
     RUN(test_the_cave_stage_is_played_from_the_map);
     RUN(test_the_lakes_plane_flies_on_into_the_sky_and_the_lake_is_kept);
@@ -1351,6 +1403,7 @@ int main(void)
     RUN(test_the_whole_game_with_sound);
     RUN(test_draw_states);
     RUN(test_the_outfit_drawn);
+    RUN(test_the_items_drawn);
     RUN(test_the_creatures_drawn_from_shapes);
     RUN(test_the_village_drawn);
     RUN(test_the_stables_drawn);

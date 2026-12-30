@@ -55,7 +55,8 @@ typedef enum MenuOutcome {
 enum {
     MENU_EVENT_MOVE = 1,    /* the choice moved to another entry */
     MENU_EVENT_CHOOSE = 2,  /* an entry was chosen */
-    MENU_EVENT_BACK = 4     /* a page was closed */
+    MENU_EVENT_BACK = 4,    /* a page was closed */
+    MENU_EVENT_REFUSE = 8   /* what was chosen cannot be had yet */
 };
 
 enum {

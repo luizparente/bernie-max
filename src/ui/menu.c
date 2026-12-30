@@ -86,6 +86,9 @@ int menu_event_sounds(unsigned events, SoundEvent *out, int capacity)
     if ((events & MENU_EVENT_BACK) != 0u && count < capacity) {
         out[count++] = (SoundEvent){ SOUND_COUNTDOWN, 0.5f, 0.0f, 0.75f };
     }
+    if ((events & MENU_EVENT_REFUSE) != 0u && count < capacity) {
+        out[count++] = (SoundEvent){ SOUND_COUNTDOWN, 0.6f, 0.0f, 0.5f };       /* the map's "not yet" */
+    }
     return count;
 }
 

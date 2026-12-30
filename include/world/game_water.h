@@ -3,7 +3,7 @@
  *
  * Wherever the floor is missing in a lake level (a thin patch that has broken) there is water, its surface
  * WATER_SURFACE_Y down the screen. He falls through the hole, sinks, and once his head is under the surface it is the same as any
- * pit (game_fall.h): the countdown, then he drops in again on firm ground, money kept, what was in his hand lost and put back on the
+ * pit (game_fall.h): the countdown, then he drops in again on firm ground, money and item kept, a candy cane put back on the
  * bank beside the hole. The renderer paints the water in front of him so he is seen to go under; the effects and the sound listen to
  * `water_falls` and `water_x`.
  */

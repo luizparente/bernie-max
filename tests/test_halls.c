@@ -437,7 +437,7 @@ static void test_the_mirror_is_carried_on_and_kept(void)
     game.player.has_lantern = true;
     game.player.lantern_is_mirror = true;
     const Carry carry = carry_of(&game);
-    CHECK(carry.has_lantern && carry.lantern_is_mirror);
+    CHECK(carry.items.held == STAGE_ITEM_MIRROR);
     game.player.has_lantern = false;
     game.player.lantern_is_mirror = false;
     carry_apply(&game, &carry);

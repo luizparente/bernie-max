@@ -33,6 +33,7 @@
 #include "render/sprite_penguin.h"
 #include "render/sprite_present.h"
 #include "render/sprite_puff.h"
+#include "render/item_icons.h"
 #include "render/sprite_shadow.h"
 #include "render/sprite_snowball.h"
 #include "render/sprite_snowman.h"
@@ -410,6 +411,7 @@ bool sprites_create(SpriteSheet *sheet, SDL_Renderer *renderer, int view_w)
             return false;
         }
     }
+    sheet->items = item_icons_create(renderer, sheet);      /* (a renderer that cannot: their squares stay bare) */
     return true;
 }
 
@@ -420,6 +422,9 @@ void sprites_destroy(SpriteSheet *sheet)
     }
     if (sheet->wardrobe != NULL) {
         SDL_DestroyTexture(sheet->wardrobe);
+    }
+    if (sheet->items != NULL) {
+        SDL_DestroyTexture(sheet->items);
     }
     SDL_FreeSurface(sheet->atlas_art);
     for (int room = 0; room < HOUSE_ROOM_COUNT; room++) {

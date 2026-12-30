@@ -3,8 +3,10 @@
  */
 #include "world/carry.h"
 
-#include <string.h>
+#include <stddef.h>
 
+#include "items/icy_sword.h"
+#include "player/player_hands.h"
 #include "world/game_claire.h"
 
 Carry carry_of(const Game *game)
@@ -16,26 +18,26 @@ Carry carry_of(const Game *game)
     const Player *player = &game->player;
     carry.money = game->money;
     carry.claire = game->claire.present && game->meeting == MEETING_NONE;        /* (a meeting cut short is not a meeting) */
-    carry.has_boomerang = player->has_boomerang;
-    carry.has_lantern = player->has_lantern;
-    carry.lantern_is_cannon = player->has_lantern && player->lantern_is_cannon;
-    carry.lantern_is_yoyo = player->has_lantern && player->lantern_is_yoyo;
-    carry.lantern_is_bell = player->has_lantern && player->lantern_is_bell;
-    carry.lantern_is_bow = player->has_lantern && player->lantern_is_bow;
-    carry.lantern_is_torch = player->has_lantern && player->lantern_is_torch;
-    carry.lantern_is_harpoon = player->has_lantern && player->lantern_is_harpoon;
-    carry.lantern_is_fan = player->has_lantern && player->lantern_is_fan;
-    carry.lantern_is_shield = player->has_lantern && player->lantern_is_shield;
-    carry.lantern_is_reins = player->has_lantern && player->lantern_is_reins;
-    carry.lantern_is_watch = player->has_lantern && player->lantern_is_watch;
-    carry.lantern_is_mirror = player->has_lantern && player->lantern_is_mirror;
-    if (player_has_sword(player)) {
-        carry.sword_hits = player->sword_hits;
-    } else if (player->snow_active && player->cane_throw && player->cane_grabbed &&
-               !player->snow_thrown) {
-        carry.sword_hits = player->grabbed_hits;    /* taken from the ground, not yet thrown */
-    }
+    carry.items = (ItemBag){ .found = game->items_found, .held = player_item(player) };
+    item_bag_add(&carry.items, carry.items.held);
+    carry.sword_hits = carry.items.held == STAGE_ITEM_NONE ? player_cane_hits(player) : 0;
     return carry;
+}
+
+/* The level's own `item` is the one he comes in with: it is not lying there too. */
+static void take_away(Game *game, StageItem item)
+{
+    if (item == STAGE_ITEM_BOOMERANG) {
+        game->boomerang_item.active = false;
+    } else if (item == STAGE_ITEM_ICY_SWORD) {
+        for (int i = 0; i < MAX_CANES; i++) {
+            if (cane_is_icy(&game->canes.items[i])) {
+                canes_take(&game->canes, i);
+            }
+        }
+    } else if (item == player_item_lying(&game->lantern_item)) {
+        game->lantern_item.active = false;
+    }
 }
 
 void carry_apply(Game *game, const Carry *carry)
@@ -49,30 +51,10 @@ void carry_apply(Game *game, const Carry *carry)
     } else if (game->claire.present && game->finale.kind == FINALE_NONE) {      /* (the ending: the two have long since met) */
         game->meeting = MEETING_PENDING;                /* he has not met her yet: they talk (game_meeting.h) */
     }
-    if (carry->has_boomerang) {
-        game->player.has_boomerang = true;
-        memset(&game->player.boomerang, 0, sizeof game->player.boomerang);
-        game->boomerang_item.active = false;        /* his one: its base stays, for a fall */
-    } else if (carry->has_lantern) {
-        game->player.has_lantern = true;
-        game->player.lantern_is_cannon = carry->lantern_is_cannon;
-        game->player.lantern_is_yoyo = carry->lantern_is_yoyo;
-        game->player.lantern_is_bell = carry->lantern_is_bell;
-        game->player.lantern_is_bow = carry->lantern_is_bow;
-        game->player.lantern_is_torch = carry->lantern_is_torch;
-        game->player.lantern_is_shield = carry->lantern_is_shield;
-        game->player.lantern_is_reins = carry->lantern_is_reins;
-        game->player.lantern_is_harpoon = carry->lantern_is_harpoon;
-        game->player.lantern_is_watch = carry->lantern_is_watch;
-        game->player.lantern_is_fan = carry->lantern_is_fan;
-        game->player.lantern_is_mirror = carry->lantern_is_mirror;
-        if (game->lantern_item.cannon == carry->lantern_is_cannon && game->lantern_item.yoyo == carry->lantern_is_yoyo && game->lantern_item.bell == carry->lantern_is_bell &&
-            game->lantern_item.bow == carry->lantern_is_bow && game->lantern_item.torch == carry->lantern_is_torch && game->lantern_item.shield == carry->lantern_is_shield &&
-            game->lantern_item.reins == carry->lantern_is_reins && game->lantern_item.harpoon == carry->lantern_is_harpoon &&
-            game->lantern_item.watch == carry->lantern_is_watch && game->lantern_item.fan == carry->lantern_is_fan && game->lantern_item.mirror == carry->lantern_is_mirror) {
-            game->lantern_item.active = false;         /* his one: its base stays, for a fall (the other kind lies on: he can swap) */
-        }
-    } else {
+    game->items_found = carry->items.found;
+    player_hold_item(&game->player, carry->items.held);
+    if (carry->items.held == STAGE_ITEM_NONE) {
         game->player.sword_hits = carry->sword_hits;
     }
+    take_away(game, carry->items.held);
 }

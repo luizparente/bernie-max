@@ -8,17 +8,14 @@
 #include "core/config.h"
 #include "core/input.h"
 #include "core/tuning.h"
-#include "presentation/fx.h"
-#include "presentation/fx_bow.h"
-#include "presentation/fx_stables.h"
-#include "sound/sfx.h"
+#include "items/icy_sword.h"
+#include "player/player_hands.h"
 #include "world/carry.h"
 #include "world/game.h"
 #include "world/game_fall.h"
-#include "world/game_lanterns.h"
+#include "world/game_items.h"
 #include "world/game_player.h"
 #include "world/game_stage_clear.h"
-#include "world/mine_light.h"
 #include "world/stage.h"
 #include "test.h"
 
@@ -66,9 +63,9 @@ static void test_he_carries_nothing_to_begin_with(void)
     Game game;
     CHECK(game_init_stage(&game, VIEW_W, first_stage(), 3u));
     const Carry carry = carry_of(&game);
-    CHECK(carry.money == 0 && carry.sword_hits == 0 && !carry.has_boomerang);
+    CHECK(carry.money == 0 && carry.sword_hits == 0 && carry.items.found == 0u && carry.items.held == STAGE_ITEM_NONE);
     const Carry none = carry_of(NULL);
-    CHECK(none.money == 0 && none.sword_hits == 0 && !none.has_boomerang);
+    CHECK(none.money == 0 && none.sword_hits == 0 && none.items.found == 0u);
     game_free(&game);
 }
 
@@ -79,14 +76,14 @@ static void test_it_reads_his_money_his_cane_and_his_boomerang(void)
     game.money = 14;
     game.player.sword_hits = 2;
     Carry carry = carry_of(&game);
-    CHECK(carry.money == 14 && carry.sword_hits == 2 && !carry.has_boomerang);
+    CHECK(carry.money == 14 && carry.sword_hits == 2 && carry.items.held == STAGE_ITEM_NONE);
 
     /* The boomerang, in the air, is his all the same. */
     game.player.sword_hits = 0;
     game.player.has_boomerang = true;
     game.player.boomerang.flying = true;
     carry = carry_of(&game);
-    CHECK(carry.has_boomerang && carry.sword_hits == 0);
+    CHECK(carry.items.held == STAGE_ITEM_BOOMERANG && carry.sword_hits == 0);
 
     /* A cane taken from the ground and being wound up for a throw is still his,
      * with the wear it had; once it has left his hand it is gone. */
@@ -96,7 +93,7 @@ static void test_it_reads_his_money_his_cane_and_his_boomerang(void)
     game.player.cane_grabbed = true;
     game.player.grabbed_hits = 4;
     carry = carry_of(&game);
-    CHECK(carry.sword_hits == 4 && !carry.has_boomerang);
+    CHECK(carry.sword_hits == 4 && carry.items.held == STAGE_ITEM_NONE);
     game.player.snow_thrown = true;
     carry = carry_of(&game);
     CHECK(carry.sword_hits == 0);
@@ -109,13 +106,13 @@ static void test_a_new_stage_starts_with_what_he_carried(void)
     CHECK(game_init_stage(&game, VIEW_W, first_stage(), 3u));
     CHECK(game.boomerang_item.active);
     const BoomerangPickup home = game.boomerang_item;
-    const Carry cane = { 25, 3, false, false, false, false, false, false, false, false, false, false, false, false, false, false };
+    const Carry cane = { .money = 25, .sword_hits = 3 };
     carry_apply(&game, &cane);
     CHECK(game.money == 25);
     CHECK(game.player.sword_hits == 3 && !game.player.has_boomerang);
     CHECK(game.boomerang_item.active);                  /* he has no boomerang of his own */
 
-    const Carry boom = { 40, 0, true, false, false, false, false, false, false, false, false, false, false, false, false, false };
+    const Carry boom = { .money = 40, .items = { .held = STAGE_ITEM_BOOMERANG } };
     carry_apply(&game, &boom);
     CHECK(game.money == 40);
     CHECK(player_boomerang_in_hand(&game.player));
@@ -150,7 +147,7 @@ static void test_money_and_hand_go_from_one_stage_to_the_next_and_to_the_same_on
     carry_apply(&second, &carry);
     CHECK(second.money == 18 && second.player.sword_hits == 4);
     second.player.sword_hits = 0;
-    second.player.has_boomerang = true;                 /* he swapped the cane for the boomerang here */
+    second.player.has_boomerang = true;                 /* he took the boomerang here */
     second.money += 5;
     win_the_stage(&second);
     carry = carry_of(&second);
@@ -182,93 +179,59 @@ static void test_coins_he_takes_in_the_next_stage_add_to_what_he_brought(void)
     game_free(&game);
 }
 
-static void test_a_fall_in_the_next_level_costs_what_is_in_his_hand_not_his_money(void)
+static void test_a_fall_in_the_next_level_costs_neither_his_money_nor_his_item(void)
 {
     Game game;
     CHECK(game_init_stage(&game, VIEW_W, first_stage(), 3u));
-    const BoomerangPickup home = game.boomerang_item;
-    const Carry carry = { 30, 0, true, false, false, false, false, false, false, false, false, false, false, false, false, false };
+    const Carry carry = { .money = 30, .items = { .found = 1u << STAGE_ITEM_BOOMERANG, .held = STAGE_ITEM_BOOMERANG } };
     carry_apply(&game, &carry);
-    const float fell_at = game_player_center_x(&game);
     game.player.body.pos.y = tilemap_pixel_height(&game.map) + 200.0f;
     tick(&game, 0, 1);
     CHECK(game.deaths == 1);
     CHECK(game.money == 30);
-    CHECK(!game.player.has_boomerang);
-    CHECK(game.boomerang_item.active);                  /* it stands again, on the ground nearest where he fell (not where the level has it) */
-    CHECK_NEAR(game.boomerang_item.base.x, fell_at, 2.0f * (float)TILE_SIZE);
-    (void)home;
+    CHECK(player_boomerang_in_hand(&game.player) && !game.boomerang_item.active);
     game_free(&game);
 }
 
-static void test_the_boomerang_he_brought_can_be_swapped_for_a_cane_on_the_ground(void)
-{
-    Game game;
-    CHECK(game_init_stage(&game, VIEW_W, first_stage(), 3u));
-    const Carry carry = { 0, 0, true, false, false, false, false, false, false, false, false, false, false, false, false, false };
-    carry_apply(&game, &carry);
-    tick(&game, 0, 10);
-    CHECK(game.player.on_ground);
-    const Body *body = &game.player.body;
-    const Vec2 foot = { body->pos.x + body->size.x / 2.0f, body->pos.y + body->size.y };
-    canes_clear(&game.canes);
-    CHECK(canes_add(&game.canes, foot, false));
-    tick(&game, BUTTON_DOWN, 10);
-    CHECK(game.player.sword_hits > 0 && !game.player.has_boomerang);
-    CHECK(game.boomerang_item.active);                  /* stuck where the cane stood */
-    CHECK_NEAR(game.boomerang_item.base.x, foot.x, 0.01f);
-    game_free(&game);
-}
+/* ---- What he has found is his, in every stage ---- */
 
-/* ---- What the new stage has of its own is there, whatever he brings (the user, 2026-12-23) ---- */
-
-static bool same_item(const FireLanternPickup *a, const FireLanternPickup *b)
-{
-    return a->cannon == b->cannon && a->yoyo == b->yoyo && a->bell == b->bell && a->bow == b->bow && a->torch == b->torch && a->harpoon == b->harpoon &&
-           a->shield == b->shield && a->reins == b->reins && a->watch == b->watch && a->fan == b->fan && a->mirror == b->mirror;
-}
-
-static void stand_at(Game *game, Vec2 feet)
-{
-    const Body *body = &game->player.body;
-    game->player.body.pos = (Vec2){ feet.x - body->size.x / 2.0f, feet.y - body->size.y };
-    game->player.body.vel = (Vec2){ 0.0f, 0.0f };
-    game->player.on_ground = true;
-}
-
-static void test_a_fall_with_a_brought_item_leaves_every_stages_own_where_it_is(void)
+/* Each item brought in his hand into every stage: the stage's own lies there unless it is that very one, and a fall changes nothing of either. */
+static void test_every_stages_own_item_lies_there_unless_it_is_the_one_in_his_hand(void)
 {
     const StageList stages = stage_list();
     int seen = 0;
     for (int i = 0; i < stages.count; i++) {
-        static Game game;
-        if (!game_init_stage(&game, VIEW_W, stage_at(&stages, i), 4242u)) {
-            continue;                                   /* (one that is not built) */
-        }
-        const FireLanternPickup own = game.lantern_item;
-        if (own.active) {
-            seen++;
-            const Carry carry = { .has_lantern = true, .lantern_is_cannon = !own.cannon, .lantern_is_yoyo = own.cannon };
-            carry_apply(&game, &carry);
-            for (int fall = 0; fall < 3; fall++) {      /* again and again: he takes up what he lost, and falls with it */
-                game_begin_fall(&game);
-                CHECK(game.lantern_item.active && same_item(&game.lantern_item, &own));
-                CHECK_NEAR(game.lantern_item.base.x, own.base.x, 0.001);
-                CHECK(game.lost_item.active && game.lost_item.cannon == !own.cannon && game.lost_item.yoyo == own.cannon);
-                CHECK(fabsf(game.lost_item.base.x - own.base.x) >= (float)TILE_SIZE * 0.75f || fabsf(game.lost_item.base.y - own.base.y) >= 4.0f);
-                game.lost_item.active = false;
-                game.player.has_lantern = true;
-                game.player.lantern_is_cannon = carry.lantern_is_cannon;
-                game.player.lantern_is_yoyo = carry.lantern_is_yoyo;
+        for (int held = STAGE_ITEM_NONE; held < STAGE_ITEM_COUNT; held++) {
+            static Game game;
+            if (!game_init_stage(&game, VIEW_W, stage_at(&stages, i), 4242u)) {
+                continue;                               /* (one that is not built) */
             }
+            const bool lantern = game.lantern_item.active;
+            const bool boomerang = game.boomerang_item.active;
+            const StageItem own = player_item_lying(&game.lantern_item);
+            const Carry carry = { .items = { .found = 1u << STAGE_ITEM_TORCH, .held = (StageItem)held } };
+            carry_apply(&game, &carry);
+            CHECK(player_item(&game.player) == (StageItem)held);
+            for (int fall = 0; fall < 2; fall++) {
+                CHECK(game.lantern_item.active == (lantern && (int)own != held));
+                CHECK(game.boomerang_item.active == (boomerang && held != STAGE_ITEM_BOOMERANG));
+                for (int c = 0; c < MAX_CANES; c++) {
+                    CHECK(held != STAGE_ITEM_ICY_SWORD || !cane_is_icy(&game.canes.items[c]));
+                }
+                game_begin_fall(&game);
+                CHECK(player_item(&game.player) == (StageItem)held);
+            }
+            seen += lantern && (int)own == held ? 1 : 0;
+            const ItemBag bag = carry_of(&game).items;
+            CHECK(item_bag_has(&bag, STAGE_ITEM_TORCH) && item_bag_has(&bag, held));
+            game_free(&game);
         }
-        game_free(&game);
     }
     CHECK(seen >= 11);
 }
 
-/* A flat room with the stage's own Fan standing far off, and his Cannon in his hand. */
-static void fan_room(Game *game)
+/* A flat room with nothing in it but him. */
+static void flat_room(Game *game)
 {
     TileMap map;
     CHECK(tilemap_init(&map, 60, 14));
@@ -277,146 +240,65 @@ static void fan_room(Game *game)
     }
     game_init_blank(game, VIEW_W, &map, (Vec2){ 100.0f, 12.0f * TILE_SIZE });
     game->claire.present = false;
-    fire_lantern_pickup_set(&game->lantern_item, (Vec2){ 600.0f, 12.0f * TILE_SIZE });
-    game->lantern_item.fan = true;
-    game->player.has_lantern = true;
-    game->player.lantern_is_cannon = true;
+    canes_clear(&game->canes);
     tick(game, 0, 10);
 }
 
-static void test_both_items_lie_there_and_either_is_taken(void)
+static void test_the_items_page_puts_any_item_he_has_found_in_his_hand(void)
 {
     static Game game;
-    fan_room(&game);
-    const Vec2 here = { 100.0f, 12.0f * TILE_SIZE };
-    /* Swapped for a cane: the Cannon stands where the cane stood, the Fan where it was. */
-    canes_clear(&game.canes);
-    CHECK(canes_add(&game.canes, here, false));
-    tick(&game, BUTTON_DOWN, 10);
-    CHECK(game.player.sword_hits > 0 && !game.player.has_lantern);
-    CHECK(game.lantern_item.active && game.lantern_item.fan && !game.lantern_item.cannon);
-    CHECK(game.lost_item.active && game.lost_item.cannon && !game.lost_item.fan);
-    CHECK_NEAR(game.lost_item.base.x, here.x, 0.01);
-    /* The Cannon taken back from its own place, with its chime. */
-    static Sfx sfx;
-    sfx_init(&sfx, 3u);
-    sfx_update(&sfx, &game);
-    game.player.sword_hits = 0;
-    tick(&game, 0, 10);
-    bool chimed = false;
-    for (int i = 0; i < 10; i++) {
-        tick(&game, BUTTON_DOWN, 1);
-        sfx_update(&sfx, &game);
-        for (int k = 0; k < sfx.count; k++) {
-            chimed = chimed || sfx.events[k].sound == SOUND_CANNON_PICKUP;
+    flat_room(&game);
+    CHECK(!game_take_in_hand(&game, STAGE_ITEM_BOW));                       /* not found yet */
+    CHECK(player_item(&game.player) == STAGE_ITEM_NONE);
+    game.items_found = (1u << STAGE_ITEM_COUNT) - 2u;
+    for (int from = 0; from < STAGE_ITEM_COUNT; from++) {
+        for (int to = 0; to < STAGE_ITEM_COUNT; to++) {
+            CHECK(game_take_in_hand(&game, (StageItem)from) && game_take_in_hand(&game, (StageItem)to));
+            CHECK(player_item(&game.player) == (StageItem)to);
+            tick(&game, 0, 2);
+            CHECK(player_item(&game.player) == (StageItem)to);
         }
     }
-    CHECK(chimed && game.player.lantern_is_cannon && !game.lost_item.active && game.lantern_item.active);
-    /* The Fan, for the Cannon: they change places. */
-    tick(&game, 0, 10);
-    stand_at(&game, game.lantern_item.base);
-    tick(&game, BUTTON_DOWN, 10);
-    CHECK(game.player.has_lantern && game.player.lantern_is_fan && !game.player.lantern_is_cannon);
-    CHECK(game.lantern_item.active && game.lantern_item.cannon && !game.lost_item.active);
+    CHECK(canes_count(&game.canes) == 0 && !game.boomerang_item.active && !game.lantern_item.active);     /* and nothing is left about */
+    CHECK(game.items_found == (1u << STAGE_ITEM_COUNT) - 2u);
+
+    /* What he holds is noted as found by the tick, whatever put it there. */
+    game.items_found = 0u;
+    tick(&game, 0, 1);
+    CHECK(game.items_found == 1u << STAGE_ITEM_MIRROR);
+
+    /* A candy cane in his hand is stuck in the ground beside him, as worn as it was. */
+    CHECK(game_take_in_hand(&game, STAGE_ITEM_NONE));
+    game.player.sword_hits = 2;
+    CHECK(game_take_in_hand(&game, STAGE_ITEM_MIRROR));
+    CHECK(!player_has_sword(&game.player) && canes_count(&game.canes) == 1 && game.canes.items[0].hits_left == 2);
+    CHECK_NEAR(game.canes.items[0].base.x, game_player_center_x(&game), (float)TILE_SIZE);
     game_free(&game);
 }
 
-static void test_the_place_his_hand_deals_with_is_the_nearest_or_the_free_one(void)
+/* In the plane there is no ground to stick a cane in: he lets go of it. */
+static void test_a_cane_is_let_go_of_in_the_air(void)
 {
     static Game game;
-    fan_room(&game);
-    canes_clear(&game.canes);
-    CHECK(game_lantern_for_hand(&game) == &game.lost_item);                 /* nothing before him: the free one */
-    CHECK(game_lantern_place(&game, 0) == &game.lantern_item && game_lantern_place(&game, 1) == &game.lost_item);
-    stand_at(&game, (Vec2){ 602.0f, 12.0f * TILE_SIZE });
-    CHECK(game_lantern_for_hand(&game) == &game.lantern_item);
-    game.player.has_lantern = false;                                        /* both on the ground, side by side: the nearer */
-    fire_lantern_pickup_set(&game.lost_item, (Vec2){ 603.0f, 12.0f * TILE_SIZE });
-    CHECK(game_lantern_for_hand(&game) == &game.lost_item);
-    stand_at(&game, (Vec2){ 600.0f, 12.0f * TILE_SIZE });
-    CHECK(game_lantern_for_hand(&game) == &game.lantern_item);
-    game.lost_item.active = false;
-    stand_at(&game, (Vec2){ 603.0f, 12.0f * TILE_SIZE });
-    CHECK(canes_add(&game.canes, (Vec2){ 604.0f, 12.0f * TILE_SIZE }, false));      /* a cane nearer than the Fan: that is what he takes, and the Fan's place is not to be touched */
-    CHECK(game_lantern_for_hand(&game) == &game.lost_item);
-    canes_clear(&game.canes);
-    boomerang_pickup_set(&game.boomerang_item, (Vec2){ 604.0f, 12.0f * TILE_SIZE }, false, 0.0f);
-    CHECK(game_lantern_for_hand(&game) == &game.lost_item);
-    /* And were it handed a place with something in it, nothing is lost: he keeps what he has. */
-    game.player.has_lantern = true;
-    game.player.lantern_is_cannon = true;
-    game.boomerang_item.active = false;
-    CHECK(canes_add(&game.canes, (Vec2){ 100.0f, 12.0f * TILE_SIZE }, false));
-    stand_at(&game, (Vec2){ 100.0f, 12.0f * TILE_SIZE });
-    Input down = { 0, 0, 0 };
-    input_update(&down, BUTTON_DOWN);
-    player_update(&game.player, &down, &game.map, &game.canes, &game.boomerang_item, &game.lantern_item, &game.penguins, &game.projectiles, &game.debris, &game.fireball);
-    CHECK(game.player.ducking && game.player.lantern_is_cannon && game.player.sword_hits == 0 && game.lantern_item.fan && canes_touching(&game.canes, body_rect(&game.player.body)) >= 0);
-    game_free(&game);
-}
-
-static void test_with_no_floor_in_reach_it_stands_beside_the_stages_own_or_at_the_start(void)
-{
-    static Game game;
-    fan_room(&game);
-    for (int col = 4; col < 30; col++) {
-        tilemap_set(&game.map, col, 12, TILE_EMPTY);
-    }
-    stand_at(&game, (Vec2){ 270.0f, 12.0f * TILE_SIZE });
-    game_begin_fall(&game);
-    CHECK(game.lantern_item.fan && game.lost_item.active && game.lost_item.cannon);
-    CHECK(fabsf(game.lost_item.base.x - 600.0f) >= 12.0f && fabsf(game.lost_item.base.x - 600.0f) <= 4.0f * TILE_SIZE);
-    game.lantern_item = game.lost_item = (FireLanternPickup){ 0 };          /* a stage with none of its own */
-    game.spawn = (Vec2){ 24.0f, 12.0f * TILE_SIZE };
-    game.player.has_lantern = true;
-    game.player.lantern_is_cannon = true;
-    stand_at(&game, (Vec2){ 270.0f, 12.0f * TILE_SIZE });
-    game_begin_fall(&game);
-    CHECK(game.lantern_item.active && game.lantern_item.cannon && !game.lost_item.active);
-    CHECK_NEAR(game.lantern_item.base.x, 24.0f, 0.01);
-    game_free(&game);
-}
-
-/* The Bow's wisps, the Reins' glint and the Torch's light are as they are, in whichever place it lies. */
-static void test_a_lost_item_is_seen_as_it_was(void)
-{
-    static Game game;
-    static Fx fx;
-    fan_room(&game);
-    for (int bow = 0; bow < 2; bow++) {
-        game.lost_item = (FireLanternPickup){ .active = true, .base = { 140.0f, 12.0f * TILE_SIZE }, .bow = bow == 1, .reins = bow == 0 };
-        fx_init(&fx, VIEW_W, 3u);
-        for (int i = 0; i < 4 * TICKS_PER_SECOND; i++) {
-            fx.time += TICK_DT;
-            if (bow == 1) {
-                fx_observe_bow(&fx, &game);
-            } else {
-                fx_observe_stables(&fx, &game);
-            }
-        }
-        CHECK(fx_particle_count(&fx) > 0);
-    }
-    game.mine.present = true;
-    MineLight lights[64];
-    game.lost_item = (FireLanternPickup){ .base = { 140.0f, 12.0f * TILE_SIZE }, .torch = true };
-    const int without = mine_lights(&game, 0.0f, lights, 64);
-    game.lost_item.active = true;
-    CHECK(mine_lights(&game, 0.0f, lights, 64) == without + 1);
+    const StageList stages = stage_list();
+    CHECK(game_init_stage(&game, VIEW_W, stage_at(&stages, stage_find(&stages, "aurora-ridge")), 5u));
+    const int canes = canes_count(&game.canes);
+    game.items_found = 1u << STAGE_ITEM_FAN;
+    game.player.sword_hits = 2;
+    CHECK(game_take_in_hand(&game, STAGE_ITEM_FAN));
+    CHECK(game.player.lantern_is_fan && !player_has_sword(&game.player) && canes_count(&game.canes) == canes);
     game_free(&game);
 }
 
 void test_carry(void)
 {
-    test_a_fall_with_a_brought_item_leaves_every_stages_own_where_it_is();
-    test_both_items_lie_there_and_either_is_taken();
-    test_the_place_his_hand_deals_with_is_the_nearest_or_the_free_one();
-    test_with_no_floor_in_reach_it_stands_beside_the_stages_own_or_at_the_start();
-    test_a_lost_item_is_seen_as_it_was();
     test_he_carries_nothing_to_begin_with();
     test_it_reads_his_money_his_cane_and_his_boomerang();
     test_a_new_stage_starts_with_what_he_carried();
     test_money_and_hand_go_from_one_stage_to_the_next_and_to_the_same_one_again();
     test_coins_he_takes_in_the_next_stage_add_to_what_he_brought();
-    test_a_fall_in_the_next_level_costs_what_is_in_his_hand_not_his_money();
-    test_the_boomerang_he_brought_can_be_swapped_for_a_cane_on_the_ground();
+    test_a_fall_in_the_next_level_costs_neither_his_money_nor_his_item();
+    test_every_stages_own_item_lies_there_unless_it_is_the_one_in_his_hand();
+    test_the_items_page_puts_any_item_he_has_found_in_his_hand();
+    test_a_cane_is_let_go_of_in_the_air();
 }

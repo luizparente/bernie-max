@@ -140,9 +140,15 @@ static void test_ducking_in_front_of_it_gives_him_a_sword_that_never_wears_and_c
         rig_ticks(&rig, 0u, 30);
     }
     CHECK(rig.game.player.sword_hits == ICY_SWORD_HITS);
-    /* It goes with him to the next place like any cane, and a swap puts it back as the Icy Sword. */
+    /* It is one of his items: it goes with him to the next place as one, and a candy cane after it leaves nothing behind. */
     const Carry carry = carry_of(&rig.game);
-    CHECK(carry.sword_hits == ICY_SWORD_HITS);
+    CHECK(carry.items.held == STAGE_ITEM_ICY_SWORD && carry.items.found == 1u << STAGE_ITEM_ICY_SWORD && carry.sword_hits == 0);
+    canes_clear(&rig.game.canes);
+    CHECK(canes_add(&rig.game.canes, (Vec2){ rig.game.player.body.pos.x + 6.0f, floor }, false));
+    rig_ticks(&rig, 0u, 20);
+    rig_ticks(&rig, BUTTON_DOWN, 30);
+    CHECK(rig.game.player.sword_hits == PLAYER_SWORD_HITS && canes_count(&rig.game.canes) == 0);
+    CHECK(rig.game.items_found == 1u << STAGE_ITEM_ICY_SWORD);
     game_free(&rig.game);
 }
 

@@ -1,6 +1,6 @@
 /*
  * test_hotsprings.c - The Hot Springs: the generated stage as a whole (its parts in order, nothing wider than a jump), the three creatures (Steam Macaque, Kettle Wisp, Geyser Toad), the Silver Crane
- * Fan (gust, charged gale, glide), the curtain, gate, levers, coins, warps and hazards, what is carried on and put back, and the stage's sounds, puffs and soundtracks.
+ * Fan (gust, charged gale, glide), the curtain, gate, levers, coins, warps and hazards, what is carried on and kept, and the stage's sounds, puffs and soundtracks.
  */
 #include <math.h>
 #include <string.h>
@@ -11,6 +11,7 @@
 #include "npc/kettle_wisp.h"
 #include "npc/steam_macaque.h"
 #include "player/player_glide.h"
+#include "player/player_hands.h"
 #include "presentation/fx.h"
 #include "sound/music_tracks.h"
 #include "sound/sfx.h"
@@ -581,13 +582,14 @@ static void test_he_takes_the_fan_from_its_rock_and_hears_it(void)
         }
     }
     CHECK(game.player.has_lantern && game.player.lantern_is_fan && chimed);
-    /* picking up a cane puts the fan back where it lay, still a fan */
+    /* picking up a cane puts the fan in his bag: nothing is left on the ground */
     press(&game, &input, 0, 10);
     CHECK(canes_add(&game.canes, (Vec2){ game.player.body.pos.x + 6.0f, FLOOR_Y }, false));
     for (int i = 0; i < 60 && game.player.has_lantern; i++) {
         press(&game, &input, BUTTON_DOWN, 1);
     }
-    CHECK(!game.player.has_lantern && !game.player.lantern_is_fan && game.lantern_item.active && game.lantern_item.fan);
+    CHECK(!game.player.has_lantern && !game.player.lantern_is_fan && !game.lantern_item.active);
+    CHECK(player_has_sword(&game.player) && game.items_found == 1u << STAGE_ITEM_FAN);
     game_free(&game);
 }
 
@@ -695,20 +697,20 @@ static void test_jump_held_in_the_air_opens_the_fan_and_he_glides(void)
     game_free(&game);
 }
 
-static void test_the_fan_is_carried_on_and_put_back_when_he_falls(void)
+static void test_the_fan_is_carried_on_and_kept_when_he_falls(void)
 {
     Game game;
     arena(&game);
     give_fan(&game);
     const Carry carry = carry_of(&game);
-    CHECK(carry.lantern_is_fan && carry.has_lantern);
+    CHECK(carry.items.held == STAGE_ITEM_FAN);
     Game next;
     arena(&next);
     carry_apply(&next, &carry);
     CHECK(next.player.has_lantern && next.player.lantern_is_fan);
     game_free(&next);
     game_free(&game);
-    /* a fall into the water puts it back on its rock */
+    /* a fall into the water leaves it in his hand */
     CHECK(game_init_stage(&game, VIEW, springs_stage(), 3u));
     const Vec2 rock = game.lantern_item.base;
     Input input = { 0, 0, 0 };
@@ -728,7 +730,7 @@ static void test_the_fan_is_carried_on_and_put_back_when_he_falls(void)
     scalded = game.water_falls > falls && heard(&game, SOUND_SCALD_SPLASH);
     CHECK(scalded);
     press(&game, &input, 0, 240);
-    CHECK(!game.player.has_lantern && game.lantern_item.active && game.lantern_item.fan);
+    CHECK(game.player.has_lantern && game.player.lantern_is_fan && !game.lantern_item.active);
     game_free(&game);
 }
 
@@ -970,7 +972,7 @@ void test_hotsprings(void)
     test_a_tap_blows_a_short_gust_and_a_hold_a_gale_across_the_screen();
     test_the_gust_blows_balls_globs_logs_and_the_curtain();
     test_jump_held_in_the_air_opens_the_fan_and_he_glides();
-    test_the_fan_is_carried_on_and_put_back_when_he_falls();
+    test_the_fan_is_carried_on_and_kept_when_he_falls();
     test_the_monkeys_are_freed_without_the_fan();
     test_a_lever_draws_the_gate_up_and_another_calms_the_vents();
     test_buns_and_charms_are_money_and_the_fog_lifts_at_the_lookout();
