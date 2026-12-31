@@ -1,6 +1,6 @@
 /*
  * wardrobe.h - The wardrobe of the options menu: every garment Bernie can wear (player/outfit.h), each in a square
- * (squares.h), under the heading of its piece (HAT, SCARF, SHIRT, PANTS, COSTUME).
+ * (squares.h), under the heading of its piece (HAT, SCARF, SHIRT, PANTS, SHOES, COSTUME).
  *
  *     HAT
  *     [ ] [ ] [ ] [ ] [ ]

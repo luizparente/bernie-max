@@ -1,5 +1,5 @@
 /*
- * outfit.h - What Bernie wears: a hat, a scarf, a shirt, a pair of pants and a costume, each one of the garments
+ * outfit.h - What Bernie wears: a hat, a scarf, a shirt, a pair of pants, his shoes and a costume, each one of the garments
  * of a list (the wardrobe of the options menu, ui/wardrobe.h, shows them all).
  *
  * Only how he looks: nothing in the game's rules ever reads it. A garment is a set of colours that
@@ -9,7 +9,7 @@
  *
  * A hat has a shape, not only colours: its art is render/sprite_hat.c's, by its number in Hat.
  *
- * A costume is worn whole: it stands in for the hat, the shirt and the pants (which wait under it, as they were), and only
+ * A costume is worn whole: it stands in for the hat, the shirt, the pants and the shoes (which wait under it, as they were), and only
  * his scarf goes over it. Putting one of those on takes the costume off. The costumes are for after the game: they can be put on
  * once it has been beaten (world/unlocks.h).
  *
@@ -28,6 +28,7 @@ typedef enum OutfitPiece {
     OUTFIT_SCARF,
     OUTFIT_SHIRT,
     OUTFIT_PANTS,
+    OUTFIT_SHOES,
     OUTFIT_COSTUME,
     OUTFIT_PIECES
 } OutfitPiece;
@@ -56,13 +57,14 @@ typedef enum Costume {
     COSTUME_COUNT
 } Costume;
 
-enum { GARMENT_TONES = 4 };
+enum { GARMENT_TONES = 5 };
 
 /*
  * The colours (0xRRGGBB) of a garment, in the order of its piece:
- *   shirt   the knit, its shade, its highlight, a stitch (a touch lighter than the knit)
- *   pants   the cloth, its shade, the far leg (a touch darker than the near one), unused
- *   scarf   the coloured stripes, their shade, unused, unused (the other stripes are always white)
+ *   shirt   the knit, its shade, its highlight, a stitch (a touch lighter than the knit), unused
+ *   pants   the cloth, its shade, the far leg (a touch darker than the near one), unused, unused
+ *   shoes   the near boot, its sole, the far boot, its sole, a glint
+ *   scarf   the coloured stripes, their shade, the rest unused (the other stripes are always white)
  *   hat     none: a hat is painted in its own colours, not dyed
  *   costume none, for the same reason
  */
@@ -87,10 +89,10 @@ const Garment *outfit_garment(int piece, int index);
 /* The one with `key`, or -1. */
 int outfit_find(int piece, const char *key);
 
-/* The piece's own name: "hat", "scarf", "shirt", "pants", "costume" (the save file's key, and the wardrobe's heading); "" for none. */
+/* The piece's own name: "hat", "scarf", "shirt", "pants", "shoes", "costume" (the save file's key, and the wardrobe's heading); "" for none. */
 const char *outfit_piece_name(int piece);
 
-/* Puts garment `index` of `piece` on. A hat, a shirt or pants take his costume off, for they would not be seen under it. */
+/* Puts garment `index` of `piece` on. A hat, a shirt, pants or shoes take his costume off, for they would not be seen under it. */
 void outfit_wear(Outfit *outfit, int piece, int index);
 
 /* Whether what he has on of `piece` is seen: not when a costume stands in for it. */

@@ -9,6 +9,7 @@
 #include "render/draw_hat.h"
 #include "render/map_armor.h"
 #include "render/map_hat.h"
+#include "render/outfit_dye.h"
 #include "render/paint.h"
 #include "render/render_wardrobe.h"
 #include "render/sprite_seated.h"
@@ -127,7 +128,7 @@ static bool shoot_wardrobe_sheet(const char *dir)
     SDL_Surface *out = paint_surface(FRAMES * SIDE, ROWS * SIDE);
     bool ok = out != NULL;
     for (int row = 0; ok && row < ROWS; row++) {
-        const Outfit outfit = { { [OUTFIT_SCARF] = row, [OUTFIT_SHIRT] = row, [OUTFIT_PANTS] = row } };
+        const Outfit outfit = { { [OUTFIT_SCARF] = row, [OUTFIT_SHIRT] = row, [OUTFIT_PANTS] = row, [OUTFIT_SHOES] = row } };
         ok = sprites_dress(&canvas.sheet, canvas.renderer, &outfit);
         const SDL_Rect band = { 0, row * SIDE, FRAMES * SIDE, SIDE };
         SDL_FillRect(out, &band, SDL_MapRGBA(out->format, 0x6f, 0x8f, 0xc8, 255));
@@ -328,11 +329,62 @@ static bool shoot_armor(const char *dir)
     return ok;
 }
 
+/* The shoes: their section of the wardrobe, and each pair on every frame of his (a page a pair) and on the map's little Bernie. */
+static bool shoot_shoes(const char *dir)
+{
+    enum { COLS = 21, PITCH = 26 };
+    const ViewSize view = view_fit(1920, 1080);
+    Canvas canvas;
+    if (!canvas_create(&canvas, COLS * PITCH > view.width ? COLS * PITCH : view.width)) {
+        return false;
+    }
+    const int pairs = outfit_count(OUTFIT_SHOES);
+    SDL_Surface *out = paint_surface(COLS * PITCH, 4 * PITCH + 30), *minis = paint_surface(MINI_FRAMES * 24, pairs * 24);
+    bool ok = out != NULL && minis != NULL;
+    for (int pair = 0; ok && pair < pairs; pair++) {
+        const Outfit outfit = { { [OUTFIT_SHOES] = pair } };
+        ok = sprites_dress(&canvas.sheet, canvas.renderer, &outfit);
+        SDL_FillRect(out, NULL, SDL_MapRGBA(out->format, 0x6f, 0x8f, 0xc8, 255));
+        for (int i = 0; i < PF_COUNT; i++) {
+            SDL_Rect to = { i % COLS * PITCH + 1, i / COLS * PITCH + 1, 0, 0 };
+            SDL_BlitSurface(canvas.sheet.atlas_art, &canvas.sheet.rects[i], out, &to);
+        }
+        char name[64];
+        snprintf(name, sizeof name, "100_shoes_%d", pair);
+        ok = ok && write_scaled(out, dir, name);
+        SDL_FillRect(minis, &(SDL_Rect){ 0, pair * 24, MINI_FRAMES * 24, 24 }, SDL_MapRGBA(minis->format, 205, 218, 240, 255));
+        for (int f = 0; f < MINI_FRAMES; f++) {
+            SDL_Surface *mini = paint_surface(MINI_W, MINI_H);
+            const SDL_Rect all = { 0, 0, MINI_W, MINI_H };
+            ok = ok && mini != NULL && mini_bernie_paint(mini, 0, 0, (MiniFrame)f);
+            if (ok) {
+                outfit_dye(mini, all, &outfit);
+                SDL_BlitSurface(mini, NULL, minis, &(SDL_Rect){ f * 24 + 6, pair * 24 + 6, 0, 0 });
+            }
+            SDL_FreeSurface(mini);
+        }
+    }
+    ok = ok && write_scaled(minis, dir, "100_shoes_mini");
+    SDL_FreeSurface(out);
+    SDL_FreeSurface(minis);
+    const Outfit red = { { [OUTFIT_SHOES] = 2 } };
+    SquareCursor cursor;
+    squares_open(&k_wardrobe_grid, &cursor, OUTFIT_SHOES, 2);
+    ok = ok && sprites_dress(&canvas.sheet, canvas.renderer, &red);
+    SDL_SetRenderDrawColor(canvas.renderer, 40, 62, 118, 255);
+    SDL_RenderClear(canvas.renderer);
+    render_wardrobe(canvas.renderer, &canvas.sheet, &cursor, &red, false, 0.0f);
+    SDL_RenderPresent(canvas.renderer);
+    ok = ok && write_scaled(canvas.target, dir, "100_shoes_wardrobe");
+    canvas_destroy(&canvas);
+    return ok;
+}
+
 static bool shoot_wardrobe(const char *dir)
 {
     return shoot_wardrobe_menu(dir, 1920, 1080, "1920") &&
            shoot_wardrobe_menu(dir, MIN_SCREEN_W * 4, SCREEN_H * 4, "256") &&
-           shoot_wardrobe_pause(dir) && shoot_wardrobe_sheet(dir) && shoot_wardrobe_places(dir) && shoot_hats(dir) && shoot_hat_places(dir) && shoot_armor(dir);
+           shoot_wardrobe_pause(dir) && shoot_wardrobe_sheet(dir) && shoot_wardrobe_places(dir) && shoot_hats(dir) && shoot_hat_places(dir) && shoot_armor(dir) && shoot_shoes(dir);
 }
 
 #endif /* BERNIE_WARDROBE_SHOTS_H */

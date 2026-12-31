@@ -193,8 +193,9 @@ static void test_what_he_wears_is_saved_by_name(void)
     CHECK(strstr(text, "\"wardrobe\": { \"hat\": \"top-hat\" }") != NULL);
 
     /* By hand: a garment or a piece this build does not know is passed over, a missing piece is his own. */
-    back.outfit = (Outfit){ { 2, 2, 2, 2 } };
+    back.outfit = (Outfit){ { 2, 2, 2, 2, 2 } };
     CHECK(save_parse("{\"wardrobe\": {\"gloves\": [1], \"shirt\": \"tartan\", \"pants\": \"denim\"}}", &k_list, &back));
+    CHECK(back.outfit.worn[OUTFIT_SHOES] == 0);
     CHECK(back.outfit.worn[OUTFIT_SHIRT] == 0 && back.outfit.worn[OUTFIT_SCARF] == 0 && outfit_hat(&back.outfit) == HAT_NONE);
     CHECK(back.outfit.worn[OUTFIT_PANTS] == outfit_find(OUTFIT_PANTS, "denim"));
     const Outfit kept = back.outfit;

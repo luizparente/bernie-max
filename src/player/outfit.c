@@ -31,6 +31,20 @@ static const Garment k_pants[] = {
     { "white",  { 0xe4e8f2, 0xa6b0ca, 0xccd3e4, 0 } },
 };
 
+/* The near boot, its sole, the far boot, its sole, a glint. */
+static const Garment k_shoes[] = {
+    { "black",  { 0x38343f, 0x1f1b25, 0x2f2b38, 0x1a1720, 0x5d5870 } },
+    { "brown",  { 0x8a5230, 0x4e2c1c, 0x744328, 0x44261a, 0xc08850 } },
+    { "red",    { 0xc8322c, 0x7a1c26, 0xa82a2a, 0x6a1922, 0xff7a68 } },
+    { "blue",   { 0x3566c4, 0x1f3c7c, 0x2b54a4, 0x1b346c, 0x7aa8f4 } },
+    { "green",  { 0x2f8a44, 0x1b5430, 0x267438, 0x17482a, 0x6cc87c } },
+    { "yellow", { 0xe6b02c, 0x9a6a1e, 0xc8952a, 0x855a1c, 0xffe48a } },
+    { "orange", { 0xe0742a, 0x94441c, 0xc26226, 0x803a1a, 0xffb070 } },
+    { "purple", { 0x7c48b4, 0x482a74, 0x683c98, 0x3e2466, 0xb48ce8 } },
+    { "pink",   { 0xe66c9e, 0x9a3e6c, 0xc85a88, 0x86365e, 0xffb4d0 } },
+    { "white",  { 0xe2e7f2, 0x98a2c0, 0xc6cde0, 0x8690b0, 0xffffff } },
+};
+
 /* The coloured stripes, their shade. */
 static const Garment k_scarves[] = {
     { "red",    { 0xe0352b, 0xa5232c, 0, 0 } },
@@ -76,6 +90,7 @@ static const PieceList k_pieces[OUTFIT_PIECES] = {
     [OUTFIT_SCARF] = LIST("scarf", k_scarves),
     [OUTFIT_SHIRT] = LIST("shirt", k_shirts),
     [OUTFIT_PANTS] = LIST("pants", k_pants),
+    [OUTFIT_SHOES] = LIST("shoes", k_shoes),
     [OUTFIT_COSTUME] = LIST("costume", k_costumes),
 };
 

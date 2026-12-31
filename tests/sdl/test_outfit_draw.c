@@ -46,7 +46,7 @@ static uint32_t sprite_hash(const SpriteSheet *sheet, int id)
 /* The dye knows the clothes by their colours: his own garments' have to be the ones his art is drawn in. */
 static void test_his_own_clothes_are_the_ones_he_is_drawn_in(void)
 {
-    static const char *const k_glyphs[OUTFIT_PIECES] = { [OUTFIT_HAT] = "", [OUTFIT_SCARF] = "R", [OUTFIT_SHIRT] = "Nnmq", [OUTFIT_PANTS] = "TtU", [OUTFIT_COSTUME] = "" };
+    static const char *const k_glyphs[OUTFIT_PIECES] = { [OUTFIT_HAT] = "", [OUTFIT_SCARF] = "R", [OUTFIT_SHIRT] = "Nnmq", [OUTFIT_PANTS] = "TtU", [OUTFIT_SHOES] = "BbFfu", [OUTFIT_COSTUME] = "" };
     for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
         for (int i = 0; k_glyphs[piece][i] != '\0'; i++) {
             uint32_t rgb = 0;
@@ -76,12 +76,30 @@ static void test_every_picture_of_him_changes_and_nobody_elses(SpriteSheet *shee
     }
 }
 
-/* In armor, every picture of him is another one, nobody else's is, and nothing of the shirt and the pants under it is seen anywhere; his scarf is. */
+/* Only the shoes changed: all of his frames with a boot in them follow, on foot and on the sledge, and Claire's do not. */
+static void test_his_shoes_change_in_every_picture_with_a_boot(SpriteSheet *sheet, SDL_Renderer *renderer)
+{
+    static uint32_t before[SPRITE_COUNT];
+    const Outfit own = outfit_default(), shod = { { [OUTFIT_SHOES] = 2 } };
+    CHECK(sprites_dress(sheet, renderer, &own));
+    for (int id = 0; id < SPRITE_COUNT; id++) {
+        before[id] = sprite_hash(sheet, id);
+    }
+    CHECK(sprites_dress(sheet, renderer, &shod));
+    const int riders = SPRITE_SEATED_0 + SEATED_LOOKS * SEATED_TILTS;
+    for (int id = 0; id < SPRITE_COUNT; id++) {
+        const bool his = id < PF_COUNT || (id >= SPRITE_SEATED_0 && id < riders);
+        CHECK((sprite_hash(sheet, id) != before[id]) == his);
+    }
+    CHECK(sprites_dress(sheet, renderer, &own));
+}
+
+/* In armor, every picture of him is another one, nobody else's is, and nothing of the shirt, the pants and the shoes under it is seen anywhere; his scarf is. */
 static void test_the_armor_covers_him_in_every_picture(SpriteSheet *sheet, SDL_Renderer *renderer)
 {
     static uint32_t own[SPRITE_COUNT], armored[SPRITE_COUNT];
     const Outfit outfits[] = { outfit_default(), { { [OUTFIT_COSTUME] = COSTUME_KNIGHT } },
-                               { { [OUTFIT_COSTUME] = COSTUME_KNIGHT, [OUTFIT_SHIRT] = 2, [OUTFIT_PANTS] = 6 } }, { { [OUTFIT_COSTUME] = COSTUME_KNIGHT, [OUTFIT_SCARF] = 3 } } };
+                               { { [OUTFIT_COSTUME] = COSTUME_KNIGHT, [OUTFIT_SHIRT] = 2, [OUTFIT_PANTS] = 6, [OUTFIT_SHOES] = 5 } }, { { [OUTFIT_COSTUME] = COSTUME_KNIGHT, [OUTFIT_SCARF] = 3 } } };
     const int riders = SPRITE_SEATED_0 + SEATED_LOOKS * SEATED_TILTS;
     for (int i = 0; i < 4; i++) {
         CHECK(sprites_dress(sheet, renderer, &outfits[i]));
@@ -297,6 +315,7 @@ void test_the_outfit_drawn(void)
     CHECK(sprites_create(&sheet, platform.renderer, platform.view.width));
     test_his_own_clothes_are_the_ones_he_is_drawn_in();
     test_every_picture_of_him_changes_and_nobody_elses(&sheet, platform.renderer);
+    test_his_shoes_change_in_every_picture_with_a_boot(&sheet, platform.renderer);
     test_the_armor_covers_him_in_every_picture(&sheet, platform.renderer);
     test_he_wears_it_in_every_stage_and_room(&sheet, platform.renderer);
     test_the_hat_stays_on_in_the_rides(&sheet, platform.renderer);

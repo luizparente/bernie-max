@@ -8,7 +8,7 @@
 /* The wardrobe's order, top to bottom (the user, 2026-12-29). */
 static void test_the_pieces_are_in_the_order_they_are_shown(void)
 {
-    static const char *const k_order[OUTFIT_PIECES] = { "hat", "scarf", "shirt", "pants", "costume" };
+    static const char *const k_order[OUTFIT_PIECES] = { "hat", "scarf", "shirt", "pants", "shoes", "costume" };
     for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
         CHECK(strcmp(outfit_piece_name(piece), k_order[piece]) == 0);
     }
@@ -24,6 +24,7 @@ static void test_the_first_of_each_piece_is_what_he_always_wore(void)
     }
     CHECK(strcmp(outfit_garment(OUTFIT_SHIRT, 0)->key, "green") == 0);
     CHECK(strcmp(outfit_garment(OUTFIT_PANTS, 0)->key, "khaki") == 0);
+    CHECK(strcmp(outfit_garment(OUTFIT_SHOES, 0)->key, "black") == 0);
     CHECK(strcmp(outfit_garment(OUTFIT_SCARF, 0)->key, "red") == 0);
     CHECK(strcmp(outfit_garment(OUTFIT_HAT, 0)->key, "none") == 0);
     CHECK(outfit_hat(&own) == HAT_NONE);
@@ -31,7 +32,7 @@ static void test_the_first_of_each_piece_is_what_he_always_wore(void)
 
 static void test_every_garment_has_its_own_name_and_colour(void)
 {
-    static const int k_used[OUTFIT_PIECES] = { [OUTFIT_SCARF] = 2, [OUTFIT_SHIRT] = 4, [OUTFIT_PANTS] = 3 };    /* the tones each piece has (a hat is not dyed) */
+    static const int k_used[OUTFIT_PIECES] = { [OUTFIT_SCARF] = 2, [OUTFIT_SHIRT] = 4, [OUTFIT_PANTS] = 3, [OUTFIT_SHOES] = 5 };    /* the tones each piece has (a hat is not dyed) */
     for (int piece = 0; piece < OUTFIT_PIECES; piece++) {
         for (int i = 0; i < outfit_count(piece); i++) {
             const Garment *one = outfit_garment(piece, i);
@@ -100,13 +101,13 @@ static void test_a_costume_goes_over_his_clothes(void)
     const Outfit under = outfit;
     outfit_wear(&outfit, OUTFIT_COSTUME, COSTUME_KNIGHT);
     CHECK(outfit_costume(&outfit) == COSTUME_KNIGHT && outfit_hat(&outfit) == HAT_KNIGHT);
-    CHECK(!outfit_shows(&outfit, OUTFIT_HAT) && !outfit_shows(&outfit, OUTFIT_SHIRT) && !outfit_shows(&outfit, OUTFIT_PANTS));
+    CHECK(!outfit_shows(&outfit, OUTFIT_HAT) && !outfit_shows(&outfit, OUTFIT_SHIRT) && !outfit_shows(&outfit, OUTFIT_PANTS) && !outfit_shows(&outfit, OUTFIT_SHOES));
     CHECK(outfit_shows(&outfit, OUTFIT_SCARF) && outfit_shows(&outfit, OUTFIT_COSTUME));
     outfit_wear(&outfit, OUTFIT_COSTUME, COSTUME_NONE);
     CHECK(outfit_same(&outfit, &under) && outfit_hat(&outfit) == HAT_CROWN);
 
-    static const int k_pieces[] = { OUTFIT_HAT, OUTFIT_SHIRT, OUTFIT_PANTS };
-    for (int i = 0; i < 3; i++) {
+    static const int k_pieces[] = { OUTFIT_HAT, OUTFIT_SHIRT, OUTFIT_PANTS, OUTFIT_SHOES };
+    for (int i = 0; i < 4; i++) {
         outfit_wear(&outfit, OUTFIT_COSTUME, COSTUME_KNIGHT);
         outfit_wear(&outfit, OUTFIT_SCARF, 4);
         CHECK(outfit_costume(&outfit) == COSTUME_KNIGHT && outfit.worn[OUTFIT_SCARF] == 4);

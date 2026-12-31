@@ -143,8 +143,8 @@ static void test_up_and_down_go_through_every_row(void)
         CHECK(tap(&rig, BUTTON_UP | BUTTON_JUMP) == MENU_EVENT_MOVE);       /* (Up also jumps: it only moves) */
         CHECK(at(&rig, OUTFIT_COSTUME, across));
         CHECK(tap(&rig, BUTTON_UP) == MENU_EVENT_MOVE);
-        CHECK(at(&rig, OUTFIT_PANTS, outfit_count(OUTFIT_PANTS) - SQUARES_COLS + across));
-        CHECK(rig.options.outfit.worn[OUTFIT_PANTS] == 0);
+        CHECK(at(&rig, OUTFIT_SHOES, outfit_count(OUTFIT_SHOES) - SQUARES_COLS + across));
+        CHECK(rig.options.outfit.worn[OUTFIT_SHOES] == 0);
     }
 }
 
