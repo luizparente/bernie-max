@@ -194,7 +194,7 @@ has not confirmed. No recap of the request, no marketing language.
 
 ## Stage history: read before touching a stage
 
-Each stage's design, decisions, what was not built and what the user rejected is in `docs/stages/<key>.md`: `house`, `ember-caverns`, `glimmer-lake`, `aurora-ridge`, `gingerbread-village`, `elf-workshop`, `blizzard-pass`, `abandoned-mine`, `icebound-wreck`, `glacier-slide`, `reindeer-stables`, `snow-fort`, `arctic-falls`, `clocktower`, `hot-springs`, `snow-queens-halls`; plus `claire.md` and `map-and-flow.md` (map, stage chaining, saves, controller, music per place: read it before changing any of those). Past mistakes and the rule each left: `docs/mistakes.md`.
+Each stage's design, decisions, what was not built and what the user rejected is in `docs/stages/<key>.md`: `house`, `ember-caverns`, `glimmer-lake`, `aurora-ridge`, `gingerbread-village`, `elf-workshop`, `blizzard-pass`, `abandoned-mine`, `icebound-wreck`, `glacier-slide`, `reindeer-stables`, `snow-fort`, `arctic-falls`, `clocktower`, `hot-springs`, `snow-queens-halls`; plus `claire.md`, `barney.md` and `map-and-flow.md` (map, stage chaining, saves, controller, music per place: read it before changing any of those). Past mistakes and the rule each left: `docs/mistakes.md`.
 
 A stage is a row in `world/stage.c` (key, name, difficulty), rolled with a fresh seed each time; `make stage STAGE=<key>` plays one. Finishing a stage starts the next at once; the pause menu's MAP keeps the running game.
 

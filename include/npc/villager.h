@@ -37,6 +37,7 @@ typedef struct Villager {
     int variant;            /* 0 .. VILLAGER_VARIANTS - 1: the scarf */
     float timer;            /* seconds in the state; free: since the last cheer */
     uint8_t events;
+    bool barney;            /* it is Barney who is shut in here (world/game_barney.h): he runs off with Bernie, and does not stay to hop */
 } Villager;
 
 typedef struct VillagerField {

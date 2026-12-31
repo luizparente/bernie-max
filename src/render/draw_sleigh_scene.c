@@ -9,7 +9,9 @@
 #include "core/mathutil.h"
 #include "core/tuning.h"
 #include "player/player_frames.h"
+#include "presentation/barney_anim.h"
 #include "render/backdrop_flight.h"
+#include "render/draw_barney.h"
 #include "render/draw_hat.h"
 #include "render/draw_dedication.h"
 #include "render/draw_reindeer.h"
@@ -141,6 +143,9 @@ static void ride(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *g
     const bool claire_throws = f->throw_claire >= 0.0f, he_throws = f->throw_bernie >= 0.0f;
     rider(renderer, sheet, true, throw_frame(f->throw_claire), x + 3, hers, claire_throws);
     rider(renderer, sheet, false, throw_frame(f->throw_bernie), x - 14, floor, he_throws);
+    if (game->barney.present) {
+        draw_barney_frame(renderer, sheet, barney_frame_of(game, time), x + (int)SLEIGH_BARNEY_X, floor - (int)SLEIGH_BARNEY_UP, false);
+    }
     driver(renderer, x, y, time);
     if (claire_throws) {
         in_hand(renderer, f->throw_claire, x + 3, hers, (f->thrown + 1) % 4);

@@ -7,6 +7,7 @@
 
 #include "items/icy_sword.h"
 #include "player/player_hands.h"
+#include "world/game_barney.h"
 #include "world/game_claire.h"
 
 Carry carry_of(const Game *game)
@@ -18,6 +19,7 @@ Carry carry_of(const Game *game)
     const Player *player = &game->player;
     carry.money = game->money;
     carry.claire = game->claire.present && game->meeting == MEETING_NONE;        /* (a meeting cut short is not a meeting) */
+    carry.barney = game->barney.present && game->barney.met;
     carry.items = (ItemBag){ .found = game->items_found, .held = player_item(player) };
     item_bag_add(&carry.items, carry.items.held);
     carry.sword_hits = carry.items.held == STAGE_ITEM_NONE ? player_cane_hits(player) : 0;
@@ -50,6 +52,11 @@ void carry_apply(Game *game, const Carry *carry)
         game_bring_claire(game);
     } else if (game->claire.present && game->finale.kind == FINALE_NONE) {      /* (the ending: the two have long since met) */
         game->meeting = MEETING_PENDING;                /* he has not met her yet: they talk (game_meeting.h) */
+    }
+    if (carry->barney) {
+        game_bring_barney(game);
+    } else {
+        game_hide_barney(game);                         /* he has yet to find him: in the Snow Fort, one of the cells is his */
     }
     game->items_found = carry->items.found;
     player_hold_item(&game->player, carry->items.held);

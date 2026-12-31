@@ -48,6 +48,7 @@
 #include "world/game_thin_ice.h"
 #include "world/game_time_stop.h"
 #include "world/game_water.h"
+#include "world/game_barney.h"
 #include "world/game_claire.h"
 #include "world/game_meeting.h"
 #include "world/game_fireball.h"
@@ -89,6 +90,7 @@ static void reset_run(Game *game)
 {
     player_init(&game->player, game->spawn);
     game_place_claire(game);                    /* (his sister, in the Elf Workshop) */
+    game->barney = (Barney){ 0 };               /* (his dog comes with the carry, or out of his cell) */
     plane_init(&game->plane, game->spawn);      /* (the sky: spawn is where its middle starts) */
     witch_init(&game->witch);
     if (game_flying(game)) {
@@ -366,6 +368,7 @@ void game_update(Game *game, const Input *input)
         game_update_shield(game);            /* the Holly Shield's dash smashes cracked walls */
     }
     game_update_claire(game, 0u);               /* after he has moved: she follows him, and her fist is live for the creatures below */
+    game_update_barney(game);
     const Body *body = &game->player.body;
     /* While he is down the others look at the place where he will land. */
     const Vec2 feet = down ? game->respawn_feet
@@ -473,6 +476,7 @@ void game_update(Game *game, const Input *input)
                        coins_collect(&game->coins, body_rect(&game->player.body));
     }
     game_claire_take_coins(game);                        /* his sister takes the ones she touches */
+    game_barney_take_coins(game);                        /* ...and so does his dog */
     game->level_ticks++;
     if (cleared) {
         game->clear_ticks++;

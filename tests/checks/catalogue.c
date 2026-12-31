@@ -29,6 +29,7 @@
 #include "render/draw_sunlight_mirror.h"
 #include "render/draw_miners.h"
 #include "render/draw_pass_props.h"
+#include "render/draw_barney.h"
 #include "render/draw_pups.h"
 #include "render/draw_reins.h"
 #include "render/draw_snow_monkeys.h"
@@ -38,7 +39,7 @@
 #include "render/draw_wreck_props.h"
 #include "render/draw_yoyo.h"
 
-enum { G_FORT, G_PASS, G_WRECK, G_FALLS, G_ITEM, G_CAPTIVE, G_CATAPULT, G_CLOCK, G_DOOR, G_SPRINGS, G_HALLS, G_HALLS_FAIRY, GROUPS };
+enum { G_FORT, G_PASS, G_WRECK, G_FALLS, G_ITEM, G_CAPTIVE, G_CATAPULT, G_CLOCK, G_DOOR, G_SPRINGS, G_HALLS, G_HALLS_FAIRY, G_BARNEY, GROUPS };
 
 static const char *const k_fort[FORT_PROP_KIND_COUNT] = { "snowballs", "shovel", "bucket", "sled", "keep-out", "tally", "standard", "footprints", "dummy", "rack", "torch" };
 static const char *const k_pass[PROP_KIND_COUNT] = { "skull", "ribcage", "femurs", "spine", "sword", "shield", "footprints", "drag", "bone-pile", "wreck",
@@ -131,6 +132,7 @@ int catalogue_count(void)
         for (int i = 0; i < LEN(k_halls); i++) {
             add("halls", k_halls[i].name, LEVEL_THEME_HALLS, G_HALLS, i);
         }
+        add("captive", "barney", LEVEL_THEME_FORT, G_BARNEY, 0);
         add("captive", "snow-fairy", LEVEL_THEME_HALLS, G_HALLS_FAIRY, 0);
         add("captive", "snow-fairy-freed", LEVEL_THEME_HALLS, G_HALLS_FAIRY, 1);
     }
@@ -238,6 +240,7 @@ static void paint_entry(Shot *shot, const void *context)
     }
     case G_HALLS: draw_halls_prop_at(r, s, k_halls[entry->kind].kind, k_halls[entry->kind].state, sx, floor, 0.0f); break;
     case G_HALLS_FAIRY: draw_fairy_at(r, s, entry->kind, entry->kind != 0, sx, floor, 0.0f); break;
+    case G_BARNEY: draw_barney_captive_at(r, s, sx, floor, 0.0f, 0.0f); break;
     default: draw_catapult_at(r, s, sx, floor, 0.0f, false, true); break;
     }
 }

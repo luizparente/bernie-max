@@ -28,6 +28,7 @@
 #include "presentation/fx_grunts.h"
 #include "presentation/fx_halls.h"
 #include "presentation/fx_crushers.h"
+#include "presentation/fx_barney.h"
 #include "presentation/fx_claire.h"
 #include "presentation/fx_dark_hole.h"
 #include "presentation/fx_dead.h"
@@ -208,6 +209,7 @@ void fx_update(Fx *fx, const Game *game)
     fx_observe_crushers(fx, game);
     fx_observe_tank(fx, game);
     fx_observe_claire(fx, game);
+    fx_observe_barney(fx, game);
     fx_observe_villagers(fx, game);
     fx_observe_hotsprings(fx, game);
     fx_observe_halls(fx, game);

@@ -7,6 +7,7 @@
 
 #include "core/config.h"
 #include "core/tuning.h"
+#include "render/draw_barney.h"
 #include "render/draw_util.h"
 #include "render/shape_canvas.h"
 
@@ -91,10 +92,10 @@ static void pup(SDL_Renderer *renderer, int variant, int sx, int sy, float hop, 
 #define CELL_HALF   11
 
 /* The cell's back: a dark alcove behind the pup (so he stands out from the wall, whatever colour his coat), with a few lit flecks of dither. */
-static void cell_back(SDL_Renderer *renderer, int sx, int sy)
+void draw_pup_cell_back(SDL_Renderer *renderer, int half, int sx, int sy)
 {
     for (int py = 0; py < CELL_H; py++) {
-        for (int px = -CELL_HALF + 1; px < CELL_HALF; px++) {
+        for (int px = -half + 1; px < half; px++) {
             fill_square(renderer, py % 5 == 0 ? ALCOVE_DEEP : (((px + py) % 4 == 0 && py % 2 == 1) ? ALCOVE_LIT : ALCOVE), sx + px, sy - py - 1, 1);   /* planks, with a speckle of light */
         }
     }
@@ -102,16 +103,16 @@ static void cell_back(SDL_Renderer *renderer, int sx, int sy)
 
 /* The cell's front, over the pup: two ice posts and a frosted lintel and sill, and two THIN bars (two px) well out at either side, so his face, chest and paws show between them;
  * as it cracks the bars shake and drop out one by one. */
-static void cell_front(SDL_Renderer *renderer, int sx, int sy, float crack, float time)
+void draw_pup_cell_front(SDL_Renderer *renderer, int half, int sx, int sy, float crack, float time)
 {
-    static const int k_bar_x[2] = { -7, 6 };
+    const int bar_x[2] = { 4 - half, half - 5 };
     const int dropped = (int)(crack * 2.0f + 0.5f);
     for (int b = 0; b < 2; b++) {
         if (b < dropped) {
             continue;
         }
         const int shake = crack > 0.0f ? (((int)(time * 40.0f) + b) % 2) : 0;
-        const int bx = sx + k_bar_x[b] + shake;
+        const int bx = sx + bar_x[b] + shake;
         for (int py = 0; py < CELL_H; py++) {
             fill_square(renderer, py % 7 == 4 ? BAR_LIT : BAR, bx, sy - py - 1, 1);
             fill_square(renderer, BAR_DEEP, bx + 1, sy - py - 1, 1);
@@ -123,7 +124,7 @@ static void cell_front(SDL_Renderer *renderer, int sx, int sy, float crack, floa
         }
     }
     for (int side = -1; side <= 1; side += 2) {                                    /* the posts at either side */
-        const int px = sx + side * CELL_HALF - (side < 0 ? 1 : 0);
+        const int px = sx + side * half - (side < 0 ? 1 : 0);
         for (int py = 0; py < CELL_H; py++) {
             fill_square(renderer, OUTLINE, px - 1, sy - py - 1, 1);
             fill_square(renderer, OUTLINE, px + 2, sy - py - 1, 1);
@@ -131,7 +132,7 @@ static void cell_front(SDL_Renderer *renderer, int sx, int sy, float crack, floa
             fill_square(renderer, BAR_DEEP, px + 1, sy - py - 1, 1);
         }
     }
-    for (int px = -CELL_HALF - 2; px <= CELL_HALF + 2; px++) {                     /* the lintel and the sill, with a drift of snow on it */
+    for (int px = -half - 2; px <= half + 2; px++) {                     /* the lintel and the sill, with a drift of snow on it */
         fill_square(renderer, OUTLINE, sx + px, sy - CELL_H - 2, 1);
         fill_square(renderer, BAR_DEEP, sx + px, sy - CELL_H - 1, 1);
         fill_square(renderer, FROST, sx + px, sy - CELL_H - 3, 1);
@@ -144,17 +145,16 @@ void draw_pup_at(SDL_Renderer *renderer, VillagerPose pose, int sx, int sy, floa
     const bool free_pup = pose.state == VILLAGER_FREE;
     const float wag = free_pup ? sinf(time * 22.0f) * 1.6f : sinf(time * 3.0f) * 0.5f;
     if (!free_pup) {
-        cell_back(renderer, sx, sy);
+        draw_pup_cell_back(renderer, CELL_HALF, sx, sy);
     }
     pup(renderer, pose.variant, sx, sy, pose.hop, wag, free_pup);
     if (!free_pup) {
-        cell_front(renderer, sx, sy, pose.crack, time);
+        draw_pup_cell_front(renderer, CELL_HALF, sx, sy, pose.crack, time);
     }
 }
 
 void draw_pups(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *game, int origin_x, int view_w, float time)
 {
-    (void)sheet;
     for (int i = 0; i < MAX_VILLAGERS; i++) {
         const Villager *villager = &game->villagers.items[i];
         if (!villager->active) {
@@ -162,6 +162,12 @@ void draw_pups(SDL_Renderer *renderer, const SpriteSheet *sheet, const Game *gam
         }
         const int sx = origin_x + to_pixel(villager->feet.x);
         if (sx < -PUP_RADIUS - 2 || sx > view_w + PUP_RADIUS + 2) {
+            continue;
+        }
+        if (villager->barney) {
+            if (villager->state != VILLAGER_FREE) {                         /* (out of it, he is where he is: draw_barney) */
+                draw_barney_captive_at(renderer, sheet, sx, to_pixel(villager->feet.y), villager_pose(villager).crack, time);
+            }
             continue;
         }
         draw_pup_at(renderer, villager_pose(villager), sx, to_pixel(villager->feet.y), time + (float)i);

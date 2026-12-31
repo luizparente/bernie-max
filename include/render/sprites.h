@@ -105,6 +105,7 @@ enum {
     HALLS_FLOOR_LOOKS = 4, HALLS_BLOCK_LOOKS = 2, HALLS_LEDGE_PIECES = 3, HALLS_CASKET_LOOKS = 2,     /* the Snow Queen's Halls' tiles (sprite_halls_tiles.c) */
     CATACOMB_TILE_LOOKS = 3, CEMETERY_TILE_LOOKS = 3,     /* the finale's ground */
     CLAIRE_FRAMES = 32,         /* Claire's drawn poses (sprite_claire.c) */
+    BARNEY_FRAMES = 20,         /* Barney's (sprite_barney.h) */
     VILLAGE_IRON_LOOKS = 2,     /* the foundry's iron: two looks, each with its lower row lit by the embers */
 
     TILE_EDGE_LEFT = 1,         /* flags: the neighbour on that side is open */
@@ -333,7 +334,9 @@ typedef enum SpriteId {
 
     SPRITE_HAT_0 = SPRITE_SEATED_0 + SEATED_RIDERS * SEATED_LOOKS * SEATED_TILTS,     /* the hats, each from the side and from behind (sprite_hat.c) */
 
-    SPRITE_COUNT = SPRITE_HAT_0 + (HAT_COUNT - 1) * HAT_VIEWS
+    SPRITE_BARNEY_0 = SPRITE_HAT_0 + (HAT_COUNT - 1) * HAT_VIEWS,       /* his dog's frames, in the order of BarneyFrame (sprite_barney.c) */
+
+    SPRITE_COUNT = SPRITE_BARNEY_0 + BARNEY_FRAMES
 } SpriteId;
 
 /*

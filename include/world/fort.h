@@ -55,6 +55,7 @@ typedef struct FortLayout {
 typedef struct Fort {
     FortLayout layout;
     bool present;               /* this level is the fort: the rules run */
+    int barney_cell;            /* which of the villagers is Barney, in a game that has not found him yet (carry.h) */
     SnowlingField snowlings;    /* the Bucket-Helm Snowlings (snowling.h) */
     KiteScoutField kites;       /* the Kite Scouts and their bombs (kite_scout.h) */
     IceKnightField knights;     /* the Ice Knights (ice_knight.h) */

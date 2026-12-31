@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "core/config.h"
+#include "world/game_barney.h"
 #include "world/game_claire.h"
 #include "world/game_sleigh_ride.h"
 #include "world/level_finale.h"
@@ -60,6 +61,9 @@ static void stand_at(Game *game, int col, float floor_y)
     camera_snap(&game->camera, game->safe_feet.x, game->view_w, game->map.cols * TILE_SIZE);
     if (game->claire.present) {
         game_bring_claire(game);
+    }
+    if (game->barney.present) {
+        game_bring_barney(game);
     }
 }
 

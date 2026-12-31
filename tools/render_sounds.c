@@ -431,7 +431,10 @@ static const char *const names[SOUND_COUNT] = {
     [SOUND_SPRING_BOING] = "spring_boing",
     [SOUND_SPIKE_CLINK] = "spike_clink",
     [SOUND_ARENA_DOOR_RISE] = "arena_door_rise",
-    [SOUND_ARENA_DOOR_SHUT] = "arena_door_shut"
+    [SOUND_ARENA_DOOR_SHUT] = "arena_door_shut",
+    [SOUND_BARNEY_BARK] = "barney_bark",
+    [SOUND_BARNEY_YIP] = "barney_yip",
+    [SOUND_BARNEY_HOP] = "barney_hop",
 };
 
 static void put_u16(FILE *file, unsigned value)

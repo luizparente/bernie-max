@@ -4,6 +4,7 @@
 #include "render/outfit_dye.h"
 #include "render/paint.h"
 #include "render/sprite_armor.h"
+#include "render/sprite_barney.h"
 #include "render/sprite_bernie.h"
 #include "render/sprite_claire.h"
 #include "render/sprite_seated.h"
@@ -50,6 +51,7 @@ static void define_sprites(void)
     memset(g_defs, 0, sizeof g_defs);
     bernie_sprites_define(g_defs);
     claire_sprites_define(g_defs);
+    barney_sprites_define(g_defs);
     seated_sprites_define(g_defs);
     hat_sprites_define(g_defs);
     goal_sprites_define(g_defs);
@@ -101,6 +103,10 @@ char sprites_swap_leg_glyph(char glyph)
     case 'F': return 'B';
     case 'b': return 'f';
     case 'f': return 'b';
+    case '8': return '0';           /* (Barney's) */
+    case '0': return '8';
+    case '9': return '6';
+    case '6': return '9';
     default: return glyph;
     }
 }

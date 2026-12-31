@@ -62,6 +62,17 @@ static const PaletteEntry k_palette[] = {
     { 'X', 0x48527a },
     { 'x', 0x3a4260 },
     { 'v', 0xff7a68 },  /* ...a glint on a shoe */
+
+    { '1', 0x97491f },  /* Barney's ears, brown */
+    { '2', 0x6c2f16 },  /* ...their shade */
+    { '3', 0xcf7f33 },  /* his mask, saddle and tail, tan */
+    { '4', 0xeaa554 },  /* ...their light */
+    { '5', 0xcfcfe2 },  /* the shade of his white coat */
+    { '7', 0xf4748c },  /* his tongue */
+    { '8', 0xf6f7ff },  /* the near legs (their own glyphs, so a step can swap them with the far ones) */
+    { '9', 0xcfcfe3 },  /* ...their shade */
+    { '0', 0xaeacc8 },  /* the far legs */
+    { '6', 0x8d8aac },  /* ...their shade */
 };
 
 bool palette_lookup(char key, uint32_t *rgb)

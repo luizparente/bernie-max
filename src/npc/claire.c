@@ -7,6 +7,7 @@
 
 #include "core/config.h"
 #include "core/mathutil.h"
+#include "npc/companion.h"
 #include "player/player_body.h"
 
 float claire_center_x(const Claire *claire)
@@ -56,47 +57,13 @@ static void hop_obstacles(Claire *claire, const TileMap *map, int dir)
     }
 }
 
-/* Is she out of sight: beyond a side of the screen, or fallen out of the world? */
-static bool off_screen(const Claire *claire, const TileMap *map, const ClaireSenses *senses)
-{
-    if (senses->view_right <= senses->view_left) {
-        return false;                   /* no screen is known */
-    }
-    const Body *body = &claire->player.body;
-    return body->pos.x + body->size.x < senses->view_left || body->pos.x > senses->view_right || claire_feet_y(claire) > tilemap_pixel_height(map);
-}
-
-/* The floor she can start a run from: along the columns beyond the edge she is off, the first one with something to stand on near the height he stands at. */
-static bool entry_spot(const Claire *claire, const TileMap *map, const ClaireSenses *senses, Vec2 *feet, int *side)
-{
-    const float middle = (senses->view_left + senses->view_right) / 2.0f;
-    *side = claire_center_x(claire) < middle ? -1 : 1;
-    const int feet_row = tile_first_overlapped(senses->leader_feet.y - 1.0f);
-    const float width = claire->player.body.size.x;
-    const float height = claire->player.body.size.y;
-    for (int k = 0; k < CLAIRE_ENTRY_COLS; k++) {
-        const float x = *side < 0 ? senses->view_left - CLAIRE_ENTRY_PX - (float)(k * TILE_SIZE) : senses->view_right + CLAIRE_ENTRY_PX + (float)(k * TILE_SIZE);
-        const int col = tile_first_overlapped(x);
-        for (int step = 0; step < 8; step++) {
-            const int row = feet_row + (step % 2 == 0 ? step / 2 : -(step + 1) / 2);      /* his own height first, then the nearest above and below */
-            if (row < 1 || row >= map->rows || !tilemap_is_support(map, col, row)) {
-                continue;
-            }
-            const Rect box = { x - width / 2.0f, (float)(row * TILE_SIZE) - height, width, height };
-            if (!tilemap_rect_is_blocked(map, box)) {
-                *feet = (Vec2){ x, (float)(row * TILE_SIZE) };
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
 void claire_rejoin(Claire *claire, const TileMap *map, const ClaireSenses *senses)
 {
     Vec2 start;
     int entry_side = 0;
-    if (off_screen(claire, map, senses) && entry_spot(claire, map, senses, &start, &entry_side)) {
+    const CompanionView view = { senses->view_left, senses->view_right };
+    const Rect hers = body_rect(&claire->player.body);
+    if (companion_off_screen(hers, map, view) && companion_entry_spot(hers, map, view, senses->leader_feet.y, &start, &entry_side)) {
         Body *body = &claire->player.body;
         body->pos = (Vec2){ start.x - body->size.x / 2.0f, start.y - body->size.y };
         body->vel = (Vec2){ 0.0f, 0.0f };

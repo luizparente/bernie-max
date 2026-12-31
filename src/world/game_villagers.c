@@ -3,6 +3,7 @@
  */
 #include "world/game_villagers.h"
 
+#include "world/game_barney.h"
 #include "world/game_player.h"
 #include "world/game_item_blow.h"
 
@@ -33,6 +34,7 @@ void game_update_villagers(Game *game)
 {
     VillagerField *villagers = &game->villagers;
     villagers_update(villagers);
+    game_free_barney(game);
     if (fireball_flying(&game->fireball) && game->fireball.kind == FIREBALL_SWIRL && villagers_swirl(villagers, fireball_rect(&game->fireball)) > 0) {
         game->fireball.events |= FIREBALL_EVENT_STRUCK;
     }

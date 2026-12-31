@@ -25,7 +25,7 @@ void sfx_observe_villagers(Sfx *sfx, const Game *game)
             sfx_emit(sfx, game, k_crack[set], villager->feet.x, SFX_VILLAGER_PITCH_SPREAD);
         }
         if (villager->events & VILLAGER_EVENT_FREED) {
-            sfx_emit(sfx, game, k_freed[set], villager->feet.x, SFX_VILLAGER_PITCH_SPREAD);
+            sfx_emit(sfx, game, villager->barney ? SOUND_BARNEY_BARK : k_freed[set], villager->feet.x, SFX_VILLAGER_PITCH_SPREAD);
         }
         if (villager->events & VILLAGER_EVENT_CHEER) {
             sfx_emit(sfx, game, k_cheer[set], villager->feet.x, SFX_VILLAGER_PITCH_SPREAD);

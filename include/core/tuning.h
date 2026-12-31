@@ -96,6 +96,7 @@
 #define DIALOG_BLIP_PITCH_BERNIE  1.0f  /* the typing blip's pitch for each speaker: hers is higher */
 #define DIALOG_BLIP_PITCH_CLAIRE  1.35f
 #define DIALOG_BLIP_PITCH_SANTA   0.62f /* deep and round */
+#define DIALOG_BLIP_PITCH_BARNEY  0.8f  /* gruff */
 #define DIALOG_BLIP_PITCH_WITCH   1.7f  /* thin and sharp */
 
 #define CLAIRE_DASH_SCALE         2.0f  /* left behind and out of sight, she does not pop up beside him: she comes running in from the edge of the screen, this many times his pace (Player.run_scale) */
@@ -110,6 +111,34 @@
 #define CLAIRE_COIN_GRAB_PX       3.0f  /* she stops once her middle is this close to the coin's (it is touched long before) */
 #define CLAIRE_COIN_PATIENCE      2.5f  /* seconds after one coin she can still not reach before she gives up on coins... */
 #define CLAIRE_COIN_REST          3.0f  /* ...for this long */
+
+/* ---- Barney, his jack russell (npc/barney.h, npc/dog_path.h) ------------- */
+#define BARNEY_WIDTH              14.0f /* his box: a tile holds him, so he gets into any hole a coin can roll into */
+#define BARNEY_HEIGHT             14.0f
+#define BARNEY_REACH_PX           5.0f  /* his head reaches this far out of his box: what he takes a coin with */
+#define BARNEY_RUN_SPEED          220.0f /* px/s, after a coin or catching up (Bernie runs at 100) */
+#define BARNEY_TROT_SPEED         112.0f /* ...and going along beside him */
+#define BARNEY_CLIMB_SPEED        130.0f /* up and down a ladder */
+#define BARNEY_LEAP_COLS          12    /* the widest leap, in columns: over any moat or pit of the game */
+#define BARNEY_LEAP_ROWS          8     /* ...and the highest: from the street to the roofs of Gingerbread Village */
+#define BARNEY_LEAP_SPEED         320.0f /* px/s across: a longer leap goes higher rather than faster than this */
+#define BARNEY_LEAP_COST          0.15f /* seconds a leap is held to cost beyond its time in the air: he runs where he can */
+#define BARNEY_ACCEL              900.0f /* px/s2: how fast he gets up to speed */
+#define BARNEY_THINK_TIME         0.25f /* seconds between two looks round (the nearest coin, the way there) */
+#define BARNEY_FOLLOW_START_PX    58.0f /* with no coin about, he goes after Bernie from this far away... */
+#define BARNEY_FOLLOW_STOP_PX     36.0f /* ...and stops this close: beyond Claire (CLAIRE_FOLLOW_STOP_PX) */
+#define BARNEY_CLEAR_PX           14.0f /* nearer than this to Bernie's middle he cannot be seen behind him */
+#define BARNEY_FOLLOW_ROWS_PX     20.0f /* Bernie is this much above or below him: he goes too, however near */
+#define BARNEY_GALLOP_STEPS       7     /* a way this many steps long is run... */
+#define BARNEY_TROT_STEPS         3     /* ...down to this many, which are trotted */
+#define BARNEY_LOST_TIME          1.5f  /* no way to Bernie for this long: he runs in from the edge of the screen, or hops in beside him */
+#define BARNEY_SIDE_PX            24.0f /* how far from Bernie's middle he keeps, and is put when he hops in */
+#define BARNEY_YIP_GAP            4.0f  /* he yips at a coin he has seen at most this often */
+#define BARNEY_YIP_TIME           0.24f /* ...and stands for it this long */
+#define BARNEY_SIT_TIME           2.5f  /* standing about for this long, he sits */
+#define BARNEY_MEET_TIME          0.45f /* his cell is open this long before the two talk */
+#define BARNEY_CELL_WIDTH         30.0f /* his cell is wider than a pup's: a blow on any of it breaks it */
+#define BARNEY_CELL_CLEAR_PX      24.0f /* the cell he is in is one with no lamp post this near its middle, if there is one */
 
 /* ---- Bernie: snowballs -------------------------------------------------- */
 
@@ -2626,6 +2655,8 @@
 #define CEMETERY_GHOST_SPACING_COLS 34
 
 #define SLEIGH_CLAIRE_UP            2.0f    /* ...hers this much higher, on a present: she is smaller */
+#define SLEIGH_BARNEY_X             -30.0f  /* his dog's place, from the sleigh's middle: at the back, behind him... */
+#define SLEIGH_BARNEY_UP            6.0f    /* ...up on the sacks */
 #define SLEIGH_FLOOR_UP            10.0f    /* the riders' feet over the runners' foot (draw_sleigh.h's SLEIGH_FLOOR) */
 #define SLEIGH_RIDE_SECONDS        30.0f    /* the presents (the user: about 30 seconds) */
 #define SLEIGH_IN_TIME              2.8f    /* Santa flies in and sets down */

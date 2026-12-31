@@ -246,6 +246,22 @@ static void lay_pups(Level *level, uint32_t seed)
     }
 }
 
+/* Barney's cell: the one nearest the middle of the maze that no lamp post stands before (they light the middle of each span, level_fort_props.c). */
+static int barney_cell(const Level *level)
+{
+    const FortLayout *lay = &level->fort.layout;
+    const int count = villagers_count(&level->villagers);
+    for (int i = 0; i < count; i++) {
+        const int k = count / 2 + (i % 2 == 0 ? i / 2 : -(i + 1) / 2);
+        const int s = k * lay->maze_spans / count;
+        const float lamp = ((float)lay->span_first[s] + (float)lay->span_cols[s] * 0.5f) * (float)TILE_SIZE;
+        if (fabsf(level->villagers.items[k].feet.x - lamp) >= BARNEY_CELL_CLEAR_PX) {
+            return k;
+        }
+    }
+    return count / 2;
+}
+
 /* The creatures: each from a stream of its own, one call along the whole fort (the crowd thickens along it); the scouts keep to the battlements and the keep. */
 static void lay_creatures(Level *level, uint32_t seed)
 {
@@ -307,6 +323,7 @@ void carve_fort(Level *level, const LevelParams *p, uint32_t seed)
     lay_moat_machines(level);
     lay_portcullises(level, seed);
     lay_pups(level, seed);
+    fort->barney_cell = barney_cell(level);
     (void)fort_pockets_place(level, seed, NULL);
     (void)catapults_place(&fort->catapults, &level->map, seed, layout->battlement_first, layout->keep_first - 4);
     (void)icicles_place(&fort->icicles, &level->map, seed, fort->layout.maze_first, fort->layout.maze_last);

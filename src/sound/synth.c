@@ -6,6 +6,9 @@
 
 #include "core/mathutil.h"
 #include "core/tuning.h"
+#include "sound/voice_barney_bark.h"
+#include "sound/voice_barney_hop.h"
+#include "sound/voice_barney_yip.h"
 #include "sound/voice_calf_crack.h"
 #include "sound/voice_calf_freed.h"
 #include "sound/voice_calf_bleat.h"
@@ -1021,7 +1024,10 @@ static const SoundSpec specs[SOUND_COUNT] = {
     [SOUND_MONKEY_CHEER] = { 0.22f, 0.40f, 1535u, voice_monkey_cheer, false },
     [SOUND_VENT_HISS] = { 0.45f, 0.35f, 1600u, voice_vent_hiss, false },
     [SOUND_MONKEYS_FREED] = { 1.10f, 0.80f, 1536u, voice_monkeys_freed, false },
-    [SOUND_CALVES_FREED] = { 1.0f, 0.6f, 923u, voice_calves_freed, false }
+    [SOUND_CALVES_FREED] = { 1.0f, 0.6f, 923u, voice_calves_freed, false },
+    [SOUND_BARNEY_BARK] = { 0.45f, 0.75f, 801u, voice_barney_bark, false },
+    [SOUND_BARNEY_YIP] = { 0.15f, 0.45f, 802u, voice_barney_yip, false },
+    [SOUND_BARNEY_HOP] = { 0.45f, 0.45f, 803u, voice_barney_hop, false },
 };
 
 static bool known(SoundId id)

@@ -53,6 +53,7 @@
 #include "npc/penguin.h"
 #include "core/geometry.h"
 #include "core/input.h"
+#include "npc/barney.h"
 #include "world/levelgen.h"
 #include "player/player.h"
 #include "player/projectile.h"
@@ -118,6 +119,7 @@ typedef struct Game {
     Dialog dialog;              /* the talk open now, if any (dialog.h, game_meeting.h): the world stands still while it is */
     int meeting;                /* MEETING_*: whether he has yet to meet his sister (carry_apply arms it in the Elf Workshop) */
     Claire claire;              /* his sister, who goes along in the Elf Workshop (claire.h, game_claire.h) */
+    Barney barney;              /* his dog, found in the Snow Fort (barney.h, game_barney.h) */
     Slide slide;                /* Glacier Slide: the mountain, the sledge and what rides on it (slide.h, game_slide.h); its course is NULL elsewhere */
     Plane plane;                /* the red biplane he flies in a level of the sky (plane.h, game_flight.h): his body sits in its cockpit */
     ProjectilePool projectiles;

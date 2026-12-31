@@ -23,6 +23,7 @@
 #define MAX_LIGHTS 64
 #define BERNIE_LIGHT 62.0f
 #define CLAIRE_LIGHT 34.0f
+#define BARNEY_LIGHT 30.0f
 #define TORCH_LIGHT 76.0f
 #define OFF_SCREEN 100              /* a light this far off still spills on */
 
@@ -103,6 +104,9 @@ void draw_chamber_dark(SDL_Renderer *renderer, const Game *game, int camera_px, 
     if (game->claire.present) {
         const Body *her = &game->claire.player.body;
         n = add_light(lights, n, her->pos.x + her->size.x / 2.0f - left, her->pos.y + her->size.y / 2.0f, CLAIRE_LIGHT, 0.3f, 0.7f);
+    }
+    if (game->barney.present) {
+        n = add_light(lights, n, game->barney.feet.x - left, game->barney.feet.y - BARNEY_HEIGHT / 2.0f, BARNEY_LIGHT, 0.3f, 0.7f);
     }
     for (int i = 0; i < f->prop_count; i++) {
         const FinaleProp *p = &f->props[i];

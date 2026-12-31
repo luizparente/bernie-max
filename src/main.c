@@ -570,19 +570,20 @@ static void keep_progress(SaveFile *save, const Progress *progress)
     store_save(save);
 }
 
-/* His money, the items he has found (and the one in his hand), and his sister once he has found her, are his for good: written every time he leaves a place to play, so the next session has them. */
+/* His money, the items he has found (and the one in his hand), and his sister and his dog once he has found them, are his for good: written every time he leaves a place to play, so the next session has them. */
 static void keep_carry(SaveFile *save, const Carry *carry)
 {
     save->data.money = carry->money;
     save->data.claire = save->data.claire || carry->claire;
+    save->data.barney = save->data.barney || carry->barney;
     save->data.items = carry->items;
     store_save(save);
 }
 
-/* What he brings to a game he starts from the menu: the money he has, the items he has found with the one in his hand, and his sister if he has found her. */
+/* What he brings to a game he starts from the menu: the money he has, the items he has found with the one in his hand, and his sister and his dog if he has found them. */
 static Carry carry_from_save(const SaveFile *save)
 {
-    return (Carry){ .money = save->data.money, .items = save->data.items, .claire = save->data.claire };
+    return (Carry){ .money = save->data.money, .items = save->data.items, .claire = save->data.claire, .barney = save->data.barney };
 }
 
 /* ---- The house ---------------------------------------------------------------------- */

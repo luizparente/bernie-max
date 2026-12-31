@@ -32,7 +32,8 @@ bool villagers_add(VillagerField *villagers, Vec2 feet, int variant)
 
 Rect villager_rect(const Villager *villager)
 {
-    return (Rect){ villager->feet.x - VILLAGER_WIDTH / 2.0f, villager->feet.y - VILLAGER_HEIGHT, VILLAGER_WIDTH, VILLAGER_HEIGHT };
+    const float width = villager->barney ? BARNEY_CELL_WIDTH : VILLAGER_WIDTH;
+    return (Rect){ villager->feet.x - width / 2.0f, villager->feet.y - VILLAGER_HEIGHT, width, VILLAGER_HEIGHT };
 }
 
 /* ---- Placement ---------------------------------------------------------- */
@@ -107,7 +108,7 @@ void villagers_update(VillagerField *villagers)
             villager->state = VILLAGER_FREE;
             villager->timer = 0.0f;
             villager->events |= VILLAGER_EVENT_FREED;
-        } else if (villager->state == VILLAGER_FREE && villager->timer >= VILLAGER_CHEER_GAP) {
+        } else if (villager->state == VILLAGER_FREE && !villager->barney && villager->timer >= VILLAGER_CHEER_GAP) {
             villager->timer = 0.0f;
             villager->events |= VILLAGER_EVENT_CHEER;
         }

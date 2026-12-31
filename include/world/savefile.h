@@ -8,6 +8,7 @@
  *     "world_map": true,
  *     "money": 120,
  *     "claire": true,
+ *     "barney": true,
  *     "wardrobe": { "shirt": "blue", "scarf": "yellow" },
  *     "items": { "found": ["boomerang", "fire-lantern"], "held": "boomerang" },
  *     "progress": {
@@ -25,6 +26,7 @@
  *              0 .. SAVE_MAX_MONEY (others are brought into range); missing is 0.
  *   claire     true once he has found his sister Claire at the start of the Elf Workshop: she is with him from then on, in every stage and in the
  *              house, in later sessions too (carry.h). Written only when true; missing is false.
+ *   barney     the same of his dog, found in one of the Snow Fort's cells.
  *   wardrobe   what he wears, chosen in the options menu: the garment of each piece by its key (player/outfit.h). Written only for a
  *              piece that is not what he has always worn; a missing piece, or a key this build does not know, is that. So is a costume while the last stage is not cleared (unlocks.h).
  *   items      the items he has found, by their keys (items/stage_item.h), and the one in his hand: his for good, in every stage. Written only once he has
@@ -56,6 +58,7 @@ typedef struct SaveData {
     bool world_map;
     int money;
     bool claire;            /* he has found his sister (the start of the Elf Workshop): she is with him for good */
+    bool barney;            /* ...and his dog (the Snow Fort): the same */
     Outfit outfit;          /* what he wears */
     ItemBag items;          /* the items he has found, and the one in his hand */
     Progress progress;

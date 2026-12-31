@@ -29,6 +29,7 @@ typedef struct Carry {
     int sword_hits;         /* the hits left in the candy cane in his hand (`items.held` is then none); 0 = no cane */
     ItemBag items;          /* what he has found, and the one in his hand */
     bool claire;               /* his sister is with him (found at the start of the Elf Workshop): for good, in every stage and room after, and in the save file (savefile.h) */
+    bool barney;               /* ...and his dog, once found in the Snow Fort: the same */
 } Carry;
 
 /* What he carries now (nothing, for a NULL game). */

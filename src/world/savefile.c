@@ -15,6 +15,7 @@ void save_defaults(SaveData *data)
     data->world_map = true;
     data->money = 0;
     data->claire = false;
+    data->barney = false;
     data->outfit = outfit_default();
     data->items = (ItemBag){ 0 };
     progress_init(&data->progress);
@@ -143,6 +144,10 @@ bool save_parse(const char *text, const StageList *stages, SaveData *data)
             if (!json_read_bool(&cursor, &read.claire)) {
                 return false;
             }
+        } else if (strcmp(key, "barney") == 0) {
+            if (!json_read_bool(&cursor, &read.barney)) {
+                return false;
+            }
         } else if (strcmp(key, "wardrobe") == 0) {
             read.outfit = outfit_default();
             if (!read_outfit(&cursor, &read.outfit)) {
@@ -246,6 +251,9 @@ size_t save_format(const SaveData *data, const StageList *stages, char *out,
     put(out, capacity, &length, money);
     if (data->claire) {
         put(out, capacity, &length, ",\n  \"claire\": true");
+    }
+    if (data->barney) {
+        put(out, capacity, &length, ",\n  \"barney\": true");
     }
     put_outfit(out, capacity, &length, &data->outfit);
     put_items(out, capacity, &length, &data->items);

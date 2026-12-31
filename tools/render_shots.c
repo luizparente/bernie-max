@@ -2420,6 +2420,7 @@ static bool shoot_maps(const char *dir)
 #include "fort_shots.h"
 #include "clocktower_shots.h"
 #include "finale_shots.h"
+#include "barney_shots.h"
 
 #include "wardrobe_shots.h"
 #include "items_shots.h"
@@ -2446,6 +2447,7 @@ int main(int argc, char **argv)
     const bool only_wardrobe = argc > 2 && strcmp(argv[2], "wardrobe") == 0; /* just the options menu and its wardrobe: quick */
     const bool only_items = argc > 2 && strcmp(argv[2], "items") == 0;       /* just the options menu's items: quick */
     const bool only_menus = argc > 2 && strcmp(argv[2], "menus") == 0;       /* just the start and pause menus and the map: quick */
+    const bool only_barney = argc > 2 && strcmp(argv[2], "barney") == 0;     /* just his dog: quick */
     const bool only_finale = argc > 2 && strcmp(argv[2], "finale") == 0;     /* just the ending: quick */
     mkdir("build", 0777);
     mkdir(dir, 0777);
@@ -2467,6 +2469,11 @@ int main(int argc, char **argv)
     }
     if (only_wardrobe || only_menus) {
         const bool done = only_wardrobe ? shoot_wardrobe(dir) : shoot_menus(dir) && shoot_maps(dir);
+        SDL_Quit();
+        return done ? EXIT_SUCCESS : EXIT_FAILURE;
+    }
+    if (only_barney) {
+        const bool done = shoot_barney(dir);
         SDL_Quit();
         return done ? EXIT_SUCCESS : EXIT_FAILURE;
     }
@@ -2582,7 +2589,7 @@ int main(int argc, char **argv)
     ok = ok && shoot_clocktower(dir);
     ok = ok && shoot_hotsprings(dir);
     ok = ok && shoot_halls(dir);
-    ok = ok && shoot_finale(dir);
+    ok = ok && shoot_barney(dir) && shoot_finale(dir);
     ok = ok && shoot_stables(dir);
     ok = ok && shoot_mine(dir);
     ok = ok && shoot_coins(dir);

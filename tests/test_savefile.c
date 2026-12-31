@@ -137,6 +137,26 @@ static void test_his_sister_is_saved_once_found_and_never_by_default(void)
     CHECK(!save_parse("{\"claire\": 3}", &k_list, &back));                            /* a wrong type spoils the file */
 }
 
+static void test_his_dog_is_saved_once_found_and_never_by_default(void)
+{
+    SaveData data;
+    memset(&data, 0xAB, sizeof data);
+    save_defaults(&data);
+    CHECK(!data.barney);
+    char text[512];
+    (void)save_format(&data, &k_list, text, sizeof text);
+    CHECK(strstr(text, "barney") == NULL);                                   /* not written until he has found him */
+    data.barney = true;
+    (void)save_format(&data, &k_list, text, sizeof text);
+    CHECK(strstr(text, "\"barney\": true") != NULL);
+    SaveData back;
+    save_defaults(&back);
+    CHECK(save_parse(text, &k_list, &back) && back.barney);
+    CHECK(save_parse("{\"world_map\": true}", &k_list, &back) && back.barney);          /* a file without the key leaves it */
+    CHECK(save_parse("{\"barney\": false}", &k_list, &back) && !back.barney);
+    CHECK(!save_parse("{\"barney\": 3}", &k_list, &back));                            /* a wrong type spoils the file */
+}
+
 static void test_what_he_wears_is_saved_by_name(void)
 {
     SaveData data;
@@ -568,6 +588,7 @@ void test_savefile(void)
     test_what_is_written_reads_back_the_same();
     test_money_is_saved_and_read_back_and_kept_in_range();
     test_his_sister_is_saved_once_found_and_never_by_default();
+    test_his_dog_is_saved_once_found_and_never_by_default();
     test_what_he_wears_is_saved_by_name();
     test_the_armor_is_kept_once_the_game_is_beaten();
     test_what_he_has_found_is_saved_by_name();

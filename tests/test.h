@@ -94,6 +94,7 @@ void test_workshop_level(void);
 void test_workshop_presentation(void);
 void test_workshop_strikers(void);
 void test_claire(void);
+void test_barney(void);
 void test_wreck(void);
 void test_fort(void);
 void test_fort_creatures(void);

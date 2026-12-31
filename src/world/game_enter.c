@@ -6,6 +6,7 @@
 
 #include "world/carry.h"
 #include "world/game.h"
+#include "world/game_barney.h"
 #include "world/game_claire.h"
 #include "world/game_player.h"
 
@@ -61,5 +62,8 @@ void game_place_player(Game *game, Vec2 feet, Facing facing)
     camera_snap(&game->camera, game_player_center_x(game), game->view_w, game->map.cols * TILE_SIZE);
     if (game->claire.present) {
         game_bring_claire(game);                /* his sister comes through the door with him */
+    }
+    if (game->barney.present) {
+        game_bring_barney(game);                /* ...and his dog */
     }
 }

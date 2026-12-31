@@ -73,6 +73,7 @@
 #include "render/draw_grunts.h"
 #include "render/draw_swoopers.h"
 #include "render/draw_crushers.h"
+#include "render/draw_barney.h"
 #include "render/draw_claire.h"
 #include "render/draw_tank.h"
 #include "render/draw_tank_meter.h"
@@ -267,6 +268,7 @@ static void render_halls_wall(SDL_Renderer *renderer, const SpriteSheet *sheet, 
         draw_claire(renderer, sheet, game, &fx->claire, origin_x);
         draw_player(renderer, sheet, &game->player, &fx->bernie, origin_x);
         draw_held_sunlight_mirror(renderer, sheet, game, origin_x, time);
+        draw_barney(renderer, sheet, game, origin_x, time);
         halls_capture_end(renderer);
     }
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -688,6 +690,11 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
     if (game->mine.present) {
         draw_mine_cart_front(renderer, sheet, game, MINE_RIDER_BERNIE, origin_x, time);    /* ...and its front plate and headlamp in front of him */
     }
+    /* His dog is always in front of the two of them (the user, 2026-12-31), and so of what is in his hand, below; but falling, he goes under the water like anyone. */
+    const bool dog_falls = game->barney.motion == BARNEY_DROP;
+    if (dog_falls) {
+        draw_barney(renderer, sheet, game, origin_x, time);
+    }
     draw_gulls(renderer, sheet, game, origin_x, view_w);        /* in front of him: they come down on his head */
     if (game->params.theme == LEVEL_THEME_CAVE && !game->indoors) {
         draw_lava_spits(renderer, sheet, &game->lava_spits, origin_x, time);
@@ -727,6 +734,9 @@ void render_world(SDL_Renderer *renderer, const SpriteSheet *sheet,
         /* Always in front: of him, and of any cane drawn just before it. */
         draw_held_things(renderer, sheet, game, &fx->bernie, origin_x, time);
         lift_end(renderer, ride);
+    }
+    if (!dog_falls) {
+        draw_barney(renderer, sheet, game, origin_x, time);
     }
     /* In the air it is in front of him, and of the pieces it has made. */
     draw_boomerang_flight(renderer, sheet, game, fx, origin_x);

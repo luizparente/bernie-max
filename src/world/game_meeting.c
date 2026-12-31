@@ -7,6 +7,7 @@
 
 #include "core/config.h"
 #include "core/tuning.h"
+#include "world/game_barney_talk.h"
 #include "world/game_flight.h"
 #include "world/game_slide.h"
 
@@ -40,6 +41,7 @@ bool game_update_meeting(Game *game, const Input *input)
         dialog_update(&game->dialog, input);
         if (!game->dialog.active) {
             game->meeting = MEETING_NONE;             /* they have met: she is his for good */
+            game->barney.met = game->barney.present;  /* ...and so is he, if it was him (game_barney_talk.h) */
         }
         return true;
     }
@@ -53,5 +55,5 @@ bool game_update_meeting(Game *game, const Input *input)
         }
         return true;
     }
-    return false;
+    return game_open_barney_talk(game);
 }

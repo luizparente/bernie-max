@@ -44,6 +44,7 @@ void test_no_feet_show_under_what_stands(void);
 void test_the_ground_is_drawn_the_same_before_and_after_the_blocks_on_it_are_broken(void);
 void test_the_tumble_drawn(void);
 void test_claire_drawn(void);
+void test_barney_drawn(void);
 void test_bernie_as_the_icon(void);
 void test_the_icons_head_is_scaled_in_whole_pixels(void);
 void test_the_art_that_is_wrong(void);

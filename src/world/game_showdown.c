@@ -7,6 +7,7 @@
 
 #include "core/config.h"
 #include "core/mathutil.h"
+#include "world/game_barney.h"
 #include "world/game_finale.h"
 #include "world/game_graveyard.h"
 #include "world/game_player.h"
@@ -63,6 +64,7 @@ static void climb_aboard(Game *game)
     if (game->claire.present) {
         hop_in(&game->claire.player, f->board_from_claire, (Vec2){ f->sleigh.x + SEAT_CLAIRE_X, floor - SLEIGH_CLAIRE_UP }, (f->t - SLEIGH_BOARD_TIME * 0.3f) / (SLEIGH_BOARD_TIME * 0.7f));
     }
+    game_barney_board(game, (f->t - SLEIGH_BOARD_TIME * 0.15f) / (SLEIGH_BOARD_TIME * 0.7f));
 }
 
 /* In their seats as the sleigh climbs. */
@@ -74,6 +76,7 @@ static void ride_along(Game *game)
     if (game->claire.present) {
         hop_in(&game->claire.player, f->board_from_claire, (Vec2){ f->sleigh.x + SEAT_CLAIRE_X, floor - SLEIGH_CLAIRE_UP }, 1.0f);
     }
+    game_barney_board(game, 1.0f);
 }
 
 /* She comes down beside them, never on top of them. */

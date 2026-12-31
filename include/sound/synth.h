@@ -522,6 +522,9 @@ typedef enum SoundId {
     SOUND_DEDICATION_BELL,  /* one soft, warm bell */
     SOUND_FLOOR_CRACK,  /* the ice floor creaks and splits, quicker and quicker */
     SOUND_FLOOR_BREAK,  /* it gives way, and they are falling */
+    SOUND_BARNEY_BARK,  /* "Woof, woof!": two round barks from the chest */
+    SOUND_BARNEY_YIP,  /* he has seen a coin: one short bright yip */
+    SOUND_BARNEY_HOP,  /* he hops in beside Bernie: paws pattering down and two happy pants */
     SOUND_COUNT
 } SoundId;
 
